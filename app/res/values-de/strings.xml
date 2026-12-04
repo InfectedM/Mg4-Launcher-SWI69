@@ -599,6 +599,8 @@
     <string name="news_v0410_2" formatted="false">Das Log zeigt jetzt wirklich die letzten App-Abstürze (vorher blieb der Abschnitt leer)</string>
     <string name="news_v0411_1" formatted="false">Code bereinigt und ins Englische übersetzt, Diagnoseprotokoll auf Englisch; Log-Upload vollständig entfernt</string>
     <string name="news_v0411_2" formatted="false">Einstellungen werden automatisch auf die neuen internen Namen übertragen: nichts geht verloren</string>
+    <string name="news_v0416_1" formatted="false">Beim Start: das Klima wartet nach jeder Taste auf die Bestätigung des Autos, stellt die A/C zuletzt ein und prüft nach 3 s erneut (die A/C konnte an bleiben)</string>
+    <string name="news_v0416_2" formatted="false">Die Zeile „Zuletzt angewendet“ zeigt die ausgeführten Schritte</string>
     <string name="news_v0415_1" formatted="false">Das Zahnrad in der Leiste öffnet die Launcher-Einstellungen; die Fahrzeugeinstellungen sind auf der Apps-Seite</string>
     <string name="news_v0415_2" formatted="false">Beim Start: auch die Luftrichtung ist wählbar</string>
     <string name="news_v0414_1" formatted="false">Neuer Bereich Einstellungen → Beim Start: Fahrmodus, Rekuperation und Klima einmal pro Start angewendet</string>

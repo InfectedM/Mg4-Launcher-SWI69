@@ -547,9 +547,9 @@ public final class SettingsView extends FrameLayout {
                 button(c, L.s(R.string.start_apply_now), v -> {
                     com.mg4.launcher.svc.StartProfile.apply(c, host.vehicle(), "button in the settings");
                     android.widget.Toast.makeText(c, L.s(R.string.start_applying), android.widget.Toast.LENGTH_LONG).show();
-                    // the result arrives after 5–30 s (the climate service may take a while): checked every 2 s
+                    // the result arrives after 5–60 s (the climate service may take a while): checked every 2 s
                     String before = prefs.startLast();
-                    long until = android.os.SystemClock.uptimeMillis() + 45_000;
+                    long until = android.os.SystemClock.uptimeMillis() + 90_000;
                     postDelayed(new Runnable() {
                         @Override
                         public void run() {

@@ -599,6 +599,8 @@
     <string name="news_v0410_2" formatted="false">Le journal affiche vraiment les plantages récents des apps (avant, la section restait vide)</string>
     <string name="news_v0411_1" formatted="false">Code nettoyé et traduit en anglais, journal de diagnostic en anglais ; envoi des journaux supprimé</string>
     <string name="news_v0411_2" formatted="false">Les réglages sont transférés automatiquement vers les nouveaux noms internes : rien n’est perdu</string>
+    <string name="news_v0416_1" formatted="false">Au démarrage : le climat attend la confirmation de la voiture après chaque bouton, règle l\'A/C en dernier et revérifie après 3 s (l\'A/C pouvait rester allumée)</string>
+    <string name="news_v0416_2" formatted="false">La ligne « Dernière application » affiche les étapes effectuées</string>
     <string name="news_v0415_1" formatted="false">La roue dentée de la barre ouvre les réglages du launcher ; ceux du véhicule sont dans la page Apps</string>
     <string name="news_v0415_2" formatted="false">Au démarrage : la direction de l\'air peut aussi être choisie</string>
     <string name="news_v0414_1" formatted="false">Nouvelle section Réglages → Au démarrage : mode de conduite, régénération et climat appliqués une fois par démarrage</string>

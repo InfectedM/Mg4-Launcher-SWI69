@@ -599,6 +599,8 @@
     <string name="news_v0410_2" formatted="false">The log now really shows recent app crashes (the section used to stay empty)</string>
     <string name="news_v0411_1" formatted="false">Code cleaned up and translated to English, diagnostic log in English; log upload removed entirely</string>
     <string name="news_v0411_2" formatted="false">Settings are moved automatically to the new internal names: nothing is lost</string>
+    <string name="news_v0416_1" formatted="false">When the car starts: the climate waits for the car to confirm each button, sets the A/C last and checks again after 3 s (the A/C could stay on)</string>
+    <string name="news_v0416_2" formatted="false">The “Last applied” line shows the steps taken</string>
     <string name="news_v0415_1" formatted="false">The gear in the bar opens the launcher settings; the car settings are in the Apps page</string>
     <string name="news_v0415_2" formatted="false">When the car starts: the air direction can be chosen too</string>
     <string name="news_v0414_1" formatted="false">New section Settings → When the car starts: drive mode, regeneration and climate applied once per start</string>

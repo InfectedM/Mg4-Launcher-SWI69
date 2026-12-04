@@ -622,6 +622,8 @@ PL = {
     'news_v0410_2': 'Log naprawdę pokazuje ostatnie awarie aplikacji (wcześniej sekcja była pusta)',
     'news_v0411_1': 'Kod uporządkowany i przetłumaczony na angielski, dziennik diagnostyczny po angielsku; wysyłanie logów całkowicie usunięte',
     'news_v0411_2': 'Ustawienia są automatycznie przenoszone na nowe nazwy wewnętrzne: nic nie ginie',
+    'news_v0416_1': 'Przy uruchomieniu: klimatyzacja czeka na potwierdzenie auta po każdym przycisku, A/C ustawia na końcu i sprawdza ponownie po 3 s (A/C mogła zostać włączona)',
+    'news_v0416_2': 'Wiersz „Ostatnio zastosowano” pokazuje wykonane kroki',
     'news_v0415_1': 'Koło zębate na pasku otwiera ustawienia launchera; ustawienia auta są na stronie Aplikacje',
     'news_v0415_2': 'Przy uruchomieniu: można też wybrać kierunek nawiewu',
     'news_v0414_1': 'Nowa sekcja Ustawienia → Przy uruchomieniu: tryb jazdy, rekuperacja i klimatyzacja stosowane raz na uruchomienie',

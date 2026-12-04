@@ -599,6 +599,8 @@
     <string name="news_v0410_2" formatted="false">Il log mostra davvero i crash recenti delle app (prima la sezione restava vuota)</string>
     <string name="news_v0411_1" formatted="false">Codice ripulito e tradotto in inglese, registro diagnostico in inglese; invio dei log rimosso del tutto</string>
     <string name="news_v0411_2" formatted="false">Le impostazioni vengono trasferite automaticamente ai nuovi nomi interni: non si perde nulla</string>
+    <string name="news_v0416_1" formatted="false">All\'avvio: il clima attende la conferma dell\'auto dopo ogni pulsante, imposta l\'A/C per ultimo e ricontrolla dopo 3 s (l\'A/C poteva restare acceso)</string>
+    <string name="news_v0416_2" formatted="false">La riga «Ultima applicazione» mostra i passi eseguiti</string>
     <string name="news_v0415_1" formatted="false">La rotella della barra apre le impostazioni del launcher; quelle dell\'auto sono nella pagina App</string>
     <string name="news_v0415_2" formatted="false">All\'avvio: si può scegliere anche la direzione dell\'aria</string>
     <string name="news_v0414_1" formatted="false">Nuova sezione Impostazioni → All\'avvio: modo di guida, rigenerazione e clima applicati una volta per avvio</string>

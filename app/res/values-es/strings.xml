@@ -599,6 +599,8 @@
     <string name="news_v0410_2" formatted="false">El registro muestra de verdad los fallos recientes de las apps (antes la sección quedaba vacía)</string>
     <string name="news_v0411_1" formatted="false">Código limpiado y traducido al inglés, registro de diagnóstico en inglés; envío de registros eliminado por completo</string>
     <string name="news_v0411_2" formatted="false">Los ajustes se trasladan automáticamente a los nuevos nombres internos: no se pierde nada</string>
+    <string name="news_v0416_1" formatted="false">Al arrancar: el clima espera la confirmación del coche tras cada botón, ajusta el A/C al final y vuelve a comprobar a los 3 s (el A/C podía quedarse encendido)</string>
+    <string name="news_v0416_2" formatted="false">La línea «Última aplicación» muestra los pasos realizados</string>
     <string name="news_v0415_1" formatted="false">El engranaje de la barra abre los ajustes del launcher; los del coche están en la página Apps</string>
     <string name="news_v0415_2" formatted="false">Al arrancar: también se puede elegir la dirección del aire</string>
     <string name="news_v0414_1" formatted="false">Nueva sección Ajustes → Al arrancar: modo de conducción, regeneración y clima aplicados una vez por arranque</string>

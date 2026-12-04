@@ -1,6 +1,6 @@
 {
-  "version": "0.4.15",
-  "apk": "releases/MG4Launcher-SWI69-0.4.15.apk",
-  "size": 1572786,
-  "notes": "A roda dentada da barra abre as definições do launcher (as do carro estão no separador Apps). Ao ligar: nova opção Direção do ar."
+  "version": "0.4.16",
+  "apk": "releases/MG4Launcher-SWI69-0.4.16.apk",
+  "size": 1576882,
+  "notes": "Ao ligar: o clima espera que o carro confirme cada botão, acerta o A/C no fim e volta a verificar 3 s depois (o A/C podia ficar ligado). A linha Última aplicação mostra os passos feitos."
 }

@@ -19,7 +19,7 @@ import java.util.Locale;
  * gate) and a launcher update while driving do not apply anything again.
  * <p>
  * Each item can be left as it is ({@link Prefs#KEEP}). Order: drive mode, regeneration, then the climate (power,
- * AUTO / fan, A/C, ECO, recirculation, temperature). The climate commands of the SWI69 are mostly "press" toggles, so
+ * AUTO / fan, temperature, then air direction, recirculation, ECO and A/C last, checked again after 3 s). The climate commands of the SWI69 are mostly "press" toggles, so
  * the state is read first and a button is pressed only when it differs from the wanted one.
  */
 public final class StartProfile {
@@ -151,60 +151,65 @@ public final class StartProfile {
                 add(log, "climate: service not available");
                 return;
             }
-            if ((s.power == 1) != wantOn) {
-                hv.send(HvacClient.SET_POWER_PRESS, 1);
-                s = settle(hv);
-            }
+            StringBuilder steps = new StringBuilder();
+            if ((s.power == 1) != wantOn) s = press(hv, s, "power", x -> x.power, HvacClient.SET_POWER_PRESS, wantOn ? 1 : 0, steps);
             if (!wantOn) {
-                add(log, "climate off" + (s.power == 0 ? "" : " (car reads " + s.power + ")"));
+                add(log, "climate off" + (s.power == 0 ? "" : " (car reads " + s.power + ")") + stepsText(steps));
                 return;
             }
             if (s.power != 1) {
-                add(log, "climate: did not turn on");
+                add(log, "climate: did not turn on" + stepsText(steps));
                 return;
             }
+            s = stable(hv, s);   // after power on the car restores its last state: wait for it before comparing
             int auto = p.startInt(AUTO);
             if (auto == AUTO_MANUAL) {
                 int fan = p.startInt(FAN);
                 int f = Math.max(Math.max(1, s.fanMin), Math.min(Math.min(11, s.fanMax), fan == Prefs.KEEP ? 4 : fan));
-                if (s.fan != f) {
-                    hv.send(HvacClient.SET_AIR_VOLUME, f);
-                    s = settle(hv);
-                }
+                if (s.fan != f) s = set(hv, s, "fan", x -> x.fan, HvacClient.SET_AIR_VOLUME, f, steps);
             } else if (auto != Prefs.KEEP) {
-                if (s.auto != 1) {
-                    hv.send(HvacClient.SET_AUTO_PRESS, 1);
-                    s = settle(hv);
-                }
-                if (s.autoLevel != auto) {
-                    hv.send(HvacClient.SET_AUTO_LEVEL, auto);
-                    s = settle(hv);
-                }
-            }
-            // air direction, the car's 0..6 code (0 face, 1 face+feet, 2 feet, 3 feet+windscreen, 4 windscreen,
-            // 5 all, 6 face+windscreen); after AUTO, because a direction chosen by hand is what the car keeps
-            int air = p.startInt(AIR);
-            if (air != Prefs.KEEP && s.blowerMode != air) {
-                hv.send(HvacClient.SET_BLOWER_MODE, air);
-                s = settle(hv);
-            }
-            s = toggle(hv, s, p.startInt(AC), x -> x.ac, HvacClient.SET_AC_PRESS);
-            s = toggle(hv, s, p.startInt(ECO), x -> x.econ, HvacClient.SET_ECON_PRESS);
-            int rc = p.startInt(RECIRC);
-            for (int i = 0; rc != Prefs.KEEP && s.loop != rc && s.loop >= 0 && i < 3; i++) {
-                hv.send(HvacClient.SET_LOOP_PRESS, 1);
-                s = settle(hv);
+                if (s.auto != 1) s = press(hv, s, "AUTO", x -> x.auto, HvacClient.SET_AUTO_PRESS, 1, steps);
+                if (s.autoLevel != auto) s = set(hv, s, "AUTO intensity", x -> x.autoLevel, HvacClient.SET_AUTO_LEVEL, auto, steps);
             }
             int temp = p.startInt(TEMP);
-            if (temp != Prefs.KEEP) {
-                int t = Math.max(s.setMin(), Math.min(s.setMax(), temp));
-                if (s.temp != t) {
-                    hv.send(HvacClient.SET_DRV_TEMP, t);
-                    s = settle(hv);
+            int t = temp == Prefs.KEEP ? Prefs.KEEP : Math.max(s.setMin(), Math.min(s.setMax(), temp));
+            if (t != Prefs.KEEP && s.temp != t) s = set(hv, s, "temperature", x -> x.temp, HvacClient.SET_DRV_TEMP, t, steps);
+            // 0.4.16: the switches the car may change by itself (direction, recirculation, ECO, A/C) last, A/C at the
+            // very end, then checked again after 3 s (the 0.4.15 log: reads 0.9 s after a press were still the old value,
+            // so recirculation went round 3 times and the A/C ended up on)
+            for (int round = 0; round < 3; round++) {
+                if (round > 0) {
+                    Thread.sleep(3000);
+                    s = hv.readNow();
                 }
+                boolean changed = false;
+                // air direction, the car's 0..6 code (0 face, 1 face+feet, 2 feet, 3 feet+windscreen, 4 windscreen,
+                // 5 all, 6 face+windscreen)
+                int air = p.startInt(AIR);
+                if (air != Prefs.KEEP && s.blowerMode >= 0 && s.blowerMode != air) {
+                    s = set(hv, s, "air", x -> x.blowerMode, HvacClient.SET_BLOWER_MODE, air, steps);
+                    changed = true;
+                }
+                int rc = p.startInt(RECIRC);
+                for (int i = 0; rc != Prefs.KEEP && s.loop >= 0 && s.loop != rc && i < 3; i++) {
+                    s = press(hv, s, "recirculation", x -> x.loop, HvacClient.SET_LOOP_PRESS, rc, steps);
+                    changed = true;
+                }
+                int eco = p.startInt(ECO);
+                if (eco != Prefs.KEEP && s.econ >= 0 && s.econ != eco) {
+                    s = press(hv, s, "ECO", x -> x.econ, HvacClient.SET_ECON_PRESS, eco, steps);
+                    changed = true;
+                }
+                int ac = p.startInt(AC);
+                if (ac != Prefs.KEEP && s.ac >= 0 && s.ac != ac) {
+                    s = press(hv, s, "A/C", x -> x.ac, HvacClient.SET_AC_PRESS, ac, steps);
+                    changed = true;
+                }
+                if (!changed && round > 0) break;
+                if (round > 0) steps.append(steps.length() > 0 ? ", " : "").append("corrected again (round ").append(round + 1).append(")");
             }
             add(log, "climate on · " + s.temp + " °C · AUTO " + s.auto + (s.auto == 1 ? " (intensity " + s.autoLevel + ")" : " · fan " + s.fan)
-                    + " · air " + s.blowerMode + " · A/C " + s.ac + " · ECO " + s.econ + " · recirculation " + s.loop);
+                    + " · air " + s.blowerMode + " · A/C " + s.ac + " · ECO " + s.econ + " · recirculation " + s.loop + stepsText(steps));
         } finally {
             hv.stop();
         }
@@ -214,18 +219,57 @@ public final class StartProfile {
         int of(HvacClient.State s);
     }
 
-    /** Presses a toggle button only if the state read differs from the wanted one (1 on, 0 off). */
-    private static HvacClient.State toggle(HvacClient hv, HvacClient.State s, int want, Field f, int cmd) throws Exception {
-        if (want == Prefs.KEEP) return s;
-        int cur = f.of(s);
-        if (cur < 0 || cur == want) return s;
-        hv.send(cmd, 1);
-        return settle(hv);
+    /** Presses a toggle button once and waits until the car shows the change. */
+    private static HvacClient.State press(HvacClient hv, HvacClient.State s, String name, Field f, int cmd, int want,
+                                          StringBuilder steps) throws Exception {
+        return command(hv, s, name, f, cmd, 1, want, steps);
     }
 
-    private static HvacClient.State settle(HvacClient hv) throws InterruptedException {
-        Thread.sleep(900);
-        return hv.readNow();
+    /** Sends a value and waits until the car shows it. */
+    private static HvacClient.State set(HvacClient hv, HvacClient.State s, String name, Field f, int cmd, int value,
+                                        StringBuilder steps) throws Exception {
+        return command(hv, s, name, f, cmd, value, value, steps);
+    }
+
+    /**
+     * One command, then the state is read every 300 ms until the field changes (up to 4 s) and once more 600 ms
+     * later, so the next decision is never taken on a value the car has not updated yet.
+     */
+    private static HvacClient.State command(HvacClient hv, HvacClient.State s, String name, Field f, int cmd, int arg,
+                                            int want, StringBuilder steps) throws Exception {
+        int before = f.of(s);
+        hv.send(cmd, arg);
+        HvacClient.State r = s;
+        long until = System.currentTimeMillis() + 4000;
+        while (System.currentTimeMillis() < until) {
+            Thread.sleep(300);
+            r = hv.readNow();
+            if (f.of(r) != before) break;
+        }
+        Thread.sleep(600);
+        r = hv.readNow();
+        int after = f.of(r);
+        String step = name + " " + before + "→" + after + (after == want ? "" : after == before ? " (no change)" : " (wanted " + want + ")");
+        steps.append(steps.length() > 0 ? ", " : "").append(step);
+        Diag.put(TAG + ".step", step);
+        return r;
+    }
+
+    /** Reads until two readings 1 s apart are the same (up to 5 s). */
+    private static HvacClient.State stable(HvacClient hv, HvacClient.State s) throws InterruptedException {
+        HvacClient.State prev = s;
+        for (int i = 0; i < 5; i++) {
+            Thread.sleep(1000);
+            HvacClient.State r = hv.readNow();
+            if (r.ac == prev.ac && r.econ == prev.econ && r.loop == prev.loop && r.blowerMode == prev.blowerMode
+                    && r.fan == prev.fan && r.auto == prev.auto && r.temp == prev.temp) return r;
+            prev = r;
+        }
+        return prev;
+    }
+
+    private static String stepsText(StringBuilder steps) {
+        return steps.length() == 0 ? "" : " [" + steps + "]";
     }
 
     private static void add(StringBuilder log, String s) {

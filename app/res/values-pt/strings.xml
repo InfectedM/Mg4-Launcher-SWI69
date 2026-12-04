@@ -599,6 +599,8 @@
     <string name="news_v0410_2" formatted="false">O registo passa a mostrar mesmo os crashes recentes das apps (antes a secção ficava sempre vazia)</string>
     <string name="news_v0411_1" formatted="false">Código limpo e traduzido para inglês, registo de diagnóstico em inglês; envio de registos removido por completo</string>
     <string name="news_v0411_2" formatted="false">As definições passam automaticamente para os novos nomes internos: não se perde nada</string>
+    <string name="news_v0416_1" formatted="false">Ao ligar: o clima espera que o carro confirme cada botão, acerta o A/C no fim e volta a verificar 3 s depois (o A/C podia ficar ligado)</string>
+    <string name="news_v0416_2" formatted="false">A linha «Última aplicação» mostra os passos feitos</string>
     <string name="news_v0415_1" formatted="false">A roda dentada da barra abre as definições do launcher; as do carro estão no separador Apps</string>
     <string name="news_v0415_2" formatted="false">Ao ligar: também se pode escolher a direção do ar</string>
     <string name="news_v0414_1" formatted="false">Nova secção Definições → Ao ligar: modo de condução, regeneração e climatização aplicados uma vez por arranque</string>
