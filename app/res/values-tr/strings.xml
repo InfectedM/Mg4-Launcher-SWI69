@@ -160,7 +160,7 @@
     <string name="app_phone" formatted="false">Telefon</string>
     <string name="app_music" formatted="false">Müzik</string>
     <string name="app_camera" formatted="false">360° kamera</string>
-    <string name="app_settings" formatted="false">Ayarlar</string>
+    <string name="app_settings" formatted="false">Araç ayarları</string>
     <string name="app_sos" formatted="false">SOS çağrısı</string>
     <string name="app_android_settings" formatted="false">Android ayarları</string>
     <string name="app_android_files" formatted="false">Android dosyaları</string>
@@ -535,6 +535,14 @@
     <string name="start_auto" formatted="false">Havalandırma</string>
     <string name="start_manual" formatted="false">Manuel</string>
     <string name="start_fan" formatted="false">Fan hızı</string>
+    <string name="start_air" formatted="false">Hava yönü</string>
+    <string name="air_face" formatted="false">Yüz</string>
+    <string name="air_face_feet" formatted="false">Yüz ve ayak</string>
+    <string name="air_feet" formatted="false">Ayak</string>
+    <string name="air_feet_glass" formatted="false">Ayak ve ön cam</string>
+    <string name="air_glass" formatted="false">Ön cam</string>
+    <string name="air_face_glass" formatted="false">Yüz ve ön cam</string>
+    <string name="air_all" formatted="false">Hepsi</string>
     <string name="tile_drive_mode" formatted="false">Sürüş modu</string>
     <string name="tile_regen" formatted="false">Rejenerasyon</string>
     <string name="win_auto" formatted="false">Araçtan inince kapat</string>
@@ -591,6 +599,8 @@
     <string name="news_v0410_2" formatted="false">Günlük artık son uygulama çökmelerini gerçekten gösteriyor (önceden bölüm boş kalıyordu)</string>
     <string name="news_v0411_1" formatted="false">Kod temizlendi ve İngilizceye çevrildi, tanılama günlüğü İngilizce; günlük gönderimi tamamen kaldırıldı</string>
     <string name="news_v0411_2" formatted="false">Ayarlar yeni dahili adlara otomatik olarak aktarılır: hiçbir şey kaybolmaz</string>
+    <string name="news_v0415_1" formatted="false">Çubuktaki dişli başlatıcı ayarlarını açar; araç ayarları Uygulamalar sayfasındadır</string>
+    <string name="news_v0415_2" formatted="false">Çalıştırınca: hava yönü de seçilebilir</string>
     <string name="news_v0414_1" formatted="false">Yeni bölüm Ayarlar → Çalıştırınca: sürüş modu, rejenerasyon ve klima her çalıştırmada bir kez uygulanır</string>
     <string name="news_v0414_2" formatted="false">Sürüş grubu: sürüş modu ve rejenerasyon için yeni düğmeler</string>
     <string name="news_v0414_3" formatted="false">Harita sekmesi yok: bir navigasyon düğmesi Android Auto/CarPlay ve sonraki manevrayı gösterir</string>

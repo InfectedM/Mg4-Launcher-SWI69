@@ -160,7 +160,7 @@
     <string name="app_phone" formatted="false">Telefono</string>
     <string name="app_music" formatted="false">Musica</string>
     <string name="app_camera" formatted="false">Camera 360°</string>
-    <string name="app_settings" formatted="false">Impostazioni</string>
+    <string name="app_settings" formatted="false">Impostazioni auto</string>
     <string name="app_sos" formatted="false">Chiamata SOS</string>
     <string name="app_android_settings" formatted="false">Impostazioni Android</string>
     <string name="app_android_files" formatted="false">File Android</string>
@@ -535,6 +535,14 @@
     <string name="start_auto" formatted="false">Ventilazione</string>
     <string name="start_manual" formatted="false">Manuale</string>
     <string name="start_fan" formatted="false">Velocità del ventilatore</string>
+    <string name="start_air" formatted="false">Direzione dell\'aria</string>
+    <string name="air_face" formatted="false">Viso</string>
+    <string name="air_face_feet" formatted="false">Viso e piedi</string>
+    <string name="air_feet" formatted="false">Piedi</string>
+    <string name="air_feet_glass" formatted="false">Piedi e parabrezza</string>
+    <string name="air_glass" formatted="false">Parabrezza</string>
+    <string name="air_face_glass" formatted="false">Viso e parabrezza</string>
+    <string name="air_all" formatted="false">Tutte</string>
     <string name="tile_drive_mode" formatted="false">Modo di guida</string>
     <string name="tile_regen" formatted="false">Rigenerazione</string>
     <string name="win_auto" formatted="false">Chiudi quando scendi dall\'auto</string>
@@ -591,6 +599,8 @@
     <string name="news_v0410_2" formatted="false">Il log mostra davvero i crash recenti delle app (prima la sezione restava vuota)</string>
     <string name="news_v0411_1" formatted="false">Codice ripulito e tradotto in inglese, registro diagnostico in inglese; invio dei log rimosso del tutto</string>
     <string name="news_v0411_2" formatted="false">Le impostazioni vengono trasferite automaticamente ai nuovi nomi interni: non si perde nulla</string>
+    <string name="news_v0415_1" formatted="false">La rotella della barra apre le impostazioni del launcher; quelle dell\'auto sono nella pagina App</string>
+    <string name="news_v0415_2" formatted="false">All\'avvio: si può scegliere anche la direzione dell\'aria</string>
     <string name="news_v0414_1" formatted="false">Nuova sezione Impostazioni → All\'avvio: modo di guida, rigenerazione e clima applicati una volta per avvio</string>
     <string name="news_v0414_2" formatted="false">Gruppo Guida: nuovi pulsanti per modo di guida e rigenerazione</string>
     <string name="news_v0414_3" formatted="false">Niente più scheda Mappa: un pulsante di navigazione mostra Android Auto/CarPlay e la prossima manovra</string>

@@ -160,7 +160,7 @@
     <string name="app_phone" formatted="false">Telefone</string>
     <string name="app_music" formatted="false">Música</string>
     <string name="app_camera" formatted="false">Câmara 360°</string>
-    <string name="app_settings" formatted="false">Definições</string>
+    <string name="app_settings" formatted="false">Definições do carro</string>
     <string name="app_sos" formatted="false">Chamada SOS</string>
     <string name="app_android_settings" formatted="false">Definições Android</string>
     <string name="app_android_files" formatted="false">Ficheiros Android</string>
@@ -535,6 +535,14 @@
     <string name="start_auto" formatted="false">Ventilação</string>
     <string name="start_manual" formatted="false">Manual</string>
     <string name="start_fan" formatted="false">Velocidade do ventilador</string>
+    <string name="start_air" formatted="false">Direção do ar</string>
+    <string name="air_face" formatted="false">Cara</string>
+    <string name="air_face_feet" formatted="false">Cara e pés</string>
+    <string name="air_feet" formatted="false">Pés</string>
+    <string name="air_feet_glass" formatted="false">Pés e para-brisas</string>
+    <string name="air_glass" formatted="false">Para-brisas</string>
+    <string name="air_face_glass" formatted="false">Cara e para-brisas</string>
+    <string name="air_all" formatted="false">Todas</string>
     <string name="tile_drive_mode" formatted="false">Modo</string>
     <string name="tile_regen" formatted="false">Regeneração</string>
     <string name="win_auto" formatted="false">Fechar ao sair do carro</string>
@@ -591,6 +599,8 @@
     <string name="news_v0410_2" formatted="false">O registo passa a mostrar mesmo os crashes recentes das apps (antes a secção ficava sempre vazia)</string>
     <string name="news_v0411_1" formatted="false">Código limpo e traduzido para inglês, registo de diagnóstico em inglês; envio de registos removido por completo</string>
     <string name="news_v0411_2" formatted="false">As definições passam automaticamente para os novos nomes internos: não se perde nada</string>
+    <string name="news_v0415_1" formatted="false">A roda dentada da barra abre as definições do launcher; as do carro estão no separador Apps</string>
+    <string name="news_v0415_2" formatted="false">Ao ligar: também se pode escolher a direção do ar</string>
     <string name="news_v0414_1" formatted="false">Nova secção Definições → Ao ligar: modo de condução, regeneração e climatização aplicados uma vez por arranque</string>
     <string name="news_v0414_2" formatted="false">Grupo Condução: botões novos de modo de condução e regeneração</string>
     <string name="news_v0414_3" formatted="false">Sem separador Mapa: um botão de navegação mostra o Android Auto/CarPlay e a próxima manobra</string>

@@ -1,6 +1,6 @@
 {
-  "version": "0.4.14",
-  "apk": "releases/MG4Launcher-SWI69-0.4.14.apk",
-  "size": 1568690,
-  "notes": "Nova secção Ao ligar (modo de condução, regeneração e clima uma vez por arranque), botões de modo e regeneração no grupo Condução, e botão de navegação no lugar do separador Mapa."
+  "version": "0.4.15",
+  "apk": "releases/MG4Launcher-SWI69-0.4.15.apk",
+  "size": 1572786,
+  "notes": "A roda dentada da barra abre as definições do launcher (as do carro estão no separador Apps). Ao ligar: nova opção Direção do ar."
 }

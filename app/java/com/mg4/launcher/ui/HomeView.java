@@ -1899,7 +1899,13 @@ public final class HomeView extends LinearLayout {
                 || (camKind == Cam360.ORIGINAL && Boolean.FALSE.equals(VehicleClient.cameraPresent(vehicle.last().cameraConfig))))
             cameraBtn.setVisibility(GONE);
         bar.addView(cameraBtn);
-        if (!big) bar.addView(shortcut(c, R.drawable.ic_gear, L.s(R.string.app_settings), com.mg4.launcher.apps.MgApps.SETTINGS_PKG, com.mg4.launcher.apps.MgApps.SETTINGS_CLS));
+        // 0.4.15: the gear opens the launcher settings (the car settings are in the Apps page)
+        if (!big) {
+            int gs = bs(64, BIG_SHORTCUT);
+            View gear = barIcon(c, R.drawable.ic_gear, t.text, 0, gs, bs(30, BIG_ICON - 2), 18 * Ui.K, L.s(R.string.settings_desc), v -> host.openSettings());
+            gear.setLayoutParams(Ui.margins(Ui.lp(scWidth(gs), gs), roomy ? scHalf : dp(6), 0, scHalf, 0));
+            bar.addView(gear);
+        }
 
         // fork: the mini-player (or the favorites/shortcuts replacing it) moves to the end of the bar, on the right; fog and
         // shortcuts stay in the middle, closer to the driver (left-hand drive). With right-hand drive the bar is mirrored.

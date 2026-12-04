@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-<a href="releases/MG4Launcher-SWI69-0.4.14.apk"><img alt="Transferir 0.4.14" src="https://img.shields.io/badge/Transferir-0.4.14-2ea44f?style=for-the-badge&logo=android&logoColor=white"></a>
+<a href="releases/MG4Launcher-SWI69-0.4.15.apk"><img alt="Transferir 0.4.15" src="https://img.shields.io/badge/Transferir-0.4.15-2ea44f?style=for-the-badge&logo=android&logoColor=white"></a>
 </p>
 
 <p align="center">
@@ -125,7 +125,8 @@ Substitui o ecrã inicial original MG mantendo as suas funções. Tudo o que est
     Sport), **regeneração** (Baixa → Média → Alta → Adaptativa) e **aquecimento inteligente da bateria** (só os comandos
     que o carro tem).
   - **Faróis de nevoeiro** traseiro (Automático / Mostrar / Esconder) e dianteiros (se existirem).
-  - Atalhos: Telefone, Rádio, **360°** (original, MG4 360, outra app ou escondido), Definições, CarPlay/Android Auto.
+  - Atalhos: Telefone, Rádio, **360°** (original, MG4 360, outra app ou escondido), **Definições do launcher** (as
+    definições do carro estão no separador Apps), CarPlay/Android Auto.
   - Mini leitor; **barra grande** e **botões agrupados** opcionais.
 - **Apps**: desliza o ecrã inicial para a esquerda para ver as apps do carro e as que instalaste; **Editar** escolhe as
   que aparecem. Toque longo numa app instalada → **Desinstalar**. Inclui atalhos para as Definições Android, os Ficheiros
@@ -171,7 +172,8 @@ pode ficar em "Não mexer":
 - **Modo de condução**: Eco, Normal, Sport ou Neve.
 - **Regeneração de travagem**: Baixa, Média, Alta, Adaptativa ou One Pedal.
 - **Climatização**: ligada ou desligada; com ela ligada, temperatura, ventilação (AUTO baixa/média/alta ou manual com a
-  velocidade do ventilador), A/C, ECO e recirculação. Só carrega num botão quando o estado do carro é diferente.
+  velocidade do ventilador), direção do ar (cara, pés, para-brisas e combinações), A/C, ECO e recirculação. Só carrega
+  num botão quando o estado do carro é diferente.
 
 A linha **Última aplicação** diz o que foi feito e se o carro confirmou; **Aplicar agora** experimenta com o carro
 parado. Vem desligado.
@@ -226,7 +228,7 @@ SWI69.
 
 Tens de conseguir abrir um gestor de ficheiros no infoentretenimento.
 
-1. Copia `MG4Launcher-SWI69-0.4.14.apk` para uma pen USB formatada em **FAT32** ou **exFAT**.
+1. Copia `MG4Launcher-SWI69-0.4.15.apk` para uma pen USB formatada em **FAT32** ou **exFAT**.
 2. Liga-a ao carro, abre o gestor de ficheiros e toca no APK.
 3. Se o Android disser que não pode instalar apps desta origem: toca em **Definições**, ativa
    **Permitir desta origem** para o gestor de ficheiros e volta atrás.
@@ -241,7 +243,7 @@ Precisas de um computador com o [adb](https://developer.android.com/tools/releas
 O firmware MG pode bloquear a instalação normal de apps; a opção `-f` permite-a.
 
 ```bash
-adb install -r -f MG4Launcher-SWI69-0.4.14.apk
+adb install -r -f MG4Launcher-SWI69-0.4.15.apk
 adb shell cmd package set-home-activity com.mg4.launcher/.MainActivity
 ```
 
@@ -319,6 +321,12 @@ repositórios originais — o autor do launcher original aceita donativos em
 [PayPal](https://paypal.me/ErnestoMicco?locale.x=it_IT&country.x=IT).
 
 ## Versões
+
+#### 0.4.15 (fork InfectedM)
+- A **roda dentada** da barra abre as **definições do launcher**; as definições do carro ficam no separador Apps (agora
+  com o nome "Definições do carro").
+- **Ao ligar**: nova opção **Direção do ar** (cara, pés, para-brisas e combinações).
+- Janela **Novidades** da 0.4.15.
 
 #### 0.4.14 (fork InfectedM)
 - **Sem separador Mapa**: no SWI69 só tinha um atalho para o Android Auto/CarPlay. No lugar da pastilha

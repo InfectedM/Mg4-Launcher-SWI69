@@ -160,7 +160,7 @@
     <string name="app_phone" formatted="false">Teléfono</string>
     <string name="app_music" formatted="false">Música</string>
     <string name="app_camera" formatted="false">Cámara 360°</string>
-    <string name="app_settings" formatted="false">Ajustes</string>
+    <string name="app_settings" formatted="false">Ajustes del coche</string>
     <string name="app_sos" formatted="false">Llamada SOS</string>
     <string name="app_android_settings" formatted="false">Ajustes de Android</string>
     <string name="app_android_files" formatted="false">Archivos de Android</string>
@@ -535,6 +535,14 @@
     <string name="start_auto" formatted="false">Ventilación</string>
     <string name="start_manual" formatted="false">Manual</string>
     <string name="start_fan" formatted="false">Velocidad del ventilador</string>
+    <string name="start_air" formatted="false">Dirección del aire</string>
+    <string name="air_face" formatted="false">Cara</string>
+    <string name="air_face_feet" formatted="false">Cara y pies</string>
+    <string name="air_feet" formatted="false">Pies</string>
+    <string name="air_feet_glass" formatted="false">Pies y parabrisas</string>
+    <string name="air_glass" formatted="false">Parabrisas</string>
+    <string name="air_face_glass" formatted="false">Cara y parabrisas</string>
+    <string name="air_all" formatted="false">Todas</string>
     <string name="tile_drive_mode" formatted="false">Modo</string>
     <string name="tile_regen" formatted="false">Regeneración</string>
     <string name="win_auto" formatted="false">Cerrar al salir del coche</string>
@@ -591,6 +599,8 @@
     <string name="news_v0410_2" formatted="false">El registro muestra de verdad los fallos recientes de las apps (antes la sección quedaba vacía)</string>
     <string name="news_v0411_1" formatted="false">Código limpiado y traducido al inglés, registro de diagnóstico en inglés; envío de registros eliminado por completo</string>
     <string name="news_v0411_2" formatted="false">Los ajustes se trasladan automáticamente a los nuevos nombres internos: no se pierde nada</string>
+    <string name="news_v0415_1" formatted="false">El engranaje de la barra abre los ajustes del launcher; los del coche están en la página Apps</string>
+    <string name="news_v0415_2" formatted="false">Al arrancar: también se puede elegir la dirección del aire</string>
     <string name="news_v0414_1" formatted="false">Nueva sección Ajustes → Al arrancar: modo de conducción, regeneración y clima aplicados una vez por arranque</string>
     <string name="news_v0414_2" formatted="false">Grupo Conducción: nuevos botones de modo de conducción y regeneración</string>
     <string name="news_v0414_3" formatted="false">Sin pestaña Mapa: un botón de navegación muestra Android Auto/CarPlay y la próxima maniobra</string>

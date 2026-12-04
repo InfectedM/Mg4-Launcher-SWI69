@@ -160,7 +160,7 @@
     <string name="app_phone" formatted="false">Telefon</string>
     <string name="app_music" formatted="false">Musik</string>
     <string name="app_camera" formatted="false">360°-Kamera</string>
-    <string name="app_settings" formatted="false">Einstellungen</string>
+    <string name="app_settings" formatted="false">Fahrzeugeinstellungen</string>
     <string name="app_sos" formatted="false">SOS-Notruf</string>
     <string name="app_android_settings" formatted="false">Android-Einstellungen</string>
     <string name="app_android_files" formatted="false">Android-Dateien</string>
@@ -535,6 +535,14 @@
     <string name="start_auto" formatted="false">Lüftung</string>
     <string name="start_manual" formatted="false">Manuell</string>
     <string name="start_fan" formatted="false">Gebläsestufe</string>
+    <string name="start_air" formatted="false">Luftrichtung</string>
+    <string name="air_face" formatted="false">Gesicht</string>
+    <string name="air_face_feet" formatted="false">Gesicht und Füße</string>
+    <string name="air_feet" formatted="false">Füße</string>
+    <string name="air_feet_glass" formatted="false">Füße und Scheibe</string>
+    <string name="air_glass" formatted="false">Windschutzscheibe</string>
+    <string name="air_face_glass" formatted="false">Gesicht und Scheibe</string>
+    <string name="air_all" formatted="false">Alle</string>
     <string name="tile_drive_mode" formatted="false">Fahrmodus</string>
     <string name="tile_regen" formatted="false">Rekuperation</string>
     <string name="win_auto" formatted="false">Beim Aussteigen schließen</string>
@@ -591,6 +599,8 @@
     <string name="news_v0410_2" formatted="false">Das Log zeigt jetzt wirklich die letzten App-Abstürze (vorher blieb der Abschnitt leer)</string>
     <string name="news_v0411_1" formatted="false">Code bereinigt und ins Englische übersetzt, Diagnoseprotokoll auf Englisch; Log-Upload vollständig entfernt</string>
     <string name="news_v0411_2" formatted="false">Einstellungen werden automatisch auf die neuen internen Namen übertragen: nichts geht verloren</string>
+    <string name="news_v0415_1" formatted="false">Das Zahnrad in der Leiste öffnet die Launcher-Einstellungen; die Fahrzeugeinstellungen sind auf der Apps-Seite</string>
+    <string name="news_v0415_2" formatted="false">Beim Start: auch die Luftrichtung ist wählbar</string>
     <string name="news_v0414_1" formatted="false">Neuer Bereich Einstellungen → Beim Start: Fahrmodus, Rekuperation und Klima einmal pro Start angewendet</string>
     <string name="news_v0414_2" formatted="false">Gruppe Fahren: neue Tasten für Fahrmodus und Rekuperation</string>
     <string name="news_v0414_3" formatted="false">Kein Karten-Reiter mehr: eine Navigationstaste zeigt Android Auto/CarPlay und das nächste Manöver</string>

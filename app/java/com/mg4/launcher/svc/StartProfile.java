@@ -30,7 +30,8 @@ public final class StartProfile {
 
     // keys of the settings (Prefs.startInt)
     public static final String MODE = "startMode", REGEN = "startRegen", POWER = "startPower", TEMP = "startTemp",
-            AUTO = "startAuto", FAN = "startFan", AC = "startAc", ECO = "startEco", RECIRC = "startRecirc";
+            AUTO = "startAuto", FAN = "startFan", AC = "startAc", ECO = "startEco", RECIRC = "startRecirc",
+            AIR = "startAir";
     /** startAuto values: AUTO with intensity (car values 2 low, 1 medium, 0 high) or manual fan. */
     public static final int AUTO_MANUAL = 9;
 
@@ -180,6 +181,13 @@ public final class StartProfile {
                     s = settle(hv);
                 }
             }
+            // air direction, the car's 0..6 code (0 face, 1 face+feet, 2 feet, 3 feet+windscreen, 4 windscreen,
+            // 5 all, 6 face+windscreen); after AUTO, because a direction chosen by hand is what the car keeps
+            int air = p.startInt(AIR);
+            if (air != Prefs.KEEP && s.blowerMode != air) {
+                hv.send(HvacClient.SET_BLOWER_MODE, air);
+                s = settle(hv);
+            }
             s = toggle(hv, s, p.startInt(AC), x -> x.ac, HvacClient.SET_AC_PRESS);
             s = toggle(hv, s, p.startInt(ECO), x -> x.econ, HvacClient.SET_ECON_PRESS);
             int rc = p.startInt(RECIRC);
@@ -196,7 +204,7 @@ public final class StartProfile {
                 }
             }
             add(log, "climate on · " + s.temp + " °C · AUTO " + s.auto + (s.auto == 1 ? " (intensity " + s.autoLevel + ")" : " · fan " + s.fan)
-                    + " · A/C " + s.ac + " · ECO " + s.econ + " · recirculation " + s.loop);
+                    + " · air " + s.blowerMode + " · A/C " + s.ac + " · ECO " + s.econ + " · recirculation " + s.loop);
         } finally {
             hv.stop();
         }

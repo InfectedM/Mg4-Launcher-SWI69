@@ -160,7 +160,7 @@
     <string name="app_phone" formatted="false">Phone</string>
     <string name="app_music" formatted="false">Music</string>
     <string name="app_camera" formatted="false">360° camera</string>
-    <string name="app_settings" formatted="false">Settings</string>
+    <string name="app_settings" formatted="false">Car settings</string>
     <string name="app_sos" formatted="false">SOS call</string>
     <string name="app_android_settings" formatted="false">Android settings</string>
     <string name="app_android_files" formatted="false">Android files</string>
@@ -535,6 +535,14 @@
     <string name="start_auto" formatted="false">Ventilation</string>
     <string name="start_manual" formatted="false">Manual</string>
     <string name="start_fan" formatted="false">Fan speed</string>
+    <string name="start_air" formatted="false">Air direction</string>
+    <string name="air_face" formatted="false">Face</string>
+    <string name="air_face_feet" formatted="false">Face and feet</string>
+    <string name="air_feet" formatted="false">Feet</string>
+    <string name="air_feet_glass" formatted="false">Feet and windscreen</string>
+    <string name="air_glass" formatted="false">Windscreen</string>
+    <string name="air_face_glass" formatted="false">Face and windscreen</string>
+    <string name="air_all" formatted="false">All</string>
     <string name="tile_drive_mode" formatted="false">Drive mode</string>
     <string name="tile_regen" formatted="false">Regeneration</string>
     <string name="win_auto" formatted="false">Close when leaving the car</string>
@@ -591,6 +599,8 @@
     <string name="news_v0410_2" formatted="false">The log now really shows recent app crashes (the section used to stay empty)</string>
     <string name="news_v0411_1" formatted="false">Code cleaned up and translated to English, diagnostic log in English; log upload removed entirely</string>
     <string name="news_v0411_2" formatted="false">Settings are moved automatically to the new internal names: nothing is lost</string>
+    <string name="news_v0415_1" formatted="false">The gear in the bar opens the launcher settings; the car settings are in the Apps page</string>
+    <string name="news_v0415_2" formatted="false">When the car starts: the air direction can be chosen too</string>
     <string name="news_v0414_1" formatted="false">New section Settings → When the car starts: drive mode, regeneration and climate applied once per start</string>
     <string name="news_v0414_2" formatted="false">Driving group: new buttons for drive mode and regeneration</string>
     <string name="news_v0414_3" formatted="false">No more Map tab: a navigation button shows Android Auto/CarPlay and the next maneuver</string>

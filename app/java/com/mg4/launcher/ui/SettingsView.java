@@ -582,6 +582,10 @@ public final class SettingsView extends FrameLayout {
                 new int[]{Prefs.KEEP, 2, 1, 0, com.mg4.launcher.svc.StartProfile.AUTO_MANUAL});
         if (prefs.startInt(com.mg4.launcher.svc.StartProfile.AUTO) == com.mg4.launcher.svc.StartProfile.AUTO_MANUAL)
             startStepper(c, col, L.s(R.string.start_fan), com.mg4.launcher.svc.StartProfile.FAN, 1, 11, 4, "");
+        startChoices(c, col, L.s(R.string.start_air), com.mg4.launcher.svc.StartProfile.AIR,
+                new String[]{keep, L.s(R.string.air_face), L.s(R.string.air_face_feet), L.s(R.string.air_feet), L.s(R.string.air_feet_glass),
+                        L.s(R.string.air_glass), L.s(R.string.air_face_glass), L.s(R.string.air_all)},
+                new int[]{Prefs.KEEP, 0, 1, 2, 3, 4, 6, 5});
         startChoices(c, col, "A/C", com.mg4.launcher.svc.StartProfile.AC, new String[]{keep, on, off}, new int[]{Prefs.KEEP, 1, 0});
         startChoices(c, col, "ECO", com.mg4.launcher.svc.StartProfile.ECO, new String[]{keep, on, off}, new int[]{Prefs.KEEP, 1, 0});
         startChoices(c, col, L.s(R.string.tile_recirc), com.mg4.launcher.svc.StartProfile.RECIRC,
