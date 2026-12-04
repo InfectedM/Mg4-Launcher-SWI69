@@ -508,6 +508,35 @@
     <string name="chk_ready" formatted="false">READY okundu</string>
     <string name="sec_windows" formatted="false">Camlar</string>
     <string name="sec_windows_sub" formatted="false">Otomatik kapatma, cam başına mod</string>
+    <string name="sec_start" formatted="false">Çalıştırınca</string>
+    <string name="sec_start_sub" formatted="false">Sürüş modu, rejenerasyon, klima</string>
+    <string name="start_enabled" formatted="false">Çalıştırınca uygula</string>
+    <string name="start_enabled_sub" formatted="false">Her çalıştırmada bir kez, araç READY olduğunda (kısa duruştan sonra değil)</string>
+    <string name="start_last" formatted="false">Son uygulama</string>
+    <string name="start_last_none" formatted="false">Henüz uygulanmadı</string>
+    <string name="start_apply_now" formatted="false">Şimdi uygula</string>
+    <string name="start_applying" formatted="false">Birkaç saniye içinde uygulanıyor: sonuç burada görünür</string>
+    <string name="start_hint" formatted="false">Her öğe olduğu gibi bırakılabilir. Yeni bir çalıştırma sayılması için araç en az 10 dakika READY dışında kalmış olmalıdır.</string>
+    <string name="start_keep" formatted="false">Dokunma</string>
+    <string name="start_driving" formatted="false">Sürüş</string>
+    <string name="start_mode" formatted="false">Sürüş modu</string>
+    <string name="start_mode_snow" formatted="false">Kar</string>
+    <string name="mode_custom" formatted="false">Özel</string>
+    <string name="start_regen" formatted="false">Fren rejenerasyonu</string>
+    <string name="regen_low" formatted="false">Düşük</string>
+    <string name="regen_medium" formatted="false">Orta</string>
+    <string name="regen_high" formatted="false">Yüksek</string>
+    <string name="regen_adaptive" formatted="false">Uyarlanabilir</string>
+    <string name="start_climate" formatted="false">Klima</string>
+    <string name="start_on" formatted="false">Açık</string>
+    <string name="start_off" formatted="false">Kapalı</string>
+    <string name="start_power" formatted="false">Çalıştırınca klima</string>
+    <string name="start_temp" formatted="false">Sıcaklık</string>
+    <string name="start_auto" formatted="false">Havalandırma</string>
+    <string name="start_manual" formatted="false">Manuel</string>
+    <string name="start_fan" formatted="false">Fan hızı</string>
+    <string name="tile_drive_mode" formatted="false">Sürüş modu</string>
+    <string name="tile_regen" formatted="false">Rejenerasyon</string>
     <string name="win_auto" formatted="false">Araçtan inince kapat</string>
     <string name="win_auto_sub" formatted="false">Sürüşten sonra, araç P\'deyken: indiğinizde camları kapatır</string>
     <string name="win_status_title" formatted="false">Durum</string>
@@ -562,6 +591,9 @@
     <string name="news_v0410_2" formatted="false">Günlük artık son uygulama çökmelerini gerçekten gösteriyor (önceden bölüm boş kalıyordu)</string>
     <string name="news_v0411_1" formatted="false">Kod temizlendi ve İngilizceye çevrildi, tanılama günlüğü İngilizce; günlük gönderimi tamamen kaldırıldı</string>
     <string name="news_v0411_2" formatted="false">Ayarlar yeni dahili adlara otomatik olarak aktarılır: hiçbir şey kaybolmaz</string>
+    <string name="news_v0414_1" formatted="false">Yeni bölüm Ayarlar → Çalıştırınca: sürüş modu, rejenerasyon ve klima her çalıştırmada bir kez uygulanır</string>
+    <string name="news_v0414_2" formatted="false">Sürüş grubu: sürüş modu ve rejenerasyon için yeni düğmeler</string>
+    <string name="news_v0414_3" formatted="false">Harita sekmesi yok: bir navigasyon düğmesi Android Auto/CarPlay ve sonraki manevrayı gösterir</string>
     <string name="news_v0413_1" formatted="false">Android Auto ve CarPlay ile klima: yuvarlak yüzen bir düğme klimayı açar; Waze veya Maps düğmelerini kapatmayacağı yere sürükle</string>
     <string name="news_v0413_2" formatted="false">Klima ekranı: kapatma düğmesi sürücü tarafında ve açma/kapama düğmesi kaldırıldı (fiziksel düğme var)</string>
     <string name="news_v0412_1" formatted="false">MG4 Klima launcher’a entegre edildi: klima ekranı klima düğmesinden ve orijinal klima uygulamasının yerine açılır, ayrı uygulama gerekmez</string>

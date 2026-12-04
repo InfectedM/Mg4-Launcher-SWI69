@@ -508,6 +508,35 @@
     <string name="chk_ready" formatted="false">READY gelesen</string>
     <string name="sec_windows" formatted="false">Fenster</string>
     <string name="sec_windows_sub" formatted="false">Automatisch schließen, Modus je Fenster</string>
+    <string name="sec_start" formatted="false">Beim Start</string>
+    <string name="sec_start_sub" formatted="false">Fahrmodus, Rekuperation, Klima</string>
+    <string name="start_enabled" formatted="false">Beim Start anwenden</string>
+    <string name="start_enabled_sub" formatted="false">Einmal pro Start, wenn das Auto READY ist (nicht nach einem kurzen Halt)</string>
+    <string name="start_last" formatted="false">Zuletzt angewendet</string>
+    <string name="start_last_none" formatted="false">Noch nicht angewendet</string>
+    <string name="start_apply_now" formatted="false">Jetzt anwenden</string>
+    <string name="start_applying" formatted="false">Wird in wenigen Sekunden angewendet: das Ergebnis erscheint hier</string>
+    <string name="start_hint" formatted="false">Jeder Punkt kann bleiben, wie er ist. Das Auto muss mindestens 10 Minuten nicht READY gewesen sein, damit es als neuer Start zählt.</string>
+    <string name="start_keep" formatted="false">Nicht ändern</string>
+    <string name="start_driving" formatted="false">Fahren</string>
+    <string name="start_mode" formatted="false">Fahrmodus</string>
+    <string name="start_mode_snow" formatted="false">Schnee</string>
+    <string name="mode_custom" formatted="false">Individuell</string>
+    <string name="start_regen" formatted="false">Rekuperation</string>
+    <string name="regen_low" formatted="false">Niedrig</string>
+    <string name="regen_medium" formatted="false">Mittel</string>
+    <string name="regen_high" formatted="false">Hoch</string>
+    <string name="regen_adaptive" formatted="false">Adaptiv</string>
+    <string name="start_climate" formatted="false">Klima</string>
+    <string name="start_on" formatted="false">Ein</string>
+    <string name="start_off" formatted="false">Aus</string>
+    <string name="start_power" formatted="false">Klima beim Start</string>
+    <string name="start_temp" formatted="false">Temperatur</string>
+    <string name="start_auto" formatted="false">Lüftung</string>
+    <string name="start_manual" formatted="false">Manuell</string>
+    <string name="start_fan" formatted="false">Gebläsestufe</string>
+    <string name="tile_drive_mode" formatted="false">Fahrmodus</string>
+    <string name="tile_regen" formatted="false">Rekuperation</string>
     <string name="win_auto" formatted="false">Beim Aussteigen schließen</string>
     <string name="win_auto_sub" formatted="false">Nach einer Fahrt, Auto in P: schließt die Fenster, wenn Sie aussteigen</string>
     <string name="win_status_title" formatted="false">Status</string>
@@ -562,6 +591,9 @@
     <string name="news_v0410_2" formatted="false">Das Log zeigt jetzt wirklich die letzten App-Abstürze (vorher blieb der Abschnitt leer)</string>
     <string name="news_v0411_1" formatted="false">Code bereinigt und ins Englische übersetzt, Diagnoseprotokoll auf Englisch; Log-Upload vollständig entfernt</string>
     <string name="news_v0411_2" formatted="false">Einstellungen werden automatisch auf die neuen internen Namen übertragen: nichts geht verloren</string>
+    <string name="news_v0414_1" formatted="false">Neuer Bereich Einstellungen → Beim Start: Fahrmodus, Rekuperation und Klima einmal pro Start angewendet</string>
+    <string name="news_v0414_2" formatted="false">Gruppe Fahren: neue Tasten für Fahrmodus und Rekuperation</string>
+    <string name="news_v0414_3" formatted="false">Kein Karten-Reiter mehr: eine Navigationstaste zeigt Android Auto/CarPlay und das nächste Manöver</string>
     <string name="news_v0413_1" formatted="false">Klima mit Android Auto und CarPlay: ein runder schwebender Knopf öffnet das Klima; zieh ihn dorthin, wo er keine Waze- oder Maps-Tasten verdeckt</string>
     <string name="news_v0413_2" formatted="false">Klimabildschirm: der Schließen-Knopf ist auf der Fahrerseite und der Ein/Aus-Knopf wurde entfernt (es gibt eine physische Taste)</string>
     <string name="news_v0412_1" formatted="false">MG4 Klima im Launcher integriert: der Klimabildschirm öffnet sich über die Klimataste und anstelle der Original-Klima-App, ohne separate App</string>

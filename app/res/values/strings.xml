@@ -508,6 +508,35 @@
     <string name="chk_ready" formatted="false">READY read</string>
     <string name="sec_windows" formatted="false">Windows</string>
     <string name="sec_windows_sub" formatted="false">Auto close, per-window mode</string>
+    <string name="sec_start" formatted="false">When the car starts</string>
+    <string name="sec_start_sub" formatted="false">Drive mode, regeneration, climate</string>
+    <string name="start_enabled" formatted="false">Apply when the car starts</string>
+    <string name="start_enabled_sub" formatted="false">Once per start, when the car goes to READY (not after a short stop)</string>
+    <string name="start_last" formatted="false">Last applied</string>
+    <string name="start_last_none" formatted="false">Not applied yet</string>
+    <string name="start_apply_now" formatted="false">Apply now</string>
+    <string name="start_applying" formatted="false">Applying in a few seconds: the result shows up here</string>
+    <string name="start_hint" formatted="false">Each item can be left as it is. The car must have been out of READY for at least 10 minutes for it to count as a new start.</string>
+    <string name="start_keep" formatted="false">Leave as is</string>
+    <string name="start_driving" formatted="false">Driving</string>
+    <string name="start_mode" formatted="false">Drive mode</string>
+    <string name="start_mode_snow" formatted="false">Snow</string>
+    <string name="mode_custom" formatted="false">Custom</string>
+    <string name="start_regen" formatted="false">Brake regeneration</string>
+    <string name="regen_low" formatted="false">Low</string>
+    <string name="regen_medium" formatted="false">Medium</string>
+    <string name="regen_high" formatted="false">High</string>
+    <string name="regen_adaptive" formatted="false">Adaptive</string>
+    <string name="start_climate" formatted="false">Climate</string>
+    <string name="start_on" formatted="false">On</string>
+    <string name="start_off" formatted="false">Off</string>
+    <string name="start_power" formatted="false">Climate at start</string>
+    <string name="start_temp" formatted="false">Temperature</string>
+    <string name="start_auto" formatted="false">Ventilation</string>
+    <string name="start_manual" formatted="false">Manual</string>
+    <string name="start_fan" formatted="false">Fan speed</string>
+    <string name="tile_drive_mode" formatted="false">Drive mode</string>
+    <string name="tile_regen" formatted="false">Regeneration</string>
     <string name="win_auto" formatted="false">Close when leaving the car</string>
     <string name="win_auto_sub" formatted="false">After a drive, with the car in P: closes the windows when you get out</string>
     <string name="win_status_title" formatted="false">Status</string>
@@ -562,6 +591,9 @@
     <string name="news_v0410_2" formatted="false">The log now really shows recent app crashes (the section used to stay empty)</string>
     <string name="news_v0411_1" formatted="false">Code cleaned up and translated to English, diagnostic log in English; log upload removed entirely</string>
     <string name="news_v0411_2" formatted="false">Settings are moved automatically to the new internal names: nothing is lost</string>
+    <string name="news_v0414_1" formatted="false">New section Settings → When the car starts: drive mode, regeneration and climate applied once per start</string>
+    <string name="news_v0414_2" formatted="false">Driving group: new buttons for drive mode and regeneration</string>
+    <string name="news_v0414_3" formatted="false">No more Map tab: a navigation button shows Android Auto/CarPlay and the next maneuver</string>
     <string name="news_v0413_1" formatted="false">Climate with Android Auto and CarPlay: a round floating button opens the climate; drag it where it does not cover Waze or Maps buttons</string>
     <string name="news_v0413_2" formatted="false">Climate screen: the close button is on the driver side and the power button was removed (the car has a physical one)</string>
     <string name="news_v0412_1" formatted="false">MG4 Clima built into the launcher: the climate screen opens from the climate button and instead of the original climate app, with no separate app</string>

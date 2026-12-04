@@ -163,6 +163,9 @@ public final class VehicleClient {
         public int opd = -1;              // One Pedal Drive: 1 on, 0 off, -1 unavailable
         /** Smart battery heating (fork): 1 on, 0 off, -1 unavailable. */
         public int batHeat = -1;
+        /** 0.4.14: drive mode (car value: 2 Eco, 3 Normal, 4 Sport, 6 Snow, 7 Custom) and regeneration
+         *  (0 low, 1 medium, 2 high, 3 adaptive, 5 off, 6 One Pedal); -1 unavailable. */
+        public int driveMode = -1, regen = -1;
         public int opdInhibit;            // OPD inhibit reason (1 charging, 2 system, 3 conditions), 0 none
         public int fanLevel = -1;         // 0 off, 1..max, 15 auto
         public int fanMin = FAN_MIN, fanMax = FAN_MAX;
@@ -378,6 +381,7 @@ public final class VehicleClient {
         main.post(() -> {
             if (listener != null) listener.onVehicleState(s);
         });
+        StartProfile.onVehicle(ctx, this, s);
     }
 
     private boolean loopSupported = true;
@@ -484,6 +488,7 @@ public final class VehicleClient {
         }
         long now = android.os.SystemClock.uptimeMillis();
         readBatteryHeat(s, now);
+        readDriving(s, now);
         if (props.ready() && now - propsAt > 5000) {
             propsAt = now;
             int[] ids = {CarProps.TIRE_FL, CarProps.TIRE_FR, CarProps.TIRE_RL, CarProps.TIRE_RR};
@@ -944,6 +949,161 @@ public final class VehicleClient {
             poll();
         });
         return next;
+    }
+
+    // ---- 0.4.14: drive mode and regeneration (CarService properties, as MG4Control) ------------
+
+    /**
+     * DRIVE_MODE 0x2140A17C and REGEN_LEVEL 0x2140A191, global properties documented by MG4Control (SliDeeN).
+     * The area is taken from the property list; if the property is not listed, the global area 0x1000000 and
+     * then 0 are tried, and the one that reads is kept.
+     */
+    public static final int DRIVE_MODE = 0x2140a17c, REGEN_LEVEL = 0x2140a191;
+    public static final int MODE_ECO = 2, MODE_NORMAL = 3, MODE_SPORT = 4, MODE_SNOW = 6, MODE_CUSTOM = 7;
+    public static final int REGEN_LOW = 0, REGEN_MEDIUM = 1, REGEN_HIGH = 2, REGEN_ADAPTIVE = 3, REGEN_OFF = 5, REGEN_ONE_PEDAL = 6;
+    private static final int K_DRIVE_MODE = 0x2140a17c, K_REGEN = 0x2140a191;
+    private static final long DRIVE_HOLD_MS = 6000;
+    private final Map<Integer, Integer> propArea = new HashMap<>();
+    private String drivingLog = "";
+
+    private int areaFor(int prop) {
+        Integer a = propArea.get(prop);
+        if (a != null) return a;
+        java.util.LinkedHashSet<Integer> tries = new java.util.LinkedHashSet<>();
+        if (props.has(prop)) for (int x : props.areasOf(prop)) tries.add(x);
+        tries.add(0x1000000);
+        tries.add(0);
+        for (int x : tries) {
+            if (props.getIntAt(prop, x) != Integer.MIN_VALUE) {
+                propArea.put(prop, x);
+                return x;
+            }
+        }
+        return Integer.MIN_VALUE;
+    }
+
+    private int readProp(int prop) {
+        int area = areaFor(prop);
+        return area == Integer.MIN_VALUE ? Integer.MIN_VALUE : props.getIntAt(prop, area);
+    }
+
+    private void readDriving(State s, long now) {
+        if (props == null || !props.ready()) return;
+        int m = readProp(DRIVE_MODE), r = readProp(REGEN_LEVEL);
+        s.driveMode = held(K_DRIVE_MODE, m == Integer.MIN_VALUE ? -1 : m, now);
+        s.regen = held(K_REGEN, r == Integer.MIN_VALUE ? -1 : r, now);
+        String txt = "mode " + (m == Integer.MIN_VALUE ? "unreadable" : m + " (" + driveModeName(m) + ")")
+                + " · regeneration " + (r == Integer.MIN_VALUE ? "unreadable" : r + " (" + regenName(r) + ")")
+                + " · areas " + propArea;
+        if (!txt.equals(drivingLog)) {
+            drivingLog = txt;
+            Diag.put("drive.state", txt);
+        }
+    }
+
+    public static String driveModeName(int v) {
+        switch (v) {
+            case MODE_ECO: return "Eco";
+            case MODE_NORMAL: return "Normal";
+            case MODE_SPORT: return "Sport";
+            case MODE_SNOW: return "Snow";
+            case MODE_CUSTOM: return "Custom";
+            default: return "unknown";
+        }
+    }
+
+    public static String regenName(int v) {
+        switch (v) {
+            case REGEN_LOW: return "low";
+            case REGEN_MEDIUM: return "medium";
+            case REGEN_HIGH: return "high";
+            case REGEN_ADAPTIVE: return "adaptive";
+            case REGEN_OFF: return "off";
+            case REGEN_ONE_PEDAL: return "One Pedal";
+            default: return "unknown";
+        }
+    }
+
+    /** Writes the drive mode (car value). Must run on the vehicle thread; true if the write was accepted. */
+    boolean writeDriveMode(int value) {
+        if (props == null || !props.ready()) return false;
+        int area = areaFor(DRIVE_MODE);
+        boolean ok = props.setIntAt(DRIVE_MODE, area == Integer.MIN_VALUE ? 0x1000000 : area, value);
+        Diag.put("command.last", "drive.mode · " + driveModeName(value) + " (" + value + ")" + (ok ? "" : " · failed"));
+        return ok;
+    }
+
+    /**
+     * Writes the regeneration level. One Pedal goes through its own switch (as the One Pedal tile); any other level
+     * first turns One Pedal off, as MG4Control does. Vehicle thread; true if the write was accepted.
+     */
+    boolean writeRegen(int value) {
+        if (props == null || !props.ready()) return false;
+        boolean ok;
+        if (value == REGEN_ONE_PEDAL) {
+            ok = setOpdNow(1);
+        } else {
+            if (last.opd == 1) setOpdNow(0);
+            int area = areaFor(REGEN_LEVEL);
+            ok = props.setIntAt(REGEN_LEVEL, area == Integer.MIN_VALUE ? 0x1000000 : area, value);
+        }
+        Diag.put("command.last", "drive.regen · " + regenName(value) + " (" + value + ")" + (ok ? "" : " · failed"));
+        return ok;
+    }
+
+    private boolean setOpdNow(int on) {
+        try {
+            IBinder v = vs();
+            if (v == null) return false;
+            Rpc.call(v, VS, VS_SET_OPD, p -> p.writeInt(on));
+            return true;
+        } catch (Exception e) {
+            Diag.error("adas.opd", e.toString());
+            forget(BIND_VS);
+            return false;
+        }
+    }
+
+    /** Reads the two values now (vehicle thread), -1 if unreadable: {mode, regeneration}. */
+    int[] readDrivingNow() {
+        if (props == null || !props.ready()) return new int[]{-1, -1};
+        int m = readProp(DRIVE_MODE), r = readProp(REGEN_LEVEL);
+        return new int[]{m == Integer.MIN_VALUE ? -1 : m, r == Integer.MIN_VALUE ? -1 : r};
+    }
+
+    /** Runs on the vehicle thread (for StartProfile). */
+    void post(Runnable r, long delayMs) {
+        if (bg != null) bg.postDelayed(r, delayMs);
+    }
+
+    /** Next drive mode from the bar: Eco → Normal → Sport → Eco. */
+    public void cycleDriveMode() {
+        if (bg == null) return;
+        int cur = predicted(K_DRIVE_MODE, last.driveMode);
+        if (cur < 0) return;
+        int next = cur == MODE_ECO ? MODE_NORMAL : cur == MODE_NORMAL ? MODE_SPORT : MODE_ECO;
+        synchronized (holds) {
+            holds.put(K_DRIVE_MODE, new long[]{next, android.os.SystemClock.uptimeMillis() + DRIVE_HOLD_MS});
+        }
+        bg.post(() -> {
+            writeDriveMode(next);
+            poll();
+        });
+    }
+
+    /** Next regeneration level from the bar: low → medium → high → adaptive → low (One Pedal has its own tile). */
+    public void cycleRegen() {
+        if (bg == null) return;
+        int cur = predicted(K_REGEN, last.regen);
+        if (cur < 0) return;
+        int next = cur == REGEN_LOW ? REGEN_MEDIUM : cur == REGEN_MEDIUM ? REGEN_HIGH : cur == REGEN_HIGH ? REGEN_ADAPTIVE : REGEN_LOW;
+        synchronized (holds) {
+            holds.put(K_REGEN, new long[]{next, android.os.SystemClock.uptimeMillis() + DRIVE_HOLD_MS});
+        }
+        bg.post(() -> {
+            writeRegen(next);
+            poll();
+        });
     }
 
     // ---- charging states ----------------------------------------------------------------------

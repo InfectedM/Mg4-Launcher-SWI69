@@ -62,6 +62,45 @@ public final class Prefs {
     public static final int[] WIN_DELAYS = {0, 3, 5, 10, 20, 30};
     public static final int[] WIN_VOLUMES = {25, 50, 75, 100};
 
+    // ---- 0.4.14: settings applied when the car starts (StartProfile) ----------------------------
+    /** "Leave as it is" for every choice of the start profile. */
+    public static final int KEEP = -1;
+
+    public boolean startEnabled() {
+        return sp.getBoolean("startEnabled", false);
+    }
+
+    public void setStartEnabled(boolean on) {
+        sp.edit().putBoolean("startEnabled", on).apply();
+    }
+
+    /** Integer setting of the start profile ("startMode", "startRegen", "startPower", "startTemp", "startAuto",
+     *  "startFan", "startAc", "startEco", "startRecirc"); KEEP if not set. */
+    public int startInt(String key) {
+        return sp.getInt(key, KEEP);
+    }
+
+    public void setStartInt(String key, int v) {
+        sp.edit().putInt(key, v).apply();
+    }
+
+    /** Last moment (wall clock) the car was seen in READY, to tell a new start from a short stop. */
+    public long lastReadyAt() {
+        return sp.getLong("lastReadyAt", 0);
+    }
+
+    public void setLastReadyAt(long t) {
+        sp.edit().putLong("lastReadyAt", t).apply();
+    }
+
+    public String startLast() {
+        return sp.getString("startLast", "");
+    }
+
+    public void setStartLast(String s) {
+        sp.edit().putString("startLast", s).apply();
+    }
+
     public boolean winAuto() {
         return sp.getBoolean("winAuto", false);
     }

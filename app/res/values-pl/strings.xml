@@ -508,6 +508,35 @@
     <string name="chk_ready" formatted="false">READY odczytany</string>
     <string name="sec_windows" formatted="false">Szyby</string>
     <string name="sec_windows_sub" formatted="false">Automatyczne zamykanie, tryb każdej szyby</string>
+    <string name="sec_start" formatted="false">Przy uruchomieniu</string>
+    <string name="sec_start_sub" formatted="false">Tryb jazdy, rekuperacja, klimatyzacja</string>
+    <string name="start_enabled" formatted="false">Zastosuj przy uruchomieniu</string>
+    <string name="start_enabled_sub" formatted="false">Raz na uruchomienie, gdy auto przejdzie w READY (nie po krótkim postoju)</string>
+    <string name="start_last" formatted="false">Ostatnio zastosowano</string>
+    <string name="start_last_none" formatted="false">Jeszcze nie zastosowano</string>
+    <string name="start_apply_now" formatted="false">Zastosuj teraz</string>
+    <string name="start_applying" formatted="false">Zastosowanie za kilka sekund: wynik pojawi się tutaj</string>
+    <string name="start_hint" formatted="false">Każdą pozycję można zostawić bez zmian. Auto musi być poza READY co najmniej 10 minut, aby liczyło się to jako nowe uruchomienie.</string>
+    <string name="start_keep" formatted="false">Nie zmieniaj</string>
+    <string name="start_driving" formatted="false">Jazda</string>
+    <string name="start_mode" formatted="false">Tryb jazdy</string>
+    <string name="start_mode_snow" formatted="false">Śnieg</string>
+    <string name="mode_custom" formatted="false">Własny</string>
+    <string name="start_regen" formatted="false">Rekuperacja hamowania</string>
+    <string name="regen_low" formatted="false">Niska</string>
+    <string name="regen_medium" formatted="false">Średnia</string>
+    <string name="regen_high" formatted="false">Wysoka</string>
+    <string name="regen_adaptive" formatted="false">Adaptacyjna</string>
+    <string name="start_climate" formatted="false">Klimatyzacja</string>
+    <string name="start_on" formatted="false">Włączona</string>
+    <string name="start_off" formatted="false">Wyłączona</string>
+    <string name="start_power" formatted="false">Klimatyzacja przy uruchomieniu</string>
+    <string name="start_temp" formatted="false">Temperatura</string>
+    <string name="start_auto" formatted="false">Nawiew</string>
+    <string name="start_manual" formatted="false">Ręczny</string>
+    <string name="start_fan" formatted="false">Prędkość wentylatora</string>
+    <string name="tile_drive_mode" formatted="false">Tryb jazdy</string>
+    <string name="tile_regen" formatted="false">Rekuperacja</string>
     <string name="win_auto" formatted="false">Zamykaj po wyjściu z auta</string>
     <string name="win_auto_sub" formatted="false">Po jeździe, z autem na P: zamyka szyby, gdy wysiadasz</string>
     <string name="win_status_title" formatted="false">Stan</string>
@@ -562,6 +591,9 @@
     <string name="news_v0410_2" formatted="false">Log naprawdę pokazuje ostatnie awarie aplikacji (wcześniej sekcja była pusta)</string>
     <string name="news_v0411_1" formatted="false">Kod uporządkowany i przetłumaczony na angielski, dziennik diagnostyczny po angielsku; wysyłanie logów całkowicie usunięte</string>
     <string name="news_v0411_2" formatted="false">Ustawienia są automatycznie przenoszone na nowe nazwy wewnętrzne: nic nie ginie</string>
+    <string name="news_v0414_1" formatted="false">Nowa sekcja Ustawienia → Przy uruchomieniu: tryb jazdy, rekuperacja i klimatyzacja stosowane raz na uruchomienie</string>
+    <string name="news_v0414_2" formatted="false">Grupa Jazda: nowe przyciski trybu jazdy i rekuperacji</string>
+    <string name="news_v0414_3" formatted="false">Bez karty Mapa: przycisk nawigacji pokazuje Android Auto/CarPlay i następny manewr</string>
     <string name="news_v0413_1" formatted="false">Klimatyzacja z Android Auto i CarPlay: okrągły pływający przycisk otwiera klimatyzację; przeciągnij go tam, gdzie nie zasłania przycisków Waze ani Map</string>
     <string name="news_v0413_2" formatted="false">Ekran klimatyzacji: przycisk zamykania jest po stronie kierowcy, a przycisk wyłączania usunięto (jest przycisk fizyczny)</string>
     <string name="news_v0412_1" formatted="false">MG4 Klimatyzacja wbudowana w launcher: ekran klimatyzacji otwiera się przyciskiem klimatyzacji i zamiast oryginalnej aplikacji, bez osobnej aplikacji</string>

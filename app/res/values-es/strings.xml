@@ -508,6 +508,35 @@
     <string name="chk_ready" formatted="false">READY leído</string>
     <string name="sec_windows" formatted="false">Ventanillas</string>
     <string name="sec_windows_sub" formatted="false">Cierre automático, modo por ventanilla</string>
+    <string name="sec_start" formatted="false">Al arrancar</string>
+    <string name="sec_start_sub" formatted="false">Modo de conducción, regeneración, clima</string>
+    <string name="start_enabled" formatted="false">Aplicar al arrancar</string>
+    <string name="start_enabled_sub" formatted="false">Una vez por arranque, cuando el coche pasa a READY (no tras una parada corta)</string>
+    <string name="start_last" formatted="false">Última aplicación</string>
+    <string name="start_last_none" formatted="false">Aún no aplicado</string>
+    <string name="start_apply_now" formatted="false">Aplicar ahora</string>
+    <string name="start_applying" formatted="false">Se aplica en unos segundos: el resultado aparece aquí</string>
+    <string name="start_hint" formatted="false">Cada opción puede quedarse como está. El coche debe haber estado fuera de READY al menos 10 minutos para contar como un nuevo arranque.</string>
+    <string name="start_keep" formatted="false">No tocar</string>
+    <string name="start_driving" formatted="false">Conducción</string>
+    <string name="start_mode" formatted="false">Modo de conducción</string>
+    <string name="start_mode_snow" formatted="false">Nieve</string>
+    <string name="mode_custom" formatted="false">Personalizado</string>
+    <string name="start_regen" formatted="false">Regeneración en frenada</string>
+    <string name="regen_low" formatted="false">Baja</string>
+    <string name="regen_medium" formatted="false">Media</string>
+    <string name="regen_high" formatted="false">Alta</string>
+    <string name="regen_adaptive" formatted="false">Adaptativa</string>
+    <string name="start_climate" formatted="false">Climatización</string>
+    <string name="start_on" formatted="false">Encendido</string>
+    <string name="start_off" formatted="false">Apagado</string>
+    <string name="start_power" formatted="false">Climatización al arrancar</string>
+    <string name="start_temp" formatted="false">Temperatura</string>
+    <string name="start_auto" formatted="false">Ventilación</string>
+    <string name="start_manual" formatted="false">Manual</string>
+    <string name="start_fan" formatted="false">Velocidad del ventilador</string>
+    <string name="tile_drive_mode" formatted="false">Modo</string>
+    <string name="tile_regen" formatted="false">Regeneración</string>
     <string name="win_auto" formatted="false">Cerrar al salir del coche</string>
     <string name="win_auto_sub" formatted="false">Tras un viaje, con el coche en P: cierra las ventanillas cuando sales</string>
     <string name="win_status_title" formatted="false">Estado</string>
@@ -562,6 +591,9 @@
     <string name="news_v0410_2" formatted="false">El registro muestra de verdad los fallos recientes de las apps (antes la sección quedaba vacía)</string>
     <string name="news_v0411_1" formatted="false">Código limpiado y traducido al inglés, registro de diagnóstico en inglés; envío de registros eliminado por completo</string>
     <string name="news_v0411_2" formatted="false">Los ajustes se trasladan automáticamente a los nuevos nombres internos: no se pierde nada</string>
+    <string name="news_v0414_1" formatted="false">Nueva sección Ajustes → Al arrancar: modo de conducción, regeneración y clima aplicados una vez por arranque</string>
+    <string name="news_v0414_2" formatted="false">Grupo Conducción: nuevos botones de modo de conducción y regeneración</string>
+    <string name="news_v0414_3" formatted="false">Sin pestaña Mapa: un botón de navegación muestra Android Auto/CarPlay y la próxima maniobra</string>
     <string name="news_v0413_1" formatted="false">Clima con Android Auto y CarPlay: un botón redondo flotante abre el clima; arrástralo donde no tape los botones de Waze o Maps</string>
     <string name="news_v0413_2" formatted="false">Pantalla de clima: el botón de cerrar está del lado del conductor y se quitó el botón de apagado (hay un botón físico)</string>
     <string name="news_v0412_1" formatted="false">MG4 Clima integrada en el launcher: la pantalla de clima se abre desde el botón del clima y en lugar de la app de clima original, sin app aparte</string>

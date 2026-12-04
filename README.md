@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-<a href="releases/MG4Launcher-SWI69-0.4.13.apk"><img alt="Transferir 0.4.13" src="https://img.shields.io/badge/Transferir-0.4.13-2ea44f?style=for-the-badge&logo=android&logoColor=white"></a>
+<a href="releases/MG4Launcher-SWI69-0.4.14.apk"><img alt="Transferir 0.4.14" src="https://img.shields.io/badge/Transferir-0.4.14-2ea44f?style=for-the-badge&logo=android&logoColor=white"></a>
 </p>
 
 <p align="center">
@@ -105,10 +105,10 @@ Substitui o ecrã inicial original MG mantendo as suas funções. Tudo o que est
   - **Botões de carregamento** opcionais: limite de carga, corrente AC, iniciar/parar o carregamento ou o V2L (com
     confirmação), **carregamento programado** (como na app Energia) e **desbloquear a tomada**.
 - Toque no carro ou no V2L → app Energia. **Toque longo no carro → definições do launcher.**
-- **Mapa / Multimédia / CarPlay** (à direita):
-  - **Mapa**: a navegação faz-se com CarPlay / Android Auto ou com a app de navegação que escolheres (Google Maps,
-    Waze, ABRP…). Durante a navegação mostra as indicações do telemóvel; sem navegação, um cartão para abrir o CarPlay /
-    Android Auto.
+- **Multimédia e navegação** (à direita):
+  - **Botão de navegação** em baixo à esquerda (desde a 0.4.14, no lugar do antigo separador Mapa): com o telemóvel
+    ligado mostra **Android Auto** / **CarPlay** e abre a projeção; durante a navegação mostra a **próxima manobra**
+    (distância e rua) e abre o Android Auto / CarPlay na navegação. Sem telemóvel fica escondido.
   - **Multimédia**: abre na fonte que está a tocar; um botão por fonte (Rádio, USB 1, USB 2, Bluetooth, Online,
     CarPlay/Android Auto), podendo escolher quais aparecem. Rádio com **FM / DAB**, **lista de estações**, **favoritos**
     (toque longo para adicionar/remover) e **logótipos** das estações.
@@ -117,12 +117,13 @@ Substitui o ecrã inicial original MG mantendo as suas funções. Tudo o que est
   - Ao lado do clima, um painel à escolha: **música**, **favoritos do telemóvel** (chamada com um toque) ou **atalhos
     de apps**.
   - Pastilha com **Bluetooth** e **Wi-Fi** (sinal em 4 barras) em cima à direita, e um botão à escolha ao lado de
-    Mapa/Multimédia (CarPlay/Android Auto, uma app ou nenhum).
+    botão de navegação (uma app ou nenhum).
 - **Barra inferior**, com comandos grandes para usar a conduzir:
   - **Climatização**: temperatura ‹ › (LO, 16…30, HI), ventilação ‹ › (OFF / 1…11 / A), **A/C**, **AUTO**,
     **recirculação** de 3 estados; toque no número abre o ecrã de clima. Opcionalmente **bancos e volante aquecidos**.
-  - Grupo **Condução**: LKA, One Pedal, assistente Off/ACC/TJA, pedal do travão e **aquecimento inteligente da
-    bateria** (só os comandos que o carro tem).
+  - Grupo **Condução**: LKA, One Pedal, assistente Off/ACC/TJA, pedal do travão, **modo de condução** (Eco → Normal →
+    Sport), **regeneração** (Baixa → Média → Alta → Adaptativa) e **aquecimento inteligente da bateria** (só os comandos
+    que o carro tem).
   - **Faróis de nevoeiro** traseiro (Automático / Mostrar / Esconder) e dianteiros (se existirem).
   - Atalhos: Telefone, Rádio, **360°** (original, MG4 360, outra app ou escondido), Definições, CarPlay/Android Auto.
   - Mini leitor; **barra grande** e **botões agrupados** opcionais.
@@ -162,6 +163,19 @@ contagem começa ao abrir ou ao fechar a porta, com atraso (0–30 s) e bip conf
 Desligado. A contagem cancela-se ao reabrir a porta, sair de P, ligar o carro ou mexer num vidro. Botão **Fechar os
 vidros agora**. Funciona com o launcher em segundo plano. Vem desligado (Definições → Vidros).
 
+### Ao ligar o carro
+
+Baseado no [MG4Control](https://github.com/SliDeeN/MG4Control). Uma vez por arranque (quando o carro fica em READY
+depois de pelo menos 10 minutos sem READY), o launcher aplica o que escolheres em Definições → **Ao ligar**; cada item
+pode ficar em "Não mexer":
+- **Modo de condução**: Eco, Normal, Sport ou Neve.
+- **Regeneração de travagem**: Baixa, Média, Alta, Adaptativa ou One Pedal.
+- **Climatização**: ligada ou desligada; com ela ligada, temperatura, ventilação (AUTO baixa/média/alta ou manual com a
+  velocidade do ventilador), A/C, ECO e recirculação. Só carrega num botão quando o estado do carro é diferente.
+
+A linha **Última aplicação** diz o que foi feito e se o carro confirmou; **Aplicar agora** experimenta com o carro
+parado. Vem desligado.
+
 ### Sistema e arranque
 
 - **Arranque ao ligar**: o launcher é o ecrã inicial e volta sozinho para a frente se o sistema abrir o ecrã MG.
@@ -185,8 +199,8 @@ vidros agora**. Funciona com o launcher em segundo plano. Vem desligado (Defini�
 ### Definições
 
 Toque longo no carro (ou roda dentada da página Apps). Secções: **Carro** (cor, jantes, tejadilho, lado de condução,
-animação de carregamento) · **Vidros** · **Início** (data, bateria, distância, pneus, temperatura interior, limite,
-navegador, fontes de áudio, botão ao lado de Mapa/Multimédia) · **Barra e botões** · **Rádio e logótipos** ·
+animação de carregamento) · **Vidros** · **Ao ligar** (modo de condução, regeneração, clima) · **Início** (data,
+bateria, distância, pneus, temperatura interior, limite, navegador, fontes de áudio, botão ao lado da navegação) · **Barra e botões** · **Rádio e logótipos** ·
 **Aspeto** (tema, tamanhos, idioma) · **Início e apps** (início predefinido, arranque seguro, modo oficina, marcha-atrás,
 dongle, ecrã inicial original) · **Sistema** (atualizações, verificação de funções, diagnóstico, guardar registo,
 desinstalar).
@@ -212,7 +226,7 @@ SWI69.
 
 Tens de conseguir abrir um gestor de ficheiros no infoentretenimento.
 
-1. Copia `MG4Launcher-SWI69-0.4.13.apk` para uma pen USB formatada em **FAT32** ou **exFAT**.
+1. Copia `MG4Launcher-SWI69-0.4.14.apk` para uma pen USB formatada em **FAT32** ou **exFAT**.
 2. Liga-a ao carro, abre o gestor de ficheiros e toca no APK.
 3. Se o Android disser que não pode instalar apps desta origem: toca em **Definições**, ativa
    **Permitir desta origem** para o gestor de ficheiros e volta atrás.
@@ -227,7 +241,7 @@ Precisas de um computador com o [adb](https://developer.android.com/tools/releas
 O firmware MG pode bloquear a instalação normal de apps; a opção `-f` permite-a.
 
 ```bash
-adb install -r -f MG4Launcher-SWI69-0.4.13.apk
+adb install -r -f MG4Launcher-SWI69-0.4.14.apk
 adb shell cmd package set-home-activity com.mg4.launcher/.MainActivity
 ```
 
@@ -296,8 +310,8 @@ Desde a 0.4.11 já não recebe alterações do repositório original; as atualiz
 | Launcher base | — | [**MG4 Launcher SWI69**](https://github.com/ernestomicco2026-cell/Mg4-Launcher-SWI69), de Ernesto Micco |
 | **Ecrã de clima** | Botão do clima, app de climatização original | [**MG4 Clima**](https://github.com/ernestomicco2026-cell/HVAC-Clima-MG4) 1.4.5, de Ernesto Micco |
 | **Vidros** (fecho automático) | Definições → Vidros | [**WinClose**](https://github.com/Skittle6938/winclose), de [Skittle6938](https://github.com/Skittle6938) |
-| **Vidros** no firmware sem a função antiga, **aquecimento da bateria** | Vidros; barra → Condução | [**MG4Control**](https://github.com/SliDeeN/MG4Control), de [SliDeeN](https://github.com/SliDeeN) |
-| Sem envio de registos, código em inglês, botão flutuante do clima, etc. | — | este fork |
+| **Vidros** no firmware sem a função antiga, **aquecimento da bateria**, **Ao ligar** (modo, regeneração, clima) e botões de modo/regeneração | Vidros; Ao ligar; barra → Condução | [**MG4Control**](https://github.com/SliDeeN/MG4Control), de [SliDeeN](https://github.com/SliDeeN) |
+| Sem envio de registos, código em inglês, botão flutuante do clima, botão de navegação, etc. | — | este fork |
 
 Os Vidros e o aquecimento da bateria foram **reescritos em Java** para o launcher (sem código copiado desses projetos);
 o mérito da descoberta de como o carro funciona é dos respetivos criadores. Se gostas destas funções, visita e apoia os
@@ -305,6 +319,18 @@ repositórios originais — o autor do launcher original aceita donativos em
 [PayPal](https://paypal.me/ErnestoMicco?locale.x=it_IT&country.x=IT).
 
 ## Versões
+
+#### 0.4.14 (fork InfectedM)
+- **Sem separador Mapa**: no SWI69 só tinha um atalho para o Android Auto/CarPlay. No lugar da pastilha
+  [Mapa | Multimédia] há um **botão de navegação**: escondido sem telemóvel, **Android Auto** / **CarPlay** com o
+  telemóvel ligado e a **próxima manobra** (distância e rua) durante a navegação. O quadro fica sempre em Multimédia.
+- **Ao ligar** (nova secção das definições, baseada no [MG4Control](https://github.com/SliDeeN/MG4Control) de SliDeeN):
+  modo de condução, regeneração de travagem e climatização (ligada/desligada, temperatura, AUTO com intensidade ou
+  ventilador manual, A/C, ECO, recirculação) aplicados uma vez por arranque; cada item pode ficar em "Não mexer";
+  **Aplicar agora** e linha **Última aplicação**. Vem desligado.
+- **Grupo Condução**: botões novos de **modo de condução** (Eco → Normal → Sport) e **regeneração** (Baixa → Média →
+  Alta → Adaptativa), só se o carro os deixar ler. O registo ganha a linha `drive.state` com os valores do carro.
+- Janela **Novidades** da 0.4.14.
 
 #### 0.4.13 (fork InfectedM)
 - **Clima com o Android Auto/CarPlay**: a zona invisível no meio da barra de cima passa a ser um **botão redondo

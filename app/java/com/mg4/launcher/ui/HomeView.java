@@ -54,7 +54,7 @@ public final class HomeView extends LinearLayout {
         boolean canOpenCamera();
     }
 
-    private static final int TAB_MAP = 0, TAB_MEDIA = 1, TAB_PHONE = 2;
+    private static final int TAB_MEDIA = 1, TAB_PHONE = 2;
 
     private final Theme t;
     private final Prefs prefs;
@@ -81,8 +81,8 @@ public final class HomeView extends LinearLayout {
 
     // right panel
     private FrameLayout right;
-    private View mapPanel, mediaPanel, phonePanel;
-    private TextView tabMap, tabMedia, tabPhone;
+    private View mediaPanel, phonePanel;
+    private TextView tabPhone;
     /**
      * 1.0.4 (new layout): base sizes (dp, they grow with "Dimensione comandi").
      * SRC_H source buttons (+15% compared to the previous 48), TABS_H Map/Media row (6 + 48 + 6),
@@ -105,15 +105,13 @@ public final class HomeView extends LinearLayout {
     private boolean userPickedTab;
     private boolean wasNavigating;
 
-    // map
-    private LinearLayout navIdle, navCard, navEta;
-    private TextView navCardTitle, navCardSub, navEtaArrive, navEtaMin, navEtaKm;
-    private View navHomeBtn, navOfficeBtn;
-    private LinearLayout navWith, navWithBox, navPlaces;
-    private TextView navDefaultTv, navSearchTv;
-    private ImageView navSearchIcon;
-    private FrameLayout navGo;
-    private boolean navWithPhone;
+    // navigation button (in place of the old Map/Media tabs): CarPlay/Android Auto, or the next maneuver
+    private LinearLayout navBtn;
+    private ImageView navBtnIcon;
+    private TextView navBtnText;
+    private int navBtnIconType = -2;
+    private String navBtnLog = "";
+    private NavClient.State lastNav;
 
     // media
     private LinearLayout srcRow, stationPanel, stationList, stationEmpty, stationHead;
@@ -240,7 +238,7 @@ public final class HomeView extends LinearLayout {
     }
 
     public void refreshNav() {
-        buildNavWith(getContext(), navWithPhone);
+        updateNavButton();
     }
 
     public void applyCarLook() {
@@ -680,10 +678,8 @@ public final class HomeView extends LinearLayout {
         f.setBackground(Ui.round(t.panel, dp(24)));
         f.setClipToOutline(true);
 
-        mapPanel = buildMapPanel(c);
         mediaPanel = buildMediaPanel(c);
         phonePanel = buildPhonePanel(c);
-        f.addView(mapPanel, new FrameLayout.LayoutParams(-1, -1));
         f.addView(mediaPanel, new FrameLayout.LayoutParams(-1, -1));
         f.addView(phonePanel, new FrameLayout.LayoutParams(-1, -1));
 
@@ -692,8 +688,11 @@ public final class HomeView extends LinearLayout {
         // fork: no vertical padding; each tab takes the full height (60 instead of 48) and the background is drawn with
         // 6 dp margin top and bottom (InsetDrawable in styleTab): the look stays the same and the touch area grows
         tabs.setPadding(dp(6), 0, dp(6), 0);
-        tabMap = addTab(c, tabs, L.s(R.string.tab_map), TAB_MAP);
-        tabMedia = addTab(c, tabs, L.s(R.string.tab_media), TAB_MEDIA);
+        // 0.4.14: no Map face any more (on the SWI69 it only held a CarPlay/Android Auto shortcut). In place of the
+        // Map/Media tabs a navigation button: hidden without a phone, "Android Auto"/"CarPlay" with one, the next
+        // maneuver while the phone navigates. The panel always shows Media.
+        navBtn = buildNavButton(c);
+        tabs.addView(navBtn, Ui.lp(-2, tp(TABS_H - 12) + 2 * dp(6)));
         tabPhone = addTab(c, tabs, "CarPlay", TAB_PHONE);
         // 0.9.6: a single tap opens CarPlay / Android Auto (before, the first tap only showed the tab)
         // 1.0.4 (point E5): CarPlay / Android Auto are no longer a tab: they appear in the bottom bar on the right
@@ -750,20 +749,9 @@ public final class HomeView extends LinearLayout {
         tabsBox = tabs;
         // the favorites start right after Map/Media
         tabs.addOnLayoutChangeListener((v, l, tp, r, b, ol, ot, or, ob) -> {
-            if (favBottom == null || r - l == or - ol) return;
-            android.view.ViewGroup.MarginLayoutParams fl = (android.view.ViewGroup.MarginLayoutParams) favScroll.getLayoutParams();
-            int want = inset + (r - l) + dp(16);
-            if (fl.leftMargin != want) {
-                fl.leftMargin = want;
-                favScroll.setLayoutParams(fl);
-            }
+            if (r - l != or - ol) fitFavorites();
         });
-        // Map: title, search and arrival stay above the Map/Media row
-        int above = tabsBottom() + tp(TABS_H) + dp(12);
-        navIdle.setPadding(navIdle.getPaddingLeft(), navIdle.getPaddingTop(), navIdle.getPaddingRight(), above);
-        FrameLayout.LayoutParams el = (FrameLayout.LayoutParams) navEta.getLayoutParams();
-        el.bottomMargin = above;
-        navEta.setLayoutParams(el);
+        favInset = inset;
         topRightBox = topRight;
         topRight.addOnLayoutChangeListener((v, l, tp, r, b, ol, ot, or, ob) -> {
             if (l != ol || r != or) fitSources();
@@ -796,11 +784,8 @@ public final class HomeView extends LinearLayout {
     private void selectTab(int which, boolean byUser) {
         tab = which;
         if (byUser) userPickedTab = true;
-        mapPanel.setVisibility(which == TAB_MAP ? VISIBLE : GONE);
         mediaPanel.setVisibility(which == TAB_MEDIA ? VISIBLE : GONE);
         phonePanel.setVisibility(which == TAB_PHONE ? VISIBLE : GONE);
-        styleTab(tabMap, which == TAB_MAP);
-        styleTab(tabMedia, which == TAB_MEDIA);
         styleTab(tabPhone, which == TAB_PHONE);
     }
 
@@ -809,111 +794,6 @@ public final class HomeView extends LinearLayout {
         tv.setBackground(new android.graphics.drawable.InsetDrawable(bg, 0, dp(6), 0, dp(6)));
         tv.setPadding(tp(22), 0, tp(22), 0);   // a background with margins replaces the padding: restore the one from addTab
         tv.setTextColor(on ? t.panel : t.sub);
-    }
-
-    // ---- map ---------------------------------------------------------------------------------
-
-    private View buildMapPanel(Context c) {
-        FrameLayout f = new FrameLayout(c);
-        Bars.MapDecor decor = new Bars.MapDecor(c);
-        decor.setColors(t.map, t.road, t.roadMinor);
-        f.addView(decor, new FrameLayout.LayoutParams(-1, -1));
-
-        // gradient veil from the left: the text stays readable over the decorative map
-        View veil = new View(c);
-        veil.setBackground(new android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[]{withAlpha(t.panel, 0xF2), withAlpha(t.panel, 0xC8), withAlpha(t.panel, 0x00)}));
-        f.addView(veil, new FrameLayout.LayoutParams(dp(820), -1));
-
-        // no navigation: title, search bar, Home / Work, "Apri con"
-        navIdle = Ui.column(c);
-        navIdle.setGravity(Gravity.CENTER_VERTICAL);
-        navIdle.setPadding(dp(48), dp(30), dp(40), dp(28));
-
-        TextView q = Ui.text(c, L.s(R.string.where_to), 44, t.text, Ui.MEDIUM);
-        q.setLetterSpacing(-0.01f);
-        navIdle.addView(q);
-        navDefaultTv = Ui.oneLine(Ui.text(c, "", 18, t.sub, Ui.REGULAR));
-        navIdle.addView(navDefaultTv, Ui.margins(new LayoutParams(-2, -2), 0, dp(6), 0, 0));
-
-        LinearLayout search = Ui.row(c);
-        search.setGravity(Gravity.CENTER_VERTICAL);
-        search.setPadding(dp(26), 0, dp(12), 0);
-        search.setBackground(Ui.pressable(c, t.chip, 38, t));
-        search.setClickable(true);
-        // SWI69: no MG navigator, navigation goes through CarPlay / Android Auto: the bar opens the phone
-        search.setContentDescription(L.s(R.string.nav_waiting));
-        search.setOnClickListener(v -> host.launchNavigator());
-        navSearchIcon = Ui.icon(c, R.drawable.ic_smartphone, t.sub, 28);
-        search.addView(navSearchIcon, new LayoutParams(tp(28), tp(28)));
-        navSearchTv = Ui.oneLine(Ui.text(c, L.s(R.string.nav_waiting), ts(22), t.sub, Ui.REGULAR));
-        search.addView(navSearchTv, Ui.margins(Ui.lpWeight(0, -2, 1), dp(16), 0, dp(12), 0));
-        FrameLayout go = new FrameLayout(c);
-        go.setBackground(Ui.round(t.accent, tp(26)));
-        go.addView(Ui.icon(c, R.drawable.ic_nav, t.onAccent, 26), new FrameLayout.LayoutParams(tp(26), tp(26), Gravity.CENTER));
-        navGo = go;
-        search.addView(go, new LayoutParams(tp(52), tp(52)));
-        navIdle.addView(search, Ui.margins(new LayoutParams(dp(640), tp(76)), 0, dp(22), 0, 0));
-
-        navPlaces = Ui.row(c);
-        navHomeBtn = placeTile(c, R.drawable.ic_home, L.s(R.string.home_place), v -> nav.goHome());
-        navOfficeBtn = placeTile(c, R.drawable.ic_work, L.s(R.string.work_place), v -> nav.goOffice());
-        navPlaces.addView(navHomeBtn, Ui.margins(new LayoutParams(dp(312), tp(88)), 0, 0, dp(16), 0));
-        navPlaces.addView(navOfficeBtn, new LayoutParams(dp(312), tp(88)));
-        navIdle.addView(navPlaces, Ui.margins(new LayoutParams(-2, -2), 0, dp(16), 0, 0));
-
-        // open with: MG / phone (CarPlay, Android Auto) / installed navigators (Waze, Google Maps...)
-        navWithBox = Ui.column(c);
-        LinearLayout wl = Ui.row(c);
-        wl.setGravity(Gravity.BOTTOM);
-        TextView wt = Ui.text(c, L.s(R.string.open_with).toUpperCase(L.locale()), 13, t.sub, Ui.MEDIUM);
-        wt.setLetterSpacing(0.08f);
-        wl.addView(wt);
-        wl.addView(Ui.oneLine(Ui.text(c, "· " + L.s(R.string.open_with_hint), 13, t.sub, Ui.REGULAR)),
-                Ui.margins(new LayoutParams(-2, -2), dp(8), 0, 0, 0));
-        navWithBox.addView(wl);
-        navWith = Ui.row(c);
-        navWithBox.addView(navWith, Ui.margins(new LayoutParams(-2, -2), -dp(5), dp(8), 0, 0));
-        navIdle.addView(navWithBox, Ui.margins(new LayoutParams(-2, -2), 0, dp(22), 0, 0));
-        buildNavWith(c, false);
-        f.addView(navIdle, new FrameLayout.LayoutParams(-1, -1));
-
-        // navigation in progress: instruction in the top left + arrival at the bottom
-        navCard = Ui.row(c);
-        navCard.setBackground(Ui.round(t.overlay, dp(18)));
-        navCard.setPadding(dp(22), dp(16), dp(26), dp(16));
-        navCard.addView(Ui.icon(c, R.drawable.ic_turn, t.text, 44));
-        LinearLayout txt = Ui.column(c);
-        navCardTitle = Ui.oneLine(Ui.text(c, "", 30, t.text, Ui.MEDIUM));
-        navCardSub = Ui.oneLine(Ui.text(c, "", 18, t.sub, Ui.REGULAR));
-        txt.addView(navCardTitle);
-        txt.addView(navCardSub, Ui.margins(new LayoutParams(-2, -2), 0, dp(4), 0, 0));
-        navCard.addView(txt, Ui.margins(new LayoutParams(-2, -2), dp(18), 0, 0, 0));
-        navCard.setClickable(true);
-        navCard.setOnClickListener(v -> openNavigation());
-        FrameLayout.LayoutParams cl = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.START);
-        cl.setMargins(dp(20 + (rhd && sysIndicator ? SYSTEM_LIGHT_INSET : 0)), dp(20), dp(20), 0);
-        f.addView(navCard, cl);
-
-        navEta = Ui.row(c);
-        navEta.setBackground(Ui.round(t.overlay, dp(16)));
-        navEta.setPadding(dp(18), dp(12), dp(18), dp(12));
-        navEtaArrive = Ui.text(c, "", 18, t.text, Ui.MEDIUM);
-        navEtaMin = Ui.text(c, "", 18, t.text, Ui.MEDIUM);
-        navEtaKm = Ui.text(c, "", 18, t.text, Ui.MEDIUM);
-        navEta.addView(navEtaArrive);
-        navEta.addView(navEtaMin, Ui.margins(new LayoutParams(-2, -2), dp(22), 0, 0, 0));
-        navEta.addView(navEtaKm, Ui.margins(new LayoutParams(-2, -2), dp(22), 0, 0, 0));
-        FrameLayout.LayoutParams el = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.START);
-        el.setMargins(dp(20), 0, 0, dp(20));
-        f.addView(navEta, el);
-        navCard.setVisibility(GONE);
-        navEta.setVisibility(GONE);
-
-        // it is not a mini map but a shortcut: a label in the bottom right says so
-        f.addView(shortcutHint(c, L.s(R.string.map_shortcut_hint)), hintLp());
-        return f;
     }
 
     /** "Shortcut" label: icon + text on a veiled background. */
@@ -933,115 +813,128 @@ public final class HomeView extends LinearLayout {
         return lp;
     }
 
-    private static int withAlpha(int color, int alpha) {
-        return (color & 0x00FFFFFF) | (alpha << 24);
+    public void onNav(NavClient.State n) {
+        lastNav = n;
+        updateNavButton();
     }
 
-    /** Home / Work box: icon in a circle + name + "Avvia percorso". */
-    private LinearLayout placeTile(Context c, int icon, String label, View.OnClickListener l) {
-        LinearLayout tile = Ui.row(c);
-        tile.setGravity(Gravity.CENTER_VERTICAL);
-        tile.setPadding(dp(16), 0, dp(18), 0);
-        tile.setBackground(Ui.pressable(c, t.chip, 22, t));
-        tile.setClickable(true);
-        tile.setContentDescription(label);
-        tile.setOnClickListener(l);
-        FrameLayout ic = new FrameLayout(c);
-        ic.setBackground(Ui.round(t.overlay, dp(28)));
-        ic.addView(Ui.icon(c, icon, t.text, 26), new FrameLayout.LayoutParams(tp(26), tp(26), Gravity.CENTER));
-        tile.addView(ic, new LayoutParams(tp(56), tp(56)));
-        LinearLayout tx = Ui.column(c);
-        tx.addView(Ui.oneLine(Ui.text(c, label, ts(21), t.text, Ui.MEDIUM)));
-        tx.addView(Ui.oneLine(Ui.text(c, L.s(R.string.go_there), ts(15), t.sub, Ui.REGULAR)), Ui.margins(new LayoutParams(-2, -2), 0, dp(2), 0, 0));
-        tile.addView(tx, Ui.margins(Ui.lpWeight(0, -2, 1), dp(16), 0, 0, 0));
-        tile.addView(Ui.icon(c, R.drawable.ic_chev_right, t.sub, 22), new LayoutParams(dp(22), dp(22)));
-        return tile;
+    /** Navigation button: built once, then only text, icon and visibility change. */
+    private LinearLayout buildNavButton(Context c) {
+        LinearLayout b = Ui.row(c);
+        b.setGravity(Gravity.CENTER_VERTICAL);
+        b.setBackground(new android.graphics.drawable.InsetDrawable(Ui.pressable(c, t.chip, 12, t), 0, dp(6), 0, dp(6)));
+        b.setPadding(tp(18), 0, tp(22), 0);   // after the background: an InsetDrawable replaces the padding
+        b.setClickable(true);
+        b.setOnClickListener(v -> onNavButton());
+        navBtnIcon = new ImageView(c);
+        b.addView(navBtnIcon, new LayoutParams(tp(30), tp(30)));
+        navBtnText = Ui.oneLine(Ui.text(c, "", ts(18), t.text, Ui.MEDIUM));
+        // with the bigger control sizes the maneuver text is cut, so the favorites keep room
+        navBtnText.setMaxWidth(dp(prefs.uiScale() >= 2 ? 300 : 460));
+        b.addView(navBtnText, Ui.margins(new LayoutParams(-2, -2), tp(12), 0, 0, 0));
+        b.setVisibility(GONE);
+        return b;
     }
 
-    /**
-     * "Apri con" row and phone status. SWI69: no MG navigator, so no "MG" button; the phone
-     * (CarPlay / Android Auto) when connected, plus the navigators installed in the car (Waze, Google Maps...).
-     */
-    private void buildNavWith(Context c, boolean phone) {
-        navWithPhone = phone;
-        navWith.removeAllViews();
-        String pref = prefs.navApp();
-        String phoneName = media.last().deviceType == MediaClient.DEV_AAUTO ? "Android Auto" : "CarPlay";
-        if (phone) addNavChip(c, phoneName, Prefs.NAV_PHONE, pref);
-        String defName = phone ? phoneName : "";
-        for (com.mg4.launcher.apps.AppCatalog.App a : host.otherNavApps()) {
-            addNavChip(c, a.label, a.packageName, pref);
-            if (a.packageName.equals(pref)) defName = a.label;
-        }
-        navDefaultTv.setText(phone ? L.f(R.string.nav_sub_phone, phoneName) : L.s(R.string.nav_sub_nophone));
-        navSearchTv.setText(phone ? L.f(R.string.nav_open_on, defName.isEmpty() ? phoneName : defName) : L.s(R.string.nav_waiting));
-        navSearchTv.setTextColor(phone ? t.text : t.sub);
-        navSearchIcon.setColorFilter(phone ? t.text : t.sub);
-        navGo.setAlpha(phone ? 1f : 0.35f);
-        navWithBox.setVisibility(navWith.getChildCount() > 0 ? VISIBLE : GONE);
-    }
-
-    private void addNavChip(Context c, String label, String value, String pref) {
-        boolean def = value.equals(pref) || (Prefs.NAV_AUTO.equals(pref) && value.equals(Prefs.NAV_PHONE));
-        TextView chip = Ui.text(c, label, ts(16), def ? t.text : t.sub, Ui.MEDIUM);
-        chip.setGravity(Gravity.CENTER);
-        chip.setPadding(tp(18), 0, tp(18), 0);
-        chip.setMinHeight(tp(44));
-        chip.setBackground(Ui.pressable(c, def ? t.chip : t.overlay, 22, t));
-        chip.setClickable(true);
-        chip.setOnClickListener(v -> host.launchNavigator(value));
-        chip.setOnLongClickListener(v -> {
-            prefs.setNavApp(value);
-            buildNavWith(getContext(), navWithPhone);
-            return true;
-        });
-        navWith.addView(chip, Ui.margins(Ui.lp(-2, tp(44)), dp(5), 0, dp(5), 0));
-        chip.setBackground(Ui.pressable(c, def ? t.text : t.chip, 22, t));
-        chip.setTextColor(def ? t.panel : t.text);
-    }
-
-    private void openNavigation() {
+    private void onNavButton() {
         MediaClient.State m = media.last();
+        NavClient.State n = lastNav;
         if (m.deviceType != 0 && m.tbtActive) {
             media.openProjection();
             media.openRemoteNavigation();
-        } else {
+        } else if (n != null && n.navigating) {
             host.launchNavigator();
+        } else if (m.deviceType != 0) {
+            media.openProjection();
         }
     }
 
-    public void onNav(NavClient.State n) {
+    /** Shows the navigation button only with a phone connected or while navigating; text and icon follow the state. */
+    private void updateNavButton() {
+        if (navBtn == null) return;
         MediaClient.State m = media.last();
-        boolean remote = m.deviceType != 0 && m.tbtActive;
-        boolean guiding = n.navigating || remote;
-        navHomeBtn.setVisibility(n.connected && n.hasHome ? VISIBLE : GONE);
-        navOfficeBtn.setVisibility(n.connected && n.hasOffice ? VISIBLE : GONE);
-        navPlaces.setVisibility(n.connected && (n.hasHome || n.hasOffice) ? VISIBLE : GONE);
-        navIdle.setVisibility(guiding ? GONE : VISIBLE);
-        navCard.setVisibility(guiding ? VISIBLE : GONE);
-        navEta.setVisibility(n.navigating && !remote && n.remainSeconds > 0 ? VISIBLE : GONE);
+        NavClient.State n = lastNav;
+        boolean phone = m.deviceType != 0, remote = phone && m.tbtActive, local = n != null && n.navigating;
+        String name = m.deviceType == MediaClient.DEV_AAUTO ? "Android Auto" : "CarPlay";
+        String text;
+        int icon;   // -1 = icon of the CarPlay/Android Auto app, otherwise a drawable
         if (remote) {
-            navCardTitle.setText(m.tbtDistance.isEmpty() ? (m.deviceType == MediaClient.DEV_AAUTO ? "Android Auto" : "CarPlay") : m.tbtDistance);
-            navCardSub.setText(m.tbtRoad.isEmpty() ? L.s(R.string.nav_phone) : m.tbtRoad);
-        } else if (n.navigating) {
-            if (n.turnMeters >= 0) {
-                navCardTitle.setText(km(n.turnMeters));
-                String next = !n.turnText.isEmpty() ? n.turnText : n.road;
-                navCardSub.setText(next.isEmpty() ? L.s(R.string.next_maneuver) : next);
-            } else {
-                navCardTitle.setText(n.road.isEmpty() ? L.s(R.string.navigating) : n.road);
-                navCardSub.setText(n.remainMeters > 0 ? L.f(R.string.remaining, km(n.remainMeters)) : L.s(R.string.tap_open_nav));
-            }
+            icon = R.drawable.ic_turn;
+            text = join(m.tbtDistance, m.tbtRoad, name);
+        } else if (local) {
+            icon = R.drawable.ic_turn;
+            String eta = "";
             if (n.remainSeconds > 0) {
                 Date arrive = new Date(System.currentTimeMillis() + n.remainSeconds * 1000L);
-                navEtaArrive.setText(L.f(R.string.arrival, new SimpleDateFormat("HH:mm", L.locale()).format(arrive)));
-                navEtaMin.setText(Math.max(1, Math.round(n.remainSeconds / 60f)) + " min");
-                navEtaKm.setText(n.remainMeters > 0 ? km(n.remainMeters) : "");
+                eta = new SimpleDateFormat("HH:mm", L.locale()).format(arrive);
+            }
+            String dist = n.turnMeters >= 0 ? km(n.turnMeters) : "";
+            String road = !n.turnText.isEmpty() ? n.turnText : n.road;
+            text = join(dist, road, L.s(R.string.navigating));
+            if (!eta.isEmpty()) text += " · " + eta;
+        } else if (phone) {
+            icon = -1;
+            text = name;
+        } else {
+            icon = 0;
+            text = "";
+        }
+        boolean show = icon != 0;
+        navBtn.setVisibility(show ? VISIBLE : GONE);
+        if (tabsBox != null) tabsBox.setVisibility(show || tabPhone.getVisibility() == VISIBLE ? VISIBLE : GONE);
+        fitFavorites();
+        if (!show) {
+            logNavButton("hidden (no phone, not navigating)");
+            return;
+        }
+        navBtnText.setText(text);
+        navBtn.setContentDescription(text);
+        int type = icon == -1 ? m.deviceType : 1000 + icon;
+        if (type != navBtnIconType) {
+            navBtnIconType = type;
+            android.graphics.drawable.Drawable d = null;
+            if (icon == -1) {
+                String pkg = m.deviceType == MediaClient.DEV_AAUTO ? "com.allgo.app.androidauto" : "com.allgo.carplay.service";
+                try {
+                    d = getContext().getPackageManager().getApplicationIcon(pkg);
+                } catch (Exception ignored) {
+                }
+            }
+            if (d != null) {
+                navBtnIcon.clearColorFilter();
+                navBtnIcon.setImageDrawable(d);
+            } else {
+                navBtnIcon.setImageResource(icon == -1 ? R.drawable.ic_projection : icon);
+                navBtnIcon.setColorFilter(t.text, android.graphics.PorterDuff.Mode.SRC_IN);
             }
         }
-        // when navigation starts, show the map, unless the user chose another tab
-        if (guiding && !wasNavigating && (!userPickedTab || tab != TAB_PHONE)) selectTab(TAB_MAP, false);
-        wasNavigating = guiding;
+        logNavButton(remote ? "phone navigation" : local ? "car navigation" : name);
+    }
+
+    private void logNavButton(String what) {
+        if (what.equals(navBtnLog)) return;
+        navBtnLog = what;
+        com.mg4.launcher.svc.Diag.put("home.navButton", what);
+    }
+
+    private static String join(String a, String b, String fallback) {
+        a = a == null ? "" : a.trim();
+        b = b == null ? "" : b.trim();
+        if (a.isEmpty() && b.isEmpty()) return fallback;
+        return a.isEmpty() ? b : b.isEmpty() ? a : a + " · " + b;
+    }
+
+    private int favInset;
+
+    /** The favorites start right after the navigation row, or at the edge when the row is hidden. */
+    private void fitFavorites() {
+        if (favBottom == null || favScroll == null || tabsBox == null) return;
+        android.view.ViewGroup.MarginLayoutParams fl = (android.view.ViewGroup.MarginLayoutParams) favScroll.getLayoutParams();
+        int want = tabsBox.getVisibility() == VISIBLE && tabsBox.getWidth() > 0 ? favInset + tabsBox.getWidth() + dp(16) : favInset;
+        if (fl.leftMargin != want) {
+            fl.leftMargin = want;
+            favScroll.setLayoutParams(fl);
+        }
     }
 
     private String km(int meters) {
@@ -1687,7 +1580,7 @@ public final class HomeView extends LinearLayout {
 
         // CarPlay / Android Auto: the tab appears only with the phone connected
         boolean phone = m.deviceType != 0;
-        if (phone != navWithPhone) buildNavWith(getContext(), phone);
+        updateNavButton();
         if (topMode == 0) tabPhone.setVisibility(phone ? VISIBLE : GONE);
         if (projBtn != null) {
             projBtn.setVisibility(phone ? VISIBLE : GONE);
@@ -2414,9 +2307,42 @@ public final class HomeView extends LinearLayout {
     }
 
     private void styleDrive(VehicleClient.State s) {
-        boolean any = s.lka >= 0 || s.opd >= 0 || s.accTja >= 0 || s.pedal >= 0 || s.batHeat >= 0;
+        boolean any = s.lka >= 0 || s.opd >= 0 || s.accTja >= 0 || s.pedal >= 0 || s.batHeat >= 0 || s.driveMode >= 0 || s.regen >= 0;
         driveGroup.setVisibility(prefs.showAssist() && any ? VISIBLE : GONE);
         showDots(driveDots, (s.lka == 1 ? 1 : 0) + (s.opd == 1 ? 1 : 0) + (s.accTja == 1 || s.accTja == 2 ? 1 : 0) + (s.batHeat == 1 ? 1 : 0));
+    }
+
+    /** 0.4.14: drive mode ticks: Eco 1, Normal 2, Sport 3 (others 0). */
+    static int modeNotches(int v) {
+        return v == VehicleClient.MODE_ECO ? 1 : v == VehicleClient.MODE_NORMAL ? 2 : v == VehicleClient.MODE_SPORT ? 3 : 0;
+    }
+
+    static String modeName(int v) {
+        switch (v) {
+            case VehicleClient.MODE_ECO: return "Eco";
+            case VehicleClient.MODE_NORMAL: return "Normal";
+            case VehicleClient.MODE_SPORT: return "Sport";
+            case VehicleClient.MODE_SNOW: return L.s(R.string.start_mode_snow);
+            case VehicleClient.MODE_CUSTOM: return L.s(R.string.mode_custom);
+            default: return "? (" + v + ")";
+        }
+    }
+
+    /** Regeneration ticks: low 1, medium 2, high 3 (adaptive, off and One Pedal 0). */
+    static int regenNotches(int v) {
+        return v == VehicleClient.REGEN_LOW ? 1 : v == VehicleClient.REGEN_MEDIUM ? 2 : v == VehicleClient.REGEN_HIGH ? 3 : 0;
+    }
+
+    static String regenLabel(int v) {
+        switch (v) {
+            case VehicleClient.REGEN_LOW: return L.s(R.string.regen_low);
+            case VehicleClient.REGEN_MEDIUM: return L.s(R.string.regen_medium);
+            case VehicleClient.REGEN_HIGH: return L.s(R.string.regen_high);
+            case VehicleClient.REGEN_ADAPTIVE: return L.s(R.string.regen_adaptive);
+            case VehicleClient.REGEN_OFF: return L.s(R.string.tile_off_f);
+            case VehicleClient.REGEN_ONE_PEDAL: return "One Pedal";
+            default: return "? (" + v + ")";
+        }
     }
 
     /** Pedal: Comfort 1 tick, Medium 2, Sport 3 (car values 1, 0, 2). */
@@ -2709,6 +2635,9 @@ public final class HomeView extends LinearLayout {
                 });
                 if (s.accTja >= 0) addTile(c, "acc", accName(s.accTja), 0, L.s(R.string.tile_acc), v -> driveTap(false));
                 if (s.pedal >= 0) addTile(c, "pedal", null, R.drawable.ic_pedal, L.s(R.string.tile_pedal), v -> driveTap(true));
+                // 0.4.14: drive mode (Eco → Normal → Sport) and regeneration (low → medium → high → adaptive)
+                if (s.driveMode >= 0) addTile(c, "mode", null, R.drawable.ic_steering, L.s(R.string.tile_drive_mode), v -> vehicle.cycleDriveMode());
+                if (s.regen >= 0) addTile(c, "regen", null, R.drawable.ic_bolt, L.s(R.string.tile_regen), v -> vehicle.cycleRegen());
                 if (s.batHeat >= 0) addTile(c, "bheat", null, R.drawable.ic_battery_heat, L.s(R.string.tile_bat_heat), v -> {
                     if (vehicle.toggleBatteryHeat() == 1)
                         android.widget.Toast.makeText(getContext(), L.s(R.string.bat_heat_on_hint), android.widget.Toast.LENGTH_LONG).show();
@@ -2761,7 +2690,7 @@ public final class HomeView extends LinearLayout {
             st.setGravity(Gravity.CENTER);
             col.addView(st, Ui.margins(new LayoutParams(w - dp(10), -2), 0, dp(4), 0, 0));
             LinearLayout notches = Ui.row(c);
-            if (!climate || id.equals("pedal")) {
+            if (!climate || id.equals("pedal") || id.equals("mode") || id.equals("regen")) {
                 int n = id.equals("wheel") ? 1 : 3;
                 for (int i = 0; i < n; i++) {
                     View d = new View(c);
@@ -2789,6 +2718,8 @@ public final class HomeView extends LinearLayout {
                     case "opd": state = s.opd; break;
                     case "acc": state = s.accTja < 0 ? -1 : s.accTja == 4 ? 0 : 1; break;
                     case "pedal": state = s.pedal < 0 ? -1 : 0; level = pedalNotches(s.pedal); break;
+                    case "mode": state = s.driveMode < 0 ? -1 : 0; level = modeNotches(s.driveMode); break;
+                    case "regen": state = s.regen < 0 ? -1 : 0; level = regenNotches(s.regen); break;
                     case "bheat": state = s.batHeat; break;
                     case "wheel": state = s.wheelHeat; level = s.wheelHeat > 0 ? 1 : 0; break;
                     default:
@@ -2810,6 +2741,8 @@ public final class HomeView extends LinearLayout {
                     ((TextView) tag[1]).setText(accName(s.accTja));
                 }
                 if (state >= 0 && id.equals("pedal")) stateText = pedalName(s.pedal);
+                if (state >= 0 && id.equals("mode")) stateText = modeName(s.driveMode);
+                if (state >= 0 && id.equals("regen")) stateText = regenLabel(s.regen);
                 st.setText(stateText);
                 android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
                 g.setCornerRadius(rad);

@@ -51,19 +51,23 @@ public final class SettingsView extends FrameLayout {
 
         /** 1.0.4: test of the charging animation on the home. */
         void testChargeAnimation();
+
+        /** 0.4.14: the vehicle client (for "Apply now" of the start settings). */
+        com.mg4.launcher.svc.VehicleClient vehicle();
     }
 
     // 0.4.0 (point 11): settings reorganized as in the SWI68 - same 7 sections, order and texts
     // Windows (fork): new section right after Car
-    public static final int SEC_CAR = 0, SEC_WINDOWS = 1, SEC_HOME = 2, SEC_BAR = 3, SEC_LOGOS = 4, SEC_LOOK = 5, SEC_LAUNCH = 6, SEC_SYSTEM = 7;
+    // 0.4.14: "When the car starts" right after Windows
+    public static final int SEC_CAR = 0, SEC_WINDOWS = 1, SEC_START = 2, SEC_HOME = 3, SEC_BAR = 4, SEC_LOGOS = 5, SEC_LOOK = 6, SEC_LAUNCH = 7, SEC_SYSTEM = 8;
 
     /** Section to show at the next opening (e.g. System from the updates popup). */
     public static void openAt(int s) {
         section = s;
     }
-    private static final int[] SEC_ICON = {R.drawable.ic_car, R.drawable.ic_window, R.drawable.ic_home, R.drawable.ic_buttons, R.drawable.ic_radio, R.drawable.ic_palette, R.drawable.ic_play, R.drawable.ic_gear};
-    private static final int[] SEC_NAME = {R.string.sec_car, R.string.sec_windows, R.string.sec_home, R.string.sec_bar, R.string.sec_logos, R.string.sec_look, R.string.sec_launch, R.string.sec_system};
-    private static final int[] SEC_SUB = {R.string.sec_car_sub, R.string.sec_windows_sub, R.string.sec_home_sub, R.string.sec_bar_sub, R.string.sec_logos_sub, R.string.sec_look_sub, R.string.sec_launch_sub, R.string.sec_system_sub};
+    private static final int[] SEC_ICON = {R.drawable.ic_car, R.drawable.ic_window, R.drawable.ic_steering, R.drawable.ic_home, R.drawable.ic_buttons, R.drawable.ic_radio, R.drawable.ic_palette, R.drawable.ic_play, R.drawable.ic_gear};
+    private static final int[] SEC_NAME = {R.string.sec_car, R.string.sec_windows, R.string.sec_start, R.string.sec_home, R.string.sec_bar, R.string.sec_logos, R.string.sec_look, R.string.sec_launch, R.string.sec_system};
+    private static final int[] SEC_SUB = {R.string.sec_car_sub, R.string.sec_windows_sub, R.string.sec_start_sub, R.string.sec_home_sub, R.string.sec_bar_sub, R.string.sec_logos_sub, R.string.sec_look_sub, R.string.sec_launch_sub, R.string.sec_system_sub};
     /** Space at the top left for the system lights indicator (as in the home). */
     private final int SYSTEM_LIGHT_INSET;
     private static final long QUIET_CHECK_MS = 30 * 60_000L;
@@ -367,6 +371,7 @@ public final class SettingsView extends FrameLayout {
         switch (s) {
             case SEC_CAR: buildCar(c, col); break;
             case SEC_WINDOWS: buildWindows(c, col); break;
+            case SEC_START: buildStart(c, col); break;
             case SEC_HOME: buildHome(c, col); break;
             case SEC_BAR: buildBar(c, col); break;
             case SEC_LOGOS: buildLogos(c, col); break;
@@ -527,6 +532,103 @@ public final class SettingsView extends FrameLayout {
         col.addView(mc, topFull(14));
         col.addView(Ui.text(c, L.s(R.string.win_modes_hint), 17, t.sub, Ui.REGULAR), top(14));
         col.addView(Ui.text(c, L.s(R.string.win_cancel_hint), 17, t.sub, Ui.REGULAR), top(10));
+    }
+
+    // ---- 0.4.14: settings applied when the car starts (StartProfile) ---------------------------
+
+    private void buildStart(Context c, LinearLayout col) {
+        LinearLayout main = card(c);
+        main.addView(row(c, L.s(R.string.start_enabled), L.s(R.string.start_enabled_sub), toggle(c, prefs.startEnabled(), on -> {
+            prefs.setStartEnabled(on);
+            showSection(SEC_START);
+        }), false));
+        String lastTxt = prefs.startLast();
+        main.addView(row(c, L.s(R.string.start_last), lastTxt.isEmpty() ? L.s(R.string.start_last_none) : lastTxt,
+                button(c, L.s(R.string.start_apply_now), v -> {
+                    com.mg4.launcher.svc.StartProfile.apply(c, host.vehicle(), "button in the settings");
+                    android.widget.Toast.makeText(c, L.s(R.string.start_applying), android.widget.Toast.LENGTH_LONG).show();
+                    // the result arrives after 5–30 s (the climate service may take a while): checked every 2 s
+                    String before = prefs.startLast();
+                    long until = android.os.SystemClock.uptimeMillis() + 45_000;
+                    postDelayed(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (!isAttachedToWindow() || section != SEC_START) return;
+                            if (!prefs.startLast().equals(before)) showSection(SEC_START);
+                            else if (android.os.SystemClock.uptimeMillis() < until) postDelayed(this, 2000);
+                        }
+                    }, 2000);
+                }), true));
+        col.addView(main, topFull(0));
+        col.addView(Ui.text(c, L.s(R.string.start_hint), 17, t.sub, Ui.REGULAR), top(14));
+
+        String keep = L.s(R.string.start_keep);
+        col.addView(label(c, L.s(R.string.start_driving)), top(30));
+        startChoices(c, col, L.s(R.string.start_mode), com.mg4.launcher.svc.StartProfile.MODE,
+                new String[]{keep, "Eco", "Normal", "Sport", L.s(R.string.start_mode_snow)},
+                new int[]{Prefs.KEEP, 2, 3, 4, 6});
+        startChoices(c, col, L.s(R.string.start_regen), com.mg4.launcher.svc.StartProfile.REGEN,
+                new String[]{keep, L.s(R.string.regen_low), L.s(R.string.regen_medium), L.s(R.string.regen_high), L.s(R.string.regen_adaptive), "One Pedal"},
+                new int[]{Prefs.KEEP, 0, 1, 2, 3, 6});
+
+        col.addView(label(c, L.s(R.string.start_climate)), top(30));
+        String on = L.s(R.string.start_on), off = L.s(R.string.start_off);
+        startChoices(c, col, L.s(R.string.start_power), com.mg4.launcher.svc.StartProfile.POWER,
+                new String[]{keep, on, off}, new int[]{Prefs.KEEP, 1, 0});
+        if (prefs.startInt(com.mg4.launcher.svc.StartProfile.POWER) != 1) return;
+        startStepper(c, col, L.s(R.string.start_temp), com.mg4.launcher.svc.StartProfile.TEMP, 16, 30, 21, " °C");
+        startChoices(c, col, L.s(R.string.start_auto), com.mg4.launcher.svc.StartProfile.AUTO,
+                new String[]{keep, "AUTO · " + L.s(R.string.regen_low), "AUTO · " + L.s(R.string.regen_medium), "AUTO · " + L.s(R.string.regen_high), L.s(R.string.start_manual)},
+                new int[]{Prefs.KEEP, 2, 1, 0, com.mg4.launcher.svc.StartProfile.AUTO_MANUAL});
+        if (prefs.startInt(com.mg4.launcher.svc.StartProfile.AUTO) == com.mg4.launcher.svc.StartProfile.AUTO_MANUAL)
+            startStepper(c, col, L.s(R.string.start_fan), com.mg4.launcher.svc.StartProfile.FAN, 1, 11, 4, "");
+        startChoices(c, col, "A/C", com.mg4.launcher.svc.StartProfile.AC, new String[]{keep, on, off}, new int[]{Prefs.KEEP, 1, 0});
+        startChoices(c, col, "ECO", com.mg4.launcher.svc.StartProfile.ECO, new String[]{keep, on, off}, new int[]{Prefs.KEEP, 1, 0});
+        startChoices(c, col, L.s(R.string.tile_recirc), com.mg4.launcher.svc.StartProfile.RECIRC,
+                new String[]{keep, L.s(R.string.recirc_in), L.s(R.string.recirc_out), "Auto"}, new int[]{Prefs.KEEP, 0, 1, 2});
+    }
+
+    /** Title + buttons outside the cards (like the Windows numbers): the first is always "leave as it is". */
+    private void startChoices(Context c, LinearLayout col, String title, String key, String[] names, int[] values) {
+        col.addView(Ui.text(c, title, 18, t.text, Ui.REGULAR), top(20));
+        int sel = prefs.startInt(key);
+        Flow f = new Flow(c);
+        for (int i = 0; i < names.length; i++) {
+            final int v = values[i];
+            f.addView(choice(c, names[i], v == sel, x -> {
+                if (v == sel) return;
+                prefs.setStartInt(key, v);
+                showSection(SEC_START);
+            }));
+        }
+        col.addView(f, topFull(10));
+    }
+
+    /** "Leave as it is" or a value with − / + (temperature, fan). */
+    private void startStepper(Context c, LinearLayout col, String title, String key, int min, int max, int def, String unit) {
+        col.addView(Ui.text(c, title, 18, t.text, Ui.REGULAR), top(20));
+        int cur = prefs.startInt(key);
+        Flow f = new Flow(c);
+        f.addView(choice(c, L.s(R.string.start_keep), cur == Prefs.KEEP, x -> {
+            if (cur == Prefs.KEEP) return;
+            prefs.setStartInt(key, Prefs.KEEP);
+            showSection(SEC_START);
+        }));
+        int base = cur == Prefs.KEEP ? def : cur;
+        f.addView(choice(c, "−", false, x -> {
+            prefs.setStartInt(key, cur == Prefs.KEEP ? def : Math.max(min, base - 1));
+            showSection(SEC_START);
+        }));
+        f.addView(choice(c, (cur == Prefs.KEEP ? def : cur) + unit, cur != Prefs.KEEP, x -> {
+            if (cur != Prefs.KEEP) return;
+            prefs.setStartInt(key, def);
+            showSection(SEC_START);
+        }));
+        f.addView(choice(c, "+", false, x -> {
+            prefs.setStartInt(key, cur == Prefs.KEEP ? def : Math.min(max, base + 1));
+            showSection(SEC_START);
+        }));
+        col.addView(f, topFull(10));
     }
 
     private interface OnNumber {
