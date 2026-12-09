@@ -270,6 +270,22 @@ public final class VehicleClient {
         }
     }
 
+    /**
+     * Upstream 0.6.9: one ICarConfigService value by transaction code (e.g. 57 getWirelessChargingConfig), read only.
+     * Integer.MIN_VALUE if the service is not connected or the answer is empty.
+     */
+    public int configValue(int code) {
+        try {
+            IBinder cfg = sub(BIND_CONFIG);
+            if (cfg == null) return Integer.MIN_VALUE;
+            Integer v = Rpc.call(cfg, CONFIG, code, Rpc.NONE, p -> p.dataAvail() >= 4 ? p.readInt() : null);
+            return v == null ? Integer.MIN_VALUE : v;
+        } catch (Exception e) {
+            forget(BIND_CONFIG);
+            return Integer.MIN_VALUE;
+        }
+    }
+
     /** Charge limit: code 1 = 40% … 7 = 100% (CarBMSManager.CHRG_TRGT_SOC_*). */
     static int limitPercent(int code) {
         if (code >= 1 && code <= 7) return (code + 3) * 10;

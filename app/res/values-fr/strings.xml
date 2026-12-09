@@ -510,6 +510,28 @@
     <string name="chk_ready" formatted="false">READY lu</string>
     <string name="sec_windows" formatted="false">Vitres</string>
     <string name="sec_windows_sub" formatted="false">Fermeture automatique, mode par vitre</string>
+    <string name="set_weather" formatted="false">Météo à côté de la température</string>
+    <string name="set_weather_sub" formatted="false">Icône et un mot avant la température extérieure. Avec internet ; gel et chaleur aussi sans</string>
+    <string name="wx_clear" formatted="false">dégagé</string>
+    <string name="wx_partly" formatted="false">peu nuageux</string>
+    <string name="wx_cloudy" formatted="false">nuageux</string>
+    <string name="wx_rain" formatted="false">pluie</string>
+    <string name="wx_storm" formatted="false">orage</string>
+    <string name="wx_snow" formatted="false">neige</string>
+    <string name="wx_fog" formatted="false">brouillard</string>
+    <string name="wx_wind" formatted="false">vent fort</string>
+    <string name="wx_frost" formatted="false">risque de verglas</string>
+    <string name="wx_hot" formatted="false">chaud</string>
+    <string name="chk_weather" formatted="false">Météo</string>
+    <string name="wl_icon_desc" formatted="false">Recharge sans fil du téléphone</string>
+    <string name="wl_fod" formatted="false">Vérifiez qu’aucun objet ne se trouve sur le socle de recharge</string>
+    <string name="wl_over_voltage" formatted="false">Recharge sans fil arrêtée : tension trop élevée</string>
+    <string name="wl_low_voltage" formatted="false">Recharge sans fil arrêtée : tension trop basse</string>
+    <string name="wl_over_temp" formatted="false">Recharge sans fil arrêtée : température trop élevée</string>
+    <string name="wl_fault" formatted="false">Recharge sans fil arrêtée : panne du chargeur</string>
+    <string name="chk_wireless" formatted="false">Recharge sans fil du téléphone</string>
+    <string name="set_temp_arrows" formatted="false">Flèches de température en couleur</string>
+    <string name="set_temp_arrows_sub" formatted="false">Flèche pour monter en orange (chaud), pour baisser en bleu (froid)</string>
     <string name="sec_start" formatted="false">Au démarrage</string>
     <string name="sec_start_sub" formatted="false">Mode de conduite, régénération, climat</string>
     <string name="start_enabled" formatted="false">Appliquer au démarrage</string>

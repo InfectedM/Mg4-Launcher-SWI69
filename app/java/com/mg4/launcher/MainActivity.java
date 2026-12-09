@@ -86,6 +86,9 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
         updater = new Updater(this);
         // 0.4.3: Feature check (read only) and automatic check 60 s after the start of a new version
         com.mg4.launcher.svc.SelfCheck.bind(vehicle, media);
+        // upstream 0.6.0/0.6.9: weather next to the temperature, phone wireless charging icon
+        com.mg4.launcher.svc.Weather.start(this);
+        com.mg4.launcher.svc.WirelessCharge.start(vehicle);
         com.mg4.launcher.svc.SelfCheck.scheduleAfterUpdate(this, updater.currentVersion());
         // 1.0.4 (point F): charging animation pack for the chosen color (in the background, if enabled)
         android.os.Handler later = new android.os.Handler(android.os.Looper.getMainLooper());
@@ -743,6 +746,7 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
         // the service connections stay active; only the periodic reads are resumed here
         vehicle.resume();
         conn.resume();
+        com.mg4.launcher.svc.WirelessCharge.resume();
         if (home != null) home.updateClock();
         media.resume();
     }
@@ -754,6 +758,7 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
         if (wrongFirmware) return;
         vehicle.pause();
         conn.pause();
+        com.mg4.launcher.svc.WirelessCharge.pause();
         media.pause();
     }
 
