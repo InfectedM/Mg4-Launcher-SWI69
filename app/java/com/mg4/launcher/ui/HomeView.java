@@ -476,7 +476,7 @@ public final class HomeView extends LinearLayout {
         if (s == null || s.batHeat < 0) return;
         com.mg4.launcher.svc.Diag.put("charge.batteryHeating", "tap on the charging bar · was " + (s.batHeat == 1 ? "on" : "off"));
         // same confirmed command as the Driving tile (re-read, hold, "refused" toast)
-        DriveItems.toggleBatteryHeat(getContext(), vehicle);
+        DriveItems.toggleBatteryHeat(getContext(), vehicle, "charging bar");
     }
 
     /**
@@ -3044,7 +3044,7 @@ public final class HomeView extends LinearLayout {
                 // upstream 0.5.3: also while driving; state re-read before and after, message if the car refuses it.
                 // TODO(phase 3): battery heating key in the quick menu.
                 if (DriveItems.shown(prefs, s, Prefs.DRV_BAT_HEAT)) addTile(c, "bheat", null, R.drawable.ic_battery_heat, L.s(R.string.tile_bat_heat),
-                        v -> DriveItems.toggleBatteryHeat(getContext(), vehicle));
+                        v -> DriveItems.toggleBatteryHeat(getContext(), vehicle, "driving tile"));
             } else if (climate) {
                 addTile(c, "ac", "A/C", 0, L.s(R.string.ac_desc), v -> vehicle.toggleAc());
                 addTile(c, "auto", "AUTO", 0, L.s(R.string.tile_auto), v -> vehicle.toggleAuto());

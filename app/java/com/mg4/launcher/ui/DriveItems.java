@@ -77,13 +77,13 @@ public final class DriveItems {
      * Battery heating tile (upstream 0.5.3): also while driving. One command at a time; the message tells the truth
      * when the car does not accept it. The launcher never turns it on by itself.
      */
-    public static void toggleBatteryHeat(Context c, VehicleClient vehicle) {
+    public static void toggleBatteryHeat(Context c, VehicleClient vehicle, String from) {
         if (vehicle == null || heatBusy) return;
         int cur = vehicle.last().batHeat;
         if (cur < 0) return;
         boolean want = cur != 1;
         heatBusy = true;
-        Diag.put("battery.heating.tap", "home tile · state " + (cur == 1 ? "on" : "off") + " · requested " + (want ? "on" : "off"));
+        Diag.put("battery.heating.tap", from + " · state " + (cur == 1 ? "on" : "off") + " · requested " + (want ? "on" : "off"));
         Context app = c.getApplicationContext();
         vehicle.setBatteryHeat(want, (state, result) -> {
             heatBusy = false;
