@@ -510,6 +510,73 @@
     <string name="chk_ready" formatted="false">READY lido</string>
     <string name="sec_windows" formatted="false">Vidros</string>
     <string name="sec_windows_sub" formatted="false">Fecho automático, modo por vidro</string>
+    <string name="set_weather" formatted="false">Meteorologia junto à temperatura</string>
+    <string name="set_weather_sub" formatted="false">Ícone e uma palavra antes da temperatura exterior. Com internet; gelo e calor também sem</string>
+    <string name="wx_clear" formatted="false">limpo</string>
+    <string name="wx_partly" formatted="false">pouco nublado</string>
+    <string name="wx_cloudy" formatted="false">nublado</string>
+    <string name="wx_rain" formatted="false">chuva</string>
+    <string name="wx_storm" formatted="false">trovoada</string>
+    <string name="wx_snow" formatted="false">neve</string>
+    <string name="wx_fog" formatted="false">nevoeiro</string>
+    <string name="wx_wind" formatted="false">vento forte</string>
+    <string name="wx_frost" formatted="false">risco de gelo</string>
+    <string name="wx_hot" formatted="false">calor</string>
+    <string name="chk_weather" formatted="false">Meteorologia</string>
+    <string name="wl_icon_desc" formatted="false">Carregamento sem fios do telefone</string>
+    <string name="wl_fod" formatted="false">Verifica se não há objetos na base de carregamento</string>
+    <string name="wl_over_voltage" formatted="false">Carregamento sem fios parado: tensão demasiado alta</string>
+    <string name="wl_low_voltage" formatted="false">Carregamento sem fios parado: tensão demasiado baixa</string>
+    <string name="wl_over_temp" formatted="false">Carregamento sem fios parado: temperatura demasiado alta</string>
+    <string name="wl_fault" formatted="false">Carregamento sem fios parado: avaria do carregador</string>
+    <string name="chk_wireless" formatted="false">Carregamento sem fios do telefone</string>
+    <string name="set_temp_arrows" formatted="false">Setas da temperatura coloridas</string>
+    <string name="set_temp_arrows_sub" formatted="false">Seta para subir em laranja (quente), para descer em azul (frio)</string>
+    <string name="power_off" formatted="false">Desligar o carro</string>
+    <string name="power_off_sub" formatted="false">Como o botão do carro: só em P, com confirmação</string>
+    <string name="power_off_q" formatted="false">Desligar o carro?</string>
+    <string name="power_off_msg" formatted="false">Se não tocares em nada, cancela daqui a alguns segundos.</string>
+    <string name="power_off_btn" formatted="false">Desligar</string>
+    <string name="power_off_not_p" formatted="false">Não é possível desligar: põe em P</string>
+    <string name="power_off_unavailable" formatted="false">Desligar não está disponível neste momento</string>
+    <string name="power_off_failed" formatted="false">O comando de desligar falhou</string>
+    <string name="chk_power" formatted="false">Desligar disponível</string>
+    <string name="set_power_button" formatted="false">Botão Desligar o carro na barra inferior</string>
+    <string name="set_power_button_sub" formatted="false">Mesma confirmação das definições; só funciona em P</string>
+    <string name="set_car_panel" formatted="false">Painel do carro</string>
+    <string name="set_car_panel_sub" formatted="false">O carro no painel esquerdo; se o esconderes, outro painel fica no seu lugar</string>
+    <string name="car_panel_show" formatted="false">Mostrar</string>
+    <string name="car_panel_hide" formatted="false">Esconder</string>
+    <string name="set_side_widget" formatted="false">Em vez do carro</string>
+    <string name="set_side_widget_sub" formatted="false">Relógio e data grandes, mapa, multimédia ou favoritos do telemóvel (os mesmos da barra)</string>
+    <string name="side_clock" formatted="false">Relógio</string>
+    <string name="anim_sim" formatted="false">Simular carregamento</string>
+    <string name="anim_sim_sub" formatted="false">Só simula o cabo (ligado 25 s, carga concluída 10 s, desligado): READY, mudança e velocidade são os reais</string>
+    <string name="anim_sim_label" formatted="false">Simulação</string>
+    <string name="anim_sim_no_car" formatted="false">Para simular, mostra o painel do carro (Definições → Início)</string>
+    <string name="set_charge_pick" formatted="false">Botões da barra de carregamento</string>
+    <string name="set_charge_pick_wait" formatted="false">O carro ainda não está ligado: não se sabe que botões suporta. Tenta novamente dentro de pouco.</string>
+    <string name="set_charge_pick_sub2" formatted="false">Interruptor = mostrar ou ocultar; arrasta ≡ para ordenar. No máximo 5; ocultos todos, a linha desaparece e o carro ocupa o espaço</string>
+    <string name="cb_heat" formatted="false">Aquec. bateria</string>
+    <string name="order_drag" formatted="false">Arrasta para mudar a ordem</string>
+    <string name="order_max">No máximo %1$d itens: desliga primeiro outro</string>
+    <string name="set_beside" formatted="false">Ao lado da bateria</string>
+    <string name="set_beside_sub" formatted="false">Consumo instantâneo em kW: a barra vai para a esquerda quando o carro recupera energia</string>
+    <string name="beside_battery" formatted="false">Bateria</string>
+    <string name="beside_power" formatted="false">Consumo instantâneo</string>
+    <string name="beside_both" formatted="false">Ambos</string>
+    <string name="power_kw">%1$s kW</string>
+    <string name="charge_scheduled_at">Carregamento programado às %1$s</string>
+    <string name="set_figure_title" formatted="false">Luzes e pneus na figura do carro</string>
+    <string name="set_figure_sub" formatted="false">Faróis, piscas a piscar e temperatura dos pneus ao lado da pressão. Em andamento só o que o carro já dá</string>
+    <string name="set_ind_cam" formatted="false">Câmara dos piscas no painel do carro</string>
+    <string name="set_ind_cam_sub">Ao ligar o pisca, todo o painel do carro passa para a câmara lateral de %s e depois volta. Desligada por defeito</string>
+    <string name="set_ind_source" formatted="false">Fonte da câmara</string>
+    <string name="set_ind_source_sub" formatted="false">Automática: MG4 Vista se existir, senão a outra app 360</string>
+    <string name="ind_source_auto" formatted="false">Automática</string>
+    <string name="heat_refused" formatted="false">O carro não aceitou o comando: podes mudá-lo na app original</string>
+    <string name="set_drive_items" formatted="false">Itens do grupo Condução</string>
+    <string name="set_drive_items_sub" formatted="false">O que aparece no grupo Condução da barra inferior. O que o carro não tem nunca aparece</string>
     <string name="sec_start" formatted="false">Ao ligar</string>
     <string name="sec_start_sub" formatted="false">Modo de condução, regeneração, clima</string>
     <string name="start_enabled" formatted="false">Aplicar ao ligar</string>

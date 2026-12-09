@@ -86,6 +86,9 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
         updater = new Updater(this);
         // 0.4.3: Feature check (read only) and automatic check 60 s after the start of a new version
         com.mg4.launcher.svc.SelfCheck.bind(vehicle, media);
+        // upstream 0.6.0/0.6.9: weather next to the temperature, phone wireless charging icon
+        com.mg4.launcher.svc.Weather.start(this);
+        com.mg4.launcher.svc.WirelessCharge.start(vehicle);
         com.mg4.launcher.svc.SelfCheck.scheduleAfterUpdate(this, updater.currentVersion());
         // 1.0.4 (point F): charging animation pack for the chosen color (in the background, if enabled)
         android.os.Handler later = new android.os.Handler(android.os.Looper.getMainLooper());
@@ -743,6 +746,7 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
         // the service connections stay active; only the periodic reads are resumed here
         vehicle.resume();
         conn.resume();
+        com.mg4.launcher.svc.WirelessCharge.resume();
         if (home != null) home.updateClock();
         media.resume();
     }
@@ -754,6 +758,7 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
         if (wrongFirmware) return;
         vehicle.pause();
         conn.pause();
+        com.mg4.launcher.svc.WirelessCharge.pause();
         media.pause();
     }
 
@@ -892,6 +897,8 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
 
     @Override
     public void openSettings() {
+        // upstream 0.5.3: the settings cover the home: the panel's indicator camera closes (and comes back after)
+        com.mg4.launcher.ui.IndicatorCam.releaseActive("settings", 3000);
         if (settings == null) {
             settings = new SettingsView(this, theme, prefs, this);
             root.addView(settings, new FrameLayout.LayoutParams(-1, -1));
@@ -922,6 +929,7 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
      */
     @Override
     public boolean openCamera() {
+        com.mg4.launcher.ui.IndicatorCam.releaseActive("360 button");   // upstream 0.5.3: same cameras as the 360 view
         // like the original SWI69 R45 home: configuration 3 = AVM, 5 = cluster AVM, others = EVS
         int cfg = vehicle != null ? vehicle.last().cameraConfig : Integer.MIN_VALUE;
         if (cfg == 3 || cfg == 5) {
@@ -1027,6 +1035,16 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
     @Override
     public VehicleClient vehicle() {
         return vehicle;
+    }
+
+    /** Upstream 0.4.6: "Simulate charging" on the home's car (only the cable is faked; needs the car panel). */
+    @Override
+    public void simulateCharge() {
+        if (settings != null) closeSettings();
+        if (home == null || !home.simulateCharge()) {
+            android.widget.Toast.makeText(this, L.s(R.string.anim_sim_no_car), android.widget.Toast.LENGTH_LONG).show();
+            Diag.put("charge.simulation", "not started: car panel hidden");
+        }
     }
 
     /**

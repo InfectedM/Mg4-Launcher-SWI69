@@ -510,6 +510,73 @@
     <string name="chk_ready" formatted="false">READY lu</string>
     <string name="sec_windows" formatted="false">Vitres</string>
     <string name="sec_windows_sub" formatted="false">Fermeture automatique, mode par vitre</string>
+    <string name="set_weather" formatted="false">Météo à côté de la température</string>
+    <string name="set_weather_sub" formatted="false">Icône et un mot avant la température extérieure. Avec internet ; gel et chaleur aussi sans</string>
+    <string name="wx_clear" formatted="false">dégagé</string>
+    <string name="wx_partly" formatted="false">peu nuageux</string>
+    <string name="wx_cloudy" formatted="false">nuageux</string>
+    <string name="wx_rain" formatted="false">pluie</string>
+    <string name="wx_storm" formatted="false">orage</string>
+    <string name="wx_snow" formatted="false">neige</string>
+    <string name="wx_fog" formatted="false">brouillard</string>
+    <string name="wx_wind" formatted="false">vent fort</string>
+    <string name="wx_frost" formatted="false">risque de verglas</string>
+    <string name="wx_hot" formatted="false">chaud</string>
+    <string name="chk_weather" formatted="false">Météo</string>
+    <string name="wl_icon_desc" formatted="false">Recharge sans fil du téléphone</string>
+    <string name="wl_fod" formatted="false">Vérifiez qu’aucun objet ne se trouve sur le socle de recharge</string>
+    <string name="wl_over_voltage" formatted="false">Recharge sans fil arrêtée : tension trop élevée</string>
+    <string name="wl_low_voltage" formatted="false">Recharge sans fil arrêtée : tension trop basse</string>
+    <string name="wl_over_temp" formatted="false">Recharge sans fil arrêtée : température trop élevée</string>
+    <string name="wl_fault" formatted="false">Recharge sans fil arrêtée : panne du chargeur</string>
+    <string name="chk_wireless" formatted="false">Recharge sans fil du téléphone</string>
+    <string name="set_temp_arrows" formatted="false">Flèches de température en couleur</string>
+    <string name="set_temp_arrows_sub" formatted="false">Flèche pour monter en orange (chaud), pour baisser en bleu (froid)</string>
+    <string name="power_off" formatted="false">Éteindre la voiture</string>
+    <string name="power_off_sub" formatted="false">Comme le bouton de la voiture : seulement en P, avec confirmation</string>
+    <string name="power_off_q" formatted="false">Éteindre la voiture ?</string>
+    <string name="power_off_msg" formatted="false">Si vous ne touchez à rien, c\'est annulé dans quelques secondes.</string>
+    <string name="power_off_btn" formatted="false">Éteindre</string>
+    <string name="power_off_not_p" formatted="false">Extinction impossible : passez en P</string>
+    <string name="power_off_unavailable" formatted="false">Extinction indisponible pour le moment</string>
+    <string name="power_off_failed" formatted="false">La commande d\'extinction a échoué</string>
+    <string name="chk_power" formatted="false">Extinction disponible</string>
+    <string name="set_power_button" formatted="false">Bouton Éteindre la voiture dans la barre du bas</string>
+    <string name="set_power_button_sub" formatted="false">Même confirmation que dans les réglages ; fonctionne seulement en P</string>
+    <string name="set_car_panel" formatted="false">Encadré voiture</string>
+    <string name="set_car_panel_sub" formatted="false">La voiture dans le panneau de gauche ; si vous la masquez, un autre encadré prend sa place</string>
+    <string name="car_panel_show" formatted="false">Afficher</string>
+    <string name="car_panel_hide" formatted="false">Masquer</string>
+    <string name="set_side_widget" formatted="false">À la place de la voiture</string>
+    <string name="set_side_widget_sub" formatted="false">Grande horloge et date, carte, médias ou favoris du téléphone (les mêmes que dans la barre)</string>
+    <string name="side_clock" formatted="false">Horloge</string>
+    <string name="anim_sim" formatted="false">Simuler la recharge</string>
+    <string name="anim_sim_sub" formatted="false">Simule seulement le câble (branché 25 s, recharge terminée 10 s, débranché) : READY, rapport et vitesse sont réels</string>
+    <string name="anim_sim_label" formatted="false">Simulation</string>
+    <string name="anim_sim_no_car" formatted="false">Pour simuler la recharge, affichez l\'encadré voiture (Réglages → Accueil)</string>
+    <string name="set_charge_pick" formatted="false">Boutons de la barre de recharge</string>
+    <string name="set_charge_pick_wait" formatted="false">La voiture n\'est pas encore connectée : on ne sait pas quels boutons elle prend en charge. Réessayez dans un instant.</string>
+    <string name="set_charge_pick_sub2" formatted="false">Interrupteur = afficher ou masquer ; glissez ≡ pour l\'ordre. 5 au maximum ; tous masqués, la ligne disparaît et la voiture prend la place</string>
+    <string name="cb_heat" formatted="false">Chauffage batterie</string>
+    <string name="order_drag" formatted="false">Glissez pour changer l\'ordre</string>
+    <string name="order_max">%1$d éléments au maximum : désactivez-en d\'abord un autre</string>
+    <string name="set_beside" formatted="false">À côté de la batterie</string>
+    <string name="set_beside_sub" formatted="false">Consommation instantanée en kW : la barre va vers la gauche quand la voiture récupère de l\'énergie</string>
+    <string name="beside_battery" formatted="false">Batterie</string>
+    <string name="beside_power" formatted="false">Consommation instantanée</string>
+    <string name="beside_both" formatted="false">Les deux</string>
+    <string name="power_kw">%1$s kW</string>
+    <string name="charge_scheduled_at">Recharge programmée à %1$s</string>
+    <string name="set_figure_title" formatted="false">Feux et pneus sur le dessin de la voiture</string>
+    <string name="set_figure_sub" formatted="false">Phares, clignotants qui clignotent et température des pneus à côté de la pression. En roulant, seulement ce que la voiture donne déjà</string>
+    <string name="set_ind_cam" formatted="false">Caméra des clignotants dans l\'encadré voiture</string>
+    <string name="set_ind_cam_sub">Au clignotant, tout l\'encadré voiture se fond dans la caméra latérale de %s puis revient. Désactivée par défaut</string>
+    <string name="set_ind_source" formatted="false">Source de la caméra</string>
+    <string name="set_ind_source_sub" formatted="false">Automatique : MG4 Vista si elle est là, sinon l\'autre appli 360</string>
+    <string name="ind_source_auto" formatted="false">Automatique</string>
+    <string name="heat_refused" formatted="false">La voiture n\'a pas accepté la commande : vous pouvez le modifier dans l\'appli d\'origine</string>
+    <string name="set_drive_items" formatted="false">Éléments du groupe Conduite</string>
+    <string name="set_drive_items_sub" formatted="false">Ce qui apparaît dans le groupe Conduite de la barre du bas. Ce que la voiture n\'a pas n\'apparaît jamais</string>
     <string name="sec_start" formatted="false">Au démarrage</string>
     <string name="sec_start_sub" formatted="false">Mode de conduite, régénération, climat</string>
     <string name="start_enabled" formatted="false">Appliquer au démarrage</string>

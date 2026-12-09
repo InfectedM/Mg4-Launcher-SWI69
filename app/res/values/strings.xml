@@ -510,6 +510,73 @@
     <string name="chk_ready" formatted="false">READY read</string>
     <string name="sec_windows" formatted="false">Windows</string>
     <string name="sec_windows_sub" formatted="false">Auto close, per-window mode</string>
+    <string name="set_weather" formatted="false">Weather next to the temperature</string>
+    <string name="set_weather_sub" formatted="false">Icon and one word before the outside temperature. Needs internet; frost and heat work without it</string>
+    <string name="wx_clear" formatted="false">clear</string>
+    <string name="wx_partly" formatted="false">partly cloudy</string>
+    <string name="wx_cloudy" formatted="false">cloudy</string>
+    <string name="wx_rain" formatted="false">rain</string>
+    <string name="wx_storm" formatted="false">thunderstorm</string>
+    <string name="wx_snow" formatted="false">snow</string>
+    <string name="wx_fog" formatted="false">fog</string>
+    <string name="wx_wind" formatted="false">strong wind</string>
+    <string name="wx_frost" formatted="false">risk of ice</string>
+    <string name="wx_hot" formatted="false">hot</string>
+    <string name="chk_weather" formatted="false">Weather</string>
+    <string name="wl_icon_desc" formatted="false">Phone wireless charging</string>
+    <string name="wl_fod" formatted="false">Check that there are no objects on the charging pad</string>
+    <string name="wl_over_voltage" formatted="false">Wireless charging stopped: voltage too high</string>
+    <string name="wl_low_voltage" formatted="false">Wireless charging stopped: voltage too low</string>
+    <string name="wl_over_temp" formatted="false">Wireless charging stopped: temperature too high</string>
+    <string name="wl_fault" formatted="false">Wireless charging stopped: charger fault</string>
+    <string name="chk_wireless" formatted="false">Phone wireless charging</string>
+    <string name="set_temp_arrows" formatted="false">Coloured temperature arrows</string>
+    <string name="set_temp_arrows_sub" formatted="false">Arrow to raise in orange (warm), to lower in blue (cool)</string>
+    <string name="power_off" formatted="false">Turn off the car</string>
+    <string name="power_off_sub" formatted="false">Like the car\'s own button: only in P, with confirmation</string>
+    <string name="power_off_q" formatted="false">Turn off the car?</string>
+    <string name="power_off_msg" formatted="false">If you touch nothing, it cancels in a few seconds.</string>
+    <string name="power_off_btn" formatted="false">Turn off</string>
+    <string name="power_off_not_p" formatted="false">Cannot turn off: shift to P</string>
+    <string name="power_off_unavailable" formatted="false">Turning off is not available right now</string>
+    <string name="power_off_failed" formatted="false">Turn-off command failed</string>
+    <string name="chk_power" formatted="false">Turn-off available</string>
+    <string name="set_power_button" formatted="false">Turn off the car button in the bottom bar</string>
+    <string name="set_power_button_sub" formatted="false">Same confirmation as in the settings; works only in P</string>
+    <string name="set_car_panel" formatted="false">Car panel</string>
+    <string name="set_car_panel_sub" formatted="false">The car in the left panel; if you hide it, another panel takes its place</string>
+    <string name="car_panel_show" formatted="false">Show</string>
+    <string name="car_panel_hide" formatted="false">Hide</string>
+    <string name="set_side_widget" formatted="false">Instead of the car</string>
+    <string name="set_side_widget_sub" formatted="false">Large clock and date, map, media or phone favourites (the same as in the bar)</string>
+    <string name="side_clock" formatted="false">Clock</string>
+    <string name="anim_sim" formatted="false">Simulate charging</string>
+    <string name="anim_sim_sub" formatted="false">Fakes only the cable (plugged 25 s, charge complete 10 s, unplugged): READY, gear and speed are the real ones</string>
+    <string name="anim_sim_label" formatted="false">Simulation</string>
+    <string name="anim_sim_no_car" formatted="false">To simulate charging, show the car panel (Settings → Home)</string>
+    <string name="set_charge_pick" formatted="false">Charging bar buttons</string>
+    <string name="set_charge_pick_wait" formatted="false">The car isn\'t connected yet, so it\'s not known which buttons it supports. Try again shortly.</string>
+    <string name="set_charge_pick_sub2" formatted="false">Switch = show or hide; drag ≡ to reorder. At most 5; with all hidden the row disappears and the car takes the space</string>
+    <string name="cb_heat" formatted="false">Battery heating</string>
+    <string name="order_drag" formatted="false">Drag to change the order</string>
+    <string name="order_max">At most %1$d items: switch another one off first</string>
+    <string name="set_beside" formatted="false">Next to the battery</string>
+    <string name="set_beside_sub" formatted="false">Instant consumption in kW: the bar goes left when the car recovers energy</string>
+    <string name="beside_battery" formatted="false">Battery</string>
+    <string name="beside_power" formatted="false">Instant consumption</string>
+    <string name="beside_both" formatted="false">Both</string>
+    <string name="power_kw">%1$s kW</string>
+    <string name="charge_scheduled_at">Charging scheduled at %1$s</string>
+    <string name="set_figure_title" formatted="false">Lights and tyres on the car picture</string>
+    <string name="set_figure_sub" formatted="false">Headlights, flashing turn signals and tyre temperature next to the pressure. While driving only what the car already provides</string>
+    <string name="set_ind_cam" formatted="false">Turn-signal camera in the car panel</string>
+    <string name="set_ind_cam_sub">With the turn signal the whole car panel fades to the %s side camera, then back. Off by default</string>
+    <string name="set_ind_source" formatted="false">Camera source</string>
+    <string name="set_ind_source_sub" formatted="false">Automatic: MG4 Vista if present, otherwise the other 360 app</string>
+    <string name="ind_source_auto" formatted="false">Automatic</string>
+    <string name="heat_refused" formatted="false">The car did not accept the command: you can change it in the original app</string>
+    <string name="set_drive_items" formatted="false">Driving group items</string>
+    <string name="set_drive_items_sub" formatted="false">What appears in the Driving group of the bottom bar. Items the car does not have never appear</string>
     <string name="sec_start" formatted="false">When the car starts</string>
     <string name="sec_start_sub" formatted="false">Drive mode, regeneration, climate</string>
     <string name="start_enabled" formatted="false">Apply when the car starts</string>

@@ -52,6 +52,9 @@ public final class SettingsView extends FrameLayout {
         /** 1.0.4: test of the charging animation on the home. */
         void testChargeAnimation();
 
+        /** Upstream 0.4.6: "Simulate charging" on the home's car. */
+        void simulateCharge();
+
         /** 0.4.14: the vehicle client (for "Apply now" of the start settings). */
         com.mg4.launcher.svc.VehicleClient vehicle();
     }
@@ -458,6 +461,15 @@ public final class SettingsView extends FrameLayout {
         }
         col.addView(fd, topFull(14));
         col.addView(Ui.text(c, L.s(R.string.drive_hint), 17, t.sub, Ui.REGULAR), top(14));
+
+        // upstream 0.4.6: turn off the car (only in P, confirmation at the bottom)
+        col.addView(label(c, L.s(R.string.power_off)), top(30));
+        LinearLayout pc = card(c);
+        TextView pb = button(c, L.s(R.string.power_off_btn), v -> PowerOff.ask(this, t, host.vehicle()));
+        pb.setTextColor(0xFFFFFFFF);
+        pb.setBackground(Ui.pressable(c, PowerOff.DANGER, 16 * Ui.K, t));
+        pc.addView(row(c, L.s(R.string.power_off), L.s(R.string.power_off_sub), pb, true));
+        col.addView(pc, topFull(14));
     }
 
     /** Windows: automatic closing when leaving the car (WinClose functions) and manual closing. */
@@ -674,6 +686,13 @@ public final class SettingsView extends FrameLayout {
                     prefs.setShowDate(on);
                     host.settingsChanged(true);
                 }), false));
+        // upstream 0.6.0: weather icon and word next to the outside temperature (on by default)
+        card.addView(row(c, L.s(R.string.set_weather), L.s(R.string.set_weather_sub),
+                toggle(c, prefs.weather(), on -> {
+                    prefs.setWeather(on);
+                    com.mg4.launcher.svc.Weather.settingChanged(on);
+                    host.settingsChanged(true);
+                }), false));
         card.addView(row(c, L.s(R.string.set_soc_decimals), L.s(R.string.set_soc_decimals_sub),
                 toggle(c, prefs.socDecimals(), on -> {
                     prefs.setSocDecimals(on);
@@ -684,6 +703,42 @@ public final class SettingsView extends FrameLayout {
                     prefs.setSocBig(on);
                     host.settingsChanged(true);
                 }), false));
+        // upstream 0.4.6: car panel Show / Hide, and what goes in its place
+        card.addView(row(c, L.s(R.string.set_car_panel), L.s(R.string.set_car_panel_sub),
+                choices(c, new String[]{L.s(R.string.car_panel_show), L.s(R.string.car_panel_hide)}, prefs.carPanel() ? 0 : 1, i -> {
+                    prefs.setCarPanel(i == 0);
+                    com.mg4.launcher.svc.Diag.put("home.carPanel", i == 0 ? "shown" : "hidden");
+                    host.settingsChanged(true);
+                    showSection(SEC_HOME);
+                }), false));
+        if (!prefs.carPanel()) {
+            String[] sideNames = {L.s(R.string.side_clock), L.s(R.string.tab_map), L.s(R.string.tab_media), L.s(R.string.tile_phone)};
+            card.addView(row(c, L.s(R.string.set_side_widget), L.s(R.string.set_side_widget_sub),
+                    choices(c, sideNames, Math.max(0, java.util.Arrays.asList(Prefs.SIDE_ALL).indexOf(prefs.sideWidget())), i -> {
+                        prefs.setSideWidget(Prefs.SIDE_ALL[i]);
+                        host.settingsChanged(true);
+                        showSection(SEC_HOME);
+                    }), false));
+        }
+        // upstream 0.4.7: next to the battery: battery / instant consumption / both. Only if the car gives the battery
+        // power (or if it was already chosen)
+        {
+            com.mg4.launcher.svc.VehicleClient vc = host.vehicle();
+            boolean readable = vc != null && com.mg4.launcher.svc.VehicleClient.powerReadable(vc.last());
+            String cur = prefs.besideBattery();
+            if (readable || !Prefs.BESIDE_BATTERY.equals(cur)) {
+                String[] bVals = {Prefs.BESIDE_BATTERY, Prefs.BESIDE_POWER, Prefs.BESIDE_BOTH};
+                String[] bNames = {L.s(R.string.beside_battery), L.s(R.string.beside_power), L.s(R.string.beside_both)};
+                card.addView(row(c, L.s(R.string.set_beside), L.s(R.string.set_beside_sub),
+                        choices(c, bNames, Math.max(0, java.util.Arrays.asList(bVals).indexOf(cur)), i -> {
+                            prefs.setBesideBattery(bVals[i]);
+                            com.mg4.launcher.svc.Diag.put("power.option", bVals[i]);
+                            host.settingsChanged(true);
+                            showSection(SEC_HOME);
+                        }), false));
+            } else com.mg4.launcher.svc.Diag.putQuiet("power.option", "not offered: battery power not read");
+        }
+        indicatorCamRows(c, card);
         // 0.4.0 (point 2): distance unit (range and distances)
         String[] distVals = {Prefs.DIST_AUTO, Prefs.DIST_KM, Prefs.DIST_MI};
         String[] distNames = {L.s(R.string.unit_auto), "km", "mi"};
@@ -699,6 +754,13 @@ public final class SettingsView extends FrameLayout {
                     prefs.setShowTpms(on);
                     host.settingsChanged(true);
                     showSection(SEC_HOME);
+                }), false));
+        // upstream 0.6.5 (issue #10): lights and tyres on the car picture (off by default)
+        card.addView(row(c, L.s(R.string.set_figure_title), L.s(R.string.set_figure_sub),
+                toggle(c, prefs.carFigure(), on -> {
+                    prefs.setCarFigure(on);
+                    com.mg4.launcher.svc.Diag.put("home.carFigure", on ? "on from the settings" : "off from the settings");
+                    host.settingsChanged(true);
                 }), false));
         if (prefs.showTpms()) {
             String[] units = {Prefs.TYRE_AUTO, Prefs.TYRE_BAR, Prefs.TYRE_KPA, Prefs.TYRE_PSI};
@@ -845,6 +907,12 @@ public final class SettingsView extends FrameLayout {
                     prefs.setBigBar(on);
                     host.settingsChanged(true);
                 }), false));
+        // upstream 0.4.8: coloured temperature arrows (on by default)
+        card.addView(row(c, L.s(R.string.set_temp_arrows), L.s(R.string.set_temp_arrows_sub),
+                toggle(c, prefs.tempArrowsColored(), on -> {
+                    prefs.setTempArrowsColored(on);
+                    host.settingsChanged(true);
+                }), false));
         // rear fog: Automatic (hidden if the system bar already has the indicator) / Show / Hide
         String[] fogModes = {Prefs.FOG_AUTO, Prefs.FOG_SHOW, Prefs.FOG_HIDE};
         String[] fogNames = {L.s(R.string.fog_auto), L.s(R.string.fog_show), L.s(R.string.fog_hide)};
@@ -863,10 +931,20 @@ public final class SettingsView extends FrameLayout {
                 toggle(c, prefs.showAssist(), on -> {
                     prefs.setShowAssist(on);
                     host.settingsChanged(true);
+                    showSection(SEC_BAR);
                 }), false));
+        // upstream 0.6.0: which items appear in the Driving group
+        if (prefs.showAssist()) card.addView(row(c, L.s(R.string.set_drive_items), L.s(R.string.set_drive_items_sub), driveItemsButton(c), false));
         card.addView(row(c, L.s(R.string.set_charge_buttons), L.s(R.string.set_charge_buttons_sub),
                 toggle(c, prefs.chargeButtons(), on -> {
                     prefs.setChargeButtons(on);
+                    host.settingsChanged(true);
+                    showSection(SEC_BAR);   // the choice of the buttons appears / disappears
+                }), false));
+        // upstream 0.4.6: "Turn off the car" button in the bar (off by default)
+        card.addView(row(c, L.s(R.string.set_power_button), L.s(R.string.set_power_button_sub),
+                toggle(c, prefs.powerButton(), on -> {
+                    prefs.setPowerButton(on);
                     host.settingsChanged(true);
                 }), false));
         // 0.4.3 (point 7): panel under the station, next to the climate: Media (as before) / Phone favourites / App shortcuts
@@ -922,6 +1000,116 @@ public final class SettingsView extends FrameLayout {
                     showSection(SEC_BAR);
                 }), false));
         col.addView(card, topFull(14));
+        // upstream 0.6.0: buttons under the car, one switch per button and draggable order; only those the car has
+        if (prefs.chargeButtons()) {
+            col.addView(label(c, L.s(R.string.set_charge_pick)), top(30));
+            col.addView(chargeBarList(c), topFull(14));
+        }
+    }
+
+    private static String chargeBarName(String id) {
+        switch (id) {
+            case Prefs.CB_LIMIT: return L.s(R.string.cb_limit);
+            case Prefs.CB_CURRENT: return L.s(R.string.cb_current);
+            case Prefs.CB_START: return L.s(R.string.cb_charge) + " / V2L";
+            case Prefs.CB_SCHED: return L.s(R.string.cb_sched);
+            case Prefs.CB_UNLOCK: return L.s(R.string.cb_unlock);
+            default: return L.s(R.string.cb_heat);
+        }
+    }
+
+    private View chargeBarList(Context c) {
+        com.mg4.launcher.svc.VehicleClient v = host.vehicle();
+        com.mg4.launcher.svc.VehicleClient.State s = v == null ? null : v.last();
+        LinearLayout card = card(c);
+        if (s == null || !s.connected) {
+            StringBuilder names = new StringBuilder();
+            for (String id : prefs.chargeBar()) names.append(names.length() == 0 ? "" : " · ").append(chargeBarName(id));
+            card.addView(row(c, L.s(R.string.set_charge_pick_wait), names.toString(), spacer0(c), true));
+            return card;
+        }
+        java.util.List<String> avail = new java.util.ArrayList<>();
+        for (String id : Prefs.CB_ALL) {
+            boolean ok = Prefs.CB_LIMIT.equals(id) ? s.chargeLimitShown : Prefs.CB_CURRENT.equals(id) ? s.currentLimit != 0
+                    : Prefs.CB_SCHED.equals(id) ? s.schedMode >= 1 : !Prefs.CB_HEAT.equals(id) || s.batHeat >= 0;
+            if (ok) avail.add(id);
+        }
+        java.util.List<String> order = new java.util.ArrayList<>();
+        java.util.Set<String> on = new java.util.HashSet<>();
+        for (String id : prefs.chargeBar()) if (avail.contains(id)) {
+            order.add(id);
+            on.add(id);
+        }
+        for (String id : avail) if (!order.contains(id)) order.add(id);
+        java.util.Map<String, String> names = new java.util.HashMap<>();
+        for (String id : order) names.put(id, chargeBarName(id));
+        com.mg4.launcher.svc.Diag.put("charge.barChoice", "available: " + android.text.TextUtils.join(", ", avail));
+        card.addView(row(c, L.s(R.string.set_charge_pick), L.s(R.string.set_charge_pick_sub2), spacer0(c), false));
+        card.addView(OrderList.build(c, t, order, names, on, Prefs.CB_MAX, out -> {
+            prefs.setChargeBar(out);
+            com.mg4.launcher.svc.Diag.put("charge.bar", "chosen: " + (out.isEmpty() ? "none (row hidden)" : android.text.TextUtils.join(", ", out)));
+            host.settingsChanged(false);
+        }));
+        return card;
+    }
+
+    /**
+     * Upstream 0.5.3 / 0.6.4: turn-signal camera in the car panel (off by default); the row exists only with a 360 app
+     * that has the preview. With both MG4 Vista and MG4 360 installed the source can be chosen.
+     */
+    private void indicatorCamRows(Context c, LinearLayout card) {
+        if (!IndicatorCam.bridgeInstalled(c)) return;
+        card.addView(row(c, L.s(R.string.set_ind_cam), L.f(R.string.set_ind_cam_sub, IndicatorCam.bridgeLabel(c)),
+                toggle(c, prefs.indicatorCam(), on -> {
+                    prefs.setIndicatorCam(on);
+                    com.mg4.launcher.svc.Diag.put("indicator.camera", on ? "turned on" : "turned off");
+                    host.settingsChanged(true);
+                    showSection(SEC_HOME);
+                }), false));
+        if (!prefs.indicatorCam() || !IndicatorCam.vistaInstalled(c) || !IndicatorCam.otherInstalled(c)) return;
+        String[] lb = IndicatorCam.sourceLabels(c);
+        String[] sv = {Prefs.IND_AUTO, Prefs.IND_VISTA, Prefs.IND_OTHER};
+        card.addView(row(c, L.s(R.string.set_ind_source), L.s(R.string.set_ind_source_sub),
+                choices(c, new String[]{L.s(R.string.ind_source_auto), lb[0], lb[1]},
+                        Math.max(0, java.util.Arrays.asList(sv).indexOf(prefs.indicatorSource())), i -> {
+                            prefs.setIndicatorSource(sv[i]);
+                            com.mg4.launcher.svc.Diag.put("indicator.source", sv[i]);
+                            host.settingsChanged(true);
+                            showSection(SEC_HOME);
+                        }), false));
+    }
+
+    /**
+     * Upstream 0.6.0: button with "shown / total" that opens the choice of the Driving group items. Only the items
+     * the car reports are listed (all of them if the car is not connected); the others keep their choice.
+     */
+    private View driveItemsButton(Context c) {
+        com.mg4.launcher.svc.VehicleClient v = host.vehicle();
+        com.mg4.launcher.svc.VehicleClient.State s = v == null ? null : v.last();
+        java.util.List<String> ids = new java.util.ArrayList<>();
+        for (String id : Prefs.DRV_ALL) if (s != null && s.connected && DriveItems.available(s, id)) ids.add(id);
+        if (ids.isEmpty()) ids.addAll(java.util.Arrays.asList(Prefs.DRV_ALL));
+        String[] names = new String[ids.size()];
+        java.util.List<Integer> preset = new java.util.ArrayList<>();
+        for (int i = 0; i < ids.size(); i++) {
+            names[i] = DriveItems.name(ids.get(i));
+            if (prefs.driveItemShown(ids.get(i))) preset.add(i);
+        }
+        TextView b = choice(c, preset.size() + " / " + ids.size(), false, x -> Confirm.pickMany(this, t, L.s(R.string.set_drive_items),
+                L.s(R.string.set_drive_items_sub), names, preset, ids.size(), L.s(R.string.btn_cancel), L.s(R.string.btn_save), chosen -> {
+                    java.util.List<String> shown = new java.util.ArrayList<>();
+                    for (int i = 0; i < ids.size(); i++) {
+                        boolean on = chosen.contains(i);
+                        prefs.setDriveItemShown(ids.get(i), on);
+                        if (on) shown.add(ids.get(i));
+                    }
+                    com.mg4.launcher.svc.Diag.put("drive.items", "shown: " + (shown.isEmpty() ? "none" : android.text.TextUtils.join(", ", shown)));
+                    host.settingsChanged(true);
+                    showSection(SEC_BAR);
+                }));
+        b.setPadding(tp(20), 0, tp(20), 0);
+        b.setBackground(Ui.pressable(c, t.panel, 16 * Ui.K, t));
+        return b;
     }
 
     /** List of installed apps (excluding us) to pick "another app" for the 360 key. */
@@ -1413,7 +1601,10 @@ public final class SettingsView extends FrameLayout {
         // 1.0.4 (point F5): charging animation test (technical mode): downloaded pack or zip on USB stick
         card = card(c);
         View animBtn = button(c, L.s(R.string.anim_test), v -> host.testChargeAnimation());
-        card.addView(row(c, L.s(R.string.anim_test), L.s(R.string.anim_test_sub), animBtn, true));
+        card.addView(row(c, L.s(R.string.anim_test), L.s(R.string.anim_test_sub), animBtn, false));
+        // upstream 0.4.6: Simulate charging (only the cable is faked)
+        View simBtn = button(c, L.s(R.string.anim_sim), v -> host.simulateCharge());
+        card.addView(row(c, L.s(R.string.anim_sim), L.s(R.string.anim_sim_sub), simBtn, true));
         col.addView(card, topFull(14));
 
         // 0.4.3: Function check, read-only

@@ -97,6 +97,9 @@ public final class SelfCheck {
         l.add(new Item("notices", R.string.chk_notices));
         l.add(new Item("chargeAnim", R.string.chk_charge_anim));
         l.add(new Item("ready", R.string.chk_ready));
+        l.add(new Item("weather", R.string.chk_weather));
+        l.add(new Item("wirelessCharge", R.string.chk_wireless));
+        l.add(new Item("powerOff", R.string.chk_power));
         return l;
     }
 
@@ -344,6 +347,14 @@ public final class SelfCheck {
                 else set(it, FAIL, "no next/previous key seen in 10 s · " + Diag.value("media.wheelKeys"), "");
                 break;
             }
+            case "powerOff": {
+                // upstream 0.4.6: READ ONLY, nothing is turned off: is the method there?
+                String av = v == null ? null : v.powerOffAvailable();
+                if (av == null) set(it, ABSENT, "turning off available: no (CarAdapterService comfort service not reachable)", "");
+                else set(it, OK, "turning off available: yes · " + av + " · gear " + (s == null ? "?" : VehicleClient.gearName(s.gear))
+                        + " (turns off only in P and stopped)", "");
+                break;
+            }
             case "ready": {
                 // 0.4.5: READY read from SENSOR_EPTRDY (read only); ignition does not count as READY
                 if (s == null) {
@@ -354,6 +365,17 @@ public final class SelfCheck {
                 if (s.ready == 1) set(it, OK, txt, "READY");
                 else if (s.ready == 0) set(it, OK, txt, "—");
                 else set(it, FAIL, txt + " · READY unknown: the animation is not blocked", "");
+                break;
+            }
+            case "weather": {
+                // upstream 0.6.0: never the position, only where it came from
+                if (!new com.mg4.launcher.ui.Prefs(c).weather()) set(it, ABSENT, "off in the settings", "");
+                else set(it, Weather.available() ? OK : ABSENT, Weather.checkText(), "");
+                break;
+            }
+            case "wirelessCharge": {
+                Object[] r = WirelessCharge.check();
+                set(it, (Boolean) r[0] ? OK : ABSENT, (String) r[1], "");
                 break;
             }
             case "climateButton": {

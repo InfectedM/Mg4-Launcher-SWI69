@@ -379,6 +379,17 @@ public final class DayNight {
         }
     }
 
+    /** Upstream 0.6.1: position kept for the sun-based theme, {lat, lon}, null if none (used rounded, only for the weather). */
+    public static double[] savedPosition(Context c) {
+        try {
+            SharedPreferences p = com.mg4.launcher.ui.Prefs.sp(c);
+            if (!p.contains(K_LAT)) return null;
+            return new double[]{p.getFloat(K_LAT, 0), p.getFloat(K_LON, 0)};
+        } catch (Throwable e) {
+            return null;
+        }
+    }
+
     /** {lat, lon, type}: type 1 = current position, 2 = last saved, 0 = time zone/Italy. */
     private double[] location() {
         try {

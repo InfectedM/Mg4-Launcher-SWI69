@@ -510,6 +510,73 @@
     <string name="chk_ready" formatted="false">READY letto</string>
     <string name="sec_windows" formatted="false">Finestrini</string>
     <string name="sec_windows_sub" formatted="false">Chiusura automatica, modo per finestrino</string>
+    <string name="set_weather" formatted="false">Meteo accanto alla temperatura</string>
+    <string name="set_weather_sub" formatted="false">Icona e una parola prima della temperatura esterna. Con internet; gelo e caldo anche senza</string>
+    <string name="wx_clear" formatted="false">sereno</string>
+    <string name="wx_partly" formatted="false">poco nuvoloso</string>
+    <string name="wx_cloudy" formatted="false">nuvoloso</string>
+    <string name="wx_rain" formatted="false">pioggia</string>
+    <string name="wx_storm" formatted="false">temporale</string>
+    <string name="wx_snow" formatted="false">neve</string>
+    <string name="wx_fog" formatted="false">nebbia</string>
+    <string name="wx_wind" formatted="false">vento forte</string>
+    <string name="wx_frost" formatted="false">rischio ghiaccio</string>
+    <string name="wx_hot" formatted="false">caldo</string>
+    <string name="chk_weather" formatted="false">Meteo</string>
+    <string name="wl_icon_desc" formatted="false">Ricarica wireless del telefono</string>
+    <string name="wl_fod" formatted="false">Controlla che non ci siano oggetti sul piatto di ricarica</string>
+    <string name="wl_over_voltage" formatted="false">Ricarica wireless ferma: tensione troppo alta</string>
+    <string name="wl_low_voltage" formatted="false">Ricarica wireless ferma: tensione troppo bassa</string>
+    <string name="wl_over_temp" formatted="false">Ricarica wireless ferma: temperatura troppo alta</string>
+    <string name="wl_fault" formatted="false">Ricarica wireless ferma: guasto del caricatore</string>
+    <string name="chk_wireless" formatted="false">Ricarica wireless del telefono</string>
+    <string name="set_temp_arrows" formatted="false">Frecce della temperatura colorate</string>
+    <string name="set_temp_arrows_sub" formatted="false">Freccia per alzare in arancione (caldo), per abbassare in blu (freddo)</string>
+    <string name="power_off" formatted="false">Spegni la vettura</string>
+    <string name="power_off_sub" formatted="false">Come il pulsante dell\'auto: solo in P, con conferma</string>
+    <string name="power_off_q" formatted="false">Spegnere la vettura?</string>
+    <string name="power_off_msg" formatted="false">Se non tocchi niente, tra qualche secondo vale Annulla.</string>
+    <string name="power_off_btn" formatted="false">Spegni</string>
+    <string name="power_off_not_p" formatted="false">Spegnimento non possibile: metti in P</string>
+    <string name="power_off_unavailable" formatted="false">Spegnimento non disponibile in questo momento</string>
+    <string name="power_off_failed" formatted="false">Comando di spegnimento non riuscito</string>
+    <string name="chk_power" formatted="false">Spegnimento disponibile</string>
+    <string name="set_power_button" formatted="false">Pulsante Spegni la vettura nella barra in basso</string>
+    <string name="set_power_button_sub" formatted="false">Stessa conferma delle impostazioni; funziona solo in P</string>
+    <string name="set_car_panel" formatted="false">Riquadro auto</string>
+    <string name="set_car_panel_sub" formatted="false">L\'auto nel pannello a sinistra; se la nascondi, al suo posto un altro riquadro</string>
+    <string name="car_panel_show" formatted="false">Mostra</string>
+    <string name="car_panel_hide" formatted="false">Nascondi</string>
+    <string name="set_side_widget" formatted="false">Al posto dell\'auto</string>
+    <string name="set_side_widget_sub" formatted="false">Orologio e data grandi, mappa, media o preferiti del telefono (gli stessi della barra)</string>
+    <string name="side_clock" formatted="false">Orologio</string>
+    <string name="anim_sim" formatted="false">Simula ricarica</string>
+    <string name="anim_sim_sub" formatted="false">Finge solo il cavo (inserito 25 s, carica finita 10 s, staccato): READY, marcia e velocità sono quelli veri</string>
+    <string name="anim_sim_label" formatted="false">Simulazione</string>
+    <string name="anim_sim_no_car" formatted="false">Per simulare la ricarica mostra il riquadro auto (Impostazioni → Home)</string>
+    <string name="set_charge_pick" formatted="false">Pulsanti della barra di ricarica</string>
+    <string name="set_charge_pick_wait" formatted="false">L\'auto non è ancora collegata: non si sa quali pulsanti supporta. Riprova tra poco.</string>
+    <string name="set_charge_pick_sub2" formatted="false">Interruttore = mostra o nascondi; trascina ≡ per l\'ordine. Al massimo 5; nascosti tutti, la riga sparisce e l\'auto prende lo spazio</string>
+    <string name="cb_heat" formatted="false">Riscald. batteria</string>
+    <string name="order_drag" formatted="false">Trascina per cambiare l\'ordine</string>
+    <string name="order_max">Al massimo %1$d voci: spegnine prima un\'altra</string>
+    <string name="set_beside" formatted="false">Accanto alla batteria</string>
+    <string name="set_beside_sub" formatted="false">Consumo istantaneo in kW: la barra va a sinistra quando l\'auto recupera energia</string>
+    <string name="beside_battery" formatted="false">Batteria</string>
+    <string name="beside_power" formatted="false">Consumo istantaneo</string>
+    <string name="beside_both" formatted="false">Entrambi</string>
+    <string name="power_kw">%1$s kW</string>
+    <string name="charge_scheduled_at">Ricarica programmata alle %1$s</string>
+    <string name="set_figure_title" formatted="false">Luci e gomme sulla figura dell\'auto</string>
+    <string name="set_figure_sub" formatted="false">Fari, frecce che lampeggiano e temperatura delle gomme accanto alla pressione. In marcia solo quello che l\'auto dà già</string>
+    <string name="set_ind_cam" formatted="false">Telecamera delle frecce nel riquadro auto</string>
+    <string name="set_ind_cam_sub">Con la freccia tutto il riquadro dell\'auto sfuma nella telecamera laterale di %s e poi torna. Spenta di serie</string>
+    <string name="set_ind_source" formatted="false">Fonte della telecamera</string>
+    <string name="set_ind_source_sub" formatted="false">Automatica: MG4 Vista se c\'è, altrimenti l\'altra app 360</string>
+    <string name="ind_source_auto" formatted="false">Automatica</string>
+    <string name="heat_refused" formatted="false">L\'auto non ha accettato il comando: puoi cambiarlo dall\'app originale</string>
+    <string name="set_drive_items" formatted="false">Voci del gruppo Guida</string>
+    <string name="set_drive_items_sub" formatted="false">Cosa compare nel gruppo Guida della barra in basso. Quelle che l\'auto non ha non compaiono comunque</string>
     <string name="sec_start" formatted="false">All\'avvio</string>
     <string name="sec_start_sub" formatted="false">Modo di guida, rigenerazione, clima</string>
     <string name="start_enabled" formatted="false">Applica all\'avvio</string>
