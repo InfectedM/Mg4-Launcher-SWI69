@@ -1034,6 +1034,16 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
         return vehicle;
     }
 
+    /** Upstream 0.4.6: "Simulate charging" on the home's car (only the cable is faked; needs the car panel). */
+    @Override
+    public void simulateCharge() {
+        if (settings != null) closeSettings();
+        if (home == null || !home.simulateCharge()) {
+            android.widget.Toast.makeText(this, L.s(R.string.anim_sim_no_car), android.widget.Toast.LENGTH_LONG).show();
+            Diag.put("charge.simulation", "not started: car panel hidden");
+        }
+    }
+
     /**
      * 1.0.4 (point F5): charging animation test. Uses the chosen color's pack if present, otherwise a zip
      * animation-<color>.zip in the root folder of the USB stick. The settings close and the test

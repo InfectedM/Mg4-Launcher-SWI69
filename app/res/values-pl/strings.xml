@@ -532,6 +532,43 @@
     <string name="chk_wireless" formatted="false">Ładowanie bezprzewodowe telefonu</string>
     <string name="set_temp_arrows" formatted="false">Kolorowe strzałki temperatury</string>
     <string name="set_temp_arrows_sub" formatted="false">Strzałka w górę pomarańczowa (ciepło), w dół niebieska (zimno)</string>
+    <string name="power_off" formatted="false">Wyłącz samochód</string>
+    <string name="power_off_sub" formatted="false">Jak przycisk w aucie: tylko na P, z potwierdzeniem</string>
+    <string name="power_off_q" formatted="false">Wyłączyć samochód?</string>
+    <string name="power_off_msg" formatted="false">Jeśli niczego nie dotkniesz, za kilka sekund nastąpi anulowanie.</string>
+    <string name="power_off_btn" formatted="false">Wyłącz</string>
+    <string name="power_off_not_p" formatted="false">Nie można wyłączyć: wrzuć P</string>
+    <string name="power_off_unavailable" formatted="false">Wyłączenie jest teraz niedostępne</string>
+    <string name="power_off_failed" formatted="false">Polecenie wyłączenia nie powiodło się</string>
+    <string name="chk_power" formatted="false">Wyłączanie dostępne</string>
+    <string name="set_power_button" formatted="false">Przycisk Wyłącz samochód na dolnym pasku</string>
+    <string name="set_power_button_sub" formatted="false">To samo potwierdzenie co w ustawieniach; działa tylko na P</string>
+    <string name="set_car_panel" formatted="false">Panel auta</string>
+    <string name="set_car_panel_sub" formatted="false">Auto w lewym panelu; jeśli je ukryjesz, w jego miejscu pojawi się inny panel</string>
+    <string name="car_panel_show" formatted="false">Pokaż</string>
+    <string name="car_panel_hide" formatted="false">Ukryj</string>
+    <string name="set_side_widget" formatted="false">Zamiast auta</string>
+    <string name="set_side_widget_sub" formatted="false">Duży zegar i data, mapa, media lub ulubione z telefonu (te same co na pasku)</string>
+    <string name="side_clock" formatted="false">Zegar</string>
+    <string name="anim_sim" formatted="false">Symuluj ładowanie</string>
+    <string name="anim_sim_sub" formatted="false">Udaje tylko kabel (podłączony 25 s, ładowanie zakończone 10 s, odłączony): READY, bieg i prędkość są prawdziwe</string>
+    <string name="anim_sim_label" formatted="false">Symulacja</string>
+    <string name="anim_sim_no_car" formatted="false">Aby zasymulować ładowanie, pokaż panel auta (Ustawienia → Ekran główny)</string>
+    <string name="set_charge_pick" formatted="false">Przyciski paska ładowania</string>
+    <string name="set_charge_pick_wait" formatted="false">Samochód nie jest jeszcze połączony, więc nie wiadomo, które przyciski obsługuje. Spróbuj ponownie za chwilę.</string>
+    <string name="set_charge_pick_sub2" formatted="false">Przełącznik = pokaż lub ukryj; przeciągnij ≡, aby ustawić kolejność. Najwyżej 5; gdy wszystkie ukryte, wiersz znika, a auto zajmuje miejsce</string>
+    <string name="cb_heat" formatted="false">Grzanie baterii</string>
+    <string name="order_drag" formatted="false">Przeciągnij, aby zmienić kolejność</string>
+    <string name="order_max">Najwyżej %1$d pozycji: najpierw wyłącz inną</string>
+    <string name="set_beside" formatted="false">Obok baterii</string>
+    <string name="set_beside_sub" formatted="false">Chwilowe zużycie w kW: pasek idzie w lewo, gdy samochód odzyskuje energię</string>
+    <string name="beside_battery" formatted="false">Bateria</string>
+    <string name="beside_power" formatted="false">Chwilowe zużycie</string>
+    <string name="beside_both" formatted="false">Oba</string>
+    <string name="power_kw">%1$s kW</string>
+    <string name="charge_scheduled_at">Ładowanie zaplanowane na %1$s</string>
+    <string name="set_figure_title" formatted="false">Światła i opony na rysunku auta</string>
+    <string name="set_figure_sub" formatted="false">Reflektory, migające kierunkowskazy i temperatura opon obok ciśnienia. W czasie jazdy tylko to, co auto już podaje</string>
     <string name="sec_start" formatted="false">Przy uruchomieniu</string>
     <string name="sec_start_sub" formatted="false">Tryb jazdy, rekuperacja, klimatyzacja</string>
     <string name="start_enabled" formatted="false">Zastosuj przy uruchomieniu</string>

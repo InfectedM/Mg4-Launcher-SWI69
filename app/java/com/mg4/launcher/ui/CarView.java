@@ -68,6 +68,30 @@ public final class CarView extends View {
     /** Lights on (dipped beam or position) drawn on the car. */
     private boolean lights;
     private final Paint beamPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    /**
+     * Upstream 0.6.5 ("Lights and tyres on the car picture" on): separate lights (0 off, 1 position, 2 dipped beam,
+     * 3 high beam; -1 = as before, only {@link #setLights}) and turn signals (lever 0 off, 1 left, 2 right, 3 hazard).
+     * The blinking is drawn by the launcher at 1 Hz (500 ms on, 500 ms off): the lever does not tell the lamp phase, and
+     * 60 flashes a minute is the legal minimum, so it is never faster than the real one. It only redraws while the view
+     * is on screen: with the home behind or the screen off the loop stops.
+     */
+    private int beamLevel = -1, lever;
+    private boolean blinkOn;
+    private final Paint turnPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final android.graphics.Path arrow = new android.graphics.Path();
+    private static final long BLINK_MS = 500;
+    private final Runnable blink = new Runnable() {
+        @Override
+        public void run() {
+            if (lever <= 0 || !isShown() || getWindowVisibility() != VISIBLE) {
+                blinkOn = false;
+                return;
+            }
+            blinkOn = !blinkOn;
+            invalidate();
+            postDelayed(this, BLINK_MS);
+        }
+    };
 
     public CarView(Context c) {
         super(c);
@@ -148,6 +172,42 @@ public final class CarView extends View {
         invalidate();
     }
 
+    /** Lights and turn signals for the car picture option; beam -1 goes back to the plain drawing. */
+    public void setFigure(int beam, int leverNow) {
+        int lv = leverNow < 0 ? 0 : leverNow;
+        if (beam == beamLevel && lv == lever) return;
+        beamLevel = beam;
+        boolean was = lever > 0;
+        lever = lv;
+        if (lever > 0 && !was) {
+            removeCallbacks(blink);
+            blinkOn = true;
+            postDelayed(blink, BLINK_MS);
+        } else if (lever == 0) {
+            removeCallbacks(blink);
+            blinkOn = false;
+        }
+        invalidate();
+    }
+
+    @Override
+    protected void onWindowVisibilityChanged(int v) {
+        super.onWindowVisibilityChanged(v);
+        removeCallbacks(blink);
+        if (v == VISIBLE && lever > 0) {
+            blinkOn = true;
+            postDelayed(blink, BLINK_MS);
+        } else {
+            blinkOn = false;
+        }
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        removeCallbacks(blink);
+        super.onDetachedFromWindow();
+    }
+
     // ---- geometry: also used by the charging animation (same box, same wheel centers) --
 
     /** Box scale in a w×h view (same formula as onDraw). */
@@ -193,7 +253,59 @@ public final class CarView extends View {
         c.drawBitmap(body, null, dst, plain);
         if (blackRoof) drawPart(c, roof(getContext()), ROOF_OFF[0], ROOF_OFF[1], s, left, top, roofLayer);
         drawWheels(c, s, left, top);
-        if (lights) drawLights(c, s, left, top);
+        if (beamLevel >= 0) {
+            // position = head and tail lights only, dipped beam = plus the beam, high beam = longer beam
+            if (beamLevel >= 1) drawLightParts(c, s, left, top);
+            if (beamLevel >= 2) drawBeam(c, s, left, top, beamLevel == 3);
+        } else if (lights) {
+            drawLights(c, s, left, top);
+        }
+        if (lever > 0 && blinkOn) drawTurn(c, s, left, top);
+    }
+
+    private void drawLightParts(Canvas c, float s, float left, float top) {
+        Bitmap[] parts = lightParts(getContext());
+        for (int i = 0; i < parts.length; i++) drawPart(c, parts[i], LIGHT_OFF[i][0], LIGHT_OFF[i][1], s, left, top, plain);
+    }
+
+    /** Beam in front of the headlight; high beam longer and brighter. */
+    private void drawBeam(Canvas c, float s, float left, float top, boolean high) {
+        float fx = left + 73 * s, fy = top + 171 * s;
+        float r = (high ? 300 : 188) * s, cx = fx - (high ? 90 : 50) * s;
+        int a0 = high ? 0x88 : 0x66, a1 = high ? 0x33 : 0x22;
+        beamPaint.setShader(new RadialGradient(cx, fy + 8 * s, r, new int[]{(a0 << 24) | 0xFFF6D8, (a1 << 24) | 0xFFF6D8, 0x00FFF6D8},
+                new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
+        c.save();
+        c.scale(1f, high ? 0.32f : 0.38f, cx, fy + 8 * s);
+        c.drawCircle(cx, fy + 8 * s, r, beamPaint);
+        c.restore();
+    }
+
+    /** Turn signal on: amber glow on the headlight and on the tail light, and an arrow above the car on the lever side. */
+    private void drawTurn(Canvas c, float s, float left, float top) {
+        float[][] lamps = {{44f, 176f}, {905f, 104f}};
+        for (float[] l : lamps) {
+            float x = left + l[0] * s, y = top + l[1] * s, r = 38 * s;
+            turnPaint.setShader(new RadialGradient(x, y, r, new int[]{0xEEFFB020, 0x66FFB020, 0x00FFB020}, new float[]{0f, 0.45f, 1f},
+                    Shader.TileMode.CLAMP));
+            c.drawCircle(x, y, r, turnPaint);
+        }
+        turnPaint.setShader(null);
+        turnPaint.setColor(0xFFFFB020);
+        float y = top + 20 * s, h = 26 * s, w = 22 * s;
+        if (lever == 1 || lever == 3) arrowAt(c, left + 150 * s, y, -1, w, h);   // left: points left (towards the nose)
+        if (lever == 2 || lever == 3) arrowAt(c, left + 925 * s, y, 1, w, h);
+    }
+
+    /** Triangle centred on (x, y), w wide and h tall, pointing to dir (-1 left, 1 right). */
+    private void arrowAt(Canvas c, float x, float y, int dir, float w, float h) {
+        float tip = x + dir * w / 2f, back = x - dir * w / 2f;
+        arrow.reset();
+        arrow.moveTo(back, y - h / 2f);
+        arrow.lineTo(back, y + h / 2f);
+        arrow.lineTo(tip, y);
+        arrow.close();
+        c.drawPath(arrow, turnPaint);
     }
 
     /** Head and tail lights from the night render, plus a soft beam in front of the headlight (nose on the left). */

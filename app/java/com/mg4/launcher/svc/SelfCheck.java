@@ -99,6 +99,7 @@ public final class SelfCheck {
         l.add(new Item("ready", R.string.chk_ready));
         l.add(new Item("weather", R.string.chk_weather));
         l.add(new Item("wirelessCharge", R.string.chk_wireless));
+        l.add(new Item("powerOff", R.string.chk_power));
         return l;
     }
 
@@ -344,6 +345,14 @@ public final class SelfCheck {
                 }
                 if (seen[0] > 0) set(it, OK, "seen code " + seen[0] + " (" + WheelKeys.name(seen[0]) + ")", "#" + seen[0]);
                 else set(it, FAIL, "no next/previous key seen in 10 s · " + Diag.value("media.wheelKeys"), "");
+                break;
+            }
+            case "powerOff": {
+                // upstream 0.4.6: READ ONLY, nothing is turned off: is the method there?
+                String av = v == null ? null : v.powerOffAvailable();
+                if (av == null) set(it, ABSENT, "turning off available: no (CarAdapterService comfort service not reachable)", "");
+                else set(it, OK, "turning off available: yes · " + av + " · gear " + (s == null ? "?" : VehicleClient.gearName(s.gear))
+                        + " (turns off only in P and stopped)", "");
                 break;
             }
             case "ready": {

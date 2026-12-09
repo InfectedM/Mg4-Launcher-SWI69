@@ -621,6 +621,83 @@ public final class Prefs {
         sp.edit().putString("topButton", v == null ? TOP_PROJECTION : v).apply();
     }
 
+    // ---- car panel and charging (ported from upstream 0.4.6-0.6.5) -------------------------------------------------
+
+    /** Car panel on the left of the home (shown by default); hidden = {@link #sideWidget()} takes its place. */
+    public boolean carPanel() {
+        return sp.getBoolean("carPanel", true);
+    }
+
+    public void setCarPanel(boolean b) {
+        sp.edit().putBoolean("carPanel", b).apply();
+    }
+
+    public static final String SIDE_CLOCK = "clock", SIDE_MAP = "map", SIDE_MEDIA = "media", SIDE_PHONE = "phone";
+    public static final String[] SIDE_ALL = {SIDE_CLOCK, SIDE_MAP, SIDE_MEDIA, SIDE_PHONE};
+
+    /** What replaces the car when the car panel is hidden. */
+    public String sideWidget() {
+        String v = sp.getString("sideWidget", SIDE_CLOCK);
+        return java.util.Arrays.asList(SIDE_ALL).contains(v) ? v : SIDE_CLOCK;
+    }
+
+    public void setSideWidget(String v) {
+        sp.edit().putString("sideWidget", v).apply();
+    }
+
+    /** What sits next to the battery bar: the battery (default), the instant consumption or both. */
+    public static final String BESIDE_BATTERY = "battery", BESIDE_POWER = "power", BESIDE_BOTH = "both";
+
+    public String besideBattery() {
+        String v = sp.getString("besideBattery", BESIDE_BATTERY);
+        return BESIDE_POWER.equals(v) || BESIDE_BOTH.equals(v) ? v : BESIDE_BATTERY;
+    }
+
+    public void setBesideBattery(String v) {
+        sp.edit().putString("besideBattery", v).apply();
+    }
+
+    /** Lights, turn signals and tyre temperature on the car picture (off by default, as upstream). */
+    public boolean carFigure() {
+        return sp.getBoolean("carFigure", false);
+    }
+
+    public void setCarFigure(boolean b) {
+        sp.edit().putBoolean("carFigure", b).apply();
+    }
+
+    /** "Turn off the car" button in the bottom bar (off by default). */
+    public boolean powerButton() {
+        return sp.getBoolean("powerButton", false);
+    }
+
+    public void setPowerButton(boolean b) {
+        sp.edit().putBoolean("powerButton", b).apply();
+    }
+
+    /** Buttons of the charging bar under the car: at most {@link #CB_MAX}, in the chosen order. */
+    public static final String CB_LIMIT = "limit", CB_CURRENT = "current", CB_START = "start", CB_SCHED = "schedule",
+            CB_UNLOCK = "unlock", CB_HEAT = "heat";
+    public static final String[] CB_ALL = {CB_LIMIT, CB_CURRENT, CB_START, CB_SCHED, CB_UNLOCK, CB_HEAT};
+    public static final int CB_MAX = 5;
+    /** Default = the bar as it was before the choice existed, in the same order. */
+    public static final String[] CB_DEFAULT = {CB_LIMIT, CB_CURRENT, CB_SCHED, CB_START, CB_UNLOCK};
+
+    public java.util.List<String> chargeBar() {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        String v = sp.getString("chargeBarButtons", null);
+        if (v == null) return new java.util.ArrayList<>(java.util.Arrays.asList(CB_DEFAULT));
+        for (String p : v.split(",")) {
+            p = p.trim();
+            if (java.util.Arrays.asList(CB_ALL).contains(p) && !out.contains(p) && out.size() < CB_MAX) out.add(p);
+        }
+        return out;
+    }
+
+    public void setChargeBar(java.util.List<String> ids) {
+        sp.edit().putString("chargeBarButtons", android.text.TextUtils.join(",", ids)).apply();
+    }
+
     public SharedPreferences raw() {
         return sp;
     }

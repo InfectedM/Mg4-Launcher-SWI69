@@ -170,6 +170,12 @@ public final class VehicleClient {
         public int fanLevel = -1;         // 0 off, 1..max, 15 auto
         public int fanMin = FAN_MIN, fanMax = FAN_MAX;
         public float outsideTemp = -10000f;   // °C
+        /** Car picture (upstream 0.6.5, only with the option on): high beam 0/1, turn signal lever 0-3; -1 not read. */
+        public int highBeam = -1, lever = -1;
+        /** Tyre temperature °C (FL, FR, RL, RR), only in P with the car picture option on. */
+        public float[] tireTemp = {Float.NaN, Float.NaN, Float.NaN, Float.NaN};
+        /** Traction battery voltage (V), -1 not read: tells whether the instant consumption can be shown. */
+        public float batteryVolts = -1;
     }
 
     public interface Listener {
@@ -230,13 +236,17 @@ public final class VehicleClient {
     /** Suspends the readings (launcher not visible) without disconnecting from the services. */
     public void pause() {
         running = false;
-        if (bg != null) bg.removeCallbacks(loop);
+        if (bg != null) {
+            bg.removeCallbacks(loop);
+            bg.removeCallbacks(powerLoop);
+        }
     }
 
     public void resume() {
         if (bg == null || running) return;
         running = true;
         bg.post(loop);
+        restartPower();
     }
 
     private final Runnable loop = new Runnable() {
@@ -470,6 +480,7 @@ public final class VehicleClient {
         float amps = bms.getFloat(CarBms.PACK_CRNT);
         float volts = bms.getFloat(CarBms.PACK_VOL);
         if (ok(amps) && ok(volts)) s.chargeKw = Math.abs(amps * volts) / 1000f;
+        s.batteryVolts = ok(volts) ? volts : -1;   // instant consumption option
         if (s.rangeKm <= 0) {
             int r = bms.getInt(CarBms.ESTD_ELEC_RNG);
             if (r > 0 && r < 2000) s.rangeKm = r;
@@ -746,6 +757,7 @@ public final class VehicleClient {
                 + (lampStateOk ? " (lights service)" : " (CarService)");
         Diag.putQuiet("lights.headlights", "low beam " + s.lowBeam + " · side lights " + s.sideLight + " · switch " + s.lightSwitch
                 + (lampStateOk ? " (lights service)" : " (CarService)"));
+        CarFigure.read(props, s);
         try {
             readAssist(s, android.os.SystemClock.uptimeMillis());
         } catch (Exception e) {
@@ -1731,5 +1743,170 @@ public final class VehicleClient {
     public static String powerText() {
         int i = powerIgn, r = powerRdy;
         return "ignition " + (i == Integer.MIN_VALUE ? "not read" : String.valueOf(i)) + " · ready " + (r == Integer.MIN_VALUE ? "not read" : String.valueOf(r));
+    }
+
+    // ---- instant consumption (upstream 0.4.7) ---------------------------------------------------------------------
+
+    /** Smoothed kW: positive = consumption, negative = regeneration; NaN = not readable. On the main thread. */
+    public interface PowerListener {
+        void onPower(float kw);
+    }
+
+    private volatile PowerListener powerListener;
+    private float powerSmooth = Float.NaN;
+    private static volatile boolean powerLogged;
+    private static final long POWER_MS = 500;   // at most twice a second
+
+    /**
+     * Instant power = traction battery current × voltage: BMS PACK_CRNT (560002055, A) × PACK_VOL (560002054, V), the
+     * same as the charging power. Positive current = consumption, negative = regeneration (direction to be confirmed in
+     * the car, log "power.source"). Read only, and only while the launcher is visible (pause() stops it). null = stop.
+     */
+    public void setPowerListener(PowerListener l) {
+        powerListener = l;
+        restartPower();
+    }
+
+    /** Removes the listener only if it is still the given one (a rebuilt home has already set its own). */
+    public void clearPowerListener(PowerListener l) {
+        if (powerListener == l) setPowerListener(null);
+    }
+
+    /** Restarts the power loop on the worker thread, so two loops never run together. */
+    private void restartPower() {
+        Handler h = bg;
+        if (h == null) return;
+        h.post(() -> {
+            h.removeCallbacks(powerLoop);
+            powerSmooth = Float.NaN;
+            if (powerListener != null) h.post(powerLoop);
+        });
+    }
+
+    private final Runnable powerLoop = new Runnable() {
+        @Override
+        public void run() {
+            PowerListener l = powerListener;
+            if (l == null || !running) return;
+            float kw = Float.NaN;
+            try {
+                if (last.connected && bms.isReady()) {
+                    float a = bms.getFloat(CarBms.PACK_CRNT), v = bms.getFloat(CarBms.PACK_VOL);
+                    // voltage out of range or values not read = no valid value
+                    if (ok(a) && ok(v) && v > 100 && v < 1000 && Math.abs(a) < 1000) kw = a * v / 1000f;
+                    if (!powerLogged) {
+                        powerLogged = true;
+                        Diag.put("power.source", "BMS PACK_CRNT 560002055 × PACK_VOL 560002054 · "
+                                + (Float.isNaN(kw) ? "not readable (" + a + " A / " + v + " V)"
+                                : String.format(java.util.Locale.US, "first value %.1f kW (%.1f A × %.0f V, charging state %d)", kw, a, v, last.chargingStatus)));
+                    }
+                }
+            } catch (Exception ignored) {
+            }
+            // exponential smoothing: the bar does not jump at every reading
+            if (Float.isNaN(kw)) powerSmooth = Float.NaN;
+            else powerSmooth = Float.isNaN(powerSmooth) ? kw : powerSmooth + 0.3f * (kw - powerSmooth);
+            final float out = powerSmooth;
+            main.post(() -> {
+                PowerListener cur = powerListener;
+                if (cur != null) cur.onPower(out);
+            });
+            if (bg != null) bg.postDelayed(this, POWER_MS);
+        }
+    };
+
+    /** True if the battery power can be read (to offer the option in the settings). */
+    public static boolean powerReadable(State s) {
+        return s != null && s.connected && s.batteryVolts > 100 && s.batteryVolts < 1000;
+    }
+
+    // ---- "Turn off the car" (upstream 0.4.6) ---------------------------------------------------------------------
+
+    /**
+     * EH32: like the "Power off" tile of the system panel (SystemUI PowerTile → CarComfortableController
+     * .setPowerModeSwitch(2)): comfort service of CarAdapterService (bind 15, ICarComfortabletService), code 8
+     * setPowerModeSwitch(int) → property 557897487. There is no getPowerModeSwitch on EH32. WARNING: the firmware does
+     * NOT block the power off while driving: gear P and speed below 1 km/h are checked again here, right before.
+     */
+    private static final int BIND_COMFORT = 15, COMF_READY = 3, COMF_SET_POWER = 8, POWER_OFF = 2;
+    private static final String COMFORT = "com.saicmotor.carapi.comfortablet.ICarComfortabletService";
+    /** Gear P of the car state service (State.gear). */
+    public static final int GEAR_P = 1;
+    public static final String POWER_SENT = "sent", POWER_NOT_P = "not in P", POWER_UNAVAILABLE = "unavailable", POWER_ERROR = "error";
+
+    /** Function check (read only): comfort service present and ready? null = not available. */
+    public String powerOffAvailable() {
+        try {
+            IBinder c = sub(BIND_COMFORT);
+            if (c == null) return null;
+            if (!COMFORT.equals(c.getInterfaceDescriptor())) return null;
+            Boolean ok = Rpc.call(c, COMFORT, COMF_READY, Rpc.NONE, p -> p.readInt() != 0);
+            return "comfort service (bind 15) present, ready " + (ok != null && ok ? "yes" : "no") + " · setPowerModeSwitch (code 8)";
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** Gear read now from the car state service (1 = P); MIN_VALUE if not readable. */
+    private int readGearNow() {
+        try {
+            IBinder st = sub(BIND_STATE);
+            if (st == null) return Integer.MIN_VALUE;
+            Boolean ok = Rpc.call(st, STATE_DESC, ST_SERVICE_READY, Rpc.NONE, p -> p.readInt() != 0);
+            if (ok == null || !ok) return Integer.MIN_VALUE;
+            return Rpc.callInt(st, STATE_DESC, ST_GEAR);
+        } catch (Exception e) {
+            return Integer.MIN_VALUE;
+        }
+    }
+
+    /** Result of the power off: one of POWER_SENT, POWER_NOT_P, POWER_UNAVAILABLE, POWER_ERROR. */
+    public interface PowerOffDone {
+        void done(String result);
+    }
+
+    /**
+     * Turns the car off. Only in P and stopped: gear and speed are READ AGAIN here, right before the command (besides
+     * the check made before the confirmation); if either cannot be read nothing is sent. After 5 s ignition and READY
+     * are read again: log "car.powerOff" "confirmed" or "no effect".
+     */
+    public void powerOff(PowerOffDone done) {
+        if (bg == null) {
+            Diag.put("car.powerOff", "requested · service not connected · not sent");
+            main.post(() -> done.done(POWER_ERROR));
+            return;
+        }
+        bg.post(() -> {
+            String res;
+            int gear = readGearNow(), ign0 = readIgnition(), rdy0 = readReadyNow();
+            float speed = speedKmh();
+            try {
+                IBinder c = sub(BIND_COMFORT);
+                if (c == null) res = POWER_UNAVAILABLE;
+                else if (gear != GEAR_P || Float.isNaN(speed) || Math.abs(speed) >= 1f) res = POWER_NOT_P;
+                else {
+                    Rpc.call(c, COMFORT, COMF_SET_POWER, p -> p.writeInt(POWER_OFF));
+                    res = POWER_SENT;
+                }
+            } catch (Exception e) {
+                res = POWER_ERROR;
+                Diag.error("car.powerOff", e.toString());
+            }
+            Diag.put("car.powerOff", "requested · gear " + (gear == Integer.MIN_VALUE ? "not read" : gearName(gear))
+                    + " · speed " + (Float.isNaN(speed) ? "not read" : String.valueOf(speed))
+                    + " · ICarComfortabletService.setPowerModeSwitch(2) (bind 15, code 8)"
+                    + " · ignition " + ign0 + " · ready " + rdy0 + " · result " + res);
+            if (POWER_SENT.equals(res)) bg.postDelayed(() -> checkPowerOff(ign0, rdy0), 5000);
+            String r = res;
+            main.post(() -> done.done(r));
+        });
+    }
+
+    private void checkPowerOff(int ignBefore, int rdyBefore) {
+        int ign = readIgnition(), rdy = readReadyNow();
+        boolean off = ign != Integer.MIN_VALUE && ign < 2 && (ignBefore == Integer.MIN_VALUE || ign < ignBefore)
+                || rdyBefore == 1 && rdy == 0;
+        Diag.put("car.powerOff", "after 5 s · ignition " + ignBefore + " → " + ign + " · ready " + rdyBefore + " → " + rdy
+                + " · " + (off ? "confirmed" : "no effect"));
     }
 }

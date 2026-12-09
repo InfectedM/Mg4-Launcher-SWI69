@@ -532,6 +532,43 @@
     <string name="chk_wireless" formatted="false">Telefon kablosuz şarjı</string>
     <string name="set_temp_arrows" formatted="false">Renkli sıcaklık okları</string>
     <string name="set_temp_arrows_sub" formatted="false">Artırma oku turuncu (sıcak), azaltma oku mavi (soğuk)</string>
+    <string name="power_off" formatted="false">Aracı kapat</string>
+    <string name="power_off_sub" formatted="false">Aracın kendi düğmesi gibi: yalnızca P\'de, onayla</string>
+    <string name="power_off_q" formatted="false">Araç kapatılsın mı?</string>
+    <string name="power_off_msg" formatted="false">Hiçbir şeye dokunmazsanız birkaç saniye içinde iptal edilir.</string>
+    <string name="power_off_btn" formatted="false">Kapat</string>
+    <string name="power_off_not_p" formatted="false">Kapatılamıyor: P konumuna alın</string>
+    <string name="power_off_unavailable" formatted="false">Kapatma şu anda kullanılamıyor</string>
+    <string name="power_off_failed" formatted="false">Kapatma komutu başarısız</string>
+    <string name="chk_power" formatted="false">Kapatma kullanılabilir</string>
+    <string name="set_power_button" formatted="false">Alt çubukta Aracı kapat düğmesi</string>
+    <string name="set_power_button_sub" formatted="false">Ayarlardakiyle aynı onay; yalnızca P\'de çalışır</string>
+    <string name="set_car_panel" formatted="false">Araç paneli</string>
+    <string name="set_car_panel_sub" formatted="false">Sol paneldeki araç; gizlerseniz yerine başka bir panel gelir</string>
+    <string name="car_panel_show" formatted="false">Göster</string>
+    <string name="car_panel_hide" formatted="false">Gizle</string>
+    <string name="set_side_widget" formatted="false">Araç yerine</string>
+    <string name="set_side_widget_sub" formatted="false">Büyük saat ve tarih, harita, medya veya telefon favorileri (çubuktakilerle aynı)</string>
+    <string name="side_clock" formatted="false">Saat</string>
+    <string name="anim_sim" formatted="false">Şarjı simüle et</string>
+    <string name="anim_sim_sub" formatted="false">Yalnızca kabloyu taklit eder (25 sn takılı, 10 sn şarj bitti, çıkarıldı): READY, vites ve hız gerçektir</string>
+    <string name="anim_sim_label" formatted="false">Simülasyon</string>
+    <string name="anim_sim_no_car" formatted="false">Şarjı simüle etmek için araç panelini gösterin (Ayarlar → Ana ekran)</string>
+    <string name="set_charge_pick" formatted="false">Şarj çubuğu düğmeleri</string>
+    <string name="set_charge_pick_wait" formatted="false">Araç henüz bağlı değil, hangi düğmeleri desteklediği bilinmiyor. Kısa süre sonra tekrar dene.</string>
+    <string name="set_charge_pick_sub2" formatted="false">Anahtar = göster veya gizle; sıralamak için ≡ sürükleyin. En fazla 5; hepsi gizlenirse satır kaybolur, araç yeri alır</string>
+    <string name="cb_heat" formatted="false">Batarya ısıtma</string>
+    <string name="order_drag" formatted="false">Sırayı değiştirmek için sürükleyin</string>
+    <string name="order_max">En fazla %1$d öğe: önce başka birini kapatın</string>
+    <string name="set_beside" formatted="false">Bataryanın yanında</string>
+    <string name="set_beside_sub" formatted="false">Anlık tüketim kW olarak: araç enerji geri kazanınca çubuk sola gider</string>
+    <string name="beside_battery" formatted="false">Batarya</string>
+    <string name="beside_power" formatted="false">Anlık tüketim</string>
+    <string name="beside_both" formatted="false">İkisi de</string>
+    <string name="power_kw">%1$s kW</string>
+    <string name="charge_scheduled_at">Şarj %1$s için planlandı</string>
+    <string name="set_figure_title" formatted="false">Araç resminde ışıklar ve lastikler</string>
+    <string name="set_figure_sub" formatted="false">Farlar, yanıp sönen sinyaller ve basıncın yanında lastik sıcaklığı. Sürüşte yalnızca aracın zaten verdikleri</string>
     <string name="sec_start" formatted="false">Çalıştırınca</string>
     <string name="sec_start_sub" formatted="false">Sürüş modu, rejenerasyon, klima</string>
     <string name="start_enabled" formatted="false">Çalıştırınca uygula</string>

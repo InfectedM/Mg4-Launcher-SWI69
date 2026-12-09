@@ -532,6 +532,43 @@
     <string name="chk_wireless" formatted="false">Phone wireless charging</string>
     <string name="set_temp_arrows" formatted="false">Coloured temperature arrows</string>
     <string name="set_temp_arrows_sub" formatted="false">Arrow to raise in orange (warm), to lower in blue (cool)</string>
+    <string name="power_off" formatted="false">Turn off the car</string>
+    <string name="power_off_sub" formatted="false">Like the car\'s own button: only in P, with confirmation</string>
+    <string name="power_off_q" formatted="false">Turn off the car?</string>
+    <string name="power_off_msg" formatted="false">If you touch nothing, it cancels in a few seconds.</string>
+    <string name="power_off_btn" formatted="false">Turn off</string>
+    <string name="power_off_not_p" formatted="false">Cannot turn off: shift to P</string>
+    <string name="power_off_unavailable" formatted="false">Turning off is not available right now</string>
+    <string name="power_off_failed" formatted="false">Turn-off command failed</string>
+    <string name="chk_power" formatted="false">Turn-off available</string>
+    <string name="set_power_button" formatted="false">Turn off the car button in the bottom bar</string>
+    <string name="set_power_button_sub" formatted="false">Same confirmation as in the settings; works only in P</string>
+    <string name="set_car_panel" formatted="false">Car panel</string>
+    <string name="set_car_panel_sub" formatted="false">The car in the left panel; if you hide it, another panel takes its place</string>
+    <string name="car_panel_show" formatted="false">Show</string>
+    <string name="car_panel_hide" formatted="false">Hide</string>
+    <string name="set_side_widget" formatted="false">Instead of the car</string>
+    <string name="set_side_widget_sub" formatted="false">Large clock and date, map, media or phone favourites (the same as in the bar)</string>
+    <string name="side_clock" formatted="false">Clock</string>
+    <string name="anim_sim" formatted="false">Simulate charging</string>
+    <string name="anim_sim_sub" formatted="false">Fakes only the cable (plugged 25 s, charge complete 10 s, unplugged): READY, gear and speed are the real ones</string>
+    <string name="anim_sim_label" formatted="false">Simulation</string>
+    <string name="anim_sim_no_car" formatted="false">To simulate charging, show the car panel (Settings → Home)</string>
+    <string name="set_charge_pick" formatted="false">Charging bar buttons</string>
+    <string name="set_charge_pick_wait" formatted="false">The car isn\'t connected yet, so it\'s not known which buttons it supports. Try again shortly.</string>
+    <string name="set_charge_pick_sub2" formatted="false">Switch = show or hide; drag ≡ to reorder. At most 5; with all hidden the row disappears and the car takes the space</string>
+    <string name="cb_heat" formatted="false">Battery heating</string>
+    <string name="order_drag" formatted="false">Drag to change the order</string>
+    <string name="order_max">At most %1$d items: switch another one off first</string>
+    <string name="set_beside" formatted="false">Next to the battery</string>
+    <string name="set_beside_sub" formatted="false">Instant consumption in kW: the bar goes left when the car recovers energy</string>
+    <string name="beside_battery" formatted="false">Battery</string>
+    <string name="beside_power" formatted="false">Instant consumption</string>
+    <string name="beside_both" formatted="false">Both</string>
+    <string name="power_kw">%1$s kW</string>
+    <string name="charge_scheduled_at">Charging scheduled at %1$s</string>
+    <string name="set_figure_title" formatted="false">Lights and tyres on the car picture</string>
+    <string name="set_figure_sub" formatted="false">Headlights, flashing turn signals and tyre temperature next to the pressure. While driving only what the car already provides</string>
     <string name="sec_start" formatted="false">When the car starts</string>
     <string name="sec_start_sub" formatted="false">Drive mode, regeneration, climate</string>
     <string name="start_enabled" formatted="false">Apply when the car starts</string>
