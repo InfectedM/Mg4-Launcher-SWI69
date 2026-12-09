@@ -610,6 +610,16 @@
     <string name="news_v0413_2" formatted="false">Climate screen: the close button is on the driver side and the power button was removed (the car has a physical one)</string>
     <string name="news_v0412_1" formatted="false">MG4 Clima built into the launcher: the climate screen opens from the climate button and instead of the original climate app, with no separate app</string>
     <string name="news_v0412_2" formatted="false">If MG4 Clima is installed it is uninstalled automatically; the climate settings are under the gear on the climate screen</string>
+    <string name="net_ask_title" formatted="false">Download with the car\'s data?</string>
+    <string name="net_ask_update">An update is available (%1$s). The car has few MB of data: download it now or wait for Wi-Fi?</string>
+    <string name="net_ask_important">Important update: it is recommended to install it as soon as possible (%1$s). The car has few MB of data: download it now or wait for Wi-Fi?</string>
+    <string name="net_ask_pack">To download: %1$s (%2$s). The car has few MB of data: download it now or wait for Wi-Fi?</string>
+    <string name="net_now" formatted="false">Download now</string>
+    <string name="net_wait" formatted="false">Wait for Wi-Fi</string>
+    <string name="net_waiting" formatted="false">Waiting for Wi-Fi: to use data, press Update</string>
+    <string name="net_size_unknown" formatted="false">size unknown</string>
+    <string name="net_what_charge">charging animation \"%1$s\"</string>
+    <string name="net_what_logos">radio logos (%1$s)</string>
     <string name="cl_app_name" formatted="false">MG4 Climate</string>
     <string name="cl_a11y_desc" formatted="false">Opens the MG4 Climate screen when the original climate app is opened. It reads which app is in the foreground and closes the panel the system opens when the climate turns on.</string>
     <string name="cl_v_unavailable" formatted="false">Climate unavailable</string>

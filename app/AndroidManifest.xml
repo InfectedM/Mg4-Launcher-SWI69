@@ -29,6 +29,8 @@
     <!-- granted automatically because the app is signed with the system platform key -->
     <uses-permission android:name="android.permission.MEDIA_CONTENT_CONTROL" />
     <uses-permission android:name="android.permission.REAL_GET_TASKS" />
+    <!-- upstream 0.4.6: app in front on the central screen (display 0 stack), not the cluster ones (platform signature) -->
+    <uses-permission android:name="android.permission.MANAGE_ACTIVITY_STACKS" />
     <!-- start at power-on and re-confirm the default home -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.SET_PREFERRED_APPLICATIONS" />

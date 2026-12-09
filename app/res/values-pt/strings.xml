@@ -610,6 +610,16 @@
     <string name="news_v0413_2" formatted="false">Ecrã de clima: o botão de fechar está do lado do condutor e o botão de desligar foi retirado (há o botão físico)</string>
     <string name="news_v0412_1" formatted="false">MG4 Clima integrada no launcher: o ecrã de clima abre no botão do clima e em vez da app de climatização original, sem app separada</string>
     <string name="news_v0412_2" formatted="false">Se a MG4 Clima estiver instalada é desinstalada sozinha; as definições do clima estão na roda dentada do ecrã de clima</string>
+    <string name="net_ask_title" formatted="false">Transferir com os dados do carro?</string>
+    <string name="net_ask_update">Há uma atualização (%1$s). O carro tem poucos MB de dados: transferir agora ou esperar pelo Wi-Fi?</string>
+    <string name="net_ask_important">Atualização importante: recomenda-se instalá-la o quanto antes (%1$s). O carro tem poucos MB de dados: transferir agora ou esperar pelo Wi-Fi?</string>
+    <string name="net_ask_pack">Para transferir: %1$s (%2$s). O carro tem poucos MB de dados: transferir agora ou esperar pelo Wi-Fi?</string>
+    <string name="net_now" formatted="false">Transferir agora</string>
+    <string name="net_wait" formatted="false">Esperar pelo Wi-Fi</string>
+    <string name="net_waiting" formatted="false">À espera do Wi-Fi: para usar dados toque em Atualizar</string>
+    <string name="net_size_unknown" formatted="false">tamanho desconhecido</string>
+    <string name="net_what_charge">animação de carregamento \"%1$s\"</string>
+    <string name="net_what_logos">logótipos de rádio (%1$s)</string>
     <string name="cl_app_name" formatted="false">MG4 Clima</string>
     <string name="cl_a11y_desc" formatted="false">Abre o ecrã MG4 Clima quando se abre a app de climatização original. Lê qual app está em primeiro plano e fecha o painel que o sistema abre quando a climatização liga.</string>
     <string name="cl_v_unavailable" formatted="false">Climatização indisponível</string>

@@ -610,6 +610,16 @@
     <string name="news_v0413_2" formatted="false">Schermata clima: il pulsante di chiusura è dal lato del guidatore e il pulsante di spegnimento è stato tolto (c\'è il tasto fisico)</string>
     <string name="news_v0412_1" formatted="false">MG4 Clima integrata nel launcher: la schermata clima si apre dal pulsante del clima e al posto dell\'app clima originale, senza app separata</string>
     <string name="news_v0412_2" formatted="false">Se MG4 Clima è installata viene disinstallata da sola; le impostazioni del clima sono nell\'ingranaggio della schermata clima</string>
+    <string name="net_ask_title" formatted="false">Scaricare con i dati dell\'auto?</string>
+    <string name="net_ask_update">C\'è un aggiornamento (%1$s). L\'auto ha pochi MB di dati: vuoi scaricarlo ora o aspettare il Wi-Fi?</string>
+    <string name="net_ask_important">Aggiornamento importante: consigliato installarlo appena possibile (%1$s). L\'auto ha pochi MB di dati: vuoi scaricarlo ora o aspettare il Wi-Fi?</string>
+    <string name="net_ask_pack">Da scaricare: %1$s (%2$s). L\'auto ha pochi MB di dati: vuoi scaricarlo ora o aspettare il Wi-Fi?</string>
+    <string name="net_now" formatted="false">Scarica ora</string>
+    <string name="net_wait" formatted="false">Aspetta il Wi-Fi</string>
+    <string name="net_waiting" formatted="false">In attesa del Wi-Fi: con i dati premi Aggiorna</string>
+    <string name="net_size_unknown" formatted="false">peso non noto</string>
+    <string name="net_what_charge">animazione di ricarica \"%1$s\"</string>
+    <string name="net_what_logos">loghi delle radio (%1$s)</string>
     <string name="cl_app_name" formatted="false">MG4 Clima</string>
     <string name="cl_a11y_desc" formatted="false">Apre la schermata MG4 Clima quando si apre l\'app clima originale. Legge quale app è in primo piano e chiude il pannello che il sistema apre quando il clima si accende.</string>
     <string name="cl_v_unavailable" formatted="false">Clima non disponibile</string>

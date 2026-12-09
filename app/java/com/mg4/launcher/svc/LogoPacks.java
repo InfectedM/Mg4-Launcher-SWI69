@@ -610,6 +610,7 @@ public final class LogoPacks {
                 byCc.put(o.getString("code"), o);
             }
             StringBuilder res = new StringBuilder();
+            boolean waiting = false;
             for (String cc : chosen()) {
                 JSONObject o = byCc.get(cc);
                 if (o == null) {
@@ -626,7 +627,28 @@ public final class LogoPacks {
                     res.append(cc).append(": already at the latest version; ");
                     continue;
                 }
-                byte[] zip = fetch(BASE_URL + o.optString("file", cc + ".zip"), 40_000_000);
+                // upstream 0.6.2: on Wi-Fi right away; on the car's mobile data ask first (with the pack size); an
+                // interrupted download resumes where it stopped
+                String key = "logos " + cc;
+                File part = new File(ctx.getCacheDir(), "logos-" + cc + ".zip.part");
+                long size = o.optLong("size", -1);
+                long left = size > 0 && part.isFile() ? Math.max(0, size - part.length()) : size;
+                if (!NetGate.allowed(ctx, key, com.mg4.launcher.L.f(com.mg4.launcher.R.string.net_what_logos, countryName(cc)), left, false,
+                        force, () -> refresh(true))) {
+                    res.append(cc).append(": waiting (").append(Diag.value("updates.network")).append("); ");
+                    waiting = true;
+                    continue;
+                }
+                byte[] zip;
+                try {
+                    if (size > 40_000_000) throw new IllegalStateException("too large");
+                    NetGate.fetchResume(BASE_URL + o.optString("file", cc + ".zip"), part, size, "MG4Launcher/1.0", 20000);
+                    zip = readFile(part, 40_000_000);
+                    //noinspection ResultOfMethodCallIgnored
+                    part.delete();
+                } finally {
+                    NetGate.done(key);
+                }
                 String got = sha256(zip);
                 if (!got.equalsIgnoreCase(sha)) {
                     res.append(cc).append(": hash mismatch, discarded; ");
@@ -641,7 +663,9 @@ public final class LogoPacks {
             Diag.put("logos.download", res.toString().trim());
             migrate083();
             setStatus("ok");
-            nextTry = 0;
+            // upstream 0.6.2: a pack waiting for Wi-Fi or for the choice: the index is not re-read every minute on mobile
+            // data (it restarts by itself on Wi-Fi or after "Download now"); a new round at most every 30 minutes
+            nextTry = waiting ? System.currentTimeMillis() + 30 * 60_000L : 0;
             Offline.ok();
         } catch (Exception e) {
             nextTry = System.currentTimeMillis() + RETRY_MS;
@@ -819,6 +843,18 @@ public final class LogoPacks {
         int n;
         while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
         return bo.toByteArray();
+    }
+
+    /** Upstream 0.6.2: file downloaded with resume → bytes (at most maxBytes). */
+    private static byte[] readFile(File f, int maxBytes) throws Exception {
+        if (f.length() > maxBytes) throw new IllegalStateException("too large");
+        try (InputStream in = new java.io.FileInputStream(f)) {
+            ByteArrayOutputStream bo = new ByteArrayOutputStream((int) f.length());
+            byte[] buf = new byte[16384];
+            int n;
+            while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+            return bo.toByteArray();
+        }
     }
 
     private static byte[] fetch(String url, int maxBytes) throws Exception {

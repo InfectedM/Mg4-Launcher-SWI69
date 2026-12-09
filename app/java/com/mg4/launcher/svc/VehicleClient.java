@@ -787,25 +787,78 @@ public final class VehicleClient {
         Diag.put("adas.state", "LKA " + s.lka + " (mode " + s.lkaMode + "), OPD " + s.opd + " (inhibit " + s.opdInhibit + ")");
     }
 
-    /** LKA on/off: like the switch of the original SWI69 app, turns on with 2 (LDW) and off with 1. */
+    // LKA on/off: like the switch of the original SWI69 vehicle settings app, turns on with 2 (LDW) and off with 1.
+    // Upstream 0.4.8: LKA and One Pedal can be changed while driving too, as in the original app (the ONLY exception
+    // to the "no commands while driving" rule). One tap = one command: until the re-read arrives further taps are
+    // ignored. The value is re-read right before the command (never sent with -1/unavailable) and again after 1 s: if
+    // it did not change the button goes back to how it was. Diag key adas.command: which, before, command, after,
+    // speed, result.
+    private static final long ASSIST_REREAD_MS = 1000;
+    private volatile boolean lkaBusy, opdBusy;
+
+    private static int lkaOn(int mode) {
+        return mode == 1 ? 0 : mode >= 2 && mode <= 5 ? 1 : -1;
+    }
+
+    private static String speedTxt() {
+        float v = speedKmh();
+        return Float.isNaN(v) ? "speed not read" : String.format(java.util.Locale.US, "%.0f km/h", Math.abs(v));
+    }
+
+    private void unhold(int key) {
+        synchronized (holds) {
+            holds.remove(key);
+        }
+    }
+
     public void toggleLka() {
-        if (bg == null) return;
+        if (bg == null || lkaBusy) return;
         int cur = predicted(K_LKA, last.lka);
         if (cur < 0) return;
-        boolean turnOn = cur == 0;
-        hold(K_LKA, turnOn ? 1 : 0);
+        lkaBusy = true;
+        hold(K_LKA, cur == 0 ? 1 : 0);
         bg.post(() -> {
             try {
-                IBinder v = vs();
-                if (v == null) return;
-                int value = turnOn ? 2 : 1;
-                Rpc.call(v, VS, VS_SET_LAS, p -> p.writeInt(value));
-                Diag.put("command.last", "assist.lka · " + (turnOn ? "on (mode " + value + ")" : "off"));
+                IBinder st = vs();
+                if (st == null) throw new RemoteException("vehicle settings service missing");
+                int modeBefore = Rpc.callInt(st, VS, VS_GET_LAS);
+                int before = lkaOn(modeBefore);
+                if (before < 0) {
+                    unhold(K_LKA);
+                    lkaBusy = false;
+                    Diag.put("adas.command", "LKA · before " + modeBefore + " (unavailable) · no command · " + speedTxt());
+                    poll();
+                    return;
+                }
+                boolean turnOn = before == 0;
+                final int v = turnOn ? 2 : 1;
+                Rpc.call(st, VS, VS_SET_LAS, p -> p.writeInt(v));
+                Diag.put("command.last", "assist.lka · " + (turnOn ? "on (mode " + v + ")" : "off"));
+                final String head = "LKA · before " + (before == 1 ? "on" : "off") + " (mode " + modeBefore + ") · command setLasMode " + v
+                        + " · " + speedTxt();
+                bg.postDelayed(() -> {
+                    String after;
+                    try {
+                        int modeAfter = Rpc.callInt(st, VS, VS_GET_LAS);
+                        boolean ok = lkaOn(modeAfter) == (turnOn ? 1 : 0);
+                        if (!ok) unhold(K_LKA);
+                        after = "after " + (lkaOn(modeAfter) == 1 ? "on" : lkaOn(modeAfter) == 0 ? "off" : "unavailable")
+                                + " (mode " + modeAfter + ")" + (ok ? " · ok" : " · NOT changed: button put back as it was");
+                    } catch (Exception e) {
+                        unhold(K_LKA);
+                        after = "re-read failed: " + e.getClass().getSimpleName();
+                    }
+                    Diag.put("adas.command", head + " · " + after);
+                    lkaBusy = false;
+                    poll();
+                }, ASSIST_REREAD_MS);
             } catch (Exception e) {
+                unhold(K_LKA);
+                lkaBusy = false;
                 Diag.error("adas.lka", e.toString());
                 forget(BIND_VS);
+                poll();
             }
-            poll();
         });
     }
 
@@ -896,22 +949,51 @@ public final class VehicleClient {
 
     /** One Pedal Drive on/off. If the car inhibits it (charging, conditions…) the read state stays as it was. */
     public void toggleOpd() {
-        if (bg == null) return;
+        // upstream 0.4.8: also while driving; one tap = one command, value re-read before and 1 s after (see toggleLka)
+        if (bg == null || opdBusy) return;
         int cur = predicted(K_OPD, last.opd);
         if (cur < 0) return;
-        int next = cur == 1 ? 0 : 1;
-        hold(K_OPD, next);
+        opdBusy = true;
+        hold(K_OPD, cur == 1 ? 0 : 1);
         bg.post(() -> {
             try {
-                IBinder v = vs();
-                if (v == null) return;
-                Rpc.call(v, VS, VS_SET_OPD, p -> p.writeInt(next));
-                Diag.put("command.last", "assist.opd · " + (next == 1 ? "on" : "off") + " · inhibit " + Rpc.callInt(v, VS, VS_GET_OPD_INHIBIT));
+                IBinder st = vs();
+                if (st == null) throw new RemoteException("vehicle settings service missing");
+                int before = Rpc.callInt(st, VS, VS_GET_OPD);
+                if (before != 0 && before != 1) {
+                    unhold(K_OPD);
+                    opdBusy = false;
+                    Diag.put("adas.command", "OPD · before " + before + " (unavailable) · no command · " + speedTxt());
+                    poll();
+                    return;
+                }
+                int next = before == 1 ? 0 : 1;
+                Rpc.call(st, VS, VS_SET_OPD, p -> p.writeInt(next));
+                Diag.put("command.last", "assist.opd · " + (next == 1 ? "on" : "off"));
+                final String head = "OPD · before " + (before == 1 ? "on" : "off") + " · command setSignalPedalState " + next + " · " + speedTxt();
+                bg.postDelayed(() -> {
+                    String after;
+                    try {
+                        int a2 = Rpc.callInt(st, VS, VS_GET_OPD);
+                        boolean ok = a2 == next;
+                        if (!ok) unhold(K_OPD);
+                        after = "after " + (a2 == 1 ? "on" : a2 == 0 ? "off" : String.valueOf(a2)) + " · inhibit "
+                                + Rpc.callInt(st, VS, VS_GET_OPD_INHIBIT) + (ok ? " · ok" : " · NOT changed: button put back as it was");
+                    } catch (Exception e) {
+                        unhold(K_OPD);
+                        after = "re-read failed: " + e.getClass().getSimpleName();
+                    }
+                    Diag.put("adas.command", head + " · " + after);
+                    opdBusy = false;
+                    poll();
+                }, ASSIST_REREAD_MS);
             } catch (Exception e) {
+                unhold(K_OPD);
+                opdBusy = false;
                 Diag.error("adas.opd", e.toString());
                 forget(BIND_VS);
+                poll();
             }
-            poll();
         });
     }
 

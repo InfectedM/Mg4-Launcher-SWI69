@@ -204,6 +204,16 @@ public final class BootAccessibility extends AccessibilityService {
             registerReceiver(screenOn, new IntentFilter(Intent.ACTION_SCREEN_ON));
         } catch (Throwable ignored) {
         }
+        // upstream 0.4.8: app installed or updated → default home reconfirmed right away
+        try {
+            IntentFilter pf = new IntentFilter(Intent.ACTION_PACKAGE_ADDED);
+            pf.addAction(Intent.ACTION_PACKAGE_REPLACED);
+            pf.addAction(Intent.ACTION_PACKAGE_CHANGED);
+            pf.addDataScheme("package");
+            registerReceiver(packages, pf);
+            packagesRegistered = true;
+        } catch (Throwable ignored) {
+        }
         try {
             IntentFilter cam = new IntentFilter("com.saicmotor.360camera.show");
             cam.addAction("com.saicmotor.360camera.close");
@@ -260,6 +270,8 @@ public final class BootAccessibility extends AccessibilityService {
         }
 
         if (e.getEventType() != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return;
+        if ("android".equals(pkg)) onResolver(e);   // upstream 0.4.8: "Always / Just once" chooser
+        if (StartGuard.otherDisplay(pkg)) return;   // upstream 0.4.6: projection on the cluster, not "in front"
         guardAndroidSettings(pkg);   // 0.4.4 (issue #29): Android settings opened → MG home re-enabled in advance
         // 0.4.2 (point 6): reverse gear (cameras) and app to reopen afterwards; before StartGuard, which replaces the MG home
         try {
@@ -292,10 +304,110 @@ public final class BootAccessibility extends AccessibilityService {
         long now = SystemClock.uptimeMillis();
         if (now - settingsGuardAt < 3000) return;
         settingsGuardAt = now;
+        // upstream 0.4.8: the installer working on another app does not re-enable the MG home (with two active homes
+        // Android forgets the default one and asks "Always / Just once"). For the launcher itself, or if the window
+        // cannot be read yet, the protection stays as before.
+        String other = !"com.android.settings".equals(pkg) && !HomeLock.uninstalling(this) ? installerForOtherApp() : null;
+        if (other != null) {
+            Diag.putQuiet("home.safeStart", "installer opened for another app: MG home left disabled (" + other + ")");
+            return;
+        }
         new Thread(() -> {
             if (HomeLock.mgDisabled(this)) HomeLock.release(this, "Android settings opened (" + pkg + ")");
         }, "mg4-homelock").start();
     }
+
+    /**
+     * Reads the installer window: if the launcher name is there it is about us (null). If the window is there and the
+     * name does not appear, it is about another app: returns a short reason for the log (never the other app's name).
+     */
+    private String installerForOtherApp() {
+        android.view.accessibility.AccessibilityNodeInfo root = null;
+        try {
+            root = getRootInActiveWindow();
+            if (root == null || root.getPackageName() == null || !ANDROID_SETTINGS.contains(root.getPackageName().toString())) return null;
+            for (String label : ourLabels()) {
+                java.util.List<android.view.accessibility.AccessibilityNodeInfo> hit = root.findAccessibilityNodeInfosByText(label);
+                boolean found = hit != null && !hit.isEmpty();
+                if (hit != null) for (android.view.accessibility.AccessibilityNodeInfo n : hit) n.recycle();
+                if (found) return null;
+            }
+            return root.getChildCount() > 0 ? "launcher name not in the window" : null;
+        } catch (Throwable e) {
+            return null;
+        } finally {
+            if (root != null) root.recycle();
+        }
+    }
+
+    /** Names Android shows for the launcher (app label and home screen label). */
+    private java.util.List<String> ourLabels() {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        try {
+            android.content.pm.PackageManager pm = getPackageManager();
+            String app = String.valueOf(pm.getApplicationLabel(getApplicationInfo()));
+            if (!app.isEmpty()) out.add(app);
+            String act = String.valueOf(pm.getActivityInfo(HomeDefault.ours(this), 0).loadLabel(pm));
+            if (!act.isEmpty() && !out.contains(act)) out.add(act);
+        } catch (Throwable ignored) {
+        }
+        return out;
+    }
+
+    // ---- upstream 0.4.8: "Always / Just once" chooser ----------------------------------------------------------
+    //
+    // If the home chooser appears anyway (ResolverActivity of the android package with the launcher among the
+    // choices), our default home is set again, the window is closed and Home is pressed: the launcher comes back.
+    private long resolverAt;
+
+    private void onResolver(AccessibilityEvent e) {
+        CharSequence cls = e.getClassName();
+        if (cls == null || !cls.toString().contains("ResolverActivity")) return;
+        long now = SystemClock.uptimeMillis();
+        if (now - resolverAt < 5000) return;
+        if (!HomeMode.active(this)) return;
+        boolean ours = false;
+        android.view.accessibility.AccessibilityNodeInfo root = null;
+        try {
+            root = getRootInActiveWindow();
+            if (root != null) for (String label : ourLabels()) {
+                java.util.List<android.view.accessibility.AccessibilityNodeInfo> hit = root.findAccessibilityNodeInfosByText(label);
+                if (hit != null && !hit.isEmpty()) ours = true;
+                if (hit != null) for (android.view.accessibility.AccessibilityNodeInfo n : hit) n.recycle();
+            }
+        } catch (Throwable ignored) {
+        } finally {
+            if (root != null) root.recycle();
+        }
+        if (!ours) return;   // another choice ("Open with…"): not the home, left alone
+        resolverAt = now;
+        String cause = HomeDefault.lastCause();
+        new Thread(() -> {
+            HomeDefault.ensure(this, "home chooser window");
+            h.post(() -> {
+                boolean back = performGlobalAction(GLOBAL_ACTION_BACK);
+                h.postDelayed(() -> {
+                    boolean home = performGlobalAction(GLOBAL_ACTION_HOME);
+                    Diag.put("home.chooser", "home chooser appeared · cause: " + cause
+                            + " · choice restored, window " + (back ? "closed" : "not closed") + ", Home " + (home ? "pressed" : "failed"));
+                }, 300);
+            });
+        }, "mg4-home").start();
+    }
+
+    // ---- upstream 0.4.8: apps installed or updated → default home reconfirmed right away --------------------------
+    private boolean packagesRegistered;
+    private final BroadcastReceiver packages = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context c, Intent i) {
+            String a = i.getAction() == null ? "" : i.getAction();
+            Context app = c.getApplicationContext();
+            String what = Intent.ACTION_PACKAGE_ADDED.equals(a) ? "app installed"
+                    : Intent.ACTION_PACKAGE_REPLACED.equals(a) ? "app updated" : "app changed";
+            HomeDefault.noteCause(what);
+            new Thread(() -> HomeDefault.ensure(app, what), "mg4-home").start();
+        }
+    };
 
     /**
      * 0.4.0 (point 12, check ONLY): records in the diagnostics whether the SystemUI window (bar with the
@@ -345,6 +457,12 @@ public final class BootAccessibility extends AccessibilityService {
         if (started) {
             try {
                 unregisterReceiver(screenOn);
+            } catch (Throwable ignored) {
+            }
+        }
+        if (packagesRegistered) {
+            try {
+                unregisterReceiver(packages);
             } catch (Throwable ignored) {
             }
         }

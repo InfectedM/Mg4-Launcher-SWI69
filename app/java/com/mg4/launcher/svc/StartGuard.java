@@ -178,7 +178,7 @@ public final class StartGuard {
      * main screen of the MG home is replaced every time it appears, not only at power-on.
      */
     public static synchronized void onForeground(Context c, String pkg, String cls, boolean anytime) {
-        if (pkg == null) return;
+        if (pkg == null || otherDisplay(pkg)) return;   // upstream 0.4.6: cluster apps are never "in front"
         String prev = prevPkg;
         if (!pkg.equals(prevPkg)) prevPkg = pkg;
         if (anytime && !windowOpen() && BootWatcher.MG_HOME.equals(pkg) && isMgMain(pkg, cls)) {
@@ -328,17 +328,70 @@ public final class StartGuard {
         oursSince = -1;
     }
 
-    /** App in the foreground now (REAL_GET_TASKS, granted by the platform signature). */
+    /** Apps living on other screens (the cluster, display 1): never "in front" on the central screen. */
+    private static final String[] OTHER_DISPLAY_PKGS = {"com.saicmotor.hmi.clusterprojection"};
+    private static java.lang.reflect.Method stackInfos;
+    private static volatile boolean stacksFailed;
+    private static volatile String topHow = "";
+
+    /**
+     * App in the foreground on the central screen (display 0). Upstream 0.4.6 (issue #43): the projection on the
+     * cluster (com.saicmotor.hmi.clusterprojection, display 1) counted as "in front" and the start resume stopped.
+     * First choice: getAllStackInfos (MANAGE_ACTIVITY_STACKS, platform signature), the first visible stack of display 0.
+     * Fallback: getRunningTasks (REAL_GET_TASKS) skipping the known apps of the other screens.
+     */
     public static String topPackage(Context c) {
+        if (!stacksFailed) {
+            try {
+                Object am = ActivityManager.class.getMethod("getService").invoke(null);
+                if (stackInfos == null) stackInfos = am.getClass().getMethod("getAllStackInfos");
+                List<?> l = (List<?>) stackInfos.invoke(am);
+                String found = null;
+                if (l != null) {
+                    for (Object si : l) {
+                        Class<?> k = si.getClass();
+                        if (k.getField("displayId").getInt(si) != 0 || !k.getField("visible").getBoolean(si)) continue;
+                        android.content.ComponentName top = (android.content.ComponentName) k.getField("topActivity").get(si);
+                        if (top == null) continue;
+                        found = top.getPackageName();
+                        break;
+                    }
+                }
+                how("central screen (display 0 stack)");
+                return found;
+            } catch (Throwable e) {
+                stacksFailed = true;
+                Throwable t = e instanceof java.lang.reflect.InvocationTargetException && e.getCause() != null ? e.getCause() : e;
+                Diag.put("startup.foregroundMethod", "stacks not readable (" + t.getClass().getSimpleName() + "): using the task list");
+            }
+        }
         try {
             ActivityManager am = (ActivityManager) c.getSystemService(Context.ACTIVITY_SERVICE);
             @SuppressWarnings("deprecation")
-            List<ActivityManager.RunningTaskInfo> tasks = am.getRunningTasks(1);
-            if (tasks == null || tasks.isEmpty() || tasks.get(0).topActivity == null) return null;
-            return tasks.get(0).topActivity.getPackageName();
+            List<ActivityManager.RunningTaskInfo> tasks = am.getRunningTasks(6);
+            if (tasks == null) return null;
+            for (ActivityManager.RunningTaskInfo ti : tasks) {
+                if (ti.topActivity == null) continue;
+                String p = ti.topActivity.getPackageName();
+                if (otherDisplay(p)) continue;
+                how("task list, cluster apps skipped");
+                return p;
+            }
+            return null;
         } catch (Throwable e) {
             return null;
         }
+    }
+
+    static boolean otherDisplay(String pkg) {
+        for (String p : OTHER_DISPLAY_PKGS) if (p.equals(pkg)) return true;
+        return false;
+    }
+
+    private static void how(String h) {
+        if (h.equals(topHow)) return;
+        topHow = h;
+        Diag.put("startup.foregroundMethod", h);
     }
 
     private static String s(long t) {

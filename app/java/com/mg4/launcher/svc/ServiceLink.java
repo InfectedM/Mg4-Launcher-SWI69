@@ -82,6 +82,11 @@ public final class ServiceLink implements ServiceConnection, IBinder.DeathRecipi
 
     @Override
     public void onServiceConnected(ComponentName cn, IBinder service) {
+        // upstream 0.6.0: an "empty" connection (no binder) is not a connection: it used to crash the launcher
+        if (service == null) {
+            Diag.put(name + ".state", "empty connection (no service)");
+            return;
+        }
         binder = service;
         Diag.put(name + ".state", "connected");
         try {

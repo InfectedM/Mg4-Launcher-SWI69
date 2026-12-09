@@ -610,6 +610,16 @@
     <string name="news_v0413_2" formatted="false">Ekran klimatyzacji: przycisk zamykania jest po stronie kierowcy, a przycisk wyłączania usunięto (jest przycisk fizyczny)</string>
     <string name="news_v0412_1" formatted="false">MG4 Klimatyzacja wbudowana w launcher: ekran klimatyzacji otwiera się przyciskiem klimatyzacji i zamiast oryginalnej aplikacji, bez osobnej aplikacji</string>
     <string name="news_v0412_2" formatted="false">Jeśli MG4 Klimatyzacja jest zainstalowana, zostanie odinstalowana automatycznie; ustawienia klimatyzacji są pod kołem zębatym na ekranie klimatyzacji</string>
+    <string name="net_ask_title" formatted="false">Pobrać przez dane auta?</string>
+    <string name="net_ask_update">Jest aktualizacja (%1$s). Auto ma mało MB danych: pobrać teraz czy poczekać na Wi-Fi?</string>
+    <string name="net_ask_important">Ważna aktualizacja: zalecana instalacja jak najszybciej (%1$s). Auto ma mało MB danych: pobrać teraz czy poczekać na Wi-Fi?</string>
+    <string name="net_ask_pack">Do pobrania: %1$s (%2$s). Auto ma mało MB danych: pobrać teraz czy poczekać na Wi-Fi?</string>
+    <string name="net_now" formatted="false">Pobierz teraz</string>
+    <string name="net_wait" formatted="false">Poczekaj na Wi-Fi</string>
+    <string name="net_waiting" formatted="false">Czekam na Wi-Fi: aby użyć danych, naciśnij Aktualizuj</string>
+    <string name="net_size_unknown" formatted="false">rozmiar nieznany</string>
+    <string name="net_what_charge">animacja ładowania „%1$s”</string>
+    <string name="net_what_logos">logo stacji radiowych (%1$s)</string>
     <string name="cl_app_name" formatted="false">MG4 Klimatyzacja</string>
     <string name="cl_a11y_desc" formatted="false">Otwiera ekran MG4 Klimatyzacja, gdy otwierana jest oryginalna aplikacja klimatyzacji. Sprawdza, która aplikacja jest na pierwszym planie, i zamyka panel, który system otwiera po włączeniu klimatyzacji.</string>
     <string name="cl_v_unavailable" formatted="false">Klimatyzacja niedostępna</string>

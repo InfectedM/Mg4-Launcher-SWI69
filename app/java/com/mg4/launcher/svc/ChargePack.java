@@ -132,7 +132,7 @@ public final class ChargePack {
                     if (!force && lastTry > 0 && System.currentTimeMillis() - lastTry < RETRY_MISSING_MS) return;
                     sp.edit().putLong(key + ".attempt", System.currentTimeMillis()).apply();
                 }
-                download(c, color);
+                download(c, color, force);
                 if (complete(c, color)) sp.edit().putLong(key, System.currentTimeMillis()).apply();
                 if (complete(c, color)) buildFrames(c, color);
                 generation++;
@@ -226,7 +226,7 @@ public final class ChargePack {
         return true;
     }
 
-    private static void download(Context c, String color) {
+    private static void download(Context c, String color, boolean byUser) {
         JSONObject entry;
         try {
             entry = entry(color);
@@ -242,6 +242,17 @@ public final class ChargePack {
         }
         String url = entry.optString("url", ""), sha = entry.optString("sha256", "").toLowerCase(Locale.ROOT);
         long size = entry.optLong("size", -1);
+        // upstream 0.6.2: on Wi-Fi right away; on the car's mobile data ask first (with the size still missing); the
+        // part already downloaded stays and the download resumes from there
+        String key = "charge " + color;
+        File partNow = new File(root(c), slug(color) + ".zip.part");
+        long left = size > 0 && partNow.isFile() ? Math.max(0, size - partNow.length()) : size;
+        if (!NetGate.allowed(c, key, com.mg4.launcher.L.f(com.mg4.launcher.R.string.net_what_charge, color), left, false, byUser,
+                () -> ensure(c, color, true))) {
+            state = "pack " + color + " waiting: " + Diag.value("updates.network");
+            Diag.put("charge.pack", state);
+            return;
+        }
         File root = root(c);
         //noinspection ResultOfMethodCallIgnored
         root.mkdirs();
@@ -292,6 +303,7 @@ public final class ChargePack {
             state = "pack " + color + " · download error: " + e.getClass().getSimpleName()
                     + (e.getMessage() == null ? "" : " " + e.getMessage()) + " (resumes next time)";
         }
+        NetGate.done(key);
         Diag.put("charge.pack", state);
     }
 

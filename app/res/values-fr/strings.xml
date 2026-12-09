@@ -610,6 +610,16 @@
     <string name="news_v0413_2" formatted="false">Écran climat : le bouton de fermeture est côté conducteur et le bouton marche/arrêt a été retiré (il y a le bouton physique)</string>
     <string name="news_v0412_1" formatted="false">MG4 Climat intégrée au launcher : l’écran climat s’ouvre depuis le bouton climat et à la place de l’appli climat d’origine, sans appli séparée</string>
     <string name="news_v0412_2" formatted="false">Si MG4 Climat est installée, elle est désinstallée automatiquement ; les réglages du climat sont sous l’engrenage de l’écran climat</string>
+    <string name="net_ask_title" formatted="false">Télécharger avec les données de la voiture ?</string>
+    <string name="net_ask_update">Une mise à jour est disponible (%1$s). La voiture a peu de Mo de données : la télécharger maintenant ou attendre le Wi-Fi ?</string>
+    <string name="net_ask_important">Mise à jour importante : à installer dès que possible (%1$s). La voiture a peu de Mo de données : la télécharger maintenant ou attendre le Wi-Fi ?</string>
+    <string name="net_ask_pack">À télécharger : %1$s (%2$s). La voiture a peu de Mo de données : le télécharger maintenant ou attendre le Wi-Fi ?</string>
+    <string name="net_now" formatted="false">Télécharger maintenant</string>
+    <string name="net_wait" formatted="false">Attendre le Wi-Fi</string>
+    <string name="net_waiting" formatted="false">En attente du Wi-Fi : pour utiliser les données, appuyez sur Mettre à jour</string>
+    <string name="net_size_unknown" formatted="false">taille inconnue</string>
+    <string name="net_what_charge">animation de recharge « %1$s »</string>
+    <string name="net_what_logos">logos des radios (%1$s)</string>
     <string name="cl_app_name" formatted="false">MG4 Climat</string>
     <string name="cl_a11y_desc" formatted="false">Ouvre l\'écran MG4 Climat quand l\'appli climat d\'origine s\'ouvre. Détecte l\'appli au premier plan et ferme le panneau que le système ouvre quand la climatisation s\'allume.</string>
     <string name="cl_v_unavailable" formatted="false">Climatisation indisponible</string>
