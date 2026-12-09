@@ -11,3 +11,4 @@ tools/log-token.txt
 tools/*token*
 # 1.0.4: APK di MG4 Store da includere nel launcher (non va nel repository)
 tools/*.apk
+.claude/worktrees/
