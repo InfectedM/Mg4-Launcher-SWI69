@@ -510,6 +510,43 @@
     <string name="chk_ready" formatted="false">READY gelesen</string>
     <string name="sec_windows" formatted="false">Fenster</string>
     <string name="sec_windows_sub" formatted="false">Automatisch schließen, Modus je Fenster</string>
+    <string name="power_off" formatted="false">Fahrzeug ausschalten</string>
+    <string name="power_off_sub" formatted="false">Wie die Taste im Auto: nur in P, mit Bestätigung</string>
+    <string name="power_off_q" formatted="false">Fahrzeug ausschalten?</string>
+    <string name="power_off_msg" formatted="false">Wenn du nichts berührst, wird in wenigen Sekunden abgebrochen.</string>
+    <string name="power_off_btn" formatted="false">Ausschalten</string>
+    <string name="power_off_not_p" formatted="false">Ausschalten nicht möglich: auf P schalten</string>
+    <string name="power_off_unavailable" formatted="false">Ausschalten ist gerade nicht verfügbar</string>
+    <string name="power_off_failed" formatted="false">Ausschaltbefehl fehlgeschlagen</string>
+    <string name="chk_power" formatted="false">Ausschalten verfügbar</string>
+    <string name="set_power_button" formatted="false">Taste Fahrzeug ausschalten in der unteren Leiste</string>
+    <string name="set_power_button_sub" formatted="false">Gleiche Bestätigung wie in den Einstellungen; nur in P</string>
+    <string name="set_car_panel" formatted="false">Fahrzeugbereich</string>
+    <string name="set_car_panel_sub" formatted="false">Das Auto im linken Bereich; wenn du es ausblendest, kommt ein anderer Bereich an seine Stelle</string>
+    <string name="car_panel_show" formatted="false">Anzeigen</string>
+    <string name="car_panel_hide" formatted="false">Ausblenden</string>
+    <string name="set_side_widget" formatted="false">Anstelle des Autos</string>
+    <string name="set_side_widget_sub" formatted="false">Große Uhr mit Datum, Karte, Medien oder Telefon-Favoriten (dieselben wie in der Leiste)</string>
+    <string name="side_clock" formatted="false">Uhr</string>
+    <string name="anim_sim" formatted="false">Laden simulieren</string>
+    <string name="anim_sim_sub" formatted="false">Simuliert nur das Kabel (25 s eingesteckt, 10 s fertig geladen, ausgesteckt): READY, Gang und Tempo sind echt</string>
+    <string name="anim_sim_label" formatted="false">Simulation</string>
+    <string name="anim_sim_no_car" formatted="false">Zum Simulieren den Fahrzeugbereich anzeigen (Einstellungen → Startseite)</string>
+    <string name="set_charge_pick" formatted="false">Tasten der Ladeleiste</string>
+    <string name="set_charge_pick_wait" formatted="false">Das Auto ist noch nicht verbunden, daher ist unklar, welche Tasten es unterstützt. Versuche es gleich noch einmal.</string>
+    <string name="set_charge_pick_sub2" formatted="false">Schalter = zeigen oder ausblenden; ≡ ziehen zum Sortieren. Höchstens 5; alle ausgeblendet: die Zeile verschwindet, das Auto nutzt den Platz</string>
+    <string name="cb_heat" formatted="false">Batterieheizung</string>
+    <string name="order_drag" formatted="false">Ziehen, um die Reihenfolge zu ändern</string>
+    <string name="order_max">Höchstens %1$d Einträge: zuerst einen anderen ausschalten</string>
+    <string name="set_beside" formatted="false">Neben der Batterie</string>
+    <string name="set_beside_sub" formatted="false">Momentanverbrauch in kW: der Balken geht nach links, wenn das Auto Energie zurückgewinnt</string>
+    <string name="beside_battery" formatted="false">Batterie</string>
+    <string name="beside_power" formatted="false">Momentanverbrauch</string>
+    <string name="beside_both" formatted="false">Beides</string>
+    <string name="power_kw">%1$s kW</string>
+    <string name="charge_scheduled_at">Laden geplant um %1$s</string>
+    <string name="set_figure_title" formatted="false">Licht und Reifen am Autobild</string>
+    <string name="set_figure_sub" formatted="false">Scheinwerfer, blinkende Blinker und Reifentemperatur neben dem Druck. Während der Fahrt nur, was das Auto schon liefert</string>
     <string name="sec_start" formatted="false">Beim Start</string>
     <string name="sec_start_sub" formatted="false">Fahrmodus, Rekuperation, Klima</string>
     <string name="start_enabled" formatted="false">Beim Start anwenden</string>

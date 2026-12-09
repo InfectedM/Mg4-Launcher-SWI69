@@ -510,6 +510,43 @@
     <string name="chk_ready" formatted="false">READY leído</string>
     <string name="sec_windows" formatted="false">Ventanillas</string>
     <string name="sec_windows_sub" formatted="false">Cierre automático, modo por ventanilla</string>
+    <string name="power_off" formatted="false">Apagar el coche</string>
+    <string name="power_off_sub" formatted="false">Como el botón del coche: solo en P, con confirmación</string>
+    <string name="power_off_q" formatted="false">¿Apagar el coche?</string>
+    <string name="power_off_msg" formatted="false">Si no tocas nada, se cancela en unos segundos.</string>
+    <string name="power_off_btn" formatted="false">Apagar</string>
+    <string name="power_off_not_p" formatted="false">No se puede apagar: pon la P</string>
+    <string name="power_off_unavailable" formatted="false">El apagado no está disponible ahora</string>
+    <string name="power_off_failed" formatted="false">No se pudo enviar el apagado</string>
+    <string name="chk_power" formatted="false">Apagado disponible</string>
+    <string name="set_power_button" formatted="false">Botón Apagar el coche en la barra inferior</string>
+    <string name="set_power_button_sub" formatted="false">Misma confirmación que en ajustes; solo funciona en P</string>
+    <string name="set_car_panel" formatted="false">Panel del coche</string>
+    <string name="set_car_panel_sub" formatted="false">El coche en el panel izquierdo; si lo ocultas, otro panel ocupa su lugar</string>
+    <string name="car_panel_show" formatted="false">Mostrar</string>
+    <string name="car_panel_hide" formatted="false">Ocultar</string>
+    <string name="set_side_widget" formatted="false">En lugar del coche</string>
+    <string name="set_side_widget_sub" formatted="false">Reloj y fecha grandes, mapa, multimedia o favoritos del teléfono (los mismos de la barra)</string>
+    <string name="side_clock" formatted="false">Reloj</string>
+    <string name="anim_sim" formatted="false">Simular carga</string>
+    <string name="anim_sim_sub" formatted="false">Solo simula el cable (conectado 25 s, carga completa 10 s, desconectado): READY, marcha y velocidad son los reales</string>
+    <string name="anim_sim_label" formatted="false">Simulación</string>
+    <string name="anim_sim_no_car" formatted="false">Para simular la carga, muestra el panel del coche (Ajustes → Inicio)</string>
+    <string name="set_charge_pick" formatted="false">Botones de la barra de carga</string>
+    <string name="set_charge_pick_wait" formatted="false">El coche aún no está conectado: no se sabe qué botones admite. Vuelve a intentarlo en breve.</string>
+    <string name="set_charge_pick_sub2" formatted="false">Interruptor = mostrar u ocultar; arrastra ≡ para ordenar. Máximo 5; si se ocultan todos, la fila desaparece y el coche ocupa el espacio</string>
+    <string name="cb_heat" formatted="false">Calefacción batería</string>
+    <string name="order_drag" formatted="false">Arrastra para cambiar el orden</string>
+    <string name="order_max">Como máximo %1$d elementos: apaga antes otro</string>
+    <string name="set_beside" formatted="false">Junto a la batería</string>
+    <string name="set_beside_sub" formatted="false">Consumo instantáneo en kW: la barra va a la izquierda cuando el coche recupera energía</string>
+    <string name="beside_battery" formatted="false">Batería</string>
+    <string name="beside_power" formatted="false">Consumo instantáneo</string>
+    <string name="beside_both" formatted="false">Ambos</string>
+    <string name="power_kw">%1$s kW</string>
+    <string name="charge_scheduled_at">Carga programada a las %1$s</string>
+    <string name="set_figure_title" formatted="false">Luces y neumáticos en la figura del coche</string>
+    <string name="set_figure_sub" formatted="false">Faros, intermitentes que parpadean y temperatura de los neumáticos junto a la presión. En marcha solo lo que el coche ya da</string>
     <string name="sec_start" formatted="false">Al arrancar</string>
     <string name="sec_start_sub" formatted="false">Modo de conducción, regeneración, clima</string>
     <string name="start_enabled" formatted="false">Aplicar al arrancar</string>

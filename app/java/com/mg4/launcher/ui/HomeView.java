@@ -78,6 +78,22 @@ public final class HomeView extends LinearLayout {
     private Bars.Progress battery;
     private CarView car;
     private ChargeAnimView chargeAnim;
+    // upstream 0.4.6-0.6.5: instant consumption, car picture, hideable car panel, charging bar choice
+    private LinearLayout batRowView, powerRow;
+    private Bars.Power powerBar;
+    private TextView powerTv;
+    private String besideMode = Prefs.BESIDE_BATTERY;
+    private final VehicleClient.PowerListener powerListener = this::onPower;
+    /** Car panel shown (otherwise {@link SidePanel} in its place) and "Lights and tyres on the car picture". */
+    private boolean carShown = true, figure;
+    private int figureBeam = -1;
+    private SidePanel side;
+    private View heatBtn;
+    private TextView heatVal;
+    /** Turn signal events: the picture blinks at once, without waiting for the next vehicle reading. */
+    private final com.mg4.launcher.svc.LampEvents.Listener lampListener = v -> {
+        if (figure && car != null) car.setFigure(figureBeam, v);
+    };
 
     // right panel
     private FrameLayout right;
@@ -212,6 +228,7 @@ public final class HomeView extends LinearLayout {
         sysIndicator = CarFeatures.hasSystemLightIndicator(c) || carRhd;
         SYSTEM_LIGHT_INSET = CarFeatures.systemLightInset(c);
         big = prefs.bigBar();
+        carShown = prefs.carPanel();
 
         LinearLayout top = Ui.row(c);
         top.setGravity(Gravity.FILL_VERTICAL);
@@ -302,6 +319,18 @@ public final class HomeView extends LinearLayout {
         socTv = Ui.text(c, "—", 32, t.text, Ui.MEDIUM);   // 0.3.3: larger (was 24)
         batRow.addView(socTv, Ui.margins(Ui.lp(-2, -2), dp(16), 0, 0, 0));
         p.addView(batRow, Ui.margins(new LayoutParams(-1, -2), 0, dp(10), 0, 0));
+        batRowView = batRow;
+        // upstream 0.4.7: instant consumption (option "Next to the battery"): bar with the zero at a quarter, kW on the right
+        powerRow = Ui.row(c);
+        powerRow.setGravity(Gravity.CENTER_VERTICAL);
+        powerBar = new Bars.Power(c);
+        powerBar.setColors(t.track, t.text, t.battery, t.sub);
+        powerRow.addView(powerBar, Ui.lpWeight(0, dp(8), 1));
+        powerTv = Ui.oneLine(Ui.text(c, "—", 32, t.text, Ui.MEDIUM));
+        powerRow.addView(powerTv, Ui.margins(Ui.lp(-2, -2), dp(16), 0, 0, 0));
+        powerRow.setVisibility(GONE);
+        p.addView(powerRow, Ui.margins(new LayoutParams(-1, -2), 0, dp(10), 0, 0));
+        besideMode = prefs.besideBattery();
         updateClock();
 
         LinearLayout status = Ui.row(c);
@@ -328,13 +357,42 @@ public final class HomeView extends LinearLayout {
         p.addView(status, Ui.margins(new LayoutParams(-1, -2), 0, dp(14), 0, 0));
 
         car = new CarView(c);
-        // 1.0.4 (point F): the charging animation sits above the car, in the same box
-        FrameLayout carFrame = new FrameLayout(c);
-        carFrame.addView(car, new FrameLayout.LayoutParams(-1, -1));
-        chargeAnim = new ChargeAnimView(c);
-        carFrame.addView(chargeAnim, new FrameLayout.LayoutParams(-1, -1));
-        carFrame.setClipChildren(true);
-        p.addView(carFrame, Ui.margins(Ui.lpWeight(-1, 0, 1), 0, dp(4), 0, dp(4)));
+        if (carShown) {
+            // 1.0.4 (point F): the charging animation sits above the car, in the same box
+            FrameLayout carFrame = new FrameLayout(c);
+            carFrame.addView(car, new FrameLayout.LayoutParams(-1, -1));
+            chargeAnim = new ChargeAnimView(c);
+            carFrame.addView(chargeAnim, new FrameLayout.LayoutParams(-1, -1));
+            carFrame.setClipChildren(true);
+            // "Simulation" label at the top centre during "Simulate charging"
+            simLabel = Ui.text(c, L.s(R.string.anim_sim_label), ts(16), t.text, Ui.MEDIUM);
+            simLabel.setBackground(Ui.round(t.overlay, dp(14)));
+            simLabel.setPadding(dp(16), dp(6), dp(16), dp(6));
+            simLabel.setVisibility(GONE);
+            carFrame.addView(simLabel, new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL));
+            p.addView(carFrame, Ui.margins(Ui.lpWeight(-1, 0, 1), 0, dp(4), 0, dp(4)));
+        } else {
+            // upstream 0.4.6: car panel hidden, the chosen widget in its place (no charging animation)
+            side = new SidePanel(c, t, prefs, media, new SidePanel.Actions() {
+                @Override
+                public void openNavigation() {
+                    host.launchNavigator();
+                }
+
+                @Override
+                public void openMedia() {
+                    selectTab(TAB_MEDIA, true);
+                }
+
+                @Override
+                public void openPhone() {
+                    host.launch(com.mg4.launcher.apps.MgApps.PHONE_PKG, com.mg4.launcher.apps.MgApps.PHONE_CLS);
+                }
+            });
+            p.addView(side.view(), Ui.margins(Ui.lpWeight(-1, 0, 1), 0, dp(14), 0, dp(6)));
+            updateClock();
+            side.onMedia(media.last(), sourceLabel(media.last().source), sourceIcon(media.last().source));
+        }
 
         // tire pressure below the car's wheels (front on the left, rear on the right)
         tpmsRow = Ui.row(c);
@@ -346,8 +404,11 @@ public final class HomeView extends LinearLayout {
         tpmsRow.addView(tpmsRear, Ui.lpWeight(0, -2, 0.32f));
         tpmsRow.addView(new View(c), Ui.lpWeight(0, 1, 0.07f));
         // the pressure space is always reserved (even before the data arrives): the car does not change size
-        tpmsRow.setVisibility(prefs.showTpms() ? INVISIBLE : GONE);
+        tpmsRow.setVisibility(prefs.showTpms() && carShown ? INVISIBLE : GONE);
         p.addView(tpmsRow, Ui.margins(new LayoutParams(-1, -2), 0, 0, 0, dp(10)));
+        // upstream 0.6.5 (issue #10): lights and tyres on the picture (off by default); the vehicle client reads only if on
+        figure = prefs.carFigure() && carShown;
+        com.mg4.launcher.svc.CarFigure.wanted = figure;
 
         // charging buttons (option): limit, AC current, start/stop; off = more room for the car
         if (prefs.chargeButtons()) {
@@ -365,10 +426,71 @@ public final class HomeView extends LinearLayout {
             startVal = (TextView) ((ViewGroup) startBtn).getChildAt(1);
             unlockBtn = chargeButton(c, chargeRow, L.s(R.string.cb_unlock), false, v -> unlockSocket());
             unlockVal = (TextView) ((ViewGroup) unlockBtn).getChildAt(1);
-            p.addView(chargeRow, new LayoutParams(-1, -2));
+            // upstream 0.6.0: smart battery heating as a button of the bar (same command as the Drive group tile)
+            heatBtn = chargeButton(c, chargeRow, L.s(R.string.cb_heat), true, v -> heatToggle());
+            heatVal = (TextView) ((ViewGroup) heatBtn).getChildAt(1);
+            // upstream 0.4.6 / 0.6.0: only the chosen buttons (at most 5), in the chosen order; none = no row, the car gets the room
+            java.util.List<String> chosen = prefs.chargeBar();
+            View[] byId = {limitBtn, currentBtn, startBtn, schedBtn, unlockBtn, heatBtn};   // same order as Prefs.CB_ALL
+            chargeRow.removeAllViews();
+            for (String id : chosen) {
+                int k = java.util.Arrays.asList(Prefs.CB_ALL).indexOf(id);
+                if (k >= 0) chargeRow.addView(byId[k], Ui.lpWeight(0, -2, 1));
+            }
+            com.mg4.launcher.svc.Diag.put("charge.bar", "chosen buttons: " + (chosen.isEmpty() ? "none (row hidden)"
+                    : android.text.TextUtils.join(", ", chosen)));
+            if (!chosen.isEmpty()) p.addView(chargeRow, new LayoutParams(-1, -2));
             styleChargeButtons(new VehicleClient.State());
         }
         return p;
+    }
+
+    /** Charging bar gaps recomputed on the visible buttons (10 dp between them, none at the sides). */
+    private void chargeGaps() {
+        boolean first = true;
+        for (int i = 0; i < chargeRow.getChildCount(); i++) {
+            View v = chargeRow.getChildAt(i);
+            if (v.getVisibility() == GONE) continue;
+            LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) v.getLayoutParams();
+            int left = first ? 0 : dp(10);
+            if (lp.leftMargin != left || lp.rightMargin != 0) {
+                lp.setMargins(left, 0, 0, 0);
+                v.setLayoutParams(lp);
+            }
+            first = false;
+        }
+    }
+
+    /** Battery heating button: same toggle as the Drive group tile (the launcher never turns it on by itself). */
+    private void heatToggle() {
+        VehicleClient.State s = lastVehicle;
+        if (s == null || s.batHeat < 0) return;
+        com.mg4.launcher.svc.Diag.put("charge.batteryHeating", "tap on the charging bar · was " + (s.batHeat == 1 ? "on" : "off"));
+        if (vehicle.toggleBatteryHeat() == 1)
+            android.widget.Toast.makeText(getContext(), L.s(R.string.bat_heat_on_hint), android.widget.Toast.LENGTH_LONG).show();
+    }
+
+    /**
+     * Upstream 0.4.7: smoothed power (kW, + consumption, - regeneration, NaN not readable). With "Instant consumption"
+     * the battery row gives way to the consumption one; with "Both" there are both. If the value cannot be read the
+     * battery stays.
+     */
+    private void onPower(float kw) {
+        if (powerRow == null) return;
+        boolean ok = !Float.isNaN(kw);
+        boolean both = Prefs.BESIDE_BOTH.equals(besideMode);
+        powerRow.setVisibility(ok ? VISIBLE : GONE);
+        batRowView.setVisibility(ok && !both ? GONE : VISIBLE);
+        if (!ok) return;
+        powerBar.setKw(kw);
+        powerTv.setText(L.f(R.string.power_kw, String.format(L.locale(), "%.1f", Math.abs(kw) < 0.05f ? 0f : kw)));
+    }
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        if (!Prefs.BESIDE_BATTERY.equals(besideMode)) vehicle.setPowerListener(powerListener);
+        if (figure) com.mg4.launcher.svc.LampEvents.add(getContext(), lampListener);
     }
 
     /** Charging button: small title + value; tap to change. */
@@ -399,6 +521,13 @@ public final class HomeView extends LinearLayout {
     private void styleChargeButtons(VehicleClient.State s) {
         if (chargeRow == null) return;
         boolean ok = s.connected;
+        // upstream 0.6.0: battery heating button only if the car has it; on = whole button red, white text
+        boolean heatOn = s.batHeat == 1;
+        heatBtn.setVisibility(s.batHeat >= 0 ? VISIBLE : GONE);
+        heatVal.setText(s.batHeat < 0 ? "—" : L.s(heatOn ? R.string.on : R.string.off));
+        heatBtn.setBackground(Ui.pressable(getContext(), heatOn ? PowerOff.DANGER : t.chip, 14, t));
+        ((TextView) ((ViewGroup) heatBtn).getChildAt(0)).setTextColor(heatOn ? 0xFFFFFFFF : t.sub);
+        heatVal.setTextColor(heatOn ? 0xFFFFFFFF : t.text);
         limitVal.setText(s.chargeLimitCode >= 1 ? LIMIT_LABELS[s.chargeLimitCode - 1] : "—");
         enable(limitBtn, ok && s.chargeLimitCode >= 1);
         currentVal.setText(s.currentLimit >= 1 ? VehicleClient.CURRENT_LABELS[s.currentLimit - 1] : "—");
@@ -430,6 +559,7 @@ public final class HomeView extends LinearLayout {
             enable(schedBtn, ok);
         }
         unlockVal.setText(s.chargeLock == 1 ? L.s(R.string.cb_unlock_locked) : s.chargeLock == 2 ? L.s(R.string.cb_unlock_unlocked) : "—");
+        chargeGaps();
     }
 
     /** 0.4.0 (point 6): unlocks the charging socket, with confirmation; explains why if the state is not known yet. */
@@ -587,10 +717,20 @@ public final class HomeView extends LinearLayout {
         // 0.4.2 (point 7b): headlights on, drawn on the car (if the state cannot be read the car stays as it is)
         boolean known = s.lowBeam >= 0 || s.sideLight >= 0;
         car.setLights(known && (s.lowBeam == 1 || s.sideLight == 3 || s.lightSwitch == 1));
+        if (figure) {
+            // upstream 0.6.5: separate lights (high beam only if read, i.e. in P) and turn signals from the lever
+            figureBeam = !known && s.highBeam < 0 ? -1 : s.highBeam == 1 ? 3 : s.lowBeam == 1 || s.lightSwitch == 1 ? 2 : s.sideLight == 3 ? 1 : 0;
+            car.setFigure(figureBeam, s.lever);
+            setTyreTemp(tpmsFront, s.tireTemp[0], s.tireTemp[1]);
+            setTyreTemp(tpmsRear, s.tireTemp[2], s.tireTemp[3]);
+        }
         // 0.4.4 (from SWI68 1.0.4): charging animation on the drawn car
         updateChargeAnim(s);
         // 0.4.2 (point 7d): charge limit only if the car supports it (or by choice)
-        if (limitBtn != null) limitBtn.setVisibility(s.chargeLimitShown ? VISIBLE : GONE);
+        if (limitBtn != null) {
+            limitBtn.setVisibility(s.chargeLimitShown ? VISIBLE : GONE);
+            chargeGaps();
+        }
         // 0.4.2 (point 9): heating buttons only if the car has them (or by choice)
         if (!grouped) {
             seatLeftBtn.setVisibility(s.seatLeft >= 0 ? VISIBLE : GONE);
@@ -622,6 +762,11 @@ public final class HomeView extends LinearLayout {
 
     /** Status text: only while charging or discharging (type · power · remaining time), otherwise empty. */
     private String chargeText(VehicleClient.State s) {
+        // upstream 0.4.8: scheduled charging waiting → "Charging scheduled at hh:mm"
+        if (scheduledWaiting(s)) return L.f(R.string.charge_scheduled_at, hm(s.schedStartH, s.schedStartM));
+        // upstream: cable charging only if the animation sees the cable too (same decision: VehicleClient.cablePlugged)
+        int cs = s.chargingStatus;
+        if ((cs == 1 || cs == 3 || cs == 10 || cs == 11) && !VehicleClient.cablePlugged(s)) return "";
         String kw = s.chargeKw > 0.3f ? String.format(L.locale(), " · %.1f kW", s.chargeKw) : "";
         switch (s.chargingStatus) {
             case 1: return L.s(R.string.charge_charging) + kw + remaining(s.predictMinutes);
@@ -648,6 +793,7 @@ public final class HomeView extends LinearLayout {
         Date now = new Date();
         clockTv.setText(new SimpleDateFormat(h24 ? "HH:mm" : "h:mm", L.locale()).format(now));
         if (dateTv != null && dateTv.getVisibility() == VISIBLE) dateTv.setText(shortDate(now));
+        if (side != null) side.onClock(clockTv.getText(), now);
     }
 
     /** "Ven 16 ott" in the chosen language (abbreviated day and month, without dots). */
@@ -893,6 +1039,7 @@ public final class HomeView extends LinearLayout {
             icon = 0;
             text = "";
         }
+        if (side != null) side.onNav(remote || local, text, "");
         boolean show = icon != 0;
         navBtn.setVisibility(show ? VISIBLE : GONE);
         if (tabsBox != null) tabsBox.setVisibility(show || tabPhone.getVisibility() == VISIBLE ? VISIBLE : GONE);
@@ -1566,6 +1713,7 @@ public final class HomeView extends LinearLayout {
     public void onMedia(MediaClient.State m) {
         boolean radio = m.source == MediaClient.SRC_RADIO;
         appLabel = m.appLabel;
+        if (side != null) side.onMedia(m, sourceLabel(m.source), sourceIcon(m.source));
         showSources(m);
         mTitle.setText(m.title);
         mSub.setText(m.subtitle);
@@ -1680,10 +1828,129 @@ public final class HomeView extends LinearLayout {
         if (chargeAnim != null) chargeAnim.pause();
     }
 
+    // ---- upstream 0.4.6 / 0.4.8: "Simulate charging", charging history and current flow ---------------------------
+
+    private TextView simLabel;
+    /** Start of the simulation (uptime), -1 = none. Steps: cable plugged in 25 s → charge complete 10 s → unplugged. */
+    private long simStart = -1;
+    private int simStep = -1;
+    private final StringBuilder simLog = new StringBuilder();
+    private static final long SIM_PLUG_MS = 25_000, SIM_DONE_MS = 10_000, SIM_UNPLUG_MS = 10_000;
+    private static final String[] SIM_STEPS = {"cable plugged in", "charge complete", "cable unplugged"};
+    private static final String[] SIM_EXPECT = {"plugin → loop", "done", "unplug → photo"};
+    private String simWhy = "";
+    private final Runnable simTick = new Runnable() {
+        @Override
+        public void run() {
+            if (simStart < 0) return;
+            updateChargeAnim(vehicle.last());
+            postDelayed(this, 500);
+        }
+    };
+
+    /**
+     * Fakes ONLY the cable signals; READY, gear and speed are the real ones, so in READY, moving or out of P the
+     * simulation stays still and shows the reason. Log "charge.simulation". False if the car panel is hidden.
+     */
+    public boolean simulateCharge() {
+        if (chargeAnim == null) return false;
+        removeCallbacks(simTick);
+        simStart = SystemClock.uptimeMillis();
+        simStep = -1;
+        simWhy = "";
+        simLog.setLength(0);
+        chargeAnim.startSimulation();
+        if (simLabel != null) {
+            simLabel.setText(L.s(R.string.anim_sim_label));
+            simLabel.setVisibility(VISIBLE);
+            simLabel.bringToFront();
+        }
+        com.mg4.launcher.svc.Diag.put("charge.simulation", "started");
+        post(simTick);
+        return true;
+    }
+
+    /** Closes the previous simulated step in the log: expected → seen, reason, frames and fps. */
+    private void simNote(int step) {
+        if (step < 0) return;
+        long el = Math.max(1, SystemClock.uptimeMillis() - ChargeAnimView.statStart);
+        int shown = ChargeAnimView.statShown;
+        String fps = shown > 0 ? String.format(java.util.Locale.US, "%.1f", shown * 1000f / el) : "0";
+        if (simLog.length() > 0) simLog.append(" | ");
+        simLog.append(SIM_STEPS[step]).append(": expected ").append(SIM_EXPECT[step]).append(" → seen ")
+                .append(ChargeAnimView.name(chargeAnim.state())).append(" · reason ").append(simWhy.isEmpty() ? "none" : simWhy)
+                .append(" · frames shown ").append(shown).append(" late ").append(ChargeAnimView.statLate)
+                .append(" · fps ").append(fps);
+        com.mg4.launcher.svc.Diag.put("charge.simulation", simLog.toString());
+    }
+
+    private void endSimulation() {
+        removeCallbacks(simTick);
+        simStart = -1;
+        simStep = -1;
+        if (simLabel != null) simLabel.setVisibility(GONE);
+    }
+
+    private static final int STORY_MAX = 30;
+    private final java.util.ArrayDeque<String> story = new java.util.ArrayDeque<>();
+    private String storyKey = "";
+
+    /** History of the last 30 changes (real signals only, not the simulation), log "charge.history". Never uploaded. */
+    private void noteStory(VehicleClient.State s, boolean plugged, boolean done, String why) {
+        boolean moving = !Float.isNaN(s.speedKmh) && Math.abs(s.speedKmh) >= 1f;
+        String key = s.plugProp + "/" + s.chargingStatus + "/" + s.ready + "/" + s.gear + "/" + moving + "/"
+                + ChargeAnimView.name(chargeAnim.state()) + "/" + why + "/" + plugged + "/" + done;
+        if (key.equals(storyKey)) return;
+        storyKey = key;
+        story.addLast(new SimpleDateFormat("HH:mm:ss", Locale.US).format(new Date())
+                + " socket " + s.plugProp + " · state " + s.chargingStatus + " · ready " + (s.ready < 0 ? "?" : String.valueOf(s.ready))
+                + " · gear " + VehicleClient.gearName(s.gear) + " · speed " + (Float.isNaN(s.speedKmh) ? "?" : Math.round(s.speedKmh))
+                + " · phase " + ChargeAnimView.name(chargeAnim.state()) + " · " + (why.isEmpty() ? "-" : why));
+        while (story.size() > STORY_MAX) story.removeFirst();
+        com.mg4.launcher.svc.Diag.put("charge.history", android.text.TextUtils.join(" | ", story));
+    }
+
+    /** Threshold of "real" current for the flow of the animation. */
+    private static final float FLOW_MIN_KW = 1.4f;
+    private String flowLog = "";
+
+    /** Current really flowing: battery pack current × voltage (BMS PACK_CRNT × PACK_VOL). */
+    private static boolean chargeFlowing(VehicleClient.State s) {
+        return s.chargeKw >= FLOW_MIN_KW;
+    }
+
+    /** Scheduled charging on (BMS schedule mode 1 or 3) with the cable plugged in and no current. */
+    private static boolean scheduledWaiting(VehicleClient.State s) {
+        boolean on = s.schedMode == 1 || s.schedMode == 3;
+        return on && s.schedStartH >= 0 && s.schedStartM >= 0 && VehicleClient.cablePlugged(s) && !VehicleClient.chargeDone(s) && !chargeFlowing(s);
+    }
+
+    /** Log "charge.flow": computed power and choice, only when the choice changes. */
+    private void noteFlow(VehicleClient.State s, boolean plugged, boolean done) {
+        String choice = !plugged ? "" : done ? "charge complete" : chargeFlowing(s) ? "flow" : scheduledWaiting(s) ? "scheduled" : "wait";
+        if (choice.equals(flowLog)) return;
+        flowLog = choice;
+        if (choice.isEmpty()) return;
+        com.mg4.launcher.svc.Diag.put("charge.flow", String.format(Locale.US, "%.1f kW", s.chargeKw) + " · choice " + choice
+                + (choice.equals("scheduled") ? " · start " + hm(s.schedStartH, s.schedStartM) : ""));
+    }
+
     private void updateChargeAnim(VehicleClient.State s) {
         if (chargeAnim == null) return;
         String color = Prefs.CAR_COLORS[prefs.carColorIndex()];
         boolean plugged = VehicleClient.cablePlugged(s), done = VehicleClient.chargeDone(s);
+        boolean realP = plugged, realD = done;
+        int step = -1;
+        if (simStart >= 0) {
+            long el = SystemClock.uptimeMillis() - simStart;
+            step = el < SIM_PLUG_MS ? 0 : el < SIM_PLUG_MS + SIM_DONE_MS ? 1 : el < SIM_PLUG_MS + SIM_DONE_MS + SIM_UNPLUG_MS ? 2 : 3;
+            if (step != simStep) {
+                simNote(simStep);
+                simStep = step;
+            }
+            plugged = step <= 1;
+            done = step == 1;
+        }
         // 0.4.5: stops only with READY confirmed (SENSOR_EPTRDY = 1), while moving or with a gear other than P;
         // unknown READY does not block, and ignition (cluster on) does not count as READY
         boolean ready = s.ready == 1, moving = !Float.isNaN(s.speedKmh) && Math.abs(s.speedKmh) >= 1f;
@@ -1704,12 +1971,25 @@ public final class HomeView extends LinearLayout {
             com.mg4.launcher.svc.ChargePack.ensure(getContext(), color, false);
         }
         Context c = getContext();
-        chargeAnim.update((day, phase) -> com.mg4.launcher.svc.ChargePack.clip(c, color, day, phase), t.day, plugged, done, why);
+        // upstream 0.4.8: the green flow only if current really flows (above about 1.4 kW)
+        boolean flowing = simStart >= 0 || chargeFlowing(s);
+        if (simStart < 0) noteFlow(s, realP, realD);
+        chargeAnim.update((day, phase) -> com.mg4.launcher.svc.ChargePack.clip(c, color, day, phase), t.day, plugged, done, flowing, why);
+        if (simStart >= 0) {
+            simWhy = why;
+            if (simLabel != null) simLabel.setText(why.isEmpty() ? L.s(R.string.anim_sim_label) : L.s(R.string.anim_sim_label) + " · " + why);
+            if (step == 3) {
+                com.mg4.launcher.svc.Diag.put("charge.simulation", simLog + " | finished");
+                endSimulation();
+            }
+        } else {
+            noteStory(s, realP, realD, why);
+        }
         String txt = (prefs.chargeAnim() ? "on" : "off") + " · pack " + color + " "
                 + (have ? "present" : com.mg4.launcher.svc.ChargePack.busy() ? "downloading" : "absent") + " · "
                 + ChargeAnimView.phaseTxt + " · cable " + (plugged ? "plugged in" : "not plugged in") + (done ? " · charge complete" : "")
                 + " · charging state " + s.chargingStatus + " · socket " + s.plugProp + " · ready " + s.ready + " (" + s.readySource + ")"
-                + " · gear " + VehicleClient.gearName(s.gear);
+                + " · gear " + VehicleClient.gearName(s.gear) + (simStart >= 0 ? " · simulation" : "");
         if (!txt.equals(animLog)) {
             animLog = txt;
             com.mg4.launcher.svc.Diag.put("charge.animation", txt);
@@ -1973,6 +2253,14 @@ public final class HomeView extends LinearLayout {
             gear.setLayoutParams(Ui.margins(Ui.lp(scWidth(gs), gs), roomy ? scHalf : dp(6), 0, scHalf, 0));
             bar.addView(gear);
         }
+        // upstream 0.4.6: "Turn off the car" (option, off by default): same confirmation as in the settings
+        if (prefs.powerButton()) {
+            int ps = bs(64, BIG_SHORTCUT);
+            View pw = barIcon(c, R.drawable.ic_power, t.text, 0, ps, bs(30, BIG_ICON - 2), big ? 22 : 18 * Ui.K, L.s(R.string.power_off),
+                    v -> PowerOff.ask(host.overlay(), t, vehicle));
+            pw.setLayoutParams(Ui.margins(Ui.lp(scWidth(ps), ps), roomy ? scHalf : dp(6), 0, scHalf, 0));
+            bar.addView(pw);
+        }
 
         // fork: the mini-player (or the favorites/shortcuts replacing it) moves to the end of the bar, on the right; fog and
         // shortcuts stay in the middle, closer to the driver (left-hand drive). With right-hand drive the bar is mirrored.
@@ -2060,14 +2348,28 @@ public final class HomeView extends LinearLayout {
         TextView v = Ui.oneLine(Ui.text(c, "— · — bar", 27, t.text, Ui.MEDIUM));
         v.setGravity(Gravity.CENTER);
         b.addView(v, new LayoutParams(-2, -2));
+        // upstream 0.6.5: tyre temperature under the pressure (only with the car picture option and a value read)
+        TextView temp = Ui.oneLine(Ui.text(c, "", 20, t.sub, Ui.REGULAR));
+        temp.setGravity(Gravity.CENTER);
+        temp.setVisibility(GONE);
+        b.addView(temp, new LayoutParams(-2, -2));
         return b;
+    }
+
+    /** "24° · 25°C" under the pressure; hidden if the car does not give the temperature (or while driving). */
+    private static void setTyreTemp(LinearLayout block, float left, float right) {
+        if (block == null || block.getChildCount() < 3) return;
+        TextView v = (TextView) block.getChildAt(2);
+        boolean ok = !Float.isNaN(left) || !Float.isNaN(right);
+        v.setVisibility(ok ? VISIBLE : GONE);
+        if (ok) v.setText((Float.isNaN(left) ? "—" : Math.round(left) + "°") + " · " + (Float.isNaN(right) ? "—" : Math.round(right) + "°") + "C");
     }
 
     private void showTpms(float[] bar, int clusterUnit) {
         boolean any = false;
         for (float f : bar) if (!Float.isNaN(f)) any = true;
         // space always reserved: without data the row is invisible but takes the same height
-        tpmsRow.setVisibility(!prefs.showTpms() ? GONE : any ? VISIBLE : INVISIBLE);
+        tpmsRow.setVisibility(!prefs.showTpms() || !carShown ? GONE : any ? VISIBLE : INVISIBLE);
         if (!any) return;
         String unit = tyreUnit(prefs.tyreUnit(), clusterUnit);
         setTpms(tpmsFront, bar[0], bar[1], unit);
@@ -2443,6 +2745,9 @@ public final class HomeView extends LinearLayout {
     @Override
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
+        vehicle.clearPowerListener(powerListener);   // only if it is still ours (a new home has its own)
+        com.mg4.launcher.svc.LampEvents.remove(lampListener);
+        if (side != null) side.detach();
         if (popup != null) popup.close();
         if (tileIsPhone) {
             tileIsPhone = false;

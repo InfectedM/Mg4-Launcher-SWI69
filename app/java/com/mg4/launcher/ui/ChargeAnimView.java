@@ -35,6 +35,11 @@ import java.io.File;
  */
 public final class ChargeAnimView extends View {
     public static final int IDLE = 0, PLUG_IN = 1, LOOP = 2, DONE = 3, UNPLUG = 4;
+    /**
+     * Upstream 0.4.8: cable plugged in but no current flowing (below about 1.4 kW, e.g. scheduled charging): the last
+     * plug-in frame stays still, without the green flow. Not a clip (NAMES is for the clips).
+     */
+    public static final int WAIT = 5;
     private static final String[] NAMES = {"idle", "plugin", "loop", "done", "unplug"};
     private static final float CLIP_W = 1312, CLIP_H = 400, CLIP_WHEEL_X1 = 358, CLIP_WHEEL_X2 = 973, CLIP_WHEEL_Y = 288;
     private static final long FRAME_MS = 1000 / 30;
@@ -68,6 +73,9 @@ public final class ChargeAnimView extends View {
     private boolean day = true;
     private boolean fresh = true;            // first evaluation after the screen turns on
     private volatile boolean finishAfterLoop;
+    /** Upstream 0.4.8: current stopped during the loop → at the end of the round go to the wait (same frame). */
+    private volatile boolean waitAfterLoop;
+    private boolean lastFlow = true;
     private Source source;
     private String reason = "";
     private Runnable afterTest;
@@ -86,8 +94,18 @@ public final class ChargeAnimView extends View {
     }
 
     public static String name(int st) {
-        return NAMES[st];
+        return st == WAIT ? "wait (no current)" : NAMES[st];
     }
+
+    /** Start of a charging simulation: the "new" cable starts from the plug-in. */
+    public void startSimulation() {
+        fresh = false;
+        failedThisPlug = false;
+    }
+
+    /** Frames shown and late (more than one frame) since the start of the current phase, and since when. */
+    public static volatile int statShown, statLate;
+    public static volatile long statStart;
 
     /** The screen turned back on (or the home is new): if the cable is already in, start from the loop. */
     public void markFresh() {
@@ -122,13 +140,14 @@ public final class ChargeAnimView extends View {
      *
      * @param stopWhy reason why the animation must not run ("" = it may run): off, pack missing, READY...
      */
-    public void update(Source src, boolean dayTheme, boolean plugged, boolean done, String stopWhy) {
+    public void update(Source src, boolean dayTheme, boolean plugged, boolean done, boolean flowing, String stopWhy) {
         if (afterTest != null) return;   // during the test the car signals are ignored
         boolean themeChanged = dayTheme != day;
         day = dayTheme;
         source = src;
         lastPlugged = plugged;
         lastDone = done;
+        lastFlow = flowing;
         if (!stopWhy.isEmpty()) {
             reason = stopWhy;
             // with the cable already in, on restart go straight to the loop; plug-in only for a new insertion
@@ -145,26 +164,46 @@ public final class ChargeAnimView extends View {
             writeLog();
             return;
         }
-        if (preparing) return;   // frames being prepared: decide when they are ready
-        reason = "";
+        if (preparing) {
+            // the old reason (e.g. "in READY") must not stay in the log while the frames are prepared
+            if (!"preparing frames".equals(reason)) {
+                reason = "preparing frames";
+                writeLog();
+            }
+            return;   // frames being prepared: decide when they are ready
+        }
+        if (!reason.isEmpty()) {
+            reason = "";
+            writeLog();
+        }
         boolean wasFresh = fresh;
         fresh = false;
         switch (state) {
             case IDLE:
                 if (!plugged) break;
-                if (wasFresh) play(done ? DONE : LOOP);
-                else play(PLUG_IN);
+                if (wasFresh && (done || flowing)) play(done ? DONE : LOOP);
+                else play(PLUG_IN);   // without current: plug in, then wait
                 break;
             case PLUG_IN:
                 break;   // decided at the end of plug-in
             case LOOP:
                 if (!plugged) play(UNPLUG);
                 else if (done) finishAfterLoop = true;   // "finished" starts at the end of the loop round (same frame)
-                else if (themeChanged) play(LOOP);
+                else if (!flowing) waitAfterLoop = true;   // current stopped → wait at the end of the round
+                else {
+                    waitAfterLoop = false;
+                    if (themeChanged) play(LOOP);
+                }
+                break;
+            case WAIT:
+                if (!plugged) play(UNPLUG);
+                else if (done) play(DONE);
+                else if (flowing) play(LOOP);
+                else if (themeChanged) play(PLUG_IN);
                 break;
             case DONE:
                 if (!plugged) play(UNPLUG);
-                else if (!done) play(LOOP);
+                else if (!done && flowing) play(LOOP);
                 else if (themeChanged) play(DONE);
                 break;
             case UNPLUG:
@@ -179,6 +218,7 @@ public final class ChargeAnimView extends View {
         if (state != IDLE) {
             state = IDLE;
             finishAfterLoop = false;
+            waitAfterLoop = false;
             writeLog();
         }
         release();
@@ -193,13 +233,21 @@ public final class ChargeAnimView extends View {
         switch (phase) {
             case PLUG_IN:
                 if (!lastPlugged) play(UNPLUG);
-                else play(lastDone ? DONE : LOOP);
+                else if (lastDone) play(DONE);
+                else if (lastFlow) play(LOOP);
+                else toWait();
                 break;
-            case LOOP:   // only with the loop no longer repeated: the "finished" phase comes
+            case LOOP: {   // only with the loop no longer repeated: the "finished" phase or the wait comes
+                boolean wait = waitAfterLoop && !finishAfterLoop;
                 finishAfterLoop = false;
+                waitAfterLoop = false;
                 if (!lastPlugged) play(UNPLUG);
+                else if (lastDone) play(DONE);
+                else if (wait && !lastFlow) toWait();
+                else if (wait) play(LOOP);   // the current came back during the last round
                 else play(DONE);
                 break;
+            }
             case DONE:
                 break;   // the last frame stays still
             case UNPLUG:
@@ -292,6 +340,9 @@ public final class ChargeAnimView extends View {
         final Player p = ensurePlayer();
         final int g = ++gen;
         final long t0 = SystemClock.uptimeMillis();
+        statShown = 0;
+        statLate = 0;
+        statStart = t0;
         p.h.post(new Runnable() {
             int i = 0, slot = 0;
             boolean shown;
@@ -308,6 +359,8 @@ public final class ChargeAnimView extends View {
                     return;
                 }
                 slot = (slot + 1) % p.buf.length;
+                statShown++;
+                if (SystemClock.uptimeMillis() > t0 + ticks * FRAME_MS + FRAME_MS) statLate++;
                 main.post(() -> {
                     if (g != gen) return;
                     front = b;
@@ -319,7 +372,7 @@ public final class ChargeAnimView extends View {
                     shown = true;
                 });
                 i++;
-                boolean looping = phase == LOOP && (afterTest != null ? testLoops < 2 : !finishAfterLoop);
+                boolean looping = phase == LOOP && (afterTest != null ? testLoops < 2 : !finishAfterLoop && !waitAfterLoop);
                 if (i >= n) {
                     if (looping) {
                         if (afterTest != null) testLoops++;
@@ -370,6 +423,7 @@ public final class ChargeAnimView extends View {
     private void toPhoto() {
         state = IDLE;
         finishAfterLoop = false;
+        waitAfterLoop = false;
         gen++;
         writeLog();
         if (getVisibility() != VISIBLE) {
@@ -415,8 +469,14 @@ public final class ChargeAnimView extends View {
 
     private String lastLog = "";
 
+    /** Cable plugged in and no current: the last plug-in frame stays still. */
+    private void toWait() {
+        state = WAIT;
+        writeLog();
+    }
+
     private void writeLog() {
-        String txt = "phase " + NAMES[state] + (reason.isEmpty() ? "" : " · " + reason) + (afterTest != null ? " · test" : "");
+        String txt = "phase " + name(state) + (reason.isEmpty() ? "" : " · " + reason) + (afterTest != null ? " · test" : "");
         if (!txt.equals(lastLog)) {
             lastLog = txt;
             phaseTxt = txt;
