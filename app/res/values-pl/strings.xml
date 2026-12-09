@@ -510,6 +510,28 @@
     <string name="chk_ready" formatted="false">READY odczytany</string>
     <string name="sec_windows" formatted="false">Szyby</string>
     <string name="sec_windows_sub" formatted="false">Automatyczne zamykanie, tryb każdej szyby</string>
+    <string name="set_weather" formatted="false">Pogoda obok temperatury</string>
+    <string name="set_weather_sub" formatted="false">Ikona i jedno słowo przed temperaturą zewnętrzną. Z internetem; mróz i upał także bez niego</string>
+    <string name="wx_clear" formatted="false">bezchmurnie</string>
+    <string name="wx_partly" formatted="false">małe zachmurzenie</string>
+    <string name="wx_cloudy" formatted="false">pochmurno</string>
+    <string name="wx_rain" formatted="false">deszcz</string>
+    <string name="wx_storm" formatted="false">burza</string>
+    <string name="wx_snow" formatted="false">śnieg</string>
+    <string name="wx_fog" formatted="false">mgła</string>
+    <string name="wx_wind" formatted="false">silny wiatr</string>
+    <string name="wx_frost" formatted="false">ryzyko oblodzenia</string>
+    <string name="wx_hot" formatted="false">upał</string>
+    <string name="chk_weather" formatted="false">Pogoda</string>
+    <string name="wl_icon_desc" formatted="false">Ładowanie bezprzewodowe telefonu</string>
+    <string name="wl_fod" formatted="false">Sprawdź, czy na podkładce ładującej nie ma przedmiotów</string>
+    <string name="wl_over_voltage" formatted="false">Ładowanie bezprzewodowe zatrzymane: za wysokie napięcie</string>
+    <string name="wl_low_voltage" formatted="false">Ładowanie bezprzewodowe zatrzymane: za niskie napięcie</string>
+    <string name="wl_over_temp" formatted="false">Ładowanie bezprzewodowe zatrzymane: za wysoka temperatura</string>
+    <string name="wl_fault" formatted="false">Ładowanie bezprzewodowe zatrzymane: usterka ładowarki</string>
+    <string name="chk_wireless" formatted="false">Ładowanie bezprzewodowe telefonu</string>
+    <string name="set_temp_arrows" formatted="false">Kolorowe strzałki temperatury</string>
+    <string name="set_temp_arrows_sub" formatted="false">Strzałka w górę pomarańczowa (ciepło), w dół niebieska (zimno)</string>
     <string name="sec_start" formatted="false">Przy uruchomieniu</string>
     <string name="sec_start_sub" formatted="false">Tryb jazdy, rekuperacja, klimatyzacja</string>
     <string name="start_enabled" formatted="false">Zastosuj przy uruchomieniu</string>

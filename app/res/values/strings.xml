@@ -510,6 +510,28 @@
     <string name="chk_ready" formatted="false">READY read</string>
     <string name="sec_windows" formatted="false">Windows</string>
     <string name="sec_windows_sub" formatted="false">Auto close, per-window mode</string>
+    <string name="set_weather" formatted="false">Weather next to the temperature</string>
+    <string name="set_weather_sub" formatted="false">Icon and one word before the outside temperature. Needs internet; frost and heat work without it</string>
+    <string name="wx_clear" formatted="false">clear</string>
+    <string name="wx_partly" formatted="false">partly cloudy</string>
+    <string name="wx_cloudy" formatted="false">cloudy</string>
+    <string name="wx_rain" formatted="false">rain</string>
+    <string name="wx_storm" formatted="false">thunderstorm</string>
+    <string name="wx_snow" formatted="false">snow</string>
+    <string name="wx_fog" formatted="false">fog</string>
+    <string name="wx_wind" formatted="false">strong wind</string>
+    <string name="wx_frost" formatted="false">risk of ice</string>
+    <string name="wx_hot" formatted="false">hot</string>
+    <string name="chk_weather" formatted="false">Weather</string>
+    <string name="wl_icon_desc" formatted="false">Phone wireless charging</string>
+    <string name="wl_fod" formatted="false">Check that there are no objects on the charging pad</string>
+    <string name="wl_over_voltage" formatted="false">Wireless charging stopped: voltage too high</string>
+    <string name="wl_low_voltage" formatted="false">Wireless charging stopped: voltage too low</string>
+    <string name="wl_over_temp" formatted="false">Wireless charging stopped: temperature too high</string>
+    <string name="wl_fault" formatted="false">Wireless charging stopped: charger fault</string>
+    <string name="chk_wireless" formatted="false">Phone wireless charging</string>
+    <string name="set_temp_arrows" formatted="false">Coloured temperature arrows</string>
+    <string name="set_temp_arrows_sub" formatted="false">Arrow to raise in orange (warm), to lower in blue (cool)</string>
     <string name="sec_start" formatted="false">When the car starts</string>
     <string name="sec_start_sub" formatted="false">Drive mode, regeneration, climate</string>
     <string name="start_enabled" formatted="false">Apply when the car starts</string>

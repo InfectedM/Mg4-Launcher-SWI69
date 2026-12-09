@@ -624,4 +624,24 @@ public final class Prefs {
     public SharedPreferences raw() {
         return sp;
     }
+
+    // --- phase 2 (weather, temperature arrows) ---
+
+    /** Upstream 0.6.0: weather icon and word next to the outside temperature (on by default, like upstream). */
+    public boolean weather() {
+        return sp.getBoolean("showWeather", true);
+    }
+
+    public void setWeather(boolean b) {
+        sp.edit().putBoolean("showWeather", b).apply();
+    }
+
+    /** Upstream 0.4.8: temperature arrows coloured (raise = warm, lower = cold), on by default like upstream. */
+    public boolean tempArrowsColored() {
+        return sp.getBoolean("tempArrowsColored", true);
+    }
+
+    public void setTempArrowsColored(boolean b) {
+        sp.edit().putBoolean("tempArrowsColored", b).apply();
+    }
 }

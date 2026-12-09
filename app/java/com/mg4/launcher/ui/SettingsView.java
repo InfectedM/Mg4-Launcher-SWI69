@@ -674,6 +674,13 @@ public final class SettingsView extends FrameLayout {
                     prefs.setShowDate(on);
                     host.settingsChanged(true);
                 }), false));
+        // upstream 0.6.0: weather icon and word next to the outside temperature (on by default)
+        card.addView(row(c, L.s(R.string.set_weather), L.s(R.string.set_weather_sub),
+                toggle(c, prefs.weather(), on -> {
+                    prefs.setWeather(on);
+                    com.mg4.launcher.svc.Weather.settingChanged(on);
+                    host.settingsChanged(true);
+                }), false));
         card.addView(row(c, L.s(R.string.set_soc_decimals), L.s(R.string.set_soc_decimals_sub),
                 toggle(c, prefs.socDecimals(), on -> {
                     prefs.setSocDecimals(on);
@@ -843,6 +850,12 @@ public final class SettingsView extends FrameLayout {
         card.addView(row(c, L.s(R.string.set_big_bar), L.s(R.string.set_big_bar_sub),
                 toggle(c, prefs.bigBar(), on -> {
                     prefs.setBigBar(on);
+                    host.settingsChanged(true);
+                }), false));
+        // upstream 0.4.8: coloured temperature arrows (on by default)
+        card.addView(row(c, L.s(R.string.set_temp_arrows), L.s(R.string.set_temp_arrows_sub),
+                toggle(c, prefs.tempArrowsColored(), on -> {
+                    prefs.setTempArrowsColored(on);
                     host.settingsChanged(true);
                 }), false));
         // rear fog: Automatic (hidden if the system bar already has the indicator) / Show / Hide

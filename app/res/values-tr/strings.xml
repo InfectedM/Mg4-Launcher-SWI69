@@ -510,6 +510,28 @@
     <string name="chk_ready" formatted="false">READY okundu</string>
     <string name="sec_windows" formatted="false">Camlar</string>
     <string name="sec_windows_sub" formatted="false">Otomatik kapatma, cam başına mod</string>
+    <string name="set_weather" formatted="false">Sıcaklığın yanında hava durumu</string>
+    <string name="set_weather_sub" formatted="false">Dış sıcaklığın önünde simge ve bir kelime. İnternetle; don ve sıcak internetsiz de</string>
+    <string name="wx_clear" formatted="false">açık</string>
+    <string name="wx_partly" formatted="false">az bulutlu</string>
+    <string name="wx_cloudy" formatted="false">bulutlu</string>
+    <string name="wx_rain" formatted="false">yağmur</string>
+    <string name="wx_storm" formatted="false">fırtına</string>
+    <string name="wx_snow" formatted="false">kar</string>
+    <string name="wx_fog" formatted="false">sis</string>
+    <string name="wx_wind" formatted="false">kuvvetli rüzgar</string>
+    <string name="wx_frost" formatted="false">buzlanma riski</string>
+    <string name="wx_hot" formatted="false">sıcak</string>
+    <string name="chk_weather" formatted="false">Hava durumu</string>
+    <string name="wl_icon_desc" formatted="false">Telefon kablosuz şarjı</string>
+    <string name="wl_fod" formatted="false">Şarj yüzeyinde nesne olmadığından emin olun</string>
+    <string name="wl_over_voltage" formatted="false">Kablosuz şarj durdu: voltaj çok yüksek</string>
+    <string name="wl_low_voltage" formatted="false">Kablosuz şarj durdu: voltaj çok düşük</string>
+    <string name="wl_over_temp" formatted="false">Kablosuz şarj durdu: sıcaklık çok yüksek</string>
+    <string name="wl_fault" formatted="false">Kablosuz şarj durdu: şarj cihazı arızası</string>
+    <string name="chk_wireless" formatted="false">Telefon kablosuz şarjı</string>
+    <string name="set_temp_arrows" formatted="false">Renkli sıcaklık okları</string>
+    <string name="set_temp_arrows_sub" formatted="false">Artırma oku turuncu (sıcak), azaltma oku mavi (soğuk)</string>
     <string name="sec_start" formatted="false">Çalıştırınca</string>
     <string name="sec_start_sub" formatted="false">Sürüş modu, rejenerasyon, klima</string>
     <string name="start_enabled" formatted="false">Çalıştırınca uygula</string>

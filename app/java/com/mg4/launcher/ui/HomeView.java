@@ -99,6 +99,9 @@ public final class HomeView extends LinearLayout {
     }
     private LinearLayout connRow;
     private ImageView connBt, connWifi;
+    private com.mg4.launcher.svc.ConnClient.State lastConn;
+    private WirelessBadge wireless;   // upstream 0.6.9/0.7.0: phone wireless charging in the status pill
+    private WeatherBadge weather;     // upstream 0.6.0: weather next to the outside temperature
     private TextView connNet;
     private Bars.Signal connBars;
     private int tab = TAB_MEDIA;
@@ -313,8 +316,13 @@ public final class HomeView extends LinearLayout {
         status.addView(outIcon);
         LinearLayout temps = Ui.column(c);
         temps.setGravity(Gravity.START);
+        LinearLayout outRow = Ui.row(c);
+        outRow.setGravity(Gravity.CENTER_VERTICAL);
         outTv = Ui.text(c, "", 26, t.text, Ui.REGULAR);
-        temps.addView(outTv);
+        outRow.addView(outTv);
+        weather = new WeatherBadge(c, t, prefs, outIcon);
+        outRow.addView(weather.word(), Ui.margins(Ui.lp(-2, -2), dp(16), 0, 0, 0));
+        temps.addView(outRow);
         inTv = Ui.text(c, "", 22, t.sub, Ui.REGULAR);
         inTv.setVisibility(showInside() ? VISIBLE : GONE);
         temps.addView(inTv);
@@ -583,6 +591,7 @@ public final class HomeView extends LinearLayout {
         inTv.setVisibility(inShow ? VISIBLE : GONE);
         if (inShow) inTv.setText(L.f(R.string.inside_temp, inOk ? String.valueOf(Math.round(s.insideTemp)) : "--"));
         if (inShow && !outOk) outIcon.setVisibility(VISIBLE);
+        weather.setOutside(outOk ? s.outsideTemp : Float.NaN);
         showTpms(s.tireBar, s.tyreUnitCluster);
         // 0.4.2 (point 7b): headlights on, drawn on the car (if the state cannot be read the car stays as it is)
         boolean known = s.lowBeam >= 0 || s.sideLight >= 0;
@@ -662,6 +671,7 @@ public final class HomeView extends LinearLayout {
 
     /** Indicators in the top right: visible only if there is something to show. */
     public void onConn(com.mg4.launcher.svc.ConnClient.State s) {
+        lastConn = s;
         connBt.setVisibility(s.btOn ? VISIBLE : GONE);
         connBt.setAlpha(s.btConnected ? 1f : 0.4f);
         connWifi.setVisibility(s.wifiConnected ? VISIBLE : GONE);
@@ -673,14 +683,14 @@ public final class HomeView extends LinearLayout {
         connBars.setLevel(s.mobileType >= 2 ? s.mobileLevel : 0);
         // margin of the first visible element
         boolean first = true;
-        for (View v : new View[]{connBt, connWifi, connNet}) {
+        for (View v : new View[]{wireless.view(), connBt, connWifi, connNet}) {
             if (v.getVisibility() != VISIBLE) continue;
             LayoutParams lp = (LayoutParams) v.getLayoutParams();
             lp.leftMargin = first ? 0 : dp(12);
             v.setLayoutParams(lp);
             first = false;
         }
-        connRow.setVisibility(s.btOn || s.wifiConnected || net ? VISIBLE : GONE);
+        connRow.setVisibility(wireless.shown() || s.btOn || s.wifiConnected || net ? VISIBLE : GONE);
     }
 
     // =========================================================================================
@@ -739,6 +749,11 @@ public final class HomeView extends LinearLayout {
         connRow.setGravity(Gravity.CENTER_VERTICAL);
         connRow.setPadding(dp(14), 0, dp(14), 0);
         connRow.setBackground(Ui.round(t.overlay, dp(16)));
+        wireless = new WirelessBadge(c, t, () -> {
+            if (lastConn != null) onConn(lastConn);
+            else connRow.setVisibility(wireless.shown() ? VISIBLE : GONE);
+        });
+        connRow.addView(wireless.view(), new LayoutParams(dp(22), dp(22)));
         connBt = Ui.icon(c, R.drawable.ic_bluetooth, t.text, 22);
         connRow.addView(connBt, new LayoutParams(dp(22), dp(22)));
         connWifi = Ui.icon(c, R.drawable.ic_wifi, t.text, 24);
@@ -1859,11 +1874,14 @@ public final class HomeView extends LinearLayout {
         LinearLayout tempBox = Ui.row(c);
         tempBox.setGravity(Gravity.CENTER_VERTICAL);
         tempBox.setBackground(Ui.round(t.chip, dp(big ? 24 : 20)));
-        tempBox.addView(barIcon(c, R.drawable.ic_chev_left, t.text, 0, arrow, arrowIcon, rad, L.s(R.string.temp_down), v -> changeTemp(-1)));
+        // upstream 0.4.8: coloured arrows like MG4 Clima (option, on by default): lower = cold, raise = warm
+        boolean tint = prefs.tempArrowsColored();
+        int cold = t.day ? 0xFF0B6BCB : 0xFF4FB3FF;
+        tempBox.addView(barIcon(c, R.drawable.ic_chev_left, tint ? cold : t.text, 0, arrow, arrowIcon, rad, L.s(R.string.temp_down), v -> changeTemp(-1)));
         tempTv = Ui.text(c, "—", bt(40, 54), t.text, Ui.REGULAR);
         tempTv.setGravity(Gravity.CENTER);
         tempBox.addView(tempTv, new LayoutParams(bs(112, 136), -2));
-        tempBox.addView(barIcon(c, R.drawable.ic_chev_right, t.text, 0, arrow, arrowIcon, rad, L.s(R.string.temp_up), v -> changeTemp(1)));
+        tempBox.addView(barIcon(c, R.drawable.ic_chev_right, tint ? t.heat : t.text, 0, arrow, arrowIcon, rad, L.s(R.string.temp_up), v -> changeTemp(1)));
         bar.addView(tempBox, new LayoutParams(-2, btn));
 
         // fan: ‹ level ›, tap the icon = Climate app, long press = turn the climate on/off
@@ -2441,8 +2459,17 @@ public final class HomeView extends LinearLayout {
     }
 
     @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        weather.attach();
+        wireless.attach();
+    }
+
+    @Override
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
+        weather.detach();
+        wireless.detach();
         if (popup != null) popup.close();
         if (tileIsPhone) {
             tileIsPhone = false;

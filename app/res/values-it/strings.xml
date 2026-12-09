@@ -510,6 +510,28 @@
     <string name="chk_ready" formatted="false">READY letto</string>
     <string name="sec_windows" formatted="false">Finestrini</string>
     <string name="sec_windows_sub" formatted="false">Chiusura automatica, modo per finestrino</string>
+    <string name="set_weather" formatted="false">Meteo accanto alla temperatura</string>
+    <string name="set_weather_sub" formatted="false">Icona e una parola prima della temperatura esterna. Con internet; gelo e caldo anche senza</string>
+    <string name="wx_clear" formatted="false">sereno</string>
+    <string name="wx_partly" formatted="false">poco nuvoloso</string>
+    <string name="wx_cloudy" formatted="false">nuvoloso</string>
+    <string name="wx_rain" formatted="false">pioggia</string>
+    <string name="wx_storm" formatted="false">temporale</string>
+    <string name="wx_snow" formatted="false">neve</string>
+    <string name="wx_fog" formatted="false">nebbia</string>
+    <string name="wx_wind" formatted="false">vento forte</string>
+    <string name="wx_frost" formatted="false">rischio ghiaccio</string>
+    <string name="wx_hot" formatted="false">caldo</string>
+    <string name="chk_weather" formatted="false">Meteo</string>
+    <string name="wl_icon_desc" formatted="false">Ricarica wireless del telefono</string>
+    <string name="wl_fod" formatted="false">Controlla che non ci siano oggetti sul piatto di ricarica</string>
+    <string name="wl_over_voltage" formatted="false">Ricarica wireless ferma: tensione troppo alta</string>
+    <string name="wl_low_voltage" formatted="false">Ricarica wireless ferma: tensione troppo bassa</string>
+    <string name="wl_over_temp" formatted="false">Ricarica wireless ferma: temperatura troppo alta</string>
+    <string name="wl_fault" formatted="false">Ricarica wireless ferma: guasto del caricatore</string>
+    <string name="chk_wireless" formatted="false">Ricarica wireless del telefono</string>
+    <string name="set_temp_arrows" formatted="false">Frecce della temperatura colorate</string>
+    <string name="set_temp_arrows_sub" formatted="false">Freccia per alzare in arancione (caldo), per abbassare in blu (freddo)</string>
     <string name="sec_start" formatted="false">All\'avvio</string>
     <string name="sec_start_sub" formatted="false">Modo di guida, rigenerazione, clima</string>
     <string name="start_enabled" formatted="false">Applica all\'avvio</string>
