@@ -360,7 +360,7 @@ public final class MediaClient {
     private volatile boolean scanning;
     private volatile long scanUntil;
     private volatile String dabText = "";
-    private boolean started, running;
+    private volatile boolean started, running;   // fork: written on main, read on bg (powerWatch, SessionWatch)
 
     public MediaClient(Context c) {
         ctx = c.getApplicationContext();
@@ -453,6 +453,11 @@ public final class MediaClient {
         started = false;
         if (bg != null) bg.removeCallbacks(loop);
         if (bg != null) bg.removeCallbacks(powerWatch);   // upstream 0.5.0
+        // fork: drop the AllGo/app session callbacks, otherwise a stopped client keeps polling on their events
+        post(() -> {
+            allgoWatch.follow(null);
+            appWatch.follow(null);
+        });
         radio.stop();
         rui.stop();
         usb.disconnect();
@@ -534,12 +539,12 @@ public final class MediaClient {
             public void onMetadataChanged(MediaMetadata md) {
                 meta = md;
                 metaAt = SystemClock.uptimeMillis();
-                post(MediaClient.this::poll);
+                if (started) post(MediaClient.this::poll);
             }
 
             @Override
             public void onPlaybackStateChanged(PlaybackState state) {
-                post(MediaClient.this::poll);
+                if (started) post(MediaClient.this::poll);
             }
 
             @Override
@@ -555,6 +560,7 @@ public final class MediaClient {
 
         /** Follows c (null = none). Only on the bg thread. */
         void follow(MediaController c) {
+            if (!started) c = null;   // fork: a poll still queued after stop() must not register again
             MediaController old = controller;
             if (old == c || old != null && c != null && old.getSessionToken().equals(c.getSessionToken())) return;
             if (old != null) {
