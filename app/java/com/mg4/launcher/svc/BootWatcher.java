@@ -48,6 +48,8 @@ public final class BootWatcher extends BroadcastReceiver {
         }
         HomeMode.checkExpiry(c);
         HomeMode.diag(c);
+        // upstream 0.4.6 (point 0b): source resume at every power-on, even if the home does not go through the launcher
+        if (!locked) MediaClient.powerOnFromSystem("power-on (Android boot)");
         if (!HomeMode.active(c)) {
             Diag.put("startup.homeResumed", "no (" + HomeMode.reason(c) + ")");
             return;

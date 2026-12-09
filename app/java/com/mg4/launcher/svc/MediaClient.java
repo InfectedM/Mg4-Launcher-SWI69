@@ -41,6 +41,8 @@ public final class MediaClient {
     public static final int SRC_RADIO = 1, SRC_USB = 2, SRC_ONLINE = 3, SRC_BT = 4, SRC_CARPLAY = 5, SRC_AAUTO = 6;
     /** 0.4.3 (point 5): second USB port (type C), Usb2MediaBrowserService of the Media app. */
     public static final int SRC_USB2 = 7;
+    /** upstream 0.4.8 (point 14): installed app that is playing (Spotify, YouTube Music…), from the active media sessions. */
+    public static final int SRC_APP = 8;
 
     private static volatile int lastActiveSrc;
 
@@ -62,6 +64,7 @@ public final class MediaClient {
             case SRC_BT: return "BLUETOOTH";
             case SRC_CARPLAY: return "CARPLAY";
             case SRC_AAUTO: return "ANDROID AUTO";
+            case SRC_APP: return "APP";
             default: return "MEDIA";
         }
     }
@@ -148,8 +151,12 @@ public final class MediaClient {
         public List<Station> favorites = new ArrayList<>();
         public List<Station> stations = new ArrayList<>();   // list for the band on air (FM or DAB)
         public boolean scanning;                              // station search in progress
+        /** upstream 0.6.7: failed searches since the launcher started (the home shows a notice when it grows). */
+        public int scanFailures;
         public int radioKhz;                                  // FM frequency on air (to highlight it)
         public int deviceType;             // 0 none, 1 CarPlay, 2 Android Auto
+        /** upstream 0.4.8: app that is playing ("Playing app" source): package and app name, empty if none. */
+        public String appPkg = "", appLabel = "";
         public String deviceName = "";
         public final List<Integer> sources = new ArrayList<>();
         // navigation directions from CarPlay/AA
@@ -357,6 +364,7 @@ public final class MediaClient {
 
     public MediaClient(Context c) {
         ctx = c.getApplicationContext();
+        instanceNow = this;
         sp = com.mg4.launcher.ui.Prefs.sp(ctx);
         radio = new ServiceLink(ctx, "radio", ServiceLink.byAction(RADIO_PKG, RADIO_ACTION));
         radio.setOnConnected(() -> post(this::registerRadioCallbacks));
@@ -400,6 +408,7 @@ public final class MediaClient {
         if (started) return;
         started = true;
         running = true;
+        resuming = false;   // upstream 0.6.3: no resume in progress when the launcher starts (before a possible resume below)
         if (bg == null) {
             thread.start();
             bg = new Handler(thread.getLooper());
@@ -415,6 +424,15 @@ public final class MediaClient {
         bg.post(loop);
         WheelKeys.start(ctx);
         WheelKeys.setMedia(wheel);
+        // upstream 0.4.6 (point 0b): power-on seen before the media services started (by the system or the launcher): resume now
+        String sys = takeSystemPowerOn();
+        String pw = pendingPowerOn != null ? pendingPowerOn : sys;
+        pendingPowerOn = null;
+        if (pw != null) resumeLastSource(pw);
+        else {   // upstream 0.5.0: trip check even without a marked power-on (end of trip, car switched on again)
+            bg.removeCallbacks(powerWatch);
+            bg.postDelayed(powerWatch, 1000);
+        }
     }
 
     /** Pauses the reads (launcher not visible) without disconnecting from the services. */
@@ -431,8 +449,10 @@ public final class MediaClient {
 
     public void stop() {
         running = false;
+        if (instanceNow == this) instanceNow = null;   // upstream 0.4.7: a power-on after stop waits for the next client
         started = false;
         if (bg != null) bg.removeCallbacks(loop);
+        if (bg != null) bg.removeCallbacks(powerWatch);   // upstream 0.5.0
         radio.stop();
         rui.stop();
         usb.disconnect();
@@ -498,6 +518,262 @@ public final class MediaClient {
         }
     }
 
+    // ---- upstream 0.4.6 / 0.4.8 (point 14): extra media sessions (AllGo metadata, "Playing app" source) -----------
+
+    /**
+     * Fork: one media session followed through its own callback, so its metadata (with the cover Bitmap) is not fetched
+     * over binder at every 1 s poll (same idea as Browser.meta). Re-read as a safety net after 30 s.
+     */
+    private final class SessionWatch {
+        final String name;
+        volatile MediaController controller;
+        volatile MediaMetadata meta;
+        volatile long metaAt;
+        final MediaController.Callback cb = new MediaController.Callback() {
+            @Override
+            public void onMetadataChanged(MediaMetadata md) {
+                meta = md;
+                metaAt = SystemClock.uptimeMillis();
+                post(MediaClient.this::poll);
+            }
+
+            @Override
+            public void onPlaybackStateChanged(PlaybackState state) {
+                post(MediaClient.this::poll);
+            }
+
+            @Override
+            public void onSessionDestroyed() {
+                meta = null;
+                metaAt = 0;
+            }
+        };
+
+        SessionWatch(String name) {
+            this.name = name;
+        }
+
+        /** Follows c (null = none). Only on the bg thread. */
+        void follow(MediaController c) {
+            MediaController old = controller;
+            if (old == c || old != null && c != null && old.getSessionToken().equals(c.getSessionToken())) return;
+            if (old != null) {
+                try {
+                    old.unregisterCallback(cb);
+                } catch (Exception ignored) {
+                }
+            }
+            meta = null;
+            metaAt = 0;
+            controller = c;
+            if (c != null) {
+                try {
+                    c.registerCallback(cb, bg);
+                } catch (Exception e) {
+                    Diag.error("media." + name, e.getClass().getSimpleName());
+                }
+            }
+        }
+
+        MediaMetadata meta() {
+            MediaController c = controller;
+            if (c == null) return null;
+            long now = SystemClock.uptimeMillis();
+            if (metaAt == 0 || now - metaAt > 30_000) {
+                try {
+                    meta = c.getMetadata();
+                } catch (Exception e) {
+                    meta = null;
+                }
+                metaAt = now;
+            }
+            return meta;
+        }
+    }
+
+    private final SessionWatch allgoWatch = new SessionWatch("allgo"), appWatch = new SessionWatch("app");
+
+    /**
+     * upstream 0.4.8: current position from the session state: the one sent plus the time elapsed since then (if
+     * playing), like Android does. Never beyond the duration. -1 if missing.
+     */
+    private static long position(PlaybackState ps, long durationMs) {
+        long pos = ps.getPosition();
+        if (pos < 0) return -1;
+        long at = ps.getLastPositionUpdateTime();
+        if (ps.getState() == PlaybackState.STATE_PLAYING && at > 0) {
+            long el = SystemClock.elapsedRealtime() - at;
+            if (el > 0) pos += (long) (el * (ps.getPlaybackSpeed() > 0 ? ps.getPlaybackSpeed() : 1f));
+        }
+        return durationMs > 0 ? Math.min(pos, durationMs) : pos;
+    }
+
+    private boolean appWasPlaying;
+    private String appLog = "";
+    private final java.util.Map<String, String> appLabels = new java.util.HashMap<>();
+    /** Fork: package → installed by the user (not a system app), so the flags are not read at every poll. */
+    private final java.util.Map<String, Boolean> userApps = new java.util.HashMap<>();
+
+    private static boolean isPlaying(MediaController c) {
+        try {
+            PlaybackState ps = c.getPlaybackState();
+            return ps != null && ps.getState() == PlaybackState.STATE_PLAYING;
+        } catch (Throwable e) {
+            return false;
+        }
+    }
+
+    private boolean userApp(String p) {
+        Boolean u = userApps.get(p);
+        if (u != null) return u;
+        try {
+            android.content.pm.ApplicationInfo ai = ctx.getPackageManager().getApplicationInfo(p, 0);
+            u = (ai.flags & (android.content.pm.ApplicationInfo.FLAG_SYSTEM | android.content.pm.ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) == 0;
+        } catch (Exception e) {
+            return false;   // not cached: the app may be installed later
+        }
+        userApps.put(p, u);
+        return u;
+    }
+
+    /**
+     * upstream 0.4.8 (point 14): active media session of an app installed by the user (not a system app, not
+     * AllGo/SAIC, not ours): first the one that is playing, otherwise a paused one with metadata.
+     */
+    private MediaController appSession(List<MediaController> sessions) {
+        MediaController paused = null;
+        for (MediaController mc : sessions) {
+            try {
+                String p = mc.getPackageName();
+                if (p == null || p.startsWith("com.allgo.") || p.startsWith("com.saicmotor.") || p.startsWith("com.mg4.")) continue;
+                if (!userApp(p)) continue;
+                PlaybackState ps = mc.getPlaybackState();
+                int st = ps == null ? PlaybackState.STATE_NONE : ps.getState();
+                if (st == PlaybackState.STATE_PLAYING) return mc;
+                if (paused == null && (st == PlaybackState.STATE_PAUSED || st == PlaybackState.STATE_BUFFERING)) {
+                    // the metadata of the session already followed is cached; another one is read once here
+                    MediaController cur = appWatch.controller;
+                    boolean same = cur != null && cur.getSessionToken().equals(mc.getSessionToken());
+                    if (same ? appWatch.meta() != null : mc.getMetadata() != null) paused = mc;
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        return paused;
+    }
+
+    /** upstream 0.4.6: media session of the AllGo app (Android Auto or CarPlay), null if none. */
+    private static MediaController allgoSession(List<MediaController> sessions) {
+        for (MediaController mc : sessions) {
+            String p = mc.getPackageName();
+            if ("com.allgo.app.androidauto".equals(p) || "com.allgo.carplay.service".equals(p)) return mc;
+        }
+        return null;
+    }
+
+    /** Active media sessions (empty if they cannot be read). */
+    private List<MediaController> activeSessions() {
+        try {
+            android.media.session.MediaSessionManager msm =
+                    (android.media.session.MediaSessionManager) ctx.getSystemService(Context.MEDIA_SESSION_SERVICE);
+            List<MediaController> l = msm.getActiveSessions(null);
+            return l != null ? l : new ArrayList<>();
+        } catch (Throwable e) {
+            return new ArrayList<>();
+        }
+    }
+
+    private String appLabel(String pkg) {
+        String l = appLabels.get(pkg);
+        if (l != null) return l;
+        try {
+            android.content.pm.PackageManager pm = ctx.getPackageManager();
+            l = String.valueOf(pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)));
+        } catch (Exception e) {
+            l = pkg;
+        }
+        appLabels.put(pkg, l);
+        return l;
+    }
+
+    /** Log media.app: package and session state when they change (never the titles). */
+    private void noteApp(MediaController app) {
+        String txt;
+        if (app == null) txt = "no app playing";
+        else {
+            PlaybackState ps = app.getPlaybackState();
+            txt = app.getPackageName() + " · state " + (ps == null ? "?" : String.valueOf(ps.getState()));
+        }
+        if (txt.equals(appLog)) return;
+        appLog = txt;
+        Diag.put("media.app", txt);
+    }
+
+    /** Opens the app that is playing (tap on the cover). */
+    public boolean openApp() {
+        String pkg = last.appPkg;
+        if (pkg.isEmpty()) return false;
+        try {
+            Intent i = ctx.getPackageManager().getLaunchIntentForPackage(pkg);
+            if (i == null) return false;
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+            ctx.startActivity(i);
+            return true;
+        } catch (Exception e) {
+            Diag.error("media.app", "open: " + e.getClass().getSimpleName());
+            return false;
+        }
+    }
+
+    private MediaController.TransportControls appControls() throws RemoteException {
+        MediaController c = appWatch.controller;
+        if (c == null) throw new RemoteException("no app playing");
+        return c.getTransportControls();
+    }
+
+    /**
+     * upstream (issue #28): CarPlay/AA chip among the sources = audio only. Play to the AllGo session (or remote
+     * command); after 3 s, if it is not playing, a second attempt with the remote command. Log media.source.
+     */
+    public void projectionAudio(int src) {
+        chosen = src;
+        phoneWaitGen++;   // the user chose: the wait for the phone at power-on stops
+        radioInsteadOfPhoneAt = 0;
+        String name = sourceName(src);
+        post(() -> {
+            String how;
+            try {
+                MediaController a = allgoSession(activeSessions());
+                if (a != null) {
+                    a.getTransportControls().play();
+                    how = "play to session " + a.getPackageName();
+                } else {
+                    remotePlay(true);
+                    how = "remote play command";
+                }
+            } catch (Exception e) {
+                how = "error " + e.getClass().getSimpleName();
+            }
+            final String h = how;
+            if (bg != null) bg.postDelayed(() -> {
+                poll();
+                State s = last;
+                boolean ok = s.playing && s.source == src;
+                String extra = "";
+                if (!ok) {
+                    try {
+                        remotePlay(true);
+                        extra = " · second attempt with the remote command";
+                    } catch (Exception e) {
+                        extra = " · second attempt failed: " + e.getClass().getSimpleName();
+                    }
+                }
+                Diag.put("media.source", "chip " + name + " tapped · audio only (no screen opened) · " + h + " · "
+                        + (ok ? "playing after 3 s" : "not playing after 3 s") + extra);
+            }, 3000);
+        });
+    }
+
     /** Fallback: CarPlay / Android Auto from the active media session of the AllGo apps (0 if none). */
     private int projectionFromSessions() {
         try {
@@ -546,6 +822,8 @@ public final class MediaClient {
             s.deviceType = projectionFromSessions();
         }
         Diag.putQuiet("projection", "source " + projSrc + " · " + (s.deviceType == DEV_AAUTO ? "AA" : s.deviceType == DEV_CARPLAY ? "CarPlay" : "none"));
+        if (radioInsteadOfPhoneAt != 0 && s.deviceType != 0) phoneArrivedLate(s);
+        // TODO(phase AaConnect): upstream 0.6.8 hooks the phone connection here (AaConnect.onDevice)
 
         // available sources
         s.sources.add(SRC_RADIO);
@@ -559,6 +837,18 @@ public final class MediaClient {
         onlinePossible = s.sources.contains(SRC_ONLINE);
         if (s.deviceType == DEV_CARPLAY) s.sources.add(SRC_CARPLAY);
         if (s.deviceType == DEV_AAUTO) s.sources.add(SRC_AAUTO);
+        // upstream 0.4.8 (point 14): "Playing app", only with an active session of a non-system app
+        List<MediaController> sessions = activeSessions();
+        MediaController app = appSession(sessions);
+        appWatch.follow(app);
+        if (app != null) {
+            s.appPkg = app.getPackageName();
+            s.appLabel = appLabel(s.appPkg);
+            s.sources.add(SRC_APP);
+        }
+        noteApp(app);
+        // upstream 0.4.6: AllGo session (title/artist when the RemoteUI session is empty), followed only with a phone
+        allgoWatch.follow(s.deviceType != 0 ? allgoSession(sessions) : null);
 
         // source playing (the one whose session is PLAYING)
         int active = 0;
@@ -568,6 +858,12 @@ public final class MediaClient {
         else if (bt.isPlaying()) active = SRC_BT;
         else if (online.isPlaying()) active = SRC_ONLINE;
         else if (remote.isPlaying() && s.deviceType != 0) active = s.deviceType == DEV_AAUTO ? SRC_AAUTO : SRC_CARPLAY;
+        boolean appPlaying = active == 0 && app != null && isPlaying(app);
+        if (appPlaying) {
+            if (!appWasPlaying && chosen != SRC_APP) chosen = 0;   // the app has just started playing: it is shown
+            active = SRC_APP;
+        }
+        appWasPlaying = appPlaying;
         Diag.put("media.active", sourceName(ctx, active));
         lastActiveSrc = active;
         String u2 = "USB 1 " + usb.stateName() + " · USB 2 " + usb2.stateName() + " (music on the port: " + (usb2Available() ? "yes" : "no") + ")";
@@ -591,6 +887,7 @@ public final class MediaClient {
 
         try {
             if (shown == SRC_RADIO) fillRadio(s);
+            else if (shown == SRC_APP) fillApp(s);
             else fillSession(s, shown);
         } catch (Exception e) {
             Diag.error("media." + sourceName(ctx, shown), e.toString());
@@ -605,9 +902,31 @@ public final class MediaClient {
         }
 
         last = s;
+        if (firstListPending && s.source != 0 && s.source != SRC_RADIO) firstDabList("source other than the radio");   // upstream 0.6.5
         main.post(() -> {
             if (listener != null) listener.onMediaState(s);
         });
+    }
+
+    /** upstream 0.4.8 (point 14): title, artist, cover and state from the session of the app that is playing. */
+    private void fillApp(State s) {
+        MediaController c = appWatch.controller;
+        if (c == null) return;
+        MediaMetadata m = appWatch.meta();
+        PlaybackState ps = c.getPlaybackState();
+        if (m != null) {
+            s.title = nz(m.getString(MediaMetadata.METADATA_KEY_TITLE));
+            s.subtitle = join(m.getString(MediaMetadata.METADATA_KEY_ARTIST), m.getString(MediaMetadata.METADATA_KEY_ALBUM));
+            s.durationMs = m.getLong(MediaMetadata.METADATA_KEY_DURATION);
+            Bitmap a = m.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART);
+            if (a == null) a = m.getBitmap(MediaMetadata.METADATA_KEY_ART);
+            s.art = a;
+        }
+        if (ps != null) {
+            s.playing = ps.getState() == PlaybackState.STATE_PLAYING;
+            s.positionMs = position(ps, s.durationMs);
+        }
+        if (s.title.isEmpty()) s.title = s.appLabel;
     }
 
     /** USB, Bluetooth, online, CarPlay/AA: everything from the media session. */
@@ -658,13 +977,52 @@ public final class MediaClient {
                 if (s.title.isEmpty()) s.title = com.mg4.launcher.L.s(R.string.online_music);
                 break;
             case SRC_CARPLAY:
-            case SRC_AAUTO:
+            case SRC_AAUTO: {
+                // upstream 0.4.6: if the RemoteUI session is empty, title and artist from the session of the AllGo app
+                if (s.title.isEmpty()) {
+                    MediaMetadata m = allgoWatch.meta();
+                    if (m != null) {
+                        s.title = nz(m.getString(MediaMetadata.METADATA_KEY_TITLE));
+                        s.subtitle = join(m.getString(MediaMetadata.METADATA_KEY_ARTIST), m.getString(MediaMetadata.METADATA_KEY_ALBUM));
+                        if (s.durationMs <= 0) s.durationMs = m.getLong(MediaMetadata.METADATA_KEY_DURATION);
+                        if (s.art == null) {
+                            Bitmap a = m.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART);
+                            s.art = a != null ? a : m.getBitmap(MediaMetadata.METADATA_KEY_ART);
+                        }
+                    }
+                }
                 if (s.title.isEmpty()) s.title = src == SRC_CARPLAY ? "CarPlay" : "Android Auto";
                 if (s.subtitle.isEmpty()) s.subtitle = s.deviceName.isEmpty() ? com.mg4.launcher.L.s(R.string.from_phone) : s.deviceName;
                 break;
+            }
             default:
                 break;
         }
+    }
+
+    /** upstream 0.6.4: last read of the current station (RAD_CURRENT). */
+    private long radioReadAt;
+    private long screenCheckedAt;
+    private boolean screenOnCached = true;
+
+    /**
+     * upstream 0.6.4: screen on? Off = system not interactive, or screen switched off from the SAIC/launcher shade
+     * (Settings.System "screen_off_state" = 1, R45). Read at most every 2 s; when in doubt (error) on, as before.
+     */
+    private boolean screenOn() {
+        long now = SystemClock.uptimeMillis();
+        if (now - screenCheckedAt < 2000) return screenOnCached;
+        screenCheckedAt = now;
+        boolean on = true;
+        try {
+            android.os.PowerManager pm = (android.os.PowerManager) ctx.getSystemService(Context.POWER_SERVICE);
+            if (pm != null && !pm.isInteractive()) on = false;
+            if (on && android.provider.Settings.System.getInt(ctx.getContentResolver(), "screen_off_state", 0) == 1) on = false;
+        } catch (Throwable e) {
+            on = true;
+        }
+        screenOnCached = on;
+        return on;
     }
 
     /** Radio: RadioMBService session (name, text, DAB logo, state) + frequency from IRadioManager. */
@@ -673,17 +1031,28 @@ public final class MediaClient {
         MediaMetadata m = c == null ? null : radioMbs.meta();   // fork: cached
         PlaybackState ps = c == null ? null : c.getPlaybackState();
         String author = m == null ? "" : nz(m.getString(MediaMetadata.METADATA_KEY_AUTHOR));
-        String title = m == null ? "" : nz(m.getString(MediaMetadata.METADATA_KEY_TITLE));
+        // upstream 0.4.8: unreadable RDS name -> empty (the frequency is shown)
+        String title = m == null ? "" : rdsName(nz(m.getString(MediaMetadata.METADATA_KEY_TITLE)));
         String artist = m == null ? "" : nz(m.getString(MediaMetadata.METADATA_KEY_ARTIST));
         Bitmap art = m == null ? null : m.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART);
         s.playing = ps != null && ps.getState() == PlaybackState.STATE_PLAYING;
 
         // current FM/AM station (frequency) from the radio service
         IBinder b = radio.binder();
+        // upstream 0.6.4 (fewer calls to the radio): the station is read at most once per second and only with the
+        // launcher in front and the screen on (or during the source resume, which must see when the radio is ready).
+        // Launcher behind or screen off: no repeated reads, the service events remain. Updates triggered by the events
+        // use the last station read.
+        long nowRead = SystemClock.uptimeMillis();
+        if (b != null && !resuming && (!running || nowRead - radioReadAt < 900 || !screenOn())) b = null;
         if (b != null) {
+            radioReadAt = nowRead;
             try {
                 Station cur = Rpc.call(b, RAD, RAD_CURRENT, Rpc.NONE, p -> Rpc.readNullable(p, MediaClient::readRadioStation));
-                if (cur != null) fmCurrent = cur;
+                if (cur != null) {
+                    fmCurrent = cur;
+                    radioCurrentAt = SystemClock.uptimeMillis();   // upstream 0.4.8: the tuner answers (radio ready)
+                }
             } catch (Exception e) {
                 if (retryable(e)) Diag.putQuiet("radio.current.state", "not ready yet (" + e.getClass().getSimpleName() + "): retrying next round");
                 else Diag.error("radio.current", e.toString());
@@ -748,8 +1117,9 @@ public final class MediaClient {
             if (st.logo == null) st.logo = logos.getThumb(st.key, st.name);   // fork: thumbnail (list at 40–60 px)
         }
         s.stations = list;
-        if (scanning && SystemClock.uptimeMillis() > scanUntil) scanning = false;
+        scanTimeouts();
         s.scanning = scanning;
+        s.scanFailures = scanFailures;
         Diag.put("radio.current", "band " + band + ", " + s.radioFreq + " " + s.radioUnit + ", " + s.title
                 + (ps != null ? " (state " + ps.getState() + ")" : ""));
 
@@ -778,7 +1148,7 @@ public final class MediaClient {
         st.band = p.readInt();
         String cls = p.readString();               // writeParcelable: class name, null if absent
         if (cls != null) {
-            st.name = nz(p.readString());          // programService (RDS name)
+            st.name = rdsName(nz(p.readString()));   // programService (RDS name); upstream 0.4.8: RDS bytes read as UTF-16 rebuilt
             p.readString();                        // artist
             p.readString();                        // title
         }
@@ -790,7 +1160,7 @@ public final class MediaClient {
         Station st = new Station();
         st.band = BAND_DAB;
         st.pty = p.readInt();
-        st.name = nz(p.readString());
+        st.name = rdsName(nz(p.readString()));
         st.sid = p.readLong();
         st.ensemble = nz(p.readString());
         st.eid = p.readInt();
@@ -826,21 +1196,36 @@ public final class MediaClient {
                 if (code == 1) {                   // onRadioStationChanged(RadioStation)
                     if (data.readInt() != 0) fmCurrent = readRadioStation(data);
                 } else if (code == 4) {            // onScanStarted(int band)
-                    scanning = true;
-                    scanUntil = SystemClock.uptimeMillis() + 120_000;
-                    Diag.put("radio.search", "started, band " + data.readInt());
+                    // upstream 0.6.7: the answer arrives; the deadline stays 60 s from the request (before: 120 s from here)
+                    int band = data.readInt();
+                    scanStartedSeen = true;
+                    if (!scanning) {               // search started by someone else (Radio app): shown anyway
+                        scanning = true;
+                        scanRequestedAt = SystemClock.uptimeMillis();
+                        scanUntil = scanRequestedAt + SCAN_TIMEOUT_MS;
+                    }
+                    Diag.put("radio.search", "started (service callback), band " + band);
                 } else if (code == 5) {            // onScanFinished(int band, List<RadioStation>)
                     int band = data.readInt();
                     int n = data.readInt();
                     List<Station> found = new ArrayList<>();
                     for (int i = 0; i < n && i < 200; i++) if (data.readInt() != 0) found.add(readRadioStation(data));
+                    boolean wasOurs = scanning;
                     scanning = false;
-                    Diag.put("radio.search", "finished, band " + band + ": " + found.size() + " stations");
                     if (!found.isEmpty() && band != BAND_DAB) {
                         mergeFm(found, true);
                         sp.edit().putString("radioFmSource", "radio service (search)").apply();
                     }
-                    radioListWhy = "radio service: search finished";
+                    // upstream 0.6.7: on the R45 the service sends the list only when the search completes; if the search is
+                    // interrupted (a tune, another source) it sends null (n = -1) and the list does not change.
+                    if (n < 0) {
+                        boolean byTune = SystemClock.uptimeMillis() - tuneAt < 3000;
+                        scanEnd(!byTune && wasOurs ? 0 : -1, "interrupted: the service did not send the list"
+                                + (byTune ? " (a station was tuned during the search)" : ""), wasOurs && !byTune);
+                    } else {
+                        scanEnd(found.isEmpty() ? 0 : 1, "finished with " + found.size() + " stations, band " + band, wasOurs && found.isEmpty());
+                    }
+                    radioListWhy = "service event: search finished" + askedBy();
                     if (band != BAND_DAB) LogoPacks.noteStations(BAND_FM, found);
                 } else if (code == 3) {            // onRadioBandChanged(int)
                     bandFromCallback = data.readInt();
@@ -875,7 +1260,8 @@ public final class MediaClient {
                         sp.edit().putString("radioDabSource", "radio service (DAB list)").apply();
                     }
                     Diag.put("radio.dab.list", out.size() + " stations");
-                    radioListWhy = "radio service: DAB list";
+                    radioListWhy = "service event: DAB list" + askedBy();
+                    if (scanning && scanBand == BAND_DAB) scanEnd(out.isEmpty() ? 0 : 1, "finished with " + out.size() + " DAB stations (service list)", out.isEmpty());
                     // RDS country from the DAB stations (confirms or corrects the automatic logo country)
                     LogoPacks.noteStations(BAND_DAB, out);
                 } else if (code == 3) {            // notifyDabMainInfoChanged(RadioDabStation)
@@ -892,7 +1278,10 @@ public final class MediaClient {
                 Diag.error("radio.dab.callback", e.toString());
             }
             if (reply != null) reply.writeNoException();
-            if (code == 2 || code == 3) post(MediaClient.this::poll);
+            if (code == 2 || code == 3) {
+                dabEventAt = SystemClock.uptimeMillis();   // upstream 0.4.9: the radio service has real DAB data (tuner active)
+                post(MediaClient.this::poll);
+            }
             return true;
         }
     };
@@ -900,6 +1289,7 @@ public final class MediaClient {
     private void registerRadioCallbacks() {
         IBinder b = radio.binder();
         if (b == null) return;
+        radioLinkedAt = SystemClock.uptimeMillis();   // upstream 0.4.9: tuner answers count from here
         try {
             Rpc.call(b, RAD, RAD_ADD_CB, p -> p.writeStrongBinder(radioCallback));
             Diag.put("radio.callback", "registered");
@@ -908,9 +1298,55 @@ public final class MediaClient {
         }
         try {
             Rpc.call(b, RAD, RAD_ADD_DAB_CB, p -> p.writeStrongBinder(dabCallback));
-            Rpc.call(b, RAD, RAD_DAB_QUERY_LIST, Rpc.NONE);
         } catch (Exception e) {
             Diag.error("radio.dab.register", e.toString());
+        }
+        // upstream 0.6.5: the DAB list is no longer requested at every connection. On the R45 queryDabStationList is the
+        // tuner "search" (the stock Radio app calls it only from the search button, btn_dab_scan) and with the radio on
+        // air it goes through the other stations of the ensemble. Requested only if the launcher has no list and the
+        // radio is not on air (firstDabList).
+        firstDabList("connection to the radio service");
+    }
+
+    /** upstream 0.6.5: who asked the service for the last list/search ("" = nobody: event arrived by itself, e.g. Radio app). */
+    private volatile String lastAsk = "";
+
+    private String askedBy() {
+        String a = lastAsk;
+        lastAsk = "";
+        return a.isEmpty() ? " (not asked by the launcher)" : " (asked by: " + a + ")";
+    }
+
+    /** upstream 0.6.5: waiting for the first DAB list until the radio is no longer the source on air. */
+    private volatile boolean firstListPending;
+
+    /**
+     * upstream 0.6.5: first DAB list (launcher without a DAB list). Requested from the service only with a source other
+     * than the radio on air; with the radio on air (or source not read yet) it waits, and poll requests it as soon as
+     * the source is not the radio. Never with extra commands.
+     */
+    private void firstDabList(String why) {
+        if (!dabList.isEmpty()) {
+            firstListPending = false;
+            Diag.put("radio.list.first", "not needed: " + dabList.size() + " DAB stations already known");
+            return;
+        }
+        State st = last;
+        if (st.source == 0 || st.source == SRC_RADIO) {
+            firstListPending = true;
+            Diag.put("radio.list.first", "postponed: " + (st.source == 0 ? "source not read yet" : "radio on air") + " (" + why + ")");
+            return;
+        }
+        firstListPending = false;
+        IBinder b = radio.binder();
+        if (b == null) return;
+        try {
+            radioListWhy = "first list (radio not on air)";
+            lastAsk = "first list, radio not on air";
+            Rpc.call(b, RAD, RAD_DAB_QUERY_LIST, Rpc.NONE);
+            Diag.put("radio.list.first", "asked the service: no DAB list and radio not on air (" + why + ")");
+        } catch (Exception e) {
+            Diag.error("radio.list.first", e.getClass().getSimpleName());
         }
     }
 
@@ -962,11 +1398,15 @@ public final class MediaClient {
             Diag.put("media.bt.wait", "interrupted: the user chose " + sourceName(src));
         });
         chosen = src;
+        phoneWaitGen++;   // upstream 0.4.8: user choice -> the wait for the phone at power-on stops
+        radioInsteadOfPhoneAt = 0;
         if (src == SRC_RADIO) markRadioByUser();
         post(() -> {
             try {
                 if (src == SRC_CARPLAY || src == SRC_AAUTO) {
                     remotePlay(true);
+                } else if (src == SRC_APP) {
+                    appControls().play();
                 } else {
                     Browser b = browserFor(src);
                     MediaController.TransportControls tc = b == null ? null : b.controls();
@@ -1137,8 +1577,38 @@ public final class MediaClient {
      * starts with new checks for about 49 s (1+2+3+5+8+10+10+10). At power-on the Radio app is never opened.
      * If the user picks another source meanwhile, the resume stops.
      */
-    private static final long[] RESUME_WAIT_MS = {1000, 2000, 3000, 5000, 8000, 10_000, 10_000, 10_000};
-    private static final long RADIO_READY_MAX_MS = 20_000;
+    // upstream 0.4.8 (point 12): instead of 8 attempts at fixed times, 2 close attempts and then wait for the radio to be
+    // ready (service connected with a current station), up to 4 rounds. Initial wait up to 60 s.
+    private static final long[] RESUME_WAIT_MS = {2000, 3000};
+    private static final long RADIO_READY_MAX_MS = 60_000;
+
+    /**
+     * upstream 0.4.8: radio ready = service connected, session ready and a current station.
+     * upstream 0.4.9 (radio NOT_INITIALIZED): only a tuner answer arrived AFTER the last connection to the radio service
+     * counts (current station from IRadioManager, or DAB list / station from the callback). The session metadata is no
+     * longer enough: the session keeps the last station even with the tuner not opened yet ("ready after 0 s" was
+     * followed by NOT_INITIALIZED).
+     */
+    private boolean radioReady() {
+        return radio.binder() != null && radioMbs.ready() && radioReadyWhy() != null;
+    }
+
+    /** Where the readiness comes from (for the log), null if the tuner has not answered since the connection. */
+    private String radioReadyWhy() {
+        if (radioCurrentAt > radioLinkedAt) return "current station from the tuner";
+        if (dabEventAt > radioLinkedAt) return "DAB station from the radio service";
+        // fallback: if the tuner does not answer but the session has had a station for 10 s after the connection, try
+        // anyway (as before) instead of waiting the full 60 s
+        MediaController c = radioMbs.controller;
+        if (c != null && radioMbs.meta() != null && SystemClock.uptimeMillis() - radioLinkedAt > 10_000)
+            return "station in the session, tuner silent for 10 s";
+        return null;
+    }
+
+    /** Last time the radio service gave the current station. */
+    private volatile long radioCurrentAt = -100_000;
+    /** upstream 0.4.9: last connection to the radio service (callbacks registered) and last DAB callback with data. */
+    private volatile long radioLinkedAt = -50_000, dabEventAt = -100_000;
     private long radioStartAt, radioReadyWaited;
     private int radioTries;
 
@@ -1151,6 +1621,7 @@ public final class MediaClient {
         radioTries = 1;
         boolean power = why.contains("power-on");
         if (power) {
+            radioRound = 0;
             waitRadioReady(why, attempt);
             return;
         }
@@ -1162,11 +1633,11 @@ public final class MediaClient {
     private void waitRadioReady(String why, int attempt) {
         if (attempt != radioAttempt || chosen != SRC_RADIO) return;
         long waited = SystemClock.uptimeMillis() - radioStartAt;
-        boolean ready = radio.binder() != null && radioMbs.ready();
+        boolean ready = radioReady();
         if (bg == null) return;
         if (ready || waited >= RADIO_READY_MAX_MS) {
             radioReadyWaited = waited;
-            Diag.put("radio.ready", (ready ? "ready" : "not ready yet, trying anyway") + " after " + Math.round(waited / 1000.0)
+            Diag.put("radio.ready", (ready ? "ready (" + radioReadyWhy() + ")" : "not ready yet, trying anyway") + " after " + Math.round(waited / 1000.0)
                     + " s (service " + (radio.binder() != null ? "connected" : "not connected") + ", session " + radioMbs.stateName() + ")");
             boolean sent = radioSourceCommand();
             Diag.put("media.radio.start", why + ": command 32773 to the radio service " + (sent ? "sent" : "NOT sent"));
@@ -1187,7 +1658,7 @@ public final class MediaClient {
             long total = SystemClock.uptimeMillis() - radioStartAt;
             if (radioMbs.isPlaying()) {
                 Diag.put("media.radio.start", why + ": radio on air" + (n > 0 ? " (attempt " + (n + 1) + ")" : ""));
-                if (power) Diag.put("radio.attempts", "RADIO start: succeeded · service wait " + Math.round(radioReadyWaited / 1000.0)
+                if (power) Diag.put("radio.attempts", "RADIO start: succeeded · round " + (radioRound + 1) + " · service wait " + Math.round(radioReadyWaited / 1000.0)
                         + " s · attempts " + radioTries + " · total " + Math.round(total / 1000.0) + " s");
                 poll();
                 return;
@@ -1198,8 +1669,15 @@ public final class MediaClient {
             radioTries++;
             if (n >= waits.length) {
                 Diag.put("media.radio.start", why + ": the radio did not start after " + (n + 1) + " attempts (" + radioMbs.stateName() + ")");
-                if (power) Diag.put("radio.attempts", "RADIO start: failed · service wait " + Math.round(radioReadyWaited / 1000.0)
-                        + " s · attempts " + radioTries + " · total " + Math.round(total / 1000.0) + " s");
+                if (power) Diag.put("radio.attempts", "RADIO start: failed · round " + (radioRound + 1) + " · service wait "
+                        + Math.round(radioReadyWaited / 1000.0) + " s · attempts " + radioTries + " · total " + Math.round(total / 1000.0) + " s");
+                if (power && radioRound < RADIO_EXTRA_ROUNDS) {
+                    // upstream 0.4.6 (point 5): another round when the radio service is ready, or anyway after 60 s
+                    radioRound++;
+                    Diag.put("radio.attempts", "RADIO start: new round " + (radioRound + 1) + " when the radio is ready (at most 60 s)");
+                    waitRadioRound(why, attempt, SystemClock.uptimeMillis());
+                    return;
+                }
                 poll();
                 return;
             }
@@ -1208,6 +1686,32 @@ public final class MediaClient {
                     + (waits[n] / 1000) + " s");
             radioStartCheck(why, attempt, n + 1, waits);
         }, n == 0 ? 2500 : waits[n - 1]);
+    }
+
+    private static final int RADIO_EXTRA_ROUNDS = 4;   // upstream 0.4.8: up to 4 rounds, each when the radio is ready
+    private static final long RADIO_ROUND_MIN_MS = 5000, RADIO_ROUND_MAX_MS = 60_000;
+    private int radioRound;
+
+    /** upstream 0.4.6 (point 5): wait between two rounds: restart as soon as the radio is ready (after at least 5 s), at most after 60 s. */
+    private void waitRadioRound(String why, int attempt, long since) {
+        if (bg == null || attempt != radioAttempt) return;
+        if (chosen != SRC_RADIO) {
+            Diag.put("radio.attempts", "RADIO start: round " + (radioRound + 1) + " cancelled, the user chose another source");
+            return;
+        }
+        long waited = SystemClock.uptimeMillis() - since;
+        boolean ready = radioReady();
+        if (ready && waited >= RADIO_ROUND_MIN_MS || waited >= RADIO_ROUND_MAX_MS) {
+            radioStartAt = SystemClock.uptimeMillis();
+            radioReadyWaited = waited;
+            radioTries = 1;
+            boolean sent = radioSourceCommand();
+            Diag.put("media.radio.start", why + ": round " + (radioRound + 1) + ", command 32773 " + (sent ? "sent" : "NOT sent")
+                    + " (radio " + (ready ? "ready" : "not ready") + " after " + Math.round(waited / 1000.0) + " s)");
+            radioStartCheck(why, attempt, 0, RESUME_WAIT_MS);
+            return;
+        }
+        bg.postDelayed(() -> waitRadioRound(why, attempt, since), 2000);
     }
 
     private boolean radioSourceCommand() {
@@ -1228,7 +1732,7 @@ public final class MediaClient {
     private int savedSrcLogged = -1;
 
     private void rememberSource(int active, int deviceType) {
-        if (active == 0) return;
+        if (active == 0 || active == SRC_APP) return;   // upstream 0.4.8: the playing app is not resumed at power-on (the user opens it)
         int saved = sp.getInt("mediaLastSource", 0);
         if (saved != active) sp.edit().putInt("mediaLastSource", active).apply();
         if (savedSrcLogged != active) {
@@ -1237,20 +1741,207 @@ public final class MediaClient {
         }
     }
 
+    // ---- upstream 0.4.6 (point 0b): resume at EVERY power-on, whatever path the start takes --------------------------
+    private static volatile MediaClient instanceNow;
+    private static volatile String systemPowerOn;
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    private static final long SYSTEM_WAIT_MS = 4 * 60_000L;
+    private volatile String pendingPowerOn;
+    /** Not 0: with Android started less than 30 s ago the first power-on looked "double" and was dropped. */
+    private volatile long lastPowerOn = Long.MIN_VALUE / 2;
+    private volatile String lastPowerOnWhy = "";
+
     /**
-     * To call when the launcher starts and when the car wakes up: after a few seconds, if nothing is already playing
-     * (the system has not resumed a source by itself), resumes the last one used; if unavailable, the radio.
+     * Power-on seen by the system (accessibility service or Android boot), even if the launcher screen has not been
+     * created yet: the resume starts as soon as the media services are started. If they do not start within 4 minutes,
+     * media.start says so anyway ("not done").
+     */
+    public static void powerOnFromSystem(String why) {
+        MediaClient m = instanceNow;
+        if (m != null && m.bg != null && m.started) {
+            m.resumeLastSource(why);
+            return;
+        }
+        if (systemPowerOn != null) return;
+        systemPowerOn = why;
+        MAIN.postDelayed(() -> {
+            String w = systemPowerOn;
+            if (w == null) return;
+            systemPowerOn = null;
+            Diag.put("media.start", "resume not done: launcher media services not started within 4 min (" + w + ") · " + clock());
+        }, SYSTEM_WAIT_MS);
+    }
+
+    private static String takeSystemPowerOn() {
+        String w = systemPowerOn;
+        systemPowerOn = null;
+        return w;
+    }
+
+    /** Power-on where the resume is not done: media.start says so anyway, with the reason. */
+    public static void powerOnSkipped(String why) {
+        if (systemPowerOn != null) return;   // a system power-on is waiting: the resume will start from there
+        MediaClient m = instanceNow;
+        if (m != null && SystemClock.uptimeMillis() - m.lastPowerOn < 5 * 60_000L) return;
+        Diag.put("media.start", "resume not done: " + why + " · " + clock());
+    }
+
+    private static String clock() {
+        return new java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(new java.util.Date());
+    }
+
+    /**
+     * To call when the launcher starts and when the car wakes up. upstream 0.5.0: the power-on is only marked; the
+     * resume starts only if the car is really on (READY/ignition), once per trip (powerWatch). If nothing is already
+     * playing it resumes the last source used; if unavailable, the radio.
      */
     public void resumeLastSource(String why) {
-        if (bg == null) return;
-        bg.postDelayed(() -> {
+        long now = SystemClock.uptimeMillis();
+        if (now - lastPowerOn < 30_000) {
+            Diag.putQuiet("media.startDouble", "\"" + why + "\" ignored: resume already started " + (now - lastPowerOn) / 1000 + " s ago (" + lastPowerOnWhy + ")");
+            return;
+        }
+        lastPowerOn = now;
+        lastPowerOnWhy = why;
+        if (bg == null || !started) {
+            pendingPowerOn = why;   // the services start after the first draw: the resume restarts from start()
+            lastPowerOn = Long.MIN_VALUE / 2;
+            return;
+        }
+        bg.post(() -> wakeWhy = why);
+        bg.removeCallbacks(powerWatch);
+        bg.postDelayed(powerWatch, 8000);
+    }
+
+    // ---- upstream 0.5.0: resume only with the car on, once per trip ---------------------------------------------------
+
+    private volatile VehicleClient vehicle;
+    /** Power-on seen (Android boot, launcher start, screen wake-up) waiting for the car to be on. Only on bg. */
+    private String wakeWhy;
+    /**
+     * Trip state: -1 not read yet, 0 car off, 1 car on. Static, i.e. of the process and not of the screen: if the home
+     * is recreated (Home key, theme, home update) the new MediaClient knows the trip is already in progress and does
+     * not resume the source a second time.
+     */
+    private static volatile int tripState = -1;
+    private static volatile int tripNo;
+    private static volatile boolean offLogged;
+    /** Source started by the launcher in this trip (0 = none): stopped when the car is switched off. */
+    private volatile int launcherStartedSrc;
+    private static final String K_TRIP = "tripNumber";
+    private static final long POWER_EVERY_MS = 10_000;
+
+    public void setVehicle(VehicleClient v) {
+        vehicle = v;
+    }
+
+    /**
+     * Every 10 s, on the bg thread (also with the launcher behind): reads whether the car is on and follows the trip.
+     * off → on = new trip (the resume can start once); on → off = end of the trip (what the launcher started is
+     * stopped). At the first read after the process start, "on" counts as the start of a trip only if there is a marked
+     * power-on (wakeWhy): a launcher restart in the middle of a trip resumes nothing.
+     */
+    private final Runnable powerWatch = new Runnable() {
+        @Override
+        public void run() {
+            try {
+                watchPower();
+            } catch (Throwable e) {
+                Diag.error("media.resume", e.getClass().getSimpleName());
+            }
+            if (bg != null && started && instanceNow == MediaClient.this) bg.postDelayed(this, POWER_EVERY_MS);
+        }
+    };
+
+    private void tripLog(String line) {
+        Diag.put("media.resume", line + " · " + clock());
+    }
+
+    private void watchPower() {
+        VehicleClient v = vehicle;
+        int on = v == null ? -1 : v.carOnNow();
+        if (on < 0) return;   // services not ready: retried at the next round
+        if (on == 1 && tripState == 1 && wakeWhy != null) {
+            // "power-on" seen with a trip already in progress (home recreated, screen on again): no resume, only a line
+            tripLog("trip " + tripNo + " in progress · " + wakeWhy + " · skipped: resume already done in this trip");
+            wakeWhy = null;
+            return;
+        }
+        if (on == 1 && tripState != 1) {
+            boolean fresh = tripState == 0 || wakeWhy != null;
+            tripState = 1;
+            offLogged = false;
+            if (fresh) {
+                tripNo = sp.getInt(K_TRIP, 0) + 1;
+                sp.edit().putInt(K_TRIP, tripNo).apply();
+                // TODO(phase DriveProfiles): upstream notifies the trip start here (MediaClient.setTripHook)
+                String why = wakeWhy != null ? wakeWhy : "car switched on again";
+                wakeWhy = null;
+                tripLog("trip " + tripNo + " · car on (" + VehicleClient.powerText() + ") · " + why + " · resume");
+                resumeAfterPowerOn(why);
+            } else {
+                // first check after a launcher restart in the middle of a trip: no resume
+                tripNo = sp.getInt(K_TRIP, 0);
+                tripLog("trip " + tripNo + " in progress (launcher restarted) · skipped: resume already done at power-on");
+            }
+        } else if (on == 0 && tripState != 0) {
+            boolean wasOn = tripState == 1;
+            tripState = 0;
+            if (wakeWhy != null && !offLogged) {
+                // infotainment on with the car off (night wake-up, charging): nothing is started
+                offLogged = true;
+                Diag.put("media.start", "car off (" + VehicleClient.powerText() + ") · nothing started · " + wakeWhy + " · " + clock());
+            }
+            if (wasOn) stopLauncherAudio();
+        }
+    }
+
+    /** End of the trip: if the source started by the launcher is still playing, it is stopped (pause on its session). */
+    private void stopLauncherAudio() {
+        int src = launcherStartedSrc;
+        launcherStartedSrc = 0;
+        if (src == 0) {
+            tripLog("trip " + tripNo + " finished (car off) · nothing to stop");
+            return;
+        }
+        Browser b = src == SRC_RADIO ? radioMbs : browserFor(src);
+        boolean playing = src == SRC_CARPLAY || src == SRC_AAUTO ? remote.isPlaying() : b != null && b.isPlaying();
+        if (!playing) {
+            tripLog("trip " + tripNo + " finished (car off) · " + sourceName(src) + " already stopped");
+            return;
+        }
+        String res = "stopped";
+        try {
+            if (src == SRC_CARPLAY || src == SRC_AAUTO) remotePlay(false);
+            else {
+                MediaController.TransportControls tc = b.controls();
+                if (tc == null) res = "not stopped (session not connected)";
+                else tc.pause();
+            }
+        } catch (Exception e) {
+            res = "not stopped: " + e.getClass().getSimpleName();
+        }
+        tripLog("trip " + tripNo + " finished (car off) · " + sourceName(src) + " started by the launcher " + res);
+    }
+
+    /** Resume of the saved source, once per trip (from watchPower, on the bg thread). */
+    private void resumeAfterPowerOn(String why) {
+        {
             int saved = sp.getInt("mediaLastSource", SRC_RADIO);
             State st = last;
             boolean anyPlaying = radioMbs.isPlaying() || bt.isPlaying() || usb.isPlaying() || usb2.isPlaying() || online.isPlaying()
                     || (remote.isPlaying() && st.deviceType != 0);
-            String startInfo = "saved " + sourceName(saved) + " · " + why;
+            String startInfo = "car on (" + VehicleClient.powerText() + ") · trip " + tripNo + " · saved " + sourceName(saved)
+                    + " · " + why + " · " + clock();
             if (anyPlaying) {
                 Diag.put("media.start", startInfo + " · not needed: already playing " + sourceName(prevActive) + " · attempts 0");
+                return;
+            }
+            // upstream 0.5.0: with CarPlay/Android Auto already connected the radio (or USB, online) is never started over
+            // the phone: the phone decides the source
+            if (st.deviceType != 0 && saved != SRC_CARPLAY && saved != SRC_AAUTO && saved != SRC_BT) {
+                Diag.put("media.start", startInfo + " · resume skipped: " + (st.deviceType == DEV_AAUTO ? "Android Auto" : "CarPlay")
+                        + " already connected");
                 return;
             }
             resuming = true;
@@ -1262,17 +1953,23 @@ public final class MediaClient {
                 // (Bluetooth notice + check every second, at most 30 s), then press play
                 Diag.put("media.start", startInfo + " · resuming BLUETOOTH: waiting for the phone to connect");
                 chosen = SRC_BT;
+                launcherStartedSrc = SRC_BT;
                 btWaitConnected(startInfo);
                 return;
             } else if ((target == SRC_CARPLAY || target == SRC_AAUTO) && st.deviceType == 0) {
-                target = SRC_RADIO;
-                note = " (CarPlay/Android Auto not connected)";
+                // upstream 0.4.8 (point 12): at power-on the phone is not connected yet. Wait up to 90 s WITHOUT starting
+                // the radio; the radio starts only if the phone does not arrive.
+                Diag.put("media.start", startInfo + " · waiting for " + sourceName(target) + " (phone not connected yet), radio off");
+                chosen = target;
+                waitPhone(startInfo, target, SystemClock.uptimeMillis(), ++phoneWaitGen);
+                return;
             } else if (target == SRC_ONLINE && !(online.ready() && onlineAvailable())) {
                 target = SRC_RADIO;
                 note = " (online music unavailable)";
             }
             Diag.put("media.start", startInfo + " · resuming " + sourceName(target) + note);
             chosen = target;
+            launcherStartedSrc = target;
             try {
                 switch (target) {
                     case SRC_BT:
@@ -1315,7 +2012,66 @@ public final class MediaClient {
                 Diag.error("media.start", e.toString());
             }
             poll();
-        }, 6000);
+        }
+    }
+
+    // ---- upstream 0.4.8 (point 12): CarPlay/Android Auto at power-on, wait for the phone up to 90 s -------------------
+    private static final long PHONE_WAIT_MS = 90_000, PHONE_LATE_MS = 5 * 60_000L;
+    /** Changes when the user chooses a source: the wait for the phone stops. */
+    private volatile int phoneWaitGen;
+    /** Radio started because the phone (AA/CarPlay) did not arrive: if it arrives later, the radio stops (0 = no). */
+    private volatile long radioInsteadOfPhoneAt;
+
+    private void waitPhone(String head, int saved, long since, int gen) {
+        if (bg == null || !started) return;
+        long waited = SystemClock.uptimeMillis() - since;
+        if (gen != phoneWaitGen) {
+            Diag.put("media.start", head + " · wait for " + sourceName(saved) + " cancelled: the user chose another source · waited "
+                    + waited / 1000 + " s");
+            return;
+        }
+        if (last.deviceType != 0) {
+            try {
+                remotePlay(true);
+                launcherStartedSrc = saved;   // upstream 0.5.0: started by the launcher in this trip
+                Diag.put("media.start", head + " · resuming " + sourceName(saved) + " · phone arrived after " + waited / 1000 + " s");
+            } catch (Exception e) {
+                Diag.put("media.start", head + " · phone arrived but the command failed (" + e.getClass().getSimpleName() + "): radio");
+                chosen = SRC_RADIO;
+                startRadio("phone arrived, command failed");
+            }
+            return;
+        }
+        if (waited >= PHONE_WAIT_MS) {
+            radioInsteadOfPhoneAt = SystemClock.uptimeMillis();
+            Diag.put("media.start", head + " · resuming RADIO: 90 s passed without the phone");
+            chosen = SRC_RADIO;
+            launcherStartedSrc = SRC_RADIO;   // upstream 0.5.0: stopped if the car is switched off while it plays
+            resuming = true;
+            bg.postDelayed(() -> resuming = false, 20_000);
+            startRadio("phone did not arrive in 90 s");
+            return;
+        }
+        bg.postDelayed(() -> waitPhone(head, saved, since, gen), 2000);
+    }
+
+    /** upstream 0.4.8 (point 12): AA/CarPlay arrived after the radio started in its place → the radio stops. */
+    private void phoneArrivedLate(State s) {
+        long at = radioInsteadOfPhoneAt;
+        if (at == 0 || s.deviceType == 0) return;
+        radioInsteadOfPhoneAt = 0;
+        long late = SystemClock.uptimeMillis() - at;
+        if (late > PHONE_LATE_MS || chosen != SRC_RADIO) return;   // too late or the user already chose something else
+        try {
+            MediaController.TransportControls tc = radioMbs.controls();
+            if (tc != null && radioMbs.isPlaying()) tc.pause();
+            remotePlay(true);
+            chosen = s.deviceType == DEV_AAUTO ? SRC_AAUTO : SRC_CARPLAY;
+            Diag.put("media.start", "radio stopped because " + (s.deviceType == DEV_AAUTO ? "Android Auto" : "CarPlay")
+                    + " arrived later (" + late / 1000 + " s after the radio) · " + clock());
+        } catch (Exception e) {
+            Diag.error("media.start", "radio to stop: " + e.getClass().getSimpleName());
+        }
     }
 
     // ---- 0.4.3 (point 4): Bluetooth at power-on, wait for the connection before play ---------------------------
@@ -1437,11 +2193,58 @@ public final class MediaClient {
      * to the playing session; if the track has not changed after 0.9 s, the launcher sends them to the USB 2 session.
      * This way it never skips twice.
      */
+    private volatile long lastStdSkipAt = -1;
+
+    /** Process of the MG home alive (its SwcManager runs 297–300 by itself). */
+    private boolean mgHomeAlive() {
+        try {
+            android.app.ActivityManager am = (android.app.ActivityManager) ctx.getSystemService(Context.ACTIVITY_SERVICE);
+            for (android.app.ActivityManager.RunningAppProcessInfo p : am.getRunningAppProcesses()) {
+                if (BootWatcher.MG_HOME.equals(p.processName)) return true;
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
     private final WheelKeys.Listener wheel = (code, down, lp) -> {
         if (down || lp || !WheelKeys.isSkip(code)) return;
         Handler h = bg;
-        if (h == null || !MediaClient.this.usb2.isPlaying()) return;
-        boolean fwd = code == WheelKeys.NEXT;
+        if (h == null) return;
+        boolean fwd = WheelKeys.direction(code) > 0;
+        if (WheelKeys.standard(code)) lastStdSkipAt = SystemClock.uptimeMillis();
+        // upstream 0.4.6 (point 15): non-Android codes (299/300 of the EH32 home): the system may not run them; after
+        // 1.5 s, if the track/station has not changed, the launcher does next/previous
+        if (!WheelKeys.standard(code) && !MediaClient.this.usb2.isPlaying()) {
+            State st0 = last;
+            String what0 = (fwd ? "next" : "previous") + " (code " + code + ")";
+            // CarPlay/AA: the keys are handled by the AllGo app; 299/300: handled by the MG home if it is alive
+            if (st0.source == SRC_CARPLAY || st0.source == SRC_AAUTO) {
+                Diag.put("media.wheelKeys.skip", what0 + ": CarPlay/AA source, handled by AllGo");
+                return;
+            }
+            if (mgHomeAlive()) {
+                Diag.put("media.wheelKeys.skip", what0 + ": MG home code, home alive: it runs it");
+                return;
+            }
+            String before0 = st0.title + "|" + st0.radioKhz + "|" + st0.source;
+            long pressAt = SystemClock.uptimeMillis();
+            h.postDelayed(() -> {
+                State st = last;
+                if (lastStdSkipAt >= pressAt - 300) {
+                    Diag.put("media.wheelKeys.skip", what0 + ": the Android code (87/88) arrived too, the system runs it");
+                    return;
+                }
+                if (!before0.equals(st.title + "|" + st.radioKhz + "|" + st.source)) {
+                    Diag.put("media.wheelKeys.skip", what0 + ": already done by the system");
+                    return;
+                }
+                skip(fwd);
+                Diag.put("media.wheelKeys.skip", what0 + ": done by the launcher on source " + sourceName(st.source));
+            }, 1500);   // the radio seek can take more than 1 s: wait longer so it never skips twice
+            return;
+        }
+        if (!MediaClient.this.usb2.isPlaying()) return;
         String before = trackKey(MediaClient.this.usb2);
         h.postDelayed(() -> {
             String what = fwd ? "forward" : "back";
@@ -1618,6 +2421,7 @@ public final class MediaClient {
 
     /** Tunes a favorite station and switches to the radio. */
     public void tune(Station st) {
+        tuneAt = SystemClock.uptimeMillis();
         chosen = SRC_RADIO;
         markRadioByUser();
         post(() -> radioRetry("tune", 0, () -> {
@@ -1646,6 +2450,37 @@ public final class MediaClient {
     }
 
     // ---- station list ------------------------------------------------------------------------
+
+    /**
+     * upstream 0.4.8 (point 18): unreadable RDS names like "〱‶䵋䱅": the radio service read the RDS bytes as UTF-16. The
+     * bytes are rebuilt (low byte first, then high: "〱‶䵋䱅" → "106 KMEL") and read as Latin-1. If the result is not
+     * readable text the name is left empty: the frequency is shown and no logo is looked up with that name.
+     */
+    static String rdsName(String name) {
+        if (name == null || name.isEmpty()) return "";
+        boolean wide = false;
+        for (int i = 0; i < name.length(); i++) if (name.charAt(i) >= 0x2000) wide = true;
+        if (!wide) return name;
+        StringBuilder sb = new StringBuilder(name.length() * 2);
+        for (int i = 0; i < name.length(); i++) {
+            char ch = name.charAt(i);
+            if (ch < 0x2000 && ch >= 0x20) {   // character already normal in the middle of the name
+                sb.append(ch);
+                continue;
+            }
+            int lo = ch & 0xFF, hi = (ch >> 8) & 0xFF;
+            if (lo != 0) sb.append((char) lo);
+            if (hi != 0) sb.append((char) hi);
+        }
+        String out = sb.toString().replaceAll("^ +| +$", "");   // only spaces: a control byte stays and makes it unreadable
+        if (out.isEmpty()) return "";
+        for (int i = 0; i < out.length(); i++) {
+            char ch = out.charAt(i);
+            boolean ok = ch >= 0x20 && ch <= 0x7E || ch >= 0xC0 && ch <= 0xFF;
+            if (!ok) return "";
+        }
+        return out;
+    }
 
     private List<Station> loadList(String key) {
         List<Station> out = new ArrayList<>();
@@ -1737,6 +2572,8 @@ public final class MediaClient {
     }
 
     private volatile String radioListWhy = "startup", radioListLog = "";
+    /** upstream 0.6.5: reason of the last re-read (radioListWhy may change meanwhile). */
+    private volatile String refreshWhy = "";
 
     /**
      * 0.4.3 (point 6): re-reads the station list (return to the launcher, e.g. from the Radio app). On the SWI69 R45
@@ -1744,47 +2581,183 @@ public final class MediaClient {
      * search-finished callback (even when the Radio app runs the search): the pre-scanned FM list stays inside the Radio app.
      */
     public void refreshRadioLists(String why) {
-        radioListWhy = why;
+        radioListWhy = why;   // upstream 0.6.5: only a re-read of what is already there (see radioRefresh)
+        refreshWhy = why;
         Handler h = bg;
         if (h == null) return;
         h.removeCallbacks(radioRefresh);
         h.postDelayed(radioRefresh, 500);
     }
 
+    /**
+     * upstream 0.6.5: back in the home the service is NO longer asked to rebuild the DAB list (RAD_DAB_QUERY_LIST): with
+     * the radio on air the tuner went through the other stations of the ensemble and the station changed at every Home
+     * press. What the launcher already has is used: service events and the current station (code 16). Plus the
+     * "Home without station change" check.
+     */
     private final Runnable radioRefresh = () -> {
-        IBinder b = MediaClient.this.radio.binder();
-        if (b != null) {
-            try {
-                Rpc.call(b, RAD, RAD_DAB_QUERY_LIST, Rpc.NONE);
-            } catch (Exception e) {
-                Diag.error("radio.list", e.getClass().getSimpleName());
-            }
-        }
         radioListLog = "";
         if (running) poll();
+        homeReturnCheck(this.refreshWhy);
     };
+
+    // ---- upstream 0.6.5: "Home without station change" check (only reads already done, no extra calls) ---------------
+
+    private String homeStationBefore = "";
+    private int homeReturns, homeChanges;
+    private String homeChangeLast = "";
+
+    private static String stationId(State st) {
+        if (st == null || st.source != SRC_RADIO) return "";
+        return st.radioBand + ":" + (st.stationKey.isEmpty() ? st.radioFreq + " " + st.title : st.stationKey);
+    }
+
+    /** Back in the home: station before, then the same after 3 s (the change used to arrive at ~1.5 s). */
+    private void homeReturnCheck(String why) {
+        Handler h = bg;
+        String before = stationId(last);
+        if (h == null || before.isEmpty() || !"back in the launcher".equals(why)) return;
+        homeStationBefore = before;
+        h.postDelayed(() -> {
+            String after = stationId(last);
+            if (after.isEmpty() || homeStationBefore.isEmpty()) return;
+            homeReturns++;
+            if (!after.equals(homeStationBefore)) {
+                homeChanges++;
+                homeChangeLast = homeStationBefore + " → " + after;
+            }
+            Diag.put("radio.homeReturn", homeReturns + " returns with the radio on air · station changed " + homeChanges
+                    + (homeChanges > 0 ? " (last: " + homeChangeLast + ")" : ""));
+        }, 3000);
+    }
+
+    // ---- upstream 0.6.7: tap on the list and search -----------------------------------------------------------------
+
+    /** upstream 0.6.7: the search lasts at most 60 s (before: 120 s); without an answer from the service in 10 s it did not start. */
+    static final long SCAN_TIMEOUT_MS = 60_000, SCAN_START_MS = 10_000, TAP_CHECK_MS = 2000;
+    private volatile long tuneAt, scanRequestedAt;
+    private volatile boolean scanStartedSeen;
+    private volatile int scanBand = -1, scanFailures, tapSeq;
+    private volatile String tapLast = "";
+    private volatile long dabEventsAtScan;
+
+    /**
+     * upstream 0.6.7: tap on a row of the station list. Exactly that station is tuned (same FM frequency, same DAB
+     * service); 2 s later the station on air is read again: if it is not that one, it retries ONCE with the same
+     * direct tune (RAD_TUNE / RAD_DAB_TUNE) and then leaves it. Log radio.tap.
+     */
+    public void tuneFromList(Station st, int row, int rows) {
+        final int seq = ++tapSeq;
+        final String asked = st.band == BAND_DAB ? "DAB " + st.label() + " (service " + st.sid + ")"
+                : String.format(java.util.Locale.ROOT, "FM %s %.2f MHz (%d)", st.label(), st.khz / 1000f, st.khz);
+        tapLast = asked + " · row " + (row + 1) + " of " + rows;
+        Diag.put("radio.tap", "tapped " + tapLast + " · tune sent");
+        tune(st);
+        Handler h = bg;
+        if (h != null) h.postDelayed(() -> tapCheck(st, seq, false), TAP_CHECK_MS);
+    }
+
+    /** Station on air read from the service (FM: frequency; DAB: service) and equal/different from the tapped one. */
+    private void tapCheck(Station st, int seq, boolean retried) {
+        if (seq != tapSeq) return;   // another tap meanwhile: the last one wins
+        String now;
+        boolean same;
+        if (st.band == BAND_DAB) {
+            Station d = dabCurrent;
+            same = d != null && (st.sid != 0 ? d.sid == st.sid : d.name.equalsIgnoreCase(st.name));
+            now = d == null ? "no DAB station" : "DAB " + d.name + " (service " + d.sid + ")";
+        } else {
+            Station cur = null;
+            IBinder b = radio.binder();
+            try {
+                if (b != null) cur = Rpc.call(b, RAD, RAD_CURRENT, Rpc.NONE, p -> Rpc.readNullable(p, MediaClient::readRadioStation));
+            } catch (Exception e) {
+                Diag.putQuiet("radio.tap.read", e.getClass().getSimpleName());
+            }
+            if (cur != null) fmCurrent = cur;
+            Station f = fmCurrent;
+            same = f != null && f.khz == st.khz;
+            now = f == null ? "not read" : String.format(java.util.Locale.ROOT, "FM %.2f MHz (%d)", f.khz / 1000f, f.khz);
+        }
+        String line = "tapped " + tapLast + " · on air after 2 s: " + now + " · same " + (same ? "yes" : "no") + " · retried "
+                + (retried ? "yes" : "no");
+        if (!same && !retried) {
+            Diag.put("radio.tap", line + " → retrying once with the direct tune");
+            tune(st);
+            Handler h = bg;
+            if (h != null) h.postDelayed(() -> tapCheck(st, seq, true), TAP_CHECK_MS);
+            return;
+        }
+        Diag.put("radio.tap", line);
+        post(this::poll);
+    }
 
     /** FM: full station search (Radio app scan). DAB: refreshes the list from the service. */
     public void searchStations() {
         markRadioByUser();
         int band = last.radioBand;
+        // upstream 0.6.7: it is a user tap: the search is always sent to the service, even with the radio on air (the
+        // 0.6.5 rule is for automatic requests). The "search in progress" label lasts at most 60 s.
+        scanBand = band;
+        scanRequestedAt = SystemClock.uptimeMillis();
+        scanUntil = scanRequestedAt + SCAN_TIMEOUT_MS;
+        scanStartedSeen = false;
+        dabEventsAtScan = dabEventAt;
+        scanning = true;
         post(() -> radioRetry("search", 0, () -> {
             try {
                 IBinder b = radio.binder();
                 if (b == null) throw new RemoteException("radio service not connected");
+                radioListWhy = "user: search / refresh list";   // upstream 0.6.5: the only path that asks for the list with the radio on air
+                lastAsk = "user";
+                // the line before the call: the service answer (onScanStarted) may arrive already during the call
                 if (band == BAND_DAB) {
+                    Diag.put("radio.search", "DAB request (user) · sent to the service (code 46)");
                     Rpc.call(b, RAD, RAD_DAB_QUERY_LIST, Rpc.NONE);
                 } else {
-                    scanning = true;
-                    scanUntil = SystemClock.uptimeMillis() + 120_000;
+                    Diag.put("radio.search", "FM request (user) · sent to the service (code 8)");
                     Rpc.call(b, RAD, RAD_SCAN, Rpc.NONE);
                 }
-                Diag.put("radio.search", "requested, band " + band);
             } catch (Exception e) {
-                scanning = false;
+                if (!retryable(e)) scanEnd(0, "not sent: " + e.getClass().getSimpleName(), true);
                 throw e;
             }
         }));
+    }
+
+    /**
+     * upstream 0.6.7: search deadlines, at every round. FM without an answer from the service (onScanStarted) in 10 s:
+     * it did not start (on the R45 scan() does nothing if the tuner is already searching or has no audio focus). No
+     * result in 60 s: expired. DAB: the R45 does not send the list to external clients; it closes at 30 s, successful if
+     * meanwhile the DAB tuner showed signs of life (stations tuned and remembered).
+     */
+    private void scanTimeouts() {
+        if (!scanning) return;
+        long now = SystemClock.uptimeMillis();
+        if (scanBand == BAND_DAB) {
+            if (now - scanRequestedAt > 30_000) {
+                boolean alive = dabEventAt > dabEventsAtScan;
+                scanEnd(alive ? 1 : 0, alive ? "finished: list not sent by the service (R45), " + dabList.size()
+                        + " DAB stations known (tuned and remembered)" : "expired: no answer from the DAB tuner in 30 s", !alive);
+            }
+        } else if (!scanStartedSeen && now - scanRequestedAt > SCAN_START_MS && scanRequestedAt > 0) {
+            scanEnd(0, "did not start: no answer from the service in 10 s (search already running or radio without audio focus)", true);
+        } else if (now > scanUntil) {
+            scanEnd(0, "expired: no result in 60 s", true);
+        }
+    }
+
+    /** upstream 0.6.7: end of the search (1 = finished, 0 = failed, -1 = interrupted by a tune: does not count). */
+    private void scanEnd(int result, String why, boolean warn) {
+        scanning = false;
+        scanUntil = 0;
+        List<Station> list = scanBand == BAND_DAB ? dabList : fmList;
+        String src = scanBand == BAND_DAB ? sp.getString("radioDabSource", "DAB stations listened to") : sp.getString("radioFmSource", "stations listened to");
+        String line = why + " · list re-read: " + list.size() + " stations (source " + src + ")";
+        if (warn) scanFailures++;
+        Diag.put("radio.search", line + (warn ? " · \"Search failed\" notice" : ""));
+        radioListLog = "";   // the radio.list line is rewritten at the next round
+        post(this::poll);
     }
 
     /** Adds or removes a list station from the favorites. @return true if it is now among the favorites */
@@ -1925,6 +2898,9 @@ public final class MediaClient {
             try {
                 if (s.source == SRC_CARPLAY || s.source == SRC_AAUTO) {
                     remotePlay(!remote.isPlaying());
+                } else if (s.source == SRC_APP) {
+                    if (s.playing) appControls().pause();
+                    else appControls().play();
                 } else {
                     Browser b = browserFor(s.source);
                     MediaController.TransportControls tc = b == null ? null : b.controls();
@@ -1955,7 +2931,10 @@ public final class MediaClient {
         post(() -> {
             State s = last;
             try {
-                if (s.source == SRC_CARPLAY || s.source == SRC_AAUTO) {
+                if (s.source == SRC_APP) {
+                    if (forward) appControls().skipToNext();
+                    else appControls().skipToPrevious();
+                } else if (s.source == SRC_CARPLAY || s.source == SRC_AAUTO) {
                     // CarPlay / Android Auto: always the RemoteUI service keys, like the original home
                     if (!remoteKey(forward ? "forward" : "back", forward ? 7 : 8, forward ? 11 : 12)) {
                         MediaController.TransportControls tc = remote.controls();

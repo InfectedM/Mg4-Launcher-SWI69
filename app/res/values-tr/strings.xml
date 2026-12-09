@@ -128,6 +128,7 @@
     <string name="open_source_app" formatted="false">Kaynak uygulamasını aç</string>
     <string name="src_radio" formatted="false">Radyo</string>
     <string name="src_online" formatted="false">Çevrimiçi</string>
+    <string name="src_app" formatted="false">Çalan uygulama</string>
     <string name="media_generic" formatted="false">Medya</string>
     <string name="phone_connected" formatted="false">Telefon bağlı</string>
     <string name="projection_ready">%s hazır. Tam ekran açmak için dokunun.</string>
@@ -321,6 +322,7 @@
     <string name="carplay_bt_title" formatted="false">iPhone sesi CarPlay\'de</string>
     <string name="carplay_bt_msg" formatted="false">CarPlay bağlıyken iPhone sesi Bluetooth\'tan değil CarPlay\'den gelir: CarPlay kaynağını seçin.</string>
     <string name="radio_search" formatted="false">Ara</string>
+    <string name="radio_search_failed" formatted="false">Arama başarısız</string>
     <string name="radio_refresh" formatted="false">Yenile</string>
     <string name="radio_searching" formatted="false">Aranıyor…</string>
     <string name="set_wheels" formatted="false">Jantlar</string>

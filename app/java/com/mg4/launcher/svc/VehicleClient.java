@@ -1589,4 +1589,49 @@ public final class VehicleClient {
             poll();
         });
     }
+
+    // ---- upstream 0.5.0: is the car really on? (used by MediaClient to resume the source once per trip) -------------
+
+    /** SAIC ignition state from the CarService (SWI69). */
+    private static final int IGNITION_STS = 289412477;
+    /** Last state read by carOnNow(), for the logs. */
+    private static volatile int powerIgn = Integer.MIN_VALUE, powerRdy = Integer.MIN_VALUE;
+
+    private int readIgnition() {
+        try {
+            CarProps p = props;
+            return p != null && p.ready() ? p.getIntSafe(IGNITION_STS) : Integer.MIN_VALUE;
+        } catch (Throwable e) {
+            return Integer.MIN_VALUE;
+        }
+    }
+
+    private int readReadyNow() {
+        try {
+            IBinder st = sub(BIND_STATE);
+            return st == null ? Integer.MIN_VALUE : Rpc.callInt(st, STATE_DESC, ST_EPTRDY);
+        } catch (Exception e) {
+            return Integer.MIN_VALUE;
+        }
+    }
+
+    /**
+     * upstream 0.5.0: car really on? Read now (from a worker thread): 1 = on (SAIC ignition 2 dashboard on or 3 start,
+     * or READY 1), 0 = off (ignition 0 or 1 and not READY), -1 = unknown (services not ready). At night the
+     * infotainment can wake up by itself (charging, updates) with the car off.
+     */
+    public int carOnNow() {
+        int ign = readIgnition(), rdy = readReadyNow();
+        powerIgn = ign;
+        powerRdy = rdy;
+        if (rdy == 1 || ign == 2 || ign == 3) return 1;
+        if ((ign == 0 || ign == 1) && rdy != 1) return 0;
+        return -1;
+    }
+
+    /** "ignition 2 · ready 1" of the last carOnNow() read (for the logs). */
+    public static String powerText() {
+        int i = powerIgn, r = powerRdy;
+        return "ignition " + (i == Integer.MIN_VALUE ? "not read" : String.valueOf(i)) + " · ready " + (r == Integer.MIN_VALUE ? "not read" : String.valueOf(r));
+    }
 }

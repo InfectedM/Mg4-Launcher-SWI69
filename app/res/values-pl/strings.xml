@@ -128,6 +128,7 @@
     <string name="open_source_app" formatted="false">Otwórz aplikację źródła</string>
     <string name="src_radio" formatted="false">Radio</string>
     <string name="src_online" formatted="false">Online</string>
+    <string name="src_app" formatted="false">Aplikacja odtwarzająca</string>
     <string name="media_generic" formatted="false">Media</string>
     <string name="phone_connected" formatted="false">Telefon połączony</string>
     <string name="projection_ready">%s gotowy. Dotknij, aby otworzyć na pełnym ekranie.</string>
@@ -321,6 +322,7 @@
     <string name="carplay_bt_title" formatted="false">Dźwięk iPhone\'a przez CarPlay</string>
     <string name="carplay_bt_msg" formatted="false">Gdy CarPlay jest połączony, dźwięk iPhone\'a idzie przez CarPlay, a nie przez Bluetooth: wybierz źródło CarPlay.</string>
     <string name="radio_search" formatted="false">Szukaj</string>
+    <string name="radio_search_failed" formatted="false">Wyszukiwanie nie powiodło się</string>
     <string name="radio_refresh" formatted="false">Odśwież</string>
     <string name="radio_searching" formatted="false">Wyszukiwanie…</string>
     <string name="set_wheels" formatted="false">Felgi</string>

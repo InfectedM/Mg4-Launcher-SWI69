@@ -128,6 +128,7 @@
     <string name="open_source_app" formatted="false">Open the source app</string>
     <string name="src_radio" formatted="false">Radio</string>
     <string name="src_online" formatted="false">Online</string>
+    <string name="src_app" formatted="false">Playing app</string>
     <string name="media_generic" formatted="false">Media</string>
     <string name="phone_connected" formatted="false">Phone connected</string>
     <string name="projection_ready">%s ready. Tap to open full screen.</string>
@@ -321,6 +322,7 @@
     <string name="carplay_bt_title" formatted="false">iPhone audio on CarPlay</string>
     <string name="carplay_bt_msg" formatted="false">With CarPlay connected the iPhone audio goes through CarPlay, not Bluetooth: choose the CarPlay source.</string>
     <string name="radio_search" formatted="false">Search</string>
+    <string name="radio_search_failed" formatted="false">Search failed</string>
     <string name="radio_refresh" formatted="false">Refresh</string>
     <string name="radio_searching" formatted="false">Searching…</string>
     <string name="set_wheels" formatted="false">Wheels</string>

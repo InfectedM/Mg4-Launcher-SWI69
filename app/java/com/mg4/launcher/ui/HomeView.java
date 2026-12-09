@@ -119,6 +119,20 @@ public final class HomeView extends LinearLayout {
     private TextView stationTitle, stationCount, stationSearch;
     private String stationSignature = "";
     private int stationBand = -1;
+    /**
+     * upstream 0.6.7: finger on the station list. While the user touches or scrolls the list it is not rebuilt (the row
+     * under the finger must not change): the update is done as soon as the finger is lifted, or at most after 1 s.
+     */
+    private boolean stationFingerDown;
+    private long stationTouchAt, stationDeferredSince;
+    private MediaClient.State stationPending;
+    private int scanFailuresSeen = -1;
+    private final Runnable stationApply = () -> {
+        MediaClient.State p = stationPending;
+        if (p != null) showStations(p);
+    };
+    /** upstream 0.4.8: name of the app that is playing ("Playing app" source), updated at every media state. */
+    private static String appLabel = "";
     private String srcSignature = "";
     private int pendingSource, pendingBand;
     private long pendingSourceUntil, pendingBandUntil;
@@ -1108,7 +1122,23 @@ public final class HomeView extends LinearLayout {
         stationSearch.setOnClickListener(v -> media.searchStations());
         sh.addView(stationSearch, Ui.margins(new LayoutParams(-2, -2), dp(10), 0, 0, 0));
         stationPanel.addView(sh, new LayoutParams(-1, -2));
-        android.widget.ScrollView ss = new android.widget.ScrollView(c);
+        android.widget.ScrollView ss = new android.widget.ScrollView(c) {
+            @Override
+            public boolean dispatchTouchEvent(android.view.MotionEvent e) {
+                // upstream 0.6.7: remember whether the finger is on the list (see showStations)
+                int a = e.getActionMasked();
+                stationTouchAt = SystemClock.uptimeMillis();
+                if (a == android.view.MotionEvent.ACTION_DOWN) stationFingerDown = true;
+                else if (a == android.view.MotionEvent.ACTION_UP || a == android.view.MotionEvent.ACTION_CANCEL) {
+                    stationFingerDown = false;
+                    if (stationPending != null) {
+                        HomeView.this.removeCallbacks(stationApply);
+                        HomeView.this.post(stationApply);   // after the row click (which fires on ACTION_UP)
+                    }
+                }
+                return super.dispatchTouchEvent(e);
+            }
+        };
         ss.setVerticalScrollBarEnabled(false);
         ss.setOverScrollMode(OVER_SCROLL_NEVER);
         stationList = Ui.column(c);
@@ -1173,6 +1203,7 @@ public final class HomeView extends LinearLayout {
             case MediaClient.SRC_ONLINE: return L.s(R.string.src_online);
             case MediaClient.SRC_CARPLAY: return "CarPlay";
             case MediaClient.SRC_AAUTO: return "Android Auto";
+            case MediaClient.SRC_APP: return appLabel.isEmpty() ? L.s(R.string.src_app) : appLabel;
             default: return L.s(R.string.media_generic);
         }
     }
@@ -1185,6 +1216,9 @@ public final class HomeView extends LinearLayout {
         java.util.List<Integer> shownSrc = new java.util.ArrayList<>();
         for (int src : m.sources) if (!isProjection(src) && prefs.sourceShown(src)) shownSrc.add(src);
         if (shownSrc.isEmpty()) for (int src : m.sources) if (!isProjection(src)) shownSrc.add(src);
+        // upstream (issue #28): CarPlay / Android Auto among the sources too, ONLY with the phone connected (same AllGo
+        // detection as the bar); the chip switches only the audio (to open it there is its icon in the bottom bar)
+        if (m.deviceType != 0) shownSrc.add(m.deviceType == MediaClient.DEV_AAUTO ? MediaClient.SRC_AAUTO : MediaClient.SRC_CARPLAY);
         StringBuilder sig = new StringBuilder();
         for (int src : shownSrc) sig.append(src).append(',');
         if (!sig.toString().equals(srcSignature)) {
@@ -1212,7 +1246,8 @@ public final class HomeView extends LinearLayout {
                     pendingSource = src;
                     pendingSourceUntil = SystemClock.uptimeMillis() + 3000;
                     styleSources(src);
-                    media.selectSource(src);
+                    if (isProjection(src)) media.projectionAudio(src);
+                    else media.selectSource(src);
                 });
                 srcRow.addView(b, Ui.margins(Ui.lp(-2, -1), i == 0 ? 0 : dp(8), 0, 0, 0));
             }
@@ -1365,14 +1400,15 @@ public final class HomeView extends LinearLayout {
     }
 
     /** Station list row: logo (or initials) + name + frequency; tap to tune. */
-    private View stationRow(Context c, MediaClient.Station st, boolean current) {
+    private View stationRow(Context c, MediaClient.Station st, boolean current, int index, int count) {
         LinearLayout row = Ui.row(c);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(dp(10), 0, dp(12), 0);
         row.setBackground(current ? Ui.round(t.chip, dp(14)) : Ui.pressable(c, 0, 14, t));
         row.setClickable(true);
         row.setContentDescription(st.label());
-        row.setOnClickListener(v -> media.tune(st));
+        // upstream 0.6.7: the row tunes its own station (st is the one drawn in the row) and checks it after 2 s
+        row.setOnClickListener(v -> media.tuneFromList(st, index, count));
         // SWI69: long press to add or remove the station from the favorites
         row.setOnLongClickListener(v -> {
             media.toggleFavorite(st);
@@ -1423,12 +1459,36 @@ public final class HomeView extends LinearLayout {
         stationCount.setText(m.stations.isEmpty() ? "" : String.valueOf(m.stations.size()));
         stationSearch.setText(L.s(m.scanning ? R.string.radio_searching : dab ? R.string.radio_refresh : R.string.radio_search));
         stationSearch.setAlpha(m.scanning ? 0.5f : 1f);
-        StringBuilder sig = new StringBuilder(m.stationKey).append('#').append(m.radioBand);
+        // upstream 0.6.7: short notice when a search fails (not at startup)
+        if (scanFailuresSeen >= 0 && m.scanFailures > scanFailuresSeen)
+            android.widget.Toast.makeText(getContext(), L.s(R.string.radio_search_failed), android.widget.Toast.LENGTH_SHORT).show();
+        scanFailuresSeen = m.scanFailures;
+        // upstream 0.6.7: the FM station on air is recognised by its frequency (the RDS name changes all the time and
+        // rebuilt the list every few seconds, even under the finger); DAB by the service key, as before
+        String curId = dab ? m.stationKey : "fm" + m.radioKhz;
+        StringBuilder sig = new StringBuilder(curId).append('#').append(m.radioBand);
         for (MediaClient.Station st : m.stations) sig.append('|').append(st.key).append(st.logo != null ? '+' : '-');
         boolean empty = m.stations.isEmpty();
         stationScroll.setVisibility(empty ? GONE : VISIBLE);
         stationEmpty.setVisibility(empty ? VISIBLE : GONE);
-        if (sig.toString().equals(stationSignature)) return;
+        if (sig.toString().equals(stationSignature)) {
+            stationPending = null;
+            return;
+        }
+        // upstream 0.6.7: finger on the list (or just lifted): wait, at most 1 s
+        long nowT = SystemClock.uptimeMillis();
+        if ((stationFingerDown || nowT - stationTouchAt < 150) && m.radioBand == stationBand) {
+            if (stationPending == null) stationDeferredSince = nowT;
+            stationPending = m;
+            if (nowT - stationDeferredSince < 1000) {
+                removeCallbacks(stationApply);
+                postDelayed(stationApply, 200);
+                return;
+            }
+        }
+        stationPending = null;
+        removeCallbacks(stationApply);
+        int keepY = stationScroll.getScrollY();
         boolean firstForBand = m.radioBand != stationBand;
         stationBand = m.radioBand;
         stationSignature = sig.toString();
@@ -1437,10 +1497,12 @@ public final class HomeView extends LinearLayout {
         int currentIndex = -1;
         for (int i = 0; i < m.stations.size(); i++) {
             MediaClient.Station st = m.stations.get(i);
-            boolean cur = st.key.equals(m.stationKey);
+            boolean cur = dab ? st.key.equals(m.stationKey) : st.khz > 0 && st.khz == m.radioKhz;
             if (cur) currentIndex = i;
-            stationList.addView(stationRow(c, st, cur), Ui.margins(new LayoutParams(-1, tp(STATION_ROW)), 0, 0, 0, dp(2)));
+            stationList.addView(stationRow(c, st, cur, i, m.stations.size()), Ui.margins(new LayoutParams(-1, tp(STATION_ROW)), 0, 0, 0, dp(2)));
         }
+        // upstream 0.6.7: same position as before (the row under the finger stays the same)
+        if (!firstForBand) stationScroll.scrollTo(0, keepY);
         // bring the station on air into view
         if (currentIndex >= 0) {
             final int idx = currentIndex;
@@ -1479,6 +1541,9 @@ public final class HomeView extends LinearLayout {
             case MediaClient.SRC_AAUTO:
                 media.openProjection();
                 break;
+            case MediaClient.SRC_APP:
+                media.openApp();
+                break;
             default:
                 host.launch(com.mg4.launcher.apps.MgApps.MEDIA_PKG, com.mg4.launcher.apps.MgApps.MEDIA_CLS);
                 break;
@@ -1493,12 +1558,14 @@ public final class HomeView extends LinearLayout {
             case MediaClient.SRC_ONLINE: return R.drawable.ic_wave;
             case MediaClient.SRC_CARPLAY:
             case MediaClient.SRC_AAUTO: return R.drawable.ic_smartphone;
+            case MediaClient.SRC_APP: return R.drawable.ic_music;
             default: return R.drawable.ic_radio;
         }
     }
 
     public void onMedia(MediaClient.State m) {
         boolean radio = m.source == MediaClient.SRC_RADIO;
+        appLabel = m.appLabel;
         showSources(m);
         mTitle.setText(m.title);
         mSub.setText(m.subtitle);
