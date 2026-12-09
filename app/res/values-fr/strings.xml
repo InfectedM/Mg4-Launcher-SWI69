@@ -569,6 +569,14 @@
     <string name="charge_scheduled_at">Recharge programmée à %1$s</string>
     <string name="set_figure_title" formatted="false">Feux et pneus sur le dessin de la voiture</string>
     <string name="set_figure_sub" formatted="false">Phares, clignotants qui clignotent et température des pneus à côté de la pression. En roulant, seulement ce que la voiture donne déjà</string>
+    <string name="set_ind_cam" formatted="false">Caméra des clignotants dans l\'encadré voiture</string>
+    <string name="set_ind_cam_sub">Au clignotant, tout l\'encadré voiture se fond dans la caméra latérale de %s puis revient. Désactivée par défaut</string>
+    <string name="set_ind_source" formatted="false">Source de la caméra</string>
+    <string name="set_ind_source_sub" formatted="false">Automatique : MG4 Vista si elle est là, sinon l\'autre appli 360</string>
+    <string name="ind_source_auto" formatted="false">Automatique</string>
+    <string name="heat_refused" formatted="false">La voiture n\'a pas accepté la commande : vous pouvez le modifier dans l\'appli d\'origine</string>
+    <string name="set_drive_items" formatted="false">Éléments du groupe Conduite</string>
+    <string name="set_drive_items_sub" formatted="false">Ce qui apparaît dans le groupe Conduite de la barre du bas. Ce que la voiture n\'a pas n\'apparaît jamais</string>
     <string name="sec_start" formatted="false">Au démarrage</string>
     <string name="sec_start_sub" formatted="false">Mode de conduite, régénération, climat</string>
     <string name="start_enabled" formatted="false">Appliquer au démarrage</string>

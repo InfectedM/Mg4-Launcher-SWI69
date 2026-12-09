@@ -52,6 +52,23 @@ public final class TurnSignal {
         return source;
     }
 
+    private static volatile String bootId;
+
+    /** Kernel boot id: changes at every power-on. Empty if it cannot be read. */
+    public static String bootId() {
+        String b = bootId;
+        if (b != null) return b;
+        try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(
+                new java.io.FileInputStream("/proc/sys/kernel/random/boot_id"), "UTF-8"))) {
+            String line = r.readLine();
+            b = line == null ? "" : line.trim();
+        } catch (Throwable e) {
+            b = "";
+        }
+        bootId = b;
+        return b;
+    }
+
     private static synchronized String value(String key) {
         try {
             if (!probed) {

@@ -236,7 +236,8 @@ public final class HomeView extends LinearLayout {
         LinearLayout top = Ui.row(c);
         top.setGravity(Gravity.FILL_VERTICAL);
         addView(top, Ui.lpWeight(LayoutParams.MATCH_PARENT, 0, 1f));
-        View carPanel = buildCarPanel(c);
+        // upstream 0.5.3: turn-signal camera over the car panel (only with the option on and a 360 app with the preview)
+        View carPanel = IndicatorCam.wrap(c, buildCarPanel(c), prefs, dp(24));
         right = buildRightPanel(c);
         if (!rhd) {
             top.addView(carPanel, new LayoutParams(dp(720), LayoutParams.MATCH_PARENT));
@@ -474,8 +475,8 @@ public final class HomeView extends LinearLayout {
         VehicleClient.State s = lastVehicle;
         if (s == null || s.batHeat < 0) return;
         com.mg4.launcher.svc.Diag.put("charge.batteryHeating", "tap on the charging bar · was " + (s.batHeat == 1 ? "on" : "off"));
-        if (vehicle.toggleBatteryHeat() == 1)
-            android.widget.Toast.makeText(getContext(), L.s(R.string.bat_heat_on_hint), android.widget.Toast.LENGTH_LONG).show();
+        // same confirmed command as the Driving tile (re-read, hold, "refused" toast)
+        DriveItems.toggleBatteryHeat(getContext(), vehicle);
     }
 
     /**
@@ -499,6 +500,8 @@ public final class HomeView extends LinearLayout {
         super.onAttachedToWindow();
         if (!Prefs.BESIDE_BATTERY.equals(besideMode)) vehicle.setPowerListener(powerListener);
         if (figure) com.mg4.launcher.svc.LampEvents.add(getContext(), lampListener);
+        weather.attach();
+        wireless.attach();
     }
 
     /** Charging button: small title + value; tap to change. */
@@ -667,6 +670,7 @@ public final class HomeView extends LinearLayout {
     private int camKind = Cam360.ORIGINAL;
 
     public void onVehicle(VehicleClient.State s) {
+        IndicatorCam.onGear(s.gear);
         if (cameraBtn != null) {
             int vis = camKind == Cam360.HIDDEN ? GONE
                     : camKind == Cam360.ORIGINAL && Boolean.FALSE.equals(VehicleClient.cameraPresent(s.cameraConfig)) ? GONE : VISIBLE;
@@ -2688,7 +2692,7 @@ public final class HomeView extends LinearLayout {
         driveDots.setGravity(Gravity.CENTER);
         for (int i = 0; i < 4; i++) {
             View d = new View(c);
-            d.setBackground(Ui.round(t.text, dp(3)));
+            d.setBackground(Ui.round(i == 3 ? DriveItems.HEAT_RED : t.text, dp(3)));   // upstream 0.5.3: 4th = battery heating, red
             d.setVisibility(GONE);
             driveDots.addView(d, Ui.margins(new LayoutParams(bs(6, 9), bs(6, 9)), i == 0 ? 0 : bs(4, 6), 0, 0, 0));
         }
@@ -2700,9 +2704,9 @@ public final class HomeView extends LinearLayout {
     }
 
     private void styleDrive(VehicleClient.State s) {
-        boolean any = s.lka >= 0 || s.opd >= 0 || s.accTja >= 0 || s.pedal >= 0 || s.batHeat >= 0 || s.driveMode >= 0 || s.regen >= 0;
-        driveGroup.setVisibility(prefs.showAssist() && any ? VISIBLE : GONE);
-        showDots(driveDots, (s.lka == 1 ? 1 : 0) + (s.opd == 1 ? 1 : 0) + (s.accTja == 1 || s.accTja == 2 ? 1 : 0) + (s.batHeat == 1 ? 1 : 0));
+        // upstream 0.6.0: only the items chosen in the settings; none left = no Driving button
+        driveGroup.setVisibility(prefs.showAssist() && DriveItems.anyShown(prefs, s) ? VISIBLE : GONE);
+        DriveItems.styleDots(driveDots, prefs, s);
     }
 
     /** 0.4.14: drive mode ticks: Eco 1, Normal 2, Sport 3 (others 0). */
@@ -2758,13 +2762,6 @@ public final class HomeView extends LinearLayout {
         }
         if (pedal) vehicle.cyclePedal();
         else vehicle.cycleAccTja();
-    }
-
-    @Override
-    protected void onAttachedToWindow() {
-        super.onAttachedToWindow();
-        weather.attach();
-        wireless.attach();
     }
 
     @Override
@@ -3030,23 +3027,24 @@ public final class HomeView extends LinearLayout {
         private void buildTiles(Context c) {
             VehicleClient.State s = vehicle.last();
             if (drive) {
-                if (s.lka >= 0) addTile(c, "lka", "LKA", 0, L.s(R.string.tile_lka), v -> vehicle.toggleLka());
-                if (s.opd >= 0) addTile(c, "opd", "OPD", 0, "One Pedal", v -> {
+                // upstream 0.6.0: only the items chosen in Settings → Bar (all by default)
+                if (DriveItems.shown(prefs, s, Prefs.DRV_LKA)) addTile(c, "lka", "LKA", 0, L.s(R.string.tile_lka), v -> vehicle.toggleLka());
+                if (DriveItems.shown(prefs, s, Prefs.DRV_OPD)) addTile(c, "opd", "OPD", 0, "One Pedal", v -> {
                     VehicleClient.State st = vehicle.last();
                     if (st.opdInhibit > 0 && st.opd == 0) {
                         android.widget.Toast.makeText(getContext(), L.s(R.string.opd_blocked), android.widget.Toast.LENGTH_LONG).show();
                     }
                     vehicle.toggleOpd();
                 });
-                if (s.accTja >= 0) addTile(c, "acc", accName(s.accTja), 0, L.s(R.string.tile_acc), v -> driveTap(false));
-                if (s.pedal >= 0) addTile(c, "pedal", null, R.drawable.ic_pedal, L.s(R.string.tile_pedal), v -> driveTap(true));
+                if (DriveItems.shown(prefs, s, Prefs.DRV_ACC)) addTile(c, "acc", accName(s.accTja), 0, L.s(R.string.tile_acc), v -> driveTap(false));
+                if (DriveItems.shown(prefs, s, Prefs.DRV_PEDAL)) addTile(c, "pedal", null, R.drawable.ic_pedal, L.s(R.string.tile_pedal), v -> driveTap(true));
                 // 0.4.14: drive mode (Eco → Normal → Sport) and regeneration (low → medium → high → adaptive)
-                if (s.driveMode >= 0) addTile(c, "mode", null, R.drawable.ic_steering, L.s(R.string.tile_drive_mode), v -> vehicle.cycleDriveMode());
-                if (s.regen >= 0) addTile(c, "regen", null, R.drawable.ic_bolt, L.s(R.string.tile_regen), v -> vehicle.cycleRegen());
-                if (s.batHeat >= 0) addTile(c, "bheat", null, R.drawable.ic_battery_heat, L.s(R.string.tile_bat_heat), v -> {
-                    if (vehicle.toggleBatteryHeat() == 1)
-                        android.widget.Toast.makeText(getContext(), L.s(R.string.bat_heat_on_hint), android.widget.Toast.LENGTH_LONG).show();
-                });
+                if (DriveItems.shown(prefs, s, Prefs.DRV_MODE)) addTile(c, "mode", null, R.drawable.ic_steering, L.s(R.string.tile_drive_mode), v -> vehicle.cycleDriveMode());
+                if (DriveItems.shown(prefs, s, Prefs.DRV_REGEN)) addTile(c, "regen", null, R.drawable.ic_bolt, L.s(R.string.tile_regen), v -> vehicle.cycleRegen());
+                // upstream 0.5.3: also while driving; state re-read before and after, message if the car refuses it.
+                // TODO(phase 3): battery heating key in the quick menu.
+                if (DriveItems.shown(prefs, s, Prefs.DRV_BAT_HEAT)) addTile(c, "bheat", null, R.drawable.ic_battery_heat, L.s(R.string.tile_bat_heat),
+                        v -> DriveItems.toggleBatteryHeat(getContext(), vehicle));
             } else if (climate) {
                 addTile(c, "ac", "A/C", 0, L.s(R.string.ac_desc), v -> vehicle.toggleAc());
                 addTile(c, "auto", "AUTO", 0, L.s(R.string.tile_auto), v -> vehicle.toggleAuto());
@@ -3152,13 +3150,14 @@ public final class HomeView extends LinearLayout {
                 android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
                 g.setCornerRadius(rad);
                 if (climate) {
-                    // on = white tile with dark text, like the A/C button
-                    g.setColor(on ? t.text : t.chip);
-                    int fg = on ? t.panel : t.text;
+                    // on = white tile with dark text, like the A/C button; upstream 0.5.3: battery heating on = all red
+                    boolean warmOn = on && id.equals("bheat");
+                    g.setColor(warmOn ? DriveItems.HEAT_RED : on ? t.text : t.chip);
+                    int fg = warmOn ? 0xFFFFFFFF : on ? t.panel : t.text;
                     if (tag[1] instanceof TextView) ((TextView) tag[1]).setTextColor(fg);
                     else ((ImageView) tag[1]).setColorFilter(fg);
                     nm.setTextColor(fg);
-                    st.setTextColor(on ? (t.panel & 0x00FFFFFF) | 0xB3000000 : t.sub);
+                    st.setTextColor(warmOn ? 0xB3FFFFFF : on ? (t.panel & 0x00FFFFFF) | 0xB3000000 : t.sub);
                     LinearLayout notches = (LinearLayout) tag[4];
                     for (int i = 0; i < notches.getChildCount(); i++) {
                         notches.getChildAt(i).setBackground(Ui.round(i < level ? t.text : t.track, dp(3)));

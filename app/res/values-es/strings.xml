@@ -569,6 +569,14 @@
     <string name="charge_scheduled_at">Carga programada a las %1$s</string>
     <string name="set_figure_title" formatted="false">Luces y neumáticos en la figura del coche</string>
     <string name="set_figure_sub" formatted="false">Faros, intermitentes que parpadean y temperatura de los neumáticos junto a la presión. En marcha solo lo que el coche ya da</string>
+    <string name="set_ind_cam" formatted="false">Cámara de los intermitentes en el panel del coche</string>
+    <string name="set_ind_cam_sub">Al poner el intermitente todo el panel del coche pasa a la cámara lateral de %s y luego vuelve. Apagada por defecto</string>
+    <string name="set_ind_source" formatted="false">Fuente de la cámara</string>
+    <string name="set_ind_source_sub" formatted="false">Automática: MG4 Vista si está, si no la otra app 360</string>
+    <string name="ind_source_auto" formatted="false">Automática</string>
+    <string name="heat_refused" formatted="false">El coche no aceptó la orden: puedes cambiarlo desde la app original</string>
+    <string name="set_drive_items" formatted="false">Elementos del grupo Conducción</string>
+    <string name="set_drive_items_sub" formatted="false">Lo que aparece en el grupo Conducción de la barra inferior. Lo que el coche no tiene no aparece nunca</string>
     <string name="sec_start" formatted="false">Al arrancar</string>
     <string name="sec_start_sub" formatted="false">Modo de conducción, regeneración, clima</string>
     <string name="start_enabled" formatted="false">Aplicar al arrancar</string>

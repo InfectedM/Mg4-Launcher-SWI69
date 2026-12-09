@@ -436,6 +436,50 @@ public final class Prefs {
         sp.edit().putBoolean("showAssist", b).apply();
     }
 
+    // --- Driving group items and turn-signal camera (upstream 0.5.3 / 0.6.0 / 0.6.4) ---
+    /** Items of the Driving group, in their order; ids match the group tiles. */
+    public static final String DRV_LKA = "lka", DRV_OPD = "opd", DRV_ACC = "acc", DRV_PEDAL = "pedal", DRV_MODE = "mode",
+            DRV_REGEN = "regen", DRV_BAT_HEAT = "bheat";
+    public static final String[] DRV_ALL = {DRV_LKA, DRV_OPD, DRV_ACC, DRV_PEDAL, DRV_MODE, DRV_REGEN, DRV_BAT_HEAT};
+
+    /** Driving group items the user hid (all shown by default; an item added later appears by itself). */
+    public Set<String> driveItemsHidden() {
+        Set<String> out = new HashSet<>();
+        for (String p : sp.getString("driveItemsHidden", "").split(",")) if (!p.trim().isEmpty()) out.add(p.trim());
+        return out;
+    }
+
+    public boolean driveItemShown(String id) {
+        return !driveItemsHidden().contains(id);
+    }
+
+    public void setDriveItemShown(String id, boolean shown) {
+        Set<String> h = driveItemsHidden();
+        if (shown) h.remove(id);
+        else h.add(id);
+        sp.edit().putString("driveItemsHidden", android.text.TextUtils.join(",", h)).apply();
+    }
+
+    /** Side camera of a 360 app in the car panel while the turn signal is on (off by default, as upstream). */
+    public boolean indicatorCam() {
+        return sp.getBoolean("indicatorCam", false);
+    }
+
+    public void setIndicatorCam(boolean b) {
+        sp.edit().putBoolean("indicatorCam", b).apply();
+    }
+
+    /** Source of the indicator camera when both MG4 Vista and MG4 360 are installed. */
+    public static final String IND_AUTO = "auto", IND_VISTA = "vista", IND_OTHER = "other";
+
+    public String indicatorSource() {
+        return sp.getString("indicatorSource", IND_AUTO);
+    }
+
+    public void setIndicatorSource(String v) {
+        sp.edit().putString("indicatorSource", v).apply();
+    }
+
     /** Seconds after power-on to press Home automatically: 0 = off, 5/10/15/20/30. */
     public static final int[] AUTO_HOME_SECONDS = {0, 5, 10, 15, 20, 30};
 

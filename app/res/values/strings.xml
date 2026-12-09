@@ -569,6 +569,14 @@
     <string name="charge_scheduled_at">Charging scheduled at %1$s</string>
     <string name="set_figure_title" formatted="false">Lights and tyres on the car picture</string>
     <string name="set_figure_sub" formatted="false">Headlights, flashing turn signals and tyre temperature next to the pressure. While driving only what the car already provides</string>
+    <string name="set_ind_cam" formatted="false">Turn-signal camera in the car panel</string>
+    <string name="set_ind_cam_sub">With the turn signal the whole car panel fades to the %s side camera, then back. Off by default</string>
+    <string name="set_ind_source" formatted="false">Camera source</string>
+    <string name="set_ind_source_sub" formatted="false">Automatic: MG4 Vista if present, otherwise the other 360 app</string>
+    <string name="ind_source_auto" formatted="false">Automatic</string>
+    <string name="heat_refused" formatted="false">The car did not accept the command: you can change it in the original app</string>
+    <string name="set_drive_items" formatted="false">Driving group items</string>
+    <string name="set_drive_items_sub" formatted="false">What appears in the Driving group of the bottom bar. Items the car does not have never appear</string>
     <string name="sec_start" formatted="false">When the car starts</string>
     <string name="sec_start_sub" formatted="false">Drive mode, regeneration, climate</string>
     <string name="start_enabled" formatted="false">Apply when the car starts</string>

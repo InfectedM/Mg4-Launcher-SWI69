@@ -897,6 +897,8 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
 
     @Override
     public void openSettings() {
+        // upstream 0.5.3: the settings cover the home: the panel's indicator camera closes (and comes back after)
+        com.mg4.launcher.ui.IndicatorCam.releaseActive("settings", 3000);
         if (settings == null) {
             settings = new SettingsView(this, theme, prefs, this);
             root.addView(settings, new FrameLayout.LayoutParams(-1, -1));
@@ -927,6 +929,7 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
      */
     @Override
     public boolean openCamera() {
+        com.mg4.launcher.ui.IndicatorCam.releaseActive("360 button");   // upstream 0.5.3: same cameras as the 360 view
         // like the original SWI69 R45 home: configuration 3 = AVM, 5 = cluster AVM, others = EVS
         int cfg = vehicle != null ? vehicle.last().cameraConfig : Integer.MIN_VALUE;
         if (cfg == 3 || cfg == 5) {

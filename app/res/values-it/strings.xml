@@ -569,6 +569,14 @@
     <string name="charge_scheduled_at">Ricarica programmata alle %1$s</string>
     <string name="set_figure_title" formatted="false">Luci e gomme sulla figura dell\'auto</string>
     <string name="set_figure_sub" formatted="false">Fari, frecce che lampeggiano e temperatura delle gomme accanto alla pressione. In marcia solo quello che l\'auto dà già</string>
+    <string name="set_ind_cam" formatted="false">Telecamera delle frecce nel riquadro auto</string>
+    <string name="set_ind_cam_sub">Con la freccia tutto il riquadro dell\'auto sfuma nella telecamera laterale di %s e poi torna. Spenta di serie</string>
+    <string name="set_ind_source" formatted="false">Fonte della telecamera</string>
+    <string name="set_ind_source_sub" formatted="false">Automatica: MG4 Vista se c\'è, altrimenti l\'altra app 360</string>
+    <string name="ind_source_auto" formatted="false">Automatica</string>
+    <string name="heat_refused" formatted="false">L\'auto non ha accettato il comando: puoi cambiarlo dall\'app originale</string>
+    <string name="set_drive_items" formatted="false">Voci del gruppo Guida</string>
+    <string name="set_drive_items_sub" formatted="false">Cosa compare nel gruppo Guida della barra in basso. Quelle che l\'auto non ha non compaiono comunque</string>
     <string name="sec_start" formatted="false">All\'avvio</string>
     <string name="sec_start_sub" formatted="false">Modo di guida, rigenerazione, clima</string>
     <string name="start_enabled" formatted="false">Applica all\'avvio</string>

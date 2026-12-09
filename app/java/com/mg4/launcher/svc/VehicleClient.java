@@ -1044,21 +1044,74 @@ public final class VehicleClient {
         Diag.putQuiet("battery.heating", raw == Integer.MIN_VALUE ? "unreadable" : "value " + raw + " → " + (on == 1 ? "on" : on == 0 ? "off" : "?"));
     }
 
-    /** Turns battery heating on / off. Returns the new requested state (1 / 0) or -1 if unavailable. */
-    public int toggleBatteryHeat() {
-        if (bg == null || props == null) return -1;
-        int cur = predicted(K_BAT_HEAT, last.batHeat);
-        if (cur < 0) return -1;
-        int next = cur == 1 ? 0 : 1;
-        synchronized (holds) {
-            holds.put(K_BAT_HEAT, new long[]{next, android.os.SystemClock.uptimeMillis() + BAT_HEAT_HOLD_MS});
+    /** Battery heating command result: accepted, refused by the car (value unchanged), or not sent. */
+    public static final int HEAT_OK = 0, HEAT_REFUSED = 2, HEAT_OTHER = 3;
+
+    /** Result of {@link #setBatteryHeat}: state read back (1 on, 0 off, -1 unknown) and outcome. Main thread. */
+    public interface HeatDone {
+        void done(int state, int result);
+    }
+
+    private volatile boolean heatBusy;
+
+    private int readBatteryHeatNow() {
+        int raw = props == null || !props.ready() ? Integer.MIN_VALUE : props.getIntAt(BAT_HEAT, 0);
+        return raw == 0 ? 1 : raw == 1 ? 0 : -1;
+    }
+
+    private static String heatName(int v) {
+        return v == 1 ? "on" : v == 0 ? "off" : "unavailable";
+    }
+
+    /**
+     * Turns battery heating on / off (upstream 0.5.3: also while driving, as in the original app). The state is
+     * re-read right before the command (nothing is sent if it is unavailable or already as requested) and again
+     * after it, every 2 s for up to 8 s (the car takes a few seconds): if it did not change the button goes back
+     * and {@code done} says {@link #HEAT_REFUSED}. The launcher never turns it on by itself.
+     */
+    public void setBatteryHeat(boolean on, HeatDone done) {
+        Handler main = new Handler(Looper.getMainLooper());
+        if (bg == null || props == null || heatBusy) {
+            int cur = last.batHeat;
+            main.post(() -> done.done(cur, HEAT_OTHER));
+            return;
         }
+        heatBusy = true;
         bg.post(() -> {
-            boolean ok = props.setIntAt(BAT_HEAT, 0, next == 1 ? 1 : 2);
-            Diag.put("command.last", "battery.heating · " + (next == 1 ? "turn on" : "turn off") + (ok ? "" : " · failed"));
+            int before = readBatteryHeatNow();
+            if (before < 0 || (before == 1) == on) {
+                Diag.put("battery.heating", "before " + heatName(before) + " · requested " + (on ? "on" : "off")
+                        + " · " + (before < 0 ? "unavailable" : "already so") + ": no command");
+                heatBusy = false;
+                main.post(() -> done.done(before, HEAT_OTHER));
+                return;
+            }
+            synchronized (holds) {
+                holds.put(K_BAT_HEAT, new long[]{on ? 1 : 0, android.os.SystemClock.uptimeMillis() + BAT_HEAT_HOLD_MS});
+            }
+            boolean sent = props.setIntAt(BAT_HEAT, 0, on ? 1 : 2);
             poll();
+            checkBatteryHeat(on, before, sent, sent ? 1 : 4, main, done);
         });
-        return next;
+    }
+
+    private void checkBatteryHeat(boolean on, int before, boolean sent, int attempt, Handler main, HeatDone done) {
+        bg.postDelayed(() -> {
+            int after = readBatteryHeatNow();
+            boolean ok = after == (on ? 1 : 0);
+            if (!ok && attempt < 4) {
+                checkBatteryHeat(on, before, sent, attempt + 1, main, done);
+                return;
+            }
+            Diag.put("battery.heating", "before " + heatName(before) + " · command " + (on ? "1 (turn on)" : "2 (turn off)")
+                    + (sent ? "" : " (send failed)") + " · after " + heatName(after) + " · " + speedTxt() + " · "
+                    + (ok ? "ok" : "NOT accepted by the car: button restored"));
+            if (!ok) unhold(K_BAT_HEAT);
+            heatBusy = false;
+            poll();
+            int state = after < 0 ? before : after;
+            main.post(() -> done.done(state, ok ? HEAT_OK : HEAT_REFUSED));
+        }, 2000);
     }
 
     // ---- 0.4.14: drive mode and regeneration (CarService properties, as MG4Control) ------------

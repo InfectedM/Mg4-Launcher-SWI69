@@ -569,6 +569,14 @@
     <string name="charge_scheduled_at">Carregamento programado às %1$s</string>
     <string name="set_figure_title" formatted="false">Luzes e pneus na figura do carro</string>
     <string name="set_figure_sub" formatted="false">Faróis, piscas a piscar e temperatura dos pneus ao lado da pressão. Em andamento só o que o carro já dá</string>
+    <string name="set_ind_cam" formatted="false">Câmara dos piscas no painel do carro</string>
+    <string name="set_ind_cam_sub">Ao ligar o pisca, todo o painel do carro passa para a câmara lateral de %s e depois volta. Desligada por defeito</string>
+    <string name="set_ind_source" formatted="false">Fonte da câmara</string>
+    <string name="set_ind_source_sub" formatted="false">Automática: MG4 Vista se existir, senão a outra app 360</string>
+    <string name="ind_source_auto" formatted="false">Automática</string>
+    <string name="heat_refused" formatted="false">O carro não aceitou o comando: podes mudá-lo na app original</string>
+    <string name="set_drive_items" formatted="false">Itens do grupo Condução</string>
+    <string name="set_drive_items_sub" formatted="false">O que aparece no grupo Condução da barra inferior. O que o carro não tem nunca aparece</string>
     <string name="sec_start" formatted="false">Ao ligar</string>
     <string name="sec_start_sub" formatted="false">Modo de condução, regeneração, clima</string>
     <string name="start_enabled" formatted="false">Aplicar ao ligar</string>
