@@ -71,12 +71,17 @@ public final class Weather {
 
     /** Icon to show now: recent data (or NONE), then frost/heat from the car's outside temperature. */
     public static int icon(float outsideTemp) {
-        return decide(fresh() ? base : NONE, outsideTemp);
+        return decide(fresh() ? base : NONE, outsideTemp, SRC_SAIC.equals(source));
     }
 
-    static int decide(int b, float out) {
+    /**
+     * The stock app's broadcast (com.saicmotor.weather) has no sender permission and on Android 9 its sender cannot
+     * be checked, so any installed app could send it: a value from it never hides the frost warning computed from the
+     * car's own outside temperature.
+     */
+    static int decide(int b, float out, boolean fromBroadcast) {
         boolean known = !Float.isNaN(out) && out > -60 && out < 70;
-        if (known && out < FROST_BELOW && b != SNOW && b != STORM) return FROST;
+        if (known && out < FROST_BELOW && (fromBroadcast || b != SNOW && b != STORM)) return FROST;
         if (known && out > HOT_ABOVE && (b == NONE || b == CLEAR || b == CLEAR_NIGHT || b == PARTLY)) return HOT;
         return b;
     }
