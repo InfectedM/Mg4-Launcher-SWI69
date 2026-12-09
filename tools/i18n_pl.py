@@ -530,6 +530,15 @@ PL = {
     # --- InfectedM fork 0.4.6: Windows (automatic closing, based on WinClose) ---
     'sec_windows': 'Szyby',
     'sec_windows_sub': 'Automatyczne zamykanie, tryb każdej szyby',
+    # phase 2 drive
+    'set_ind_cam': 'Kamera kierunkowskazów w panelu auta',
+    'set_ind_cam_sub': 'Po włączeniu kierunkowskazu cały panel auta przechodzi w kamerę boczną %s, a potem wraca. Domyślnie wyłączona',
+    'set_ind_source': 'Źródło kamery',
+    'set_ind_source_sub': 'Automatycznie: MG4 Vista, jeśli jest, w przeciwnym razie druga aplikacja 360',
+    'ind_source_auto': 'Automatycznie',
+    'heat_refused': 'Samochód nie przyjął polecenia: możesz to zmienić w oryginalnej aplikacji',
+    'set_drive_items': 'Pozycje grupy Jazda',
+    'set_drive_items_sub': 'Co pojawia się w grupie Jazda na dolnym pasku. Pozycje, których samochód nie ma, nigdy się nie pojawiają',
     'sec_start': 'Przy uruchomieniu',
     'sec_start_sub': 'Tryb jazdy, rekuperacja, klimatyzacja',
     'start_enabled': 'Zastosuj przy uruchomieniu',

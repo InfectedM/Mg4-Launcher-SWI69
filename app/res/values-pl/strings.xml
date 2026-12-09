@@ -510,6 +510,14 @@
     <string name="chk_ready" formatted="false">READY odczytany</string>
     <string name="sec_windows" formatted="false">Szyby</string>
     <string name="sec_windows_sub" formatted="false">Automatyczne zamykanie, tryb każdej szyby</string>
+    <string name="set_ind_cam" formatted="false">Kamera kierunkowskazów w panelu auta</string>
+    <string name="set_ind_cam_sub">Po włączeniu kierunkowskazu cały panel auta przechodzi w kamerę boczną %s, a potem wraca. Domyślnie wyłączona</string>
+    <string name="set_ind_source" formatted="false">Źródło kamery</string>
+    <string name="set_ind_source_sub" formatted="false">Automatycznie: MG4 Vista, jeśli jest, w przeciwnym razie druga aplikacja 360</string>
+    <string name="ind_source_auto" formatted="false">Automatycznie</string>
+    <string name="heat_refused" formatted="false">Samochód nie przyjął polecenia: możesz to zmienić w oryginalnej aplikacji</string>
+    <string name="set_drive_items" formatted="false">Pozycje grupy Jazda</string>
+    <string name="set_drive_items_sub" formatted="false">Co pojawia się w grupie Jazda na dolnym pasku. Pozycje, których samochód nie ma, nigdy się nie pojawiają</string>
     <string name="sec_start" formatted="false">Przy uruchomieniu</string>
     <string name="sec_start_sub" formatted="false">Tryb jazdy, rekuperacja, klimatyzacja</string>
     <string name="start_enabled" formatted="false">Zastosuj przy uruchomieniu</string>

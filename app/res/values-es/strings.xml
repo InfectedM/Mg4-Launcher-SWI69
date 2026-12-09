@@ -510,6 +510,14 @@
     <string name="chk_ready" formatted="false">READY leído</string>
     <string name="sec_windows" formatted="false">Ventanillas</string>
     <string name="sec_windows_sub" formatted="false">Cierre automático, modo por ventanilla</string>
+    <string name="set_ind_cam" formatted="false">Cámara de los intermitentes en el panel del coche</string>
+    <string name="set_ind_cam_sub">Al poner el intermitente todo el panel del coche pasa a la cámara lateral de %s y luego vuelve. Apagada por defecto</string>
+    <string name="set_ind_source" formatted="false">Fuente de la cámara</string>
+    <string name="set_ind_source_sub" formatted="false">Automática: MG4 Vista si está, si no la otra app 360</string>
+    <string name="ind_source_auto" formatted="false">Automática</string>
+    <string name="heat_refused" formatted="false">El coche no aceptó la orden: puedes cambiarlo desde la app original</string>
+    <string name="set_drive_items" formatted="false">Elementos del grupo Conducción</string>
+    <string name="set_drive_items_sub" formatted="false">Lo que aparece en el grupo Conducción de la barra inferior. Lo que el coche no tiene no aparece nunca</string>
     <string name="sec_start" formatted="false">Al arrancar</string>
     <string name="sec_start_sub" formatted="false">Modo de conducción, regeneración, clima</string>
     <string name="start_enabled" formatted="false">Aplicar al arrancar</string>

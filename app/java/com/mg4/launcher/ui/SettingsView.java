@@ -684,6 +684,7 @@ public final class SettingsView extends FrameLayout {
                     prefs.setSocBig(on);
                     host.settingsChanged(true);
                 }), false));
+        indicatorCamRows(c, card);
         // 0.4.0 (point 2): distance unit (range and distances)
         String[] distVals = {Prefs.DIST_AUTO, Prefs.DIST_KM, Prefs.DIST_MI};
         String[] distNames = {L.s(R.string.unit_auto), "km", "mi"};
@@ -863,7 +864,10 @@ public final class SettingsView extends FrameLayout {
                 toggle(c, prefs.showAssist(), on -> {
                     prefs.setShowAssist(on);
                     host.settingsChanged(true);
+                    showSection(SEC_BAR);
                 }), false));
+        // upstream 0.6.0: which items appear in the Driving group
+        if (prefs.showAssist()) card.addView(row(c, L.s(R.string.set_drive_items), L.s(R.string.set_drive_items_sub), driveItemsButton(c), false));
         card.addView(row(c, L.s(R.string.set_charge_buttons), L.s(R.string.set_charge_buttons_sub),
                 toggle(c, prefs.chargeButtons(), on -> {
                     prefs.setChargeButtons(on);
@@ -922,6 +926,65 @@ public final class SettingsView extends FrameLayout {
                     showSection(SEC_BAR);
                 }), false));
         col.addView(card, topFull(14));
+    }
+
+    /**
+     * Upstream 0.5.3 / 0.6.4: turn-signal camera in the car panel (off by default); the row exists only with a 360 app
+     * that has the preview. With both MG4 Vista and MG4 360 installed the source can be chosen.
+     */
+    private void indicatorCamRows(Context c, LinearLayout card) {
+        if (!IndicatorCam.bridgeInstalled(c)) return;
+        card.addView(row(c, L.s(R.string.set_ind_cam), L.f(R.string.set_ind_cam_sub, IndicatorCam.bridgeLabel(c)),
+                toggle(c, prefs.indicatorCam(), on -> {
+                    prefs.setIndicatorCam(on);
+                    com.mg4.launcher.svc.Diag.put("indicator.camera", on ? "turned on" : "turned off");
+                    host.settingsChanged(true);
+                    showSection(SEC_HOME);
+                }), false));
+        if (!prefs.indicatorCam() || !IndicatorCam.vistaInstalled(c) || !IndicatorCam.otherInstalled(c)) return;
+        String[] lb = IndicatorCam.sourceLabels(c);
+        String[] sv = {Prefs.IND_AUTO, Prefs.IND_VISTA, Prefs.IND_OTHER};
+        card.addView(row(c, L.s(R.string.set_ind_source), L.s(R.string.set_ind_source_sub),
+                choices(c, new String[]{L.s(R.string.ind_source_auto), lb[0], lb[1]},
+                        Math.max(0, java.util.Arrays.asList(sv).indexOf(prefs.indicatorSource())), i -> {
+                            prefs.setIndicatorSource(sv[i]);
+                            com.mg4.launcher.svc.Diag.put("indicator.source", sv[i]);
+                            host.settingsChanged(true);
+                            showSection(SEC_HOME);
+                        }), false));
+    }
+
+    /**
+     * Upstream 0.6.0: button with "shown / total" that opens the choice of the Driving group items. Only the items
+     * the car reports are listed (all of them if the car is not connected); the others keep their choice.
+     */
+    private View driveItemsButton(Context c) {
+        com.mg4.launcher.svc.VehicleClient v = host.vehicle();
+        com.mg4.launcher.svc.VehicleClient.State s = v == null ? null : v.last();
+        java.util.List<String> ids = new java.util.ArrayList<>();
+        for (String id : Prefs.DRV_ALL) if (s != null && s.connected && DriveItems.available(s, id)) ids.add(id);
+        if (ids.isEmpty()) ids.addAll(java.util.Arrays.asList(Prefs.DRV_ALL));
+        String[] names = new String[ids.size()];
+        java.util.List<Integer> preset = new java.util.ArrayList<>();
+        for (int i = 0; i < ids.size(); i++) {
+            names[i] = DriveItems.name(ids.get(i));
+            if (prefs.driveItemShown(ids.get(i))) preset.add(i);
+        }
+        TextView b = choice(c, preset.size() + " / " + ids.size(), false, x -> Confirm.pickMany(this, t, L.s(R.string.set_drive_items),
+                L.s(R.string.set_drive_items_sub), names, preset, ids.size(), L.s(R.string.btn_cancel), L.s(R.string.btn_save), chosen -> {
+                    java.util.List<String> shown = new java.util.ArrayList<>();
+                    for (int i = 0; i < ids.size(); i++) {
+                        boolean on = chosen.contains(i);
+                        prefs.setDriveItemShown(ids.get(i), on);
+                        if (on) shown.add(ids.get(i));
+                    }
+                    com.mg4.launcher.svc.Diag.put("drive.items", "shown: " + (shown.isEmpty() ? "none" : android.text.TextUtils.join(", ", shown)));
+                    host.settingsChanged(true);
+                    showSection(SEC_BAR);
+                }));
+        b.setPadding(tp(20), 0, tp(20), 0);
+        b.setBackground(Ui.pressable(c, t.panel, 16 * Ui.K, t));
+        return b;
     }
 
     /** List of installed apps (excluding us) to pick "another app" for the 360 key. */

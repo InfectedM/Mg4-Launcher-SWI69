@@ -510,6 +510,14 @@
     <string name="chk_ready" formatted="false">READY okundu</string>
     <string name="sec_windows" formatted="false">Camlar</string>
     <string name="sec_windows_sub" formatted="false">Otomatik kapatma, cam başına mod</string>
+    <string name="set_ind_cam" formatted="false">Araç panelinde sinyal kamerası</string>
+    <string name="set_ind_cam_sub">Sinyal verildiğinde tüm araç paneli %s yan kamerasına geçer ve sonra geri döner. Varsayılan olarak kapalı</string>
+    <string name="set_ind_source" formatted="false">Kamera kaynağı</string>
+    <string name="set_ind_source_sub" formatted="false">Otomatik: varsa MG4 Vista, yoksa diğer 360 uygulaması</string>
+    <string name="ind_source_auto" formatted="false">Otomatik</string>
+    <string name="heat_refused" formatted="false">Araç komutu kabul etmedi: orijinal uygulamadan değiştirebilirsin</string>
+    <string name="set_drive_items" formatted="false">Sürüş grubu öğeleri</string>
+    <string name="set_drive_items_sub" formatted="false">Alt çubuktaki Sürüş grubunda görünenler. Aracın sahip olmadığı öğeler hiç görünmez</string>
     <string name="sec_start" formatted="false">Çalıştırınca</string>
     <string name="sec_start_sub" formatted="false">Sürüş modu, rejenerasyon, klima</string>
     <string name="start_enabled" formatted="false">Çalıştırınca uygula</string>

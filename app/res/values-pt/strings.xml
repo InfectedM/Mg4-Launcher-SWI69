@@ -510,6 +510,14 @@
     <string name="chk_ready" formatted="false">READY lido</string>
     <string name="sec_windows" formatted="false">Vidros</string>
     <string name="sec_windows_sub" formatted="false">Fecho automático, modo por vidro</string>
+    <string name="set_ind_cam" formatted="false">Câmara dos piscas no painel do carro</string>
+    <string name="set_ind_cam_sub">Ao ligar o pisca, todo o painel do carro passa para a câmara lateral de %s e depois volta. Desligada por defeito</string>
+    <string name="set_ind_source" formatted="false">Fonte da câmara</string>
+    <string name="set_ind_source_sub" formatted="false">Automática: MG4 Vista se existir, senão a outra app 360</string>
+    <string name="ind_source_auto" formatted="false">Automática</string>
+    <string name="heat_refused" formatted="false">O carro não aceitou o comando: podes mudá-lo na app original</string>
+    <string name="set_drive_items" formatted="false">Itens do grupo Condução</string>
+    <string name="set_drive_items_sub" formatted="false">O que aparece no grupo Condução da barra inferior. O que o carro não tem nunca aparece</string>
     <string name="sec_start" formatted="false">Ao ligar</string>
     <string name="sec_start_sub" formatted="false">Modo de condução, regeneração, clima</string>
     <string name="start_enabled" formatted="false">Aplicar ao ligar</string>

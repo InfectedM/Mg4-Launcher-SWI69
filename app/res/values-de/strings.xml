@@ -510,6 +510,14 @@
     <string name="chk_ready" formatted="false">READY gelesen</string>
     <string name="sec_windows" formatted="false">Fenster</string>
     <string name="sec_windows_sub" formatted="false">Automatisch schließen, Modus je Fenster</string>
+    <string name="set_ind_cam" formatted="false">Blinkerkamera im Fahrzeugbereich</string>
+    <string name="set_ind_cam_sub">Beim Blinken blendet der ganze Fahrzeugbereich in die seitliche Kamera von %s über und wieder zurück. Standardmäßig aus</string>
+    <string name="set_ind_source" formatted="false">Kameraquelle</string>
+    <string name="set_ind_source_sub" formatted="false">Automatisch: MG4 Vista, falls vorhanden, sonst die andere 360-App</string>
+    <string name="ind_source_auto" formatted="false">Automatisch</string>
+    <string name="heat_refused" formatted="false">Das Auto hat den Befehl nicht angenommen: du kannst es in der Original-App ändern</string>
+    <string name="set_drive_items" formatted="false">Einträge der Gruppe Fahren</string>
+    <string name="set_drive_items_sub" formatted="false">Was in der Gruppe Fahren der unteren Leiste erscheint. Was das Auto nicht hat, erscheint nie</string>
     <string name="sec_start" formatted="false">Beim Start</string>
     <string name="sec_start_sub" formatted="false">Fahrmodus, Rekuperation, Klima</string>
     <string name="start_enabled" formatted="false">Beim Start anwenden</string>
