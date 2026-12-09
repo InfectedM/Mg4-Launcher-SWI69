@@ -118,9 +118,13 @@ public final class HomeLock {
             app.getPackageManager().setComponentEnabledSetting(HomeDefault.MG,
                     PackageManager.COMPONENT_ENABLED_STATE_DEFAULT, PackageManager.DONT_KILL_APP);
             Diag.put("home.safeStart", "MG home re-enabled (" + why + ")");
+            HomeDefault.noteCause("MG home re-enabled (" + why + ")");
         } catch (Throwable e) {
             Diag.put("home.safeStart", "re-enabling failed: " + e);
         }
+        // upstream 0.4.8: with two active homes Android forgets the default one and at the next Home asks "Always /
+        // Just once". Our home is reconfirmed RIGHT AWAY (if the launcher is active as home).
+        if (HomeMode.active(app) && !uninstalling(app)) HomeDefault.ensure(app, "MG home re-enabled (" + why + ")");
     }
 
     /** Other installed launchers (not ours, not MG, not Android system): they may compete for the home. */

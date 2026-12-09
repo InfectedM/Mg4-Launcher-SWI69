@@ -55,13 +55,38 @@ public final class HomeDefault {
         return new ComponentName(c.getPackageName(), "com.mg4.launcher.MainActivity");
     }
 
+    // upstream 0.4.8: last thing that may have made Android forget the default home (for the home.chooser log)
+    private static volatile String lastCause = "unknown";
+    private static volatile long lastCauseAt;
+
+    public static void noteCause(String what) {
+        lastCause = what;
+        lastCauseAt = android.os.SystemClock.elapsedRealtime();
+    }
+
+    /** The cause, if it happened in the last 10 minutes. */
+    public static String lastCause() {
+        long age = android.os.SystemClock.elapsedRealtime() - lastCauseAt;
+        return lastCauseAt > 0 && age < 10 * 60_000L ? lastCause + " (" + age / 1000 + " s ago)" : "unknown";
+    }
+
     /** Reconfirms our home (only if active, i.e. switch on and no workshop mode). */
     public static void ensure(Context c) {
+        ensure(c, null);
+    }
+
+    /**
+     * Upstream 0.4.8: like {@link #ensure(Context)}, with the reason in the log. If the home was already ours the line
+     * is not rewritten (it happens at every app install: no repeated lines).
+     */
+    public static synchronized void ensure(Context c, String why) {
         if (!HomeMode.active(c)) {
             Diag.put("startup.defaultHome", "not reconfirmed (" + HomeMode.reason(c) + ")");
             return;
         }
-        Diag.put("startup.defaultHome", set(c, ours(c)));
+        String r = set(c, ours(c));
+        if (why == null) Diag.put("startup.defaultHome", r);
+        else if (!"ok".equals(r)) Diag.put("startup.defaultHome", r + " · reason: " + why);
     }
 
     /** Makes the original MG home the default. */

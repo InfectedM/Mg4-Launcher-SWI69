@@ -107,9 +107,9 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
         setContentView(root);
         getWindow().getDecorView().setOnSystemUiVisibilityChangeListener(vis -> {
             // if the system shows the bars again (e.g. after a popup) hide them again
-            if ((vis & View.SYSTEM_UI_FLAG_FULLSCREEN) == 0) root.postDelayed(this::goFullscreen, 2500);
+            if ((vis & View.SYSTEM_UI_FLAG_FULLSCREEN) == 0) hideBarsSoon(2500);
         });
-        goFullscreen();
+        hideBarsSoon(0);
         build();
         // first start after an update: "What's new" popup (only once per version)
         root.postDelayed(this::showNewsIfUpdated, 1500);
@@ -329,6 +329,23 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
         updater.noticeShown = "shown " + sp.getStringSet("noticesSeen", new java.util.HashSet<>())
                 + " · confirmed " + sp.getStringSet("noticesConfirmed", new java.util.HashSet<>());
         Diag.put("notices.state", "read " + updater.noticeIds + " · " + updater.noticeShown);
+    }
+
+    /**
+     * Upstream 0.6.2: large download on the car's mobile data: ask first, with the real size. Left button "Wait for
+     * Wi-Fi", main button "Download now".
+     */
+    private void askDataDownload(String what, long bytes, boolean important, Runnable now, Runnable waitWifi) {
+        if (isFinishing() || root == null || theme == null) {
+            waitWifi.run();
+            return;
+        }
+        String size = com.mg4.launcher.svc.NetGate.size(bytes);
+        boolean upd = what.startsWith("MG4 Launcher");
+        String msg = important ? L.f(R.string.net_ask_important, size) : upd ? L.f(R.string.net_ask_update, size)
+                : L.f(R.string.net_ask_pack, what, size);
+        com.mg4.launcher.ui.Confirm.show(root, theme, L.s(R.string.net_ask_title), msg,
+                L.s(R.string.net_wait), L.s(R.string.net_now), now, waitWifi);
     }
 
     /** Update button outside the settings: opens the System section and installs (or checks, if the version is not there yet). */
@@ -587,12 +604,71 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
         if (d.getSystemUiVisibility() != IMMERSIVE) d.setSystemUiVisibility(IMMERSIVE);
     }
 
+    // ---- upstream 0.4.7 (PR #44 by lukeet332): system bars during phone calls ---------------------------------------
+    // The SAIC call window brings the bars back over the home: rewriting the immersive flags during the call makes them
+    // flicker without hiding them. During the call the flags are left alone; when the call ends, with the launcher in
+    // front and focused, they are hidden once. Without a call everything as before (immediately, or after 2.5 s in the
+    // visibility listener). Settings.Global.policy_control is never touched.
+    private static final long CALL_POLL_MS = 2000L;
+    private final android.os.Handler callBars = new android.os.Handler(android.os.Looper.getMainLooper());
+    private boolean waitingCall;
+    private final Runnable hideBars = new Runnable() {
+        @Override
+        public void run() {
+            if (!inFront || isFinishing() || isDestroyed()) return;
+            if (inCall()) {
+                if (!waitingCall) {
+                    waitingCall = true;
+                    Diag.put("window.call", "bars left alone during the call");
+                }
+                callBars.postDelayed(this, CALL_POLL_MS);
+                return;
+            }
+            if (!hasWindowFocus()) return;   // when focus comes back onWindowFocusChanged calls hideBarsSoon again
+            if (waitingCall) {
+                waitingCall = false;
+                Diag.put("window.call", "call ended: bars hidden");
+            }
+            goFullscreen();
+        }
+    };
+
+    /** Hides the bars in delay ms (0 = now); during a call waits for it to end. */
+    private void hideBarsSoon(long delay) {
+        callBars.removeCallbacks(hideBars);
+        if (delay <= 0 && !inCall()) {
+            // as before: immediately (also in onCreate, before the first draw)
+            if (waitingCall) {
+                waitingCall = false;
+                Diag.put("window.call", "call ended: bars hidden");
+            }
+            goFullscreen();
+            return;
+        }
+        callBars.postDelayed(hideBars, inCall() ? CALL_POLL_MS : delay);
+    }
+
+    /** Call in progress or ringing (Bluetooth calls go through Android Telecom and change the audio mode). */
+    private boolean inCall() {
+        try {
+            android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+            if (am == null) return false;
+            int m = am.getMode();
+            return m == android.media.AudioManager.MODE_IN_CALL || m == android.media.AudioManager.MODE_IN_COMMUNICATION
+                    || m == android.media.AudioManager.MODE_RINGTONE;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
     /** 0.4.0: true while the launcher is in front (onResume..onPause), to know whether Home comes "from inside". */
     private boolean inFront;
 
     @Override
     protected void onPause() {
         inFront = false;
+        com.mg4.launcher.svc.NetGate.setAsker(null);
+        callBars.removeCallbacks(hideBars);
         super.onPause();
     }
 
@@ -600,8 +676,10 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
     protected void onResume() {
         super.onResume();
         inFront = true;
+        // upstream 0.6.2: "Download now / Wait for Wi-Fi" question on the car's mobile data, only with the launcher in front
+        com.mg4.launcher.svc.NetGate.setAsker(this::askDataDownload);
         if (wrongFirmware) {
-            goFullscreen();
+            hideBarsSoon(0);
             return;
         }
         // safe start: back in the launcher after deliberately opening the MG home → its screen is disabled again
@@ -611,7 +689,7 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
                     && !com.mg4.launcher.svc.HomeLock.mgDisabled(app)) com.mg4.launcher.svc.HomeLock.apply(app, "back in the launcher");
         }, "mg4-homelock").start();
         askWorkshop();
-        goFullscreen();
+        hideBarsSoon(0);   // upstream 0.4.7: during a call the bars are left alone
         com.mg4.launcher.svc.RetroReturn.noteBroughtBy("launcher resumed (MainActivity.onResume)");
         // 0.4.3 (point 6): coming back from the Radio app the station list is re-read immediately
         if (media != null) media.refreshRadioLists("back in the launcher");
@@ -628,7 +706,7 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
-        if (hasFocus) goFullscreen();
+        if (hasFocus) hideBarsSoon(0);
     }
 
     private void build() {
@@ -681,6 +759,7 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
 
     @Override
     protected void onDestroy() {
+        callBars.removeCallbacks(hideBars);
         super.onDestroy();
         root.removeCallbacks(saveDiag);
         if (wrongFirmware) return;

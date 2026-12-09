@@ -612,6 +612,16 @@
     <string name="news_v0413_2" formatted="false">Klima ekranı: kapatma düğmesi sürücü tarafında ve açma/kapama düğmesi kaldırıldı (fiziksel düğme var)</string>
     <string name="news_v0412_1" formatted="false">MG4 Klima launcher’a entegre edildi: klima ekranı klima düğmesinden ve orijinal klima uygulamasının yerine açılır, ayrı uygulama gerekmez</string>
     <string name="news_v0412_2" formatted="false">MG4 Klima yüklüyse otomatik olarak kaldırılır; klima ayarları klima ekranındaki dişli simgesindedir</string>
+    <string name="net_ask_title" formatted="false">Aracın mobil verisiyle indirilsin mi?</string>
+    <string name="net_ask_update">Bir güncelleme var (%1$s). Aracın az MB verisi var: şimdi indirilsin mi, yoksa Wi-Fi beklensin mi?</string>
+    <string name="net_ask_important">Önemli güncelleme: en kısa sürede yüklenmesi önerilir (%1$s). Aracın az MB verisi var: şimdi indirilsin mi, yoksa Wi-Fi beklensin mi?</string>
+    <string name="net_ask_pack">İndirilecek: %1$s (%2$s). Aracın az MB verisi var: şimdi indirilsin mi, yoksa Wi-Fi beklensin mi?</string>
+    <string name="net_now" formatted="false">Şimdi indir</string>
+    <string name="net_wait" formatted="false">Wi-Fi bekle</string>
+    <string name="net_waiting" formatted="false">Wi-Fi bekleniyor: veriyle indirmek için Güncelle\'ye basın</string>
+    <string name="net_size_unknown" formatted="false">boyut bilinmiyor</string>
+    <string name="net_what_charge">\"%1$s\" şarj animasyonu</string>
+    <string name="net_what_logos">radyo logoları (%1$s)</string>
     <string name="cl_app_name" formatted="false">MG4 Klima</string>
     <string name="cl_a11y_desc" formatted="false">Orijinal klima uygulaması açıldığında MG4 Klima ekranını açar. Ön plandaki uygulamayı okur ve klima açıldığında sistemin açtığı paneli kapatır.</string>
     <string name="cl_v_unavailable" formatted="false">Klima kullanılamıyor</string>

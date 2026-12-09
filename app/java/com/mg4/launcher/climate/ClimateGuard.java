@@ -194,6 +194,10 @@ public final class ClimateGuard extends AccessibilityService {
      */
     void openFromBar(String who) {
         final String under = fgPkg;
+        if (!com.mg4.launcher.svc.StartGuard.unlocked(this)) {   // as upstream 0.5.4: no climate screen before unlock
+            ClimateStore.event(this, "climate.bar: tap by " + who + " ignored (user not unlocked yet)");
+            return;
+        }
         final int n = ++barTaps;
         ClimateStore.event(this, "climate.bar #" + n + ": tap taken by " + who + " over " + under + " → starting the climate screen");
         try {
@@ -329,6 +333,12 @@ public final class ClimateGuard extends AccessibilityService {
         // exact moment the original window appeared (event time, in ms)
         long shownAt = System.currentTimeMillis() - Math.max(0, SystemClock.uptimeMillis() - e.getEventTime());
         String at = " · original shown at " + ClimateStore.ms(shownAt);
+        // as upstream 0.5.4: before the Android user is unlocked the launcher settings (credential storage) cannot be
+        // read and the climate screen would crash the launcher process: the original app is left alone
+        if (!com.mg4.launcher.svc.StartGuard.unlocked(this)) {
+            ClimateStore.event(this, "original climate app left (user not unlocked yet)" + at);
+            return;
+        }
         if (!ClimateStore.replace(this)) {
             ClimateStore.event(this, "original climate app left (replacement off)" + at);
             return;
@@ -703,6 +713,7 @@ public final class ClimateGuard extends AccessibilityService {
 
     private void prepareCover() {
         if (coverView != null || !ClimateStore.quickCover(this)) return;
+        if (!com.mg4.launcher.svc.StartGuard.unlocked(this)) return;   // launcher settings not readable yet (upstream 0.5.4)
         try {
             com.mg4.launcher.L.init(this, new com.mg4.launcher.ui.Prefs(this).language());
             ClimateView v = new ClimateView(this);

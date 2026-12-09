@@ -94,6 +94,8 @@ public final class ClimateStore {
 
     /** Right-hand drive (the screen is mirrored): the launcher's driving side setting, or as the car says. */
     public static boolean rightHand(Context c) {
+        // before unlock the launcher settings (credential storage) cannot be read: as the car says (upstream 0.5.4)
+        if (!com.mg4.launcher.svc.StartGuard.unlocked(c)) return com.mg4.launcher.svc.CarFeatures.isRightHandDrive(c);
         String side = new com.mg4.launcher.ui.Prefs(c).driveSide();
         return com.mg4.launcher.ui.Prefs.DRIVE_RIGHT.equals(side)
                 || (com.mg4.launcher.ui.Prefs.DRIVE_AUTO.equals(side) && com.mg4.launcher.svc.CarFeatures.isRightHandDrive(c));
