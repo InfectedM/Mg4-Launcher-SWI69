@@ -195,6 +195,8 @@ public final class BootAccessibility extends AccessibilityService {
         Diag.put("startup.accessibility", "active");
         HomeMode.checkExpiry(this);
         StartGuard.openWindow(this, "power-on");
+        // upstream 0.4.6 (point 0b): source resume at every power-on (only if Android started recently)
+        if (SystemClock.elapsedRealtime() < 4 * 60_000L) MediaClient.powerOnFromSystem("power-on (accessibility service)");
         // the MG home may already be in the foreground
         StartGuard.onForeground(this, StartGuard.topPackage(this));
         scheduleAutoHome("power-on");

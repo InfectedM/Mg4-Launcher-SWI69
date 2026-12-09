@@ -81,6 +81,7 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
             if (home != null) home.onConn(st);
         });
         media = new MediaClient(this);
+        media.setVehicle(vehicle);   // upstream 0.5.0: the resume starts only with the car really on
         nav = new NavClient(this);
         updater = new Updater(this);
         // 0.4.3: Feature check (read only) and automatic check 60 s after the start of a new version
@@ -176,7 +177,10 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
             com.mg4.launcher.svc.Windows.get(this).start();
             com.mg4.launcher.svc.EmbedCheck.log(this);
             // 0.4.2 (point 11a): at car power-on the last audio source actually used is resumed
-            if (android.os.SystemClock.elapsedRealtime() < 5 * 60_000L) media.resumeLastSource("power-on");
+            // upstream 0.4.6 (point 0b): media.start always written, even when the resume is not done
+            if (android.os.SystemClock.elapsedRealtime() < 5 * 60_000L) media.resumeLastSource("power-on (launcher start)");
+            else com.mg4.launcher.svc.MediaClient.powerOnSkipped("launcher started " + android.os.SystemClock.elapsedRealtime() / 60_000
+                    + " min after power-on (update or restart in the middle of a trip)");
         });
         // 0.4.2 (point 2): size of the SystemUI lights indicator window (if the space changes, the home is redrawn)
         root.postDelayed(probeLight, 12_000);
