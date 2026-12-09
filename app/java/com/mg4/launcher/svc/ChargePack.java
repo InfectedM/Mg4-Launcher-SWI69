@@ -226,6 +226,23 @@ public final class ChargePack {
         return true;
     }
 
+    /**
+     * Retry after "Download now" or when Wi-Fi arrives: only if the animation is still on and the color is still the
+     * chosen one. ensure() removes the packs of the other colors, so a late retry for an old color would delete the
+     * pack of the color in use.
+     */
+    private static void retryIfCurrent(Context c, String color) {
+        try {
+            com.mg4.launcher.ui.Prefs p = new com.mg4.launcher.ui.Prefs(c);
+            if (!p.chargeAnim() || !color.equals(com.mg4.launcher.ui.Prefs.CAR_COLORS[p.carColorIndex()])) {
+                Diag.put("charge.pack", "pack " + color + " no longer needed: waiting download dropped");
+                return;
+            }
+        } catch (Throwable ignored) {
+        }
+        ensure(c, color, true);
+    }
+
     private static void download(Context c, String color, boolean byUser) {
         JSONObject entry;
         try {
@@ -248,7 +265,7 @@ public final class ChargePack {
         File partNow = new File(root(c), slug(color) + ".zip.part");
         long left = size > 0 && partNow.isFile() ? Math.max(0, size - partNow.length()) : size;
         if (!NetGate.allowed(c, key, com.mg4.launcher.L.f(com.mg4.launcher.R.string.net_what_charge, color), left, false, byUser,
-                () -> ensure(c, color, true))) {
+                () -> retryIfCurrent(c, color))) {
             state = "pack " + color + " waiting: " + Diag.value("updates.network");
             Diag.put("charge.pack", state);
             return;
