@@ -35,6 +35,8 @@ public final class LampEvents {
     private static Object car, lamp, callback;
     private static Class<?> callbackClass;
     private static boolean started, active;
+    /** Bumped at every new connection: a late thread from an older one (remove + add in quick succession) gives up. */
+    private static int gen;
     private static volatile int lastValue = -1;
     private static volatile long lastAt;
 
@@ -43,14 +45,17 @@ public final class LampEvents {
 
     public static void add(Context context, Listener l) {
         boolean connect;
+        int myGen;
         synchronized (LOCK) {
             if (!LISTENERS.contains(l)) LISTENERS.add(l);
             app = context.getApplicationContext();
             connect = !started;
             started = true;
+            if (connect) gen++;
+            myGen = gen;
         }
         if (!connect) return;
-        Thread thread = new Thread(LampEvents::connect, "lamp-events");
+        Thread thread = new Thread(() -> connect(myGen), "lamp-events");
         thread.setDaemon(true);
         thread.start();
     }
@@ -102,10 +107,10 @@ public final class LampEvents {
         return lastAt;
     }
 
-    private static void connect() {
+    private static void connect(int myGen) {
         Context ctx;
         synchronized (LOCK) {
-            if (!started) return;
+            if (!started || gen != myGen) return;
             ctx = app;
         }
         try {
@@ -113,13 +118,13 @@ public final class LampEvents {
             ServiceConnection connection = new ServiceConnection() {
                 @Override
                 public void onServiceConnected(ComponentName name, IBinder binder) {
-                    register();
+                    register(myGen);
                 }
 
                 @Override
                 public void onServiceDisconnected(ComponentName name) {
                     synchronized (LOCK) {
-                        active = false;
+                        if (gen == myGen) active = false;
                     }
                     Diag.put("lights.lampEvents", "CarService disconnected · polling fallback");
                 }
@@ -128,7 +133,7 @@ public final class LampEvents {
                     .invoke(null, ctx, connection);
             if (instance == null) throw new IllegalStateException("createCar null");
             synchronized (LOCK) {
-                if (!started) {
+                if (!started || gen != myGen) {
                     try {
                         carClass.getMethod("disconnect").invoke(instance);
                     } catch (Throwable ignored) {
@@ -143,10 +148,10 @@ public final class LampEvents {
         }
     }
 
-    private static void register() {
+    private static void register(int myGen) {
         Object instance;
         synchronized (LOCK) {
-            if (!started || active) return;
+            if (!started || active || gen != myGen) return;
             instance = car;
         }
         if (instance == null) return;
@@ -174,7 +179,7 @@ public final class LampEvents {
             manager.getClass().getMethod("registerCallback", iface).invoke(manager, proxy);
             boolean keep;
             synchronized (LOCK) {
-                keep = started;
+                keep = started && gen == myGen;
                 if (keep) {
                     lamp = manager;
                     callback = proxy;
