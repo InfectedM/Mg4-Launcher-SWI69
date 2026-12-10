@@ -510,6 +510,14 @@
     <string name="chk_ready" formatted="false">READY read</string>
     <string name="sec_windows" formatted="false">Windows</string>
     <string name="sec_windows_sub" formatted="false">Auto close, per-window mode</string>
+    <string name="set_quick_count" formatted="false">Quick apps next to Map/Media</string>
+    <string name="set_quick_count_sub" formatted="false">How many buttons to show, from none to 3. CarPlay and Android Auto are in the bottom bar.</string>
+    <string name="set_quick_apps" formatted="false">Quick apps</string>
+    <string name="set_quick_apps_none" formatted="false">No app chosen</string>
+    <string name="set_quick_apps_pick" formatted="false">Choose</string>
+    <string name="set_quick_pick_sub">Up to %d apps, in the order you tap them</string>
+    <string name="chk_radio_app" formatted="false">Radio button</string>
+    <string name="chk_shared_folder" formatted="false">MG4 shared folder</string>
     <string name="cam360_auto" formatted="false">Automatic</string>
     <string name="chk_reverse" formatted="false">Camera in reverse gear</string>
     <string name="set_weather" formatted="false">Weather next to the temperature</string>

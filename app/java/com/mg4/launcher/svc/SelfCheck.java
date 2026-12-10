@@ -89,6 +89,8 @@ public final class SelfCheck {
         l.add(new Item("usb", R.string.chk_usb));
         l.add(new Item("bluetooth", R.string.chk_bt));
         l.add(new Item("stations", R.string.chk_stations));
+        l.add(new Item("radioApp", R.string.chk_radio_app));          // upstream 0.6.3
+        l.add(new Item("sharedFolder", R.string.chk_shared_folder));  // upstream 0.6.3
         l.add(new Item("wheelKeys", R.string.chk_keys));
         l.add(new Item("climateButton", R.string.chk_sys_button));
         l.add(new Item("fogIndicator", R.string.chk_fog_window));
@@ -226,15 +228,32 @@ public final class SelfCheck {
                 } else if (day == null || Double.isNaN(sun)) {
                     set(it, FAIL, "theme not decided yet · " + base, "");
                 } else {
-                    boolean wrong = !day && sun > 6 || day && sun < -6;
-                    set(it, wrong ? FAIL : OK, (wrong ? "inconsistent with the sun · " : "consistent with the sun · ") + base, "");
+                    // upstream 0.4.9: same rule as the theme: sun high = day (except tunnels), below the horizon = night
+                    boolean wrong = !day && sun > DayNight.SUN_HIGH && !dn.tunnelNow() || day && sun < DayNight.HORIZON;
+                    set(it, wrong ? FAIL : OK, (wrong ? "inconsistent with the sun · " : "consistent with the sun · ") + base + " · " + dn.reason(), "");
                 }
+                break;
+            }
+            case "radioApp": {
+                // upstream 0.6.3: what the Radio key opens (MG4 Radio when active, otherwise the original)
+                Object[] r = RadioApp.check(c);
+                int k = (Integer) r[0];
+                set(it, k < 0 ? ABSENT : OK, (String) r[1], "");
+                break;
+            }
+            case "sharedFolder": {
+                // upstream 0.6.3: shared MG4 folder (logos, favourites, DAB list): read and write
+                String[] r = SharedMg4.permissionCheck(c);
+                set(it, "ok".equals(r[0]) ? OK : FAIL, r[1], "");
                 break;
             }
             case "themeSystem": {
                 // 0.4.4: the theme written by the launcher into the system, read back from Settings.System SKIN_THEME_CONFIG
                 Boolean[] r = DayNight.get(c).systemCheck();
-                if (r[0] == null) set(it, FAIL, "theme not decided yet · " + DayNight.get(c).systemTxt(), "");
+                // upstream 0.4.6: a car without SKIN_THEME_CONFIG is not an error
+                if (DayNight.get(c).skinAbsent()) set(it, ABSENT, "no system theme on this car (broadcast and UiModeManager only) · "
+                        + DayNight.get(c).systemTxt(), "");
+                else if (r[0] == null) set(it, FAIL, "theme not decided yet · " + DayNight.get(c).systemTxt(), "");
                 else if (r[1] == null) set(it, FAIL, "SKIN_THEME_CONFIG unreadable · " + DayNight.get(c).systemTxt(), "");
                 else set(it, r[0].equals(r[1]) && DayNight.get(c).systemApplied() ? OK : FAIL, "wanted " + (r[0] ? "day" : "night") + " · system " + (r[1] ? "day" : "night")
                         + (DayNight.get(c).systemApplied() ? "" : " · configuration differs")

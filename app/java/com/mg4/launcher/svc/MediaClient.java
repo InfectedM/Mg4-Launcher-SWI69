@@ -421,6 +421,7 @@ public final class MediaClient {
         bt.connect();
         radioMbs.connect();
         remote.connect();
+        bg.post(this::setupSharedLists);     // upstream 0.6.3: favourites and DAB list in the shared MG4 folder
         bg.post(loop);
         WheelKeys.start(ctx);
         WheelKeys.setMedia(wheel);
@@ -796,6 +797,7 @@ public final class MediaClient {
     }
 
     private void poll() {
+        if (sharedLists && SystemClock.uptimeMillis() - sharedCheckAt > 5000) reloadShared(false);   // upstream 0.6.3: MG4 Radio changes
         State s = new State();
 
         // CarPlay / Android Auto connected?
@@ -1080,7 +1082,7 @@ public final class MediaClient {
             s.radioUnit = d != null ? d.ensemble : "";
             s.subtitle = !artist.isEmpty() ? artist : nz(dabText);
             s.stationKey = StationLogos.key(BAND_DAB, d != null ? d.sid : 0, 0, name);
-            if (art != null) logos.put(s.stationKey, art);
+            if (art != null) logos.put(s.stationKey, name, art);   // upstream 0.6.3: also in MG4/loghi/_stazioni if the pack lacks it
             s.logo = art != null ? art : logos.get(s.stationKey, name);
         } else {
             Station f = fmCurrent;
@@ -1334,7 +1336,7 @@ public final class MediaClient {
     private void firstDabList(String why) {
         if (!dabList.isEmpty()) {
             firstListPending = false;
-            Diag.put("radio.list.first", "not needed: " + dabList.size() + " DAB stations already known");
+            Diag.put("radio.list.first", "not needed: " + dabList.size() + " DAB stations already known (" + (sharedLists ? "shared folder" : "launcher") + ")");
             return;
         }
         State st = last;
@@ -2511,6 +2513,132 @@ public final class MediaClient {
             Diag.error("radio.list.save", e.toString());
         }
         sp.edit().putString(key, a.toString()).apply();
+        // upstream 0.6.3: the DAB list also goes to the shared folder, merged with MG4 Radio's (added, never removed)
+        if ("radioDabList".equals(key) && sharedLists) {
+            List<JSONObject> add = new ArrayList<>();
+            for (int i = 0; i < a.length(); i++) add.add(a.optJSONObject(i));
+            post(() -> {
+                try {
+                    SharedMg4.updateStations(sharedDabFile(), add, null, MediaClient::stationId);
+                    reloadShared(true);
+                } catch (Exception e) {
+                    Diag.error("radio.shared.dab", e.getClass().getSimpleName());
+                }
+            });
+        }
+    }
+
+    // ---- upstream 0.6.3: favourites and DAB list in the shared folder MG4/radio, shared with MG4 Radio ----------
+
+    private volatile boolean sharedLists;
+    private long sharedFavMtime = -1, sharedDabMtime = -1, sharedCheckAt;
+
+    /** File names are a contract with MG4 Radio: never rename them. */
+    static java.io.File sharedFavFile() {
+        return new java.io.File(SharedMg4.radio(), "preferiti.json");
+    }
+
+    static java.io.File sharedDabFile() {
+        return new java.io.File(SharedMg4.radio(), "dab-elenco.json");
+    }
+
+    /**
+     * Same station for the launcher and MG4 Radio: DAB by sid (or name if missing), FM/AM by frequency. Fields of the
+     * shared file = those of the SWI69 launcher (band, khz, sid, eid, index, pty, type, channel, name, ensemble).
+     */
+    static String stationId(JSONObject o) {
+        int band = o.optInt("band", BAND_FM);
+        if (band == BAND_DAB) {
+            long sid = o.optLong("sid");
+            return sid != 0 ? "dab:" + Long.toHexString(sid) : "dab:" + o.optString("name", "").trim().toLowerCase(java.util.Locale.ROOT);
+        }
+        return (band == BAND_AM ? "am:" : "fm:") + o.optInt("khz");
+    }
+
+    private static List<JSONObject> jsonList(List<Station> l) {
+        List<JSONObject> out = new ArrayList<>();
+        for (Station st : l) {
+            try {
+                out.add(st.toJson());
+            } catch (Exception ignored) {
+            }
+        }
+        return out;
+    }
+
+    private static List<Station> stations(JSONArray a) {
+        List<Station> out = new ArrayList<>();
+        for (int i = 0; i < a.length(); i++) {
+            JSONObject o = a.optJSONObject(i);
+            if (o == null) continue;
+            Station st = Station.fromJson(o);
+            st.key = StationLogos.key(st.band, st.sid, st.khz, st.name);
+            out.add(st);
+        }
+        return out;
+    }
+
+    /**
+     * At startup (bg thread): if the shared folder is usable, one-time move of the "radioFavorites" and "radioDabList"
+     * lists (merged with what MG4 Radio already wrote), then they are read only from there. If not, everything stays in
+     * the launcher preferences as before.
+     */
+    void setupSharedLists() {
+        if (!SharedMg4.usable(ctx)) {
+            sharedLists = false;
+            Diag.put("radio.shared.lists", "favourites and DAB list in the launcher storage (shared folder not usable)");
+            return;
+        }
+        if (!sp.getBoolean("sharedRadioMoveDone", false)) {
+            int nf = favorites.size(), nd = dabList.size();
+            try {
+                JSONArray f = SharedMg4.updateStations(sharedFavFile(), jsonList(favorites), null, MediaClient::stationId);
+                JSONArray d = SharedMg4.updateStations(sharedDabFile(), jsonList(dabList), null, MediaClient::stationId);
+                sp.edit().putBoolean("sharedRadioMoveDone", true).apply();
+                SharedMg4.noteMove("radio", "favourites " + nf + " from the launcher → " + f.length() + " in the shared folder · DAB list "
+                        + nd + " → " + d.length());
+            } catch (Exception e) {
+                SharedMg4.noteMove("radio", "favourites and DAB list not moved: " + e.getClass().getSimpleName()
+                        + " (kept in the launcher, retried at the next start)");
+                return;
+            }
+        }
+        sharedLists = true;
+        reloadShared(true);
+        Diag.put("radio.shared.lists", "shared folder " + SharedMg4.radio().getPath() + " · favourites " + favorites.size()
+                + " · DAB list " + dabList.size());
+    }
+
+    /** Re-reads the shared files if they changed (MG4 Radio may add or remove). The preferences stay a copy. */
+    private synchronized void reloadShared(boolean force) {
+        sharedCheckAt = SystemClock.uptimeMillis();
+        java.io.File ff = sharedFavFile(), fd = sharedDabFile();
+        long mf = ff.lastModified(), md = fd.lastModified();
+        boolean changed = false;
+        if (force || mf != sharedFavMtime) {
+            sharedFavMtime = mf;
+            if (ff.isFile()) {
+                JSONArray a = SharedMg4.readStations(ff);
+                favorites = stations(a);
+                sp.edit().putString("radioFavorites", a.toString()).apply();
+                changed = true;
+            }
+        }
+        if (force || md != sharedDabMtime) {
+            sharedDabMtime = md;
+            if (fd.isFile()) {
+                JSONArray a = SharedMg4.readStations(fd);
+                List<Station> l = stations(a);
+                java.util.Collections.sort(l, (x, y) -> x.name.compareToIgnoreCase(y.name));
+                dabList = l;
+                sp.edit().putString("radioDabList", a.toString()).apply();
+                changed = true;
+            }
+        }
+        if (changed && !force) {
+            radioListWhy = "shared folder (MG4 Radio)";
+            Diag.put("radio.shared.lists", "updated from the shared folder · favourites " + favorites.size() + " · DAB list " + dabList.size());
+        }
     }
 
     /** Merges FM stations into the list (same frequency = same station); replace = result of a full search. */
@@ -2602,6 +2730,7 @@ public final class MediaClient {
      * "Home without station change" check.
      */
     private final Runnable radioRefresh = () -> {
+        if (sharedLists) reloadShared(false);
         radioListLog = "";
         if (running) poll();
         homeReturnCheck(this.refreshWhy);
@@ -2826,6 +2955,26 @@ public final class MediaClient {
     }
 
     private void saveFavorites(List<Station> list) {
+        // upstream 0.6.3: only the change (added and removed) is written to the shared folder, merged with what is in the
+        // file: a station removed here disappears in MG4 Radio too, and vice versa
+        if (sharedLists) {
+            java.util.Map<String, JSONObject> before = new java.util.LinkedHashMap<>(), after = new java.util.LinkedHashMap<>();
+            for (JSONObject o : jsonList(favorites)) before.put(stationId(o), o);
+            for (JSONObject o : jsonList(list)) after.put(stationId(o), o);
+            List<JSONObject> add = new ArrayList<>();
+            List<String> remove = new ArrayList<>();
+            for (java.util.Map.Entry<String, JSONObject> e : after.entrySet()) if (!before.containsKey(e.getKey())) add.add(e.getValue());
+            for (String k : before.keySet()) if (!after.containsKey(k)) remove.add(k);
+            post(() -> {
+                try {
+                    SharedMg4.updateStations(sharedFavFile(), add, remove, MediaClient::stationId);
+                    reloadShared(true);
+                    Diag.put("radio.favourites", favorites.size() + " stations (shared folder)");
+                } catch (Exception e) {
+                    Diag.error("radio.shared.favourites", e.getClass().getSimpleName());
+                }
+            });
+        }
         JSONArray a = new JSONArray();
         try {
             for (Station st : list) a.put(st.toJson());

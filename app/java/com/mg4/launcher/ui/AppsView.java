@@ -229,6 +229,12 @@ public final class AppsView extends LinearLayout {
             col.setClickable(false);
         } else {
             col.setOnClickListener(v -> {
+                // upstream 0.6.3: from the app list too, the car Radio opens MG4 Radio when it is active
+                if (com.mg4.launcher.svc.RadioApp.ORIG_PKG.equals(app.packageName)) {
+                    com.mg4.launcher.svc.RadioApp.open(getContext(), () -> catalog.launch(app));
+                    host.closeApps();
+                    return;
+                }
                 if (catalog.launch(app)) host.closeApps();
             });
             // 1.0.4 (issue #26): long press → Uninstall, only for apps installed by the user

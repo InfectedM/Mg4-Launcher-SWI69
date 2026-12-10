@@ -510,6 +510,14 @@
     <string name="chk_ready" formatted="false">READY letto</string>
     <string name="sec_windows" formatted="false">Finestrini</string>
     <string name="sec_windows_sub" formatted="false">Chiusura automatica, modo per finestrino</string>
+    <string name="set_quick_count" formatted="false">App rapide accanto a Mappa/Media</string>
+    <string name="set_quick_count_sub" formatted="false">Quanti pulsanti mostrare, da nessuno a 3. CarPlay e Android Auto sono nella barra in basso.</string>
+    <string name="set_quick_apps" formatted="false">App rapide</string>
+    <string name="set_quick_apps_none" formatted="false">Nessuna app scelta</string>
+    <string name="set_quick_apps_pick" formatted="false">Scegli</string>
+    <string name="set_quick_pick_sub">Fino a %d app, nell\'ordine in cui le tocchi</string>
+    <string name="chk_radio_app" formatted="false">Tasto Radio</string>
+    <string name="chk_shared_folder" formatted="false">Cartella comune MG4</string>
     <string name="cam360_auto" formatted="false">Automatica</string>
     <string name="chk_reverse" formatted="false">Telecamera in retromarcia</string>
     <string name="set_weather" formatted="false">Meteo accanto alla temperatura</string>

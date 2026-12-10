@@ -175,7 +175,10 @@ public final class HomeView extends LinearLayout {
     private View topRightBox;
     /** 1.0.2 (issue #23): top-right button: 0 CarPlay/Android Auto, 1 chosen app, 2 none. */
     private int topMode;
-    private String topPkg;
+    /** Upstream 0.5.0: quick apps shown next to the navigation button (0–3). */
+    private int quickShown;
+    /** Last home.quickApps line written (the home is rebuilt often). */
+    private static String lastQuickLog;
 
     // phone
     private TextView phoneTitle, phoneSub, phoneNavDist, phoneNavRoad;
@@ -890,26 +893,35 @@ public final class HomeView extends LinearLayout {
         // 1.0.4 (point E5): CarPlay / Android Auto are no longer a tab: they appear in the bottom bar on the right
         // with the original icon. The third tab remains only for the app chosen in the settings (issue #23).
         tabPhone.setVisibility(GONE);
-        // 1.0.2 (issue #23): the top-right button is chosen in the settings (CarPlay/AA as before, an app, none)
-        String top = prefs.topButton();
-        topMode = Prefs.TOP_NONE.equals(top) ? 2 : top.startsWith(Prefs.TOP_APP) ? 1 : 2;
-        if (topMode == 1) {
-            topPkg = top.substring(Prefs.TOP_APP.length());
-            String label = Cam360.label(c, topPkg);
-            // 1.0.3: if the chosen app is gone (or does not open) the default CarPlay/Android Auto button comes back
-            boolean installed = Cam360.installed(c, topPkg) && Cam360.launchable(c, topPkg);
-            if (installed) {
-                tabPhone.setText(label);
-                tabPhone.setContentDescription(label);
-                tabPhone.setOnClickListener(v -> openTopApp());
-                tabPhone.setVisibility(VISIBLE);
-            } else {
-                topMode = 2;
-                topPkg = null;
-            }
+        // 1.0.2 (issue #23): the button next to the navigation button is chosen in the settings.
+        // upstream 0.5.0 (issue #53): from 0 to 3 quick apps. An app removed or that does not open is skipped.
+        topMode = 2;
+        java.util.List<String> quick = prefs.quickApps();
+        int quickWant = Math.min(prefs.quickCount(), quick.size());
+        StringBuilder ql = new StringBuilder();
+        quickShown = 0;
+        for (int i = 0; i < quickWant; i++) {
+            String pkg = quick.get(i);
+            boolean ok = Cam360.installed(c, pkg) && Cam360.launchable(c, pkg);
+            if (ql.length() > 0) ql.append(", ");
+            ql.append(pkg).append(ok ? "" : " (cannot be opened: skipped)");
+            if (!ok) continue;
+            String label = Cam360.label(c, pkg);
+            TextView qt = addTab(c, tabs, label, -1);
+            qt.setSingleLine(true);
+            qt.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            qt.setMaxWidth(tp(220));
+            qt.setContentDescription(label);
+            qt.setOnClickListener(v -> openQuickApp(pkg));
+            styleTab(qt, false);
+            quickShown++;
         }
-        com.mg4.launcher.svc.Diag.put("home.topRightButton", topMode == 1 ? "app " + topPkg : "none"
-                + (top.startsWith(Prefs.TOP_APP) ? " (chosen app not installed)" : "") + " · CarPlay/Android Auto in the bottom bar");
+        String qlog = "shown " + quickShown + " of " + quickWant + " chosen" + (ql.length() > 0 ? " · " + ql : "")
+                + " · CarPlay/Android Auto in the bottom bar";
+        if (!qlog.equals(lastQuickLog)) {
+            lastQuickLog = qlog;   // the home is rebuilt often: written only when it changes
+            com.mg4.launcher.svc.Diag.put("home.quickApps", qlog);
+        }
         // Bluetooth / Wi-Fi / 4G indicators in the top right, as tall as the source buttons
         LinearLayout topRight = Ui.row(c);
         topRight.setGravity(Gravity.CENTER_VERTICAL);
@@ -974,14 +986,9 @@ public final class HomeView extends LinearLayout {
         return f;
     }
 
-    private void openTopApp() {
-        if (topPkg == null) return;
-        try {
-            android.content.Intent i = getContext().getPackageManager().getLaunchIntentForPackage(topPkg);
-            if (i != null) getContext().startActivity(i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
-        } catch (Exception e) {
-            com.mg4.launcher.svc.Diag.error("home.topRightButton", e.toString());
-        }
+    private void openQuickApp(String pkg) {
+        com.mg4.launcher.svc.Diag.put("home.quickApps", "opened " + pkg);
+        host.launch(pkg, null);
     }
 
     private TextView addTab(Context c, LinearLayout parent, String label, int which) {
@@ -1126,7 +1133,7 @@ public final class HomeView extends LinearLayout {
         boolean show = icon != 0;
         navBtn.setVisibility(show ? VISIBLE : GONE);
         // phase 4: while the row is hidden over an app in the panel it stays hidden (the handle shows it again)
-        if (tabsBox != null && !tabsHidden) tabsBox.setVisibility(show || tabPhone.getVisibility() == VISIBLE ? VISIBLE : GONE);
+        if (tabsBox != null && !tabsHidden) tabsBox.setVisibility(show || quickShown > 0 ? VISIBLE : GONE);
         fitFavorites();
         if (!show) {
             logNavButton("hidden (no phone, not navigating)");
@@ -1427,7 +1434,7 @@ public final class HomeView extends LinearLayout {
         if (tabsBox != null) {
             tabsBox.animate().cancel();
             tabsBox.setAlpha(1f);
-            if (navBtn != null && (navBtn.getVisibility() == VISIBLE || tabPhone.getVisibility() == VISIBLE)) tabsBox.setVisibility(VISIBLE);
+            if (navBtn != null && (navBtn.getVisibility() == VISIBLE || quickShown > 0)) tabsBox.setVisibility(VISIBLE);
         }
         if (tabsHandle != null) tabsHandle.setVisibility(GONE);
     }

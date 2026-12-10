@@ -577,6 +577,15 @@ S = {
     # --- InfectedM fork 0.4.6: Windows (automatic closing, based on WinClose) ---
     'sec_windows': ('Finestrini', 'Windows', 'Ventanillas', 'Fenster', 'Vidros', 'Vitres', 'Camlar'),
     'sec_windows_sub': ('Chiusura automatica, modo per finestrino', 'Auto close, per-window mode', 'Cierre automático, modo por ventanilla', 'Automatisch schließen, Modus je Fenster', 'Fecho automático, modo por vidro', 'Fermeture automatique, mode par vitre', 'Otomatik kapatma, cam başına mod'),
+    # phase 5 radiotheme
+    'set_quick_count': ('App rapide accanto a Mappa/Media', 'Quick apps next to Map/Media', 'Apps rápidas junto a Mapa/Media', 'Schnell-Apps neben Karte/Medien', 'Apps rápidas ao lado de Mapa/Média', 'Applis rapides à côté de Carte/Média', 'Harita/Medya yanında hızlı uygulamalar'),
+    'set_quick_count_sub': ('Quanti pulsanti mostrare, da nessuno a 3. CarPlay e Android Auto sono nella barra in basso.', 'How many buttons to show, from none to 3. CarPlay and Android Auto are in the bottom bar.', 'Cuántos botones mostrar, de ninguno a 3. CarPlay y Android Auto están en la barra inferior.', 'Wie viele Tasten angezeigt werden, keine bis 3. CarPlay und Android Auto sind in der unteren Leiste.', 'Quantos botões mostrar, de nenhum a 3. CarPlay e Android Auto estão na barra inferior.', 'Combien de boutons afficher, de aucun à 3. CarPlay et Android Auto sont dans la barre du bas.', "Kaç düğme gösterileceği, hiç yoktan 3'e kadar. CarPlay ve Android Auto alt çubukta."),
+    'set_quick_apps': ('App rapide', 'Quick apps', 'Apps rápidas', 'Schnell-Apps', 'Apps rápidas', 'Applis rapides', 'Hızlı uygulamalar'),
+    'set_quick_apps_none': ('Nessuna app scelta', 'No app chosen', 'Ninguna app elegida', 'Keine App gewählt', 'Nenhuma app escolhida', 'Aucune appli choisie', 'Uygulama seçilmedi'),
+    'set_quick_apps_pick': ('Scegli', 'Choose', 'Elegir', 'Wählen', 'Escolher', 'Choisir', 'Seç'),
+    'set_quick_pick_sub': ("Fino a %d app, nell'ordine in cui le tocchi", 'Up to %d apps, in the order you tap them', 'Hasta %d apps, en el orden en que las toques', 'Bis zu %d Apps, in der Reihenfolge des Antippens', 'Até %d apps, pela ordem em que lhes tocar', "Jusqu'à %d applis, dans l'ordre où vous les touchez", 'En fazla %d uygulama, dokunduğunuz sırayla'),
+    'chk_radio_app': ('Tasto Radio', 'Radio button', 'Botón Radio', 'Radio-Taste', 'Botão Rádio', 'Bouton Radio', 'Radyo düğmesi'),
+    'chk_shared_folder': ('Cartella comune MG4', 'MG4 shared folder', 'Carpeta común MG4', 'Gemeinsamer MG4-Ordner', 'Pasta comum MG4', 'Dossier commun MG4', 'Ortak MG4 klasörü'),
     # phase 4 camera
     'cam360_auto': ('Automatica', 'Automatic', 'Automática', 'Automatisch', 'Automática', 'Automatique', 'Otomatik'),
     'chk_reverse': ('Telecamera in retromarcia', 'Camera in reverse gear', 'Cámara en marcha atrás', 'Kamera im Rückwärtsgang', 'Câmara em marcha-atrás', 'Caméra en marche arrière', 'Geri viteste kamera'),

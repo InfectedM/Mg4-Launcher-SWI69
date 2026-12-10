@@ -89,7 +89,10 @@ public final class LogoPacks {
     }
 
     private final Context ctx;
-    private final File root;
+    /** Upstream 0.6.3: MG4/loghi (shared with MG4 Radio) when usable, otherwise the private storage as before. */
+    private volatile File root;
+    private volatile boolean shared;
+    private final File privateRoot;
     private final SharedPreferences sp;
     private final Handler bg;
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -103,18 +106,138 @@ public final class LogoPacks {
 
     private LogoPacks(Context c) {
         ctx = c;
-        root = new File(c.getFilesDir(), "logo-packs");
+        privateRoot = new File(c.getFilesDir(), "logo-packs");
         // 0.4.11: the folder used to be called "pacchetti-loghi"; moved once so the installed packs are kept
         File old = new File(c.getFilesDir(), "pacchetti-loghi");
         //noinspection ResultOfMethodCallIgnored
-        if (old.isDirectory() && !root.exists()) old.renameTo(root);
+        if (old.isDirectory() && !privateRoot.exists()) old.renameTo(privateRoot);
         //noinspection ResultOfMethodCallIgnored
-        root.mkdirs();
+        privateRoot.mkdirs();
+        root = privateRoot;
         sp = PrefsMigration.open(c, PREFS);
         HandlerThread th = new HandlerThread("mg4-logo-packs");
         th.start();
         bg = new Handler(th.getLooper());
+        bg.post(this::setupRoot);
         bg.post(this::loadAll);
+    }
+
+    // ---- upstream 0.6.3: shared folder MG4/loghi (with MG4 Radio) -----------------------------------------
+
+    /** Pack folder: shared if possible (after the one-time move), otherwise private. bg thread. */
+    void setupRoot() {
+        if (!SharedMg4.usable(ctx)) {
+            root = privateRoot;
+            shared = false;
+            Diag.put("radio.shared.logos", "launcher private storage (shared folder not usable: " + SharedMg4.lastCheck() + ")");
+            return;
+        }
+        File dst = SharedMg4.logos();
+        //noinspection ResultOfMethodCallIgnored
+        dst.mkdirs();
+        if (!sp.getBoolean("sharedMoveDone", false)) {
+            if (!moveToShared(dst)) {
+                root = privateRoot;   // retried at the next start; meanwhile the private copy is read
+                shared = false;
+                return;
+            }
+            sp.edit().putBoolean("sharedMoveDone", true).apply();
+        }
+        root = dst;
+        shared = true;
+        Diag.put("radio.shared.logos", "shared folder " + dst.getPath());
+    }
+
+    /**
+     * One-time move of the packs already downloaded (private storage, logo-packs/) to the shared folder. If the folder
+     * already has a pack of the same country (written by MG4 Radio) with the same or a newer version, that one is kept.
+     * Then the private copy is removed. Log radio.shared.move.
+     */
+    private boolean moveToShared(File dst) {
+        File[] dirs = privateRoot.listFiles();
+        StringBuilder copied = new StringBuilder(), kept = new StringBuilder(), errors = new StringBuilder();
+        int nCopied = 0, nKept = 0, nErr = 0, files = 0;
+        if (dirs != null) for (File d : dirs) {
+            if (!d.isDirectory() || d.getName().length() != 2) continue;
+            String cc = d.getName();
+            try {
+                JSONObject have = SharedMg4.indexEntry(cc);
+                int privVer = sp.getInt("ver_" + cc, 0);
+                if (new File(dst, cc).isDirectory() && (have == null || SharedMg4.entryVersion(have) >= privVer)) {
+                    kept.append(kept.length() == 0 ? "" : ", ").append(cc);
+                    nKept++;
+                } else {
+                    final File src = d;
+                    int n = SharedMg4.locked(() -> {
+                        int k = SharedMg4.copyDir(src, dst, cc);
+                        SharedMg4.putIndex(cc, SharedMg4.entry(privVer, sp.getString("sha_" + cc, ""), sp.getString("src_" + cc, "")));
+                        return k;
+                    });
+                    files += n;
+                    copied.append(copied.length() == 0 ? "" : ", ").append(cc);
+                    nCopied++;
+                }
+            } catch (Exception e) {
+                nErr++;
+                errors.append(errors.length() == 0 ? "" : ", ").append(cc).append(' ').append(e.getClass().getSimpleName());
+            }
+        }
+        if (nErr == 0 && dirs != null) for (File d : dirs) if (d.isDirectory() && d.getName().length() == 2) deleteTree(d);
+        SharedMg4.noteMove("logos", nErr == 0
+                ? "done: " + nCopied + " packs copied" + (nCopied > 0 ? " (" + copied + ", " + files + " files)" : "")
+                        + " · " + nKept + " already in the shared folder" + (nKept > 0 ? " (" + kept + ")" : "") + " · private storage freed"
+                : "not finished: " + nErr + " errors (" + errors + ") · copied " + nCopied + " · retried at the next start");
+        return nErr == 0;
+    }
+
+    /** SHA-256, version and source of the pack: from the shared index (also when written by MG4 Radio), else from the launcher. */
+    private String metaSha(String cc) {
+        JSONObject e = shared ? SharedMg4.indexEntry(cc) : null;
+        return e != null && e.has("sha256") ? e.optString("sha256", "") : sp.getString("sha_" + cc, "");
+    }
+
+    private int metaVer(String cc) {
+        JSONObject e = shared ? SharedMg4.indexEntry(cc) : null;
+        return e != null && e.has("versione") ? SharedMg4.entryVersion(e) : sp.getInt("ver_" + cc, 0);
+    }
+
+    private String metaSrc(String cc) {
+        JSONObject e = shared ? SharedMg4.indexEntry(cc) : null;
+        return e != null && e.has("fonte") ? e.optString("fonte", "") : sp.getString("src_" + cc, "");
+    }
+
+    /** Pack installed: extraction, swap and shared index together, under the shared folder lock. */
+    private int installWithMeta(String cc, byte[] zip, String sha, int ver, String src) throws Exception {
+        sp.edit().putString("sha_" + cc, sha).putInt("ver_" + cc, ver).putString("src_" + cc, src).apply();
+        if (!shared) return install(cc, zip);
+        return SharedMg4.locked(() -> {
+            int n = install(cc, zip);
+            SharedMg4.putIndex(cc, SharedMg4.entry(ver, sha, src));
+            return n;
+        });
+    }
+
+    private void removePack(String cc) {
+        try {
+            if (shared) SharedMg4.locked(() -> {
+                deleteTree(new File(root, cc));
+                SharedMg4.putIndex(cc, null);
+                return null;
+            });
+            else deleteTree(new File(root, cc));
+        } catch (Exception e) {
+            Diag.error("logos.deleted", cc + ": " + e.getClass().getSimpleName());
+        }
+        sp.edit().remove("sha_" + cc).remove("ver_" + cc).remove("src_" + cc).apply();
+    }
+
+    /** Pack folder in use (diagnostics). */
+    public File folder() {
+        return root;
+    }
+
+    public boolean isShared() {
+        return shared;
     }
 
     public void addListener(Listener l) {
@@ -557,8 +680,8 @@ public final class LogoPacks {
         if (p.files.isEmpty()) return null;
         p.logos = p.files.size();
         p.size = size;
-        p.version = sp.getInt("ver_" + p.cc, 0);
-        p.source = sp.getString("src_" + p.cc, "");
+        p.version = metaVer(p.cc);
+        p.source = metaSrc(p.cc);
         return p;
     }
 
@@ -619,11 +742,11 @@ public final class LogoPacks {
                 }
                 Pack cur = packs.get(cc);
                 String sha = o.optString("sha256", "");
-                if (!force && cur != null && sha.equals(sp.getString("sha_" + cc, ""))) {
+                if (!force && cur != null && sha.equals(metaSha(cc))) {
                     res.append(cc).append(": up to date; ");
                     continue;
                 }
-                if (cur != null && sha.equals(sp.getString("sha_" + cc, ""))) {
+                if (cur != null && sha.equals(metaSha(cc))) {
                     res.append(cc).append(": already at the latest version; ");
                     continue;
                 }
@@ -655,8 +778,8 @@ public final class LogoPacks {
                     Diag.error("logos.download", cc + " hash " + got + " instead of " + sha);
                     continue;
                 }
-                int n = install(cc, zip);
-                sp.edit().putString("sha_" + cc, sha).putInt("ver_" + cc, o.optInt("version", 1)).putString("src_" + cc, "internet").apply();
+                // upstream 0.6.3: SHA-256 already checked above; swap and shared index together
+                int n = installWithMeta(cc, zip, sha, o.optInt("version", 1), "internet");
                 res.append(cc).append(": downloaded (").append(n).append(" logos); ");
             }
             sp.edit().putLong("lastCheck", System.currentTimeMillis()).apply();
@@ -698,9 +821,8 @@ public final class LogoPacks {
         for (String cc : ch) if (!new File(root, cc).isDirectory()) return;   // the right one must be there first
         StringBuilder gone = new StringBuilder();
         for (String cc : new ArrayList<>(packs.keySet())) {
-            if (ch.contains(cc) || !"internet".equals(sp.getString("src_" + cc, ""))) continue;
-            deleteTree(new File(root, cc));
-            sp.edit().remove("sha_" + cc).remove("ver_" + cc).remove("src_" + cc).apply();
+            if (ch.contains(cc) || !"internet".equals(metaSrc(cc))) continue;
+            removePack(cc);
             gone.append(gone.length() == 0 ? "" : ", ").append(cc);
         }
         sp.edit().putBoolean("migrated083", true).apply();
@@ -714,7 +836,7 @@ public final class LogoPacks {
 
     /** Extracts the zip into a new folder and then swaps it with the old one (never halfway). */
     private int install(String cc, byte[] zip) throws Exception {
-        File tmp = new File(root, cc + ".tmp");
+        File tmp = new File(root, "." + cc + ".tmp-launcher");   // hidden: never taken for a pack by MG4 Radio
         deleteTree(tmp);
         //noinspection ResultOfMethodCallIgnored
         tmp.mkdirs();
@@ -752,8 +874,7 @@ public final class LogoPacks {
 
     public void delete(String cc) {
         bg.post(() -> {
-            deleteTree(new File(root, cc));
-            sp.edit().remove("sha_" + cc).remove("ver_" + cc).remove("src_" + cc).apply();
+            removePack(cc);
             Diag.put("logos.deleted", cc);
             loadAll();
         });
@@ -799,8 +920,7 @@ public final class LogoPacks {
             String cc = f.getName().substring(0, 2).toUpperCase(Locale.ROOT);
             try (InputStream in = new FileInputStream(f)) {
                 byte[] zip = readAll(in);
-                int n = install(cc, zip);
-                sp.edit().putString("sha_" + cc, sha256(zip)).putString("src_" + cc, "usb").apply();
+                int n = installWithMeta(cc, zip, sha256(zip), sp.getInt("ver_" + cc, 0), "usb");
                 Diag.put("logos.usbStick", cc + ": installed (" + n + " logos) from " + f.getPath());
             } catch (Exception e) {
                 Diag.error("logos.usbStick", cc + ": " + e);

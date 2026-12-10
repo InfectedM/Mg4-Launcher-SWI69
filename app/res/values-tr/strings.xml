@@ -510,6 +510,14 @@
     <string name="chk_ready" formatted="false">READY okundu</string>
     <string name="sec_windows" formatted="false">Camlar</string>
     <string name="sec_windows_sub" formatted="false">Otomatik kapatma, cam başına mod</string>
+    <string name="set_quick_count" formatted="false">Harita/Medya yanında hızlı uygulamalar</string>
+    <string name="set_quick_count_sub" formatted="false">Kaç düğme gösterileceği, hiç yoktan 3\'e kadar. CarPlay ve Android Auto alt çubukta.</string>
+    <string name="set_quick_apps" formatted="false">Hızlı uygulamalar</string>
+    <string name="set_quick_apps_none" formatted="false">Uygulama seçilmedi</string>
+    <string name="set_quick_apps_pick" formatted="false">Seç</string>
+    <string name="set_quick_pick_sub">En fazla %d uygulama, dokunduğunuz sırayla</string>
+    <string name="chk_radio_app" formatted="false">Radyo düğmesi</string>
+    <string name="chk_shared_folder" formatted="false">Ortak MG4 klasörü</string>
     <string name="cam360_auto" formatted="false">Otomatik</string>
     <string name="chk_reverse" formatted="false">Geri viteste kamera</string>
     <string name="set_weather" formatted="false">Sıcaklığın yanında hava durumu</string>

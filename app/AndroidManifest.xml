@@ -10,6 +10,8 @@
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <!-- 0.4.4: the launcher writes the day/night theme to the system (Settings.System SKIN_THEME_CONFIG, like the SAIC EH32 apps) -->
     <uses-permission android:name="android.permission.WRITE_SETTINGS" />
+    <!-- phase 5 (upstream 0.4.8): the launcher's theme is also written to UiModeManager (platform signature) -->
+    <uses-permission android:name="android.permission.MODIFY_DAY_NIGHT_MODE" />
     <!-- 1.0.4: car lights (position, low beam, stalk) for the headlights and the theme -->
     <uses-permission android:name="android.car.permission.CAR_EXTERIOR_LIGHTS" />
     <!-- 1.0.4: bring the already open window back to front after reverse gear -->

@@ -37,6 +37,7 @@ public final class SelfUninstall {
         // 0) issue #29: "uninstall in progress" marker on disk BEFORE anything else. From here HomeLock no longer disables
         //    the MG home, not even if the launcher comes back to the front while the system confirmation is on screen.
         HomeLock.beginUninstall(app);
+        DayNight.restoreSaicMode(app);   // upstream 0.4.8: SAIC "automatic theme" back as it was
         Diag.put("uninstall", "requested · marking uninstall in progress");
         new Thread(() -> {
             // 1) MG home re-enabled, set back as default and VERIFIED (up to 3 attempts)
