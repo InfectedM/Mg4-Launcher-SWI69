@@ -205,6 +205,8 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
             // built-in climate screen: its accessibility service, and the separate MG4 Clima app is removed (not needed)
             com.mg4.launcher.climate.ClimateGuard.ensureEnabled(getApplicationContext());
             com.mg4.launcher.climate.OldClimateApp.removeIfInstalled(getApplicationContext());
+            // built-in energy screen: the separate MG4 Energia app is removed (not needed)
+            com.mg4.launcher.energy.OldEnergyApp.removeIfInstalled(getApplicationContext());
             com.mg4.launcher.svc.HomeLock.apply(getApplicationContext(), "launcher start");
             com.mg4.launcher.svc.StartGuard.resolvedHome(getApplicationContext());
             com.mg4.launcher.svc.StartGuard.reportKeyApps(getApplicationContext());
@@ -931,13 +933,13 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
         catalog.launchComponent(pkg, cls);
     }
 
-    /** SWI69 Energy app (charging, V2L discharge, consumption): no tabs openable from outside, the main one is opened. */
+    /** Energy buttons (charging, V2L discharge): the built-in energy screen opens on the matching tab. */
     @Override
     public void openEnergy(String module) {
-        Intent i = catalog.resolveLaunch(com.mg4.launcher.apps.MgApps.ENERGY_PKG, com.mg4.launcher.apps.MgApps.ENERGY_CLS);
-        if (i == null) return;
+        // built-in energy screen (from MG4 Energia): the tab follows the module of the original app
+        String tab = "DischargeManagementFragment".equals(module) ? "v2l" : "charge";
         try {
-            startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            startActivity(com.mg4.launcher.energy.EnergyActivity.intent(this, tab));
         } catch (Exception e) {
             com.mg4.launcher.svc.Diag.error("energy " + module, e.toString());
         }

@@ -286,6 +286,7 @@ public final class ClimateGuard extends AccessibilityService {
             bg = new android.os.Handler(th.getLooper());
             bg.postDelayed(powerPoll, 20_000);
         }
+        com.mg4.launcher.energy.EnergyGuard.onServiceConnected(this);   // built-in energy screen: background reading
     }
 
     @Override
@@ -344,6 +345,8 @@ public final class ClimateGuard extends AccessibilityService {
             recheckEmbedded(pk.toString());
             return;
         }
+        // built-in energy screen: the same service replaces the original Energy app (no second service)
+        com.mg4.launcher.energy.EnergyGuard.onWindow(this, pk, cls);
         fgEvents++;
         // our windows that are not an activity (floating button, ready window, overlay panel, dialogs) do not count
         // as "in front"; the climate screen and the launcher's own activities do (same package)

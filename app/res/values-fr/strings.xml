@@ -930,4 +930,247 @@ S\'arrête tout seul si la voiture roule ou si tu quittes cet écran. Ne touche 
     <string name="cl_s_never" formatted="false">Jamais</string>
     <string name="cl_p_settings_later" formatted="false">Les réglages s\'ouvrent depuis MG4 Climat en plein écran</string>
     <string name="cl_b_ok" formatted="false">OK</string>
+    <string name="nrg_tab_charge" formatted="false">Recharge</string>
+    <string name="nrg_tab_schedule" formatted="false">Programme</string>
+    <string name="nrg_tab_consumption" formatted="false">Consommation</string>
+    <string name="nrg_tab_v2l" formatted="false">V2L</string>
+    <string name="nrg_tab_stats" formatted="false">Statistiques</string>
+    <string name="nrg_tab_settings" formatted="false">Réglages</string>
+    <string name="nrg_st_0" formatted="false">Câble débranché</string>
+    <string name="nrg_st_1" formatted="false">Recharge AC</string>
+    <string name="nrg_st_2" formatted="false">Recharge terminée</string>
+    <string name="nrg_st_3" formatted="false">Équilibrage</string>
+    <string name="nrg_st_4" formatted="false">Erreur de recharge</string>
+    <string name="nrg_st_5" formatted="false">Connexion…</string>
+    <string name="nrg_st_6" formatted="false">Branché, non reconnu</string>
+    <string name="nrg_st_7" formatted="false">Branché, sans recharge</string>
+    <string name="nrg_st_8" formatted="false">Recharge interrompue</string>
+    <string name="nrg_st_9" formatted="false">Recharge programmée</string>
+    <string name="nrg_st_10" formatted="false">Recharge rapide DC</string>
+    <string name="nrg_st_11" formatted="false">V2L branché</string>
+    <string name="nrg_st_12" formatted="false">En recharge</string>
+    <string name="nrg_st_13" formatted="false">Décharge en cours</string>
+    <string name="nrg_st_14" formatted="false">Décharge interrompue</string>
+    <string name="nrg_st_15" formatted="false">Décharge terminée</string>
+    <string name="nrg_st_16" formatted="false">Recharge sans fil</string>
+    <string name="nrg_st_unknown" formatted="false">État non lu</string>
+    <string name="nrg_st_v2l_unplugged" formatted="false">Branche l\'adaptateur V2L</string>
+    <string name="nrg_reason_1" formatted="false">Réseau électrique anormal</string>
+    <string name="nrg_reason_2" formatted="false">Prise de recharge en surchauffe</string>
+    <string name="nrg_reason_3" formatted="false">Connecteur mal inséré</string>
+    <string name="nrg_reason_4" formatted="false">Borne non compatible</string>
+    <string name="nrg_reason_9" formatted="false">Erreur du verrouillage de la prise</string>
+    <string name="nrg_reason_other">Recharge interrompue (code %1$d)</string>
+    <string name="nrg_r_power" formatted="false">Puissance</string>
+    <string name="nrg_r_range" formatted="false">Autonomie</string>
+    <string name="nrg_r_end">fin prévue · dans %1$s</string>
+    <string name="nrg_r_no_cable" formatted="false">Branche le câble pour recharger</string>
+    <string name="nrg_r_anim_loading" formatted="false">Animation en préparation…</string>
+    <string name="nrg_r_limit_title" formatted="false">Limite de recharge</string>
+    <string name="nrg_r_at_limit">%1$s à la limite</string>
+    <string name="nrg_r_limit_unknown" formatted="false">Limite non lue</string>
+    <string name="nrg_r_current_title" formatted="false">Courant de recharge AC</string>
+    <string name="nrg_r_current_max" formatted="false">Max</string>
+    <string name="nrg_r_start" formatted="false">Démarrer la recharge</string>
+    <string name="nrg_r_stop" formatted="false">Arrêter la recharge</string>
+    <string name="nrg_dur_hm">%1$d h %2$d min</string>
+    <string name="nrg_dur_m">%1$d min</string>
+    <string name="nrg_p_need_on" formatted="false">Active d\'abord la recharge programmée : les heures ne comptent que lorsqu\'elle est active</string>
+    <string name="nrg_p_title" formatted="false">Recharge programmée</string>
+    <string name="nrg_p_sub" formatted="false">Recharge chaque jour dans cette plage horaire</string>
+    <string name="nrg_p_start" formatted="false">Début</string>
+    <string name="nrg_p_end" formatted="false">Fin</string>
+    <string name="nrg_p_until_limit" formatted="false">jusqu\'à la limite</string>
+    <string name="nrg_p_continue" formatted="false">Continuer jusqu\'à la limite après la fin</string>
+    <string name="nrg_p_continue_sub" formatted="false">Si la limite n\'est pas atteinte à la fin, elle continue</string>
+    <string name="nrg_p_piles" formatted="false">S\'applique à</string>
+    <string name="nrg_p_all" formatted="false">Toutes les bornes</string>
+    <string name="nrg_p_mg" formatted="false">Borne MG seulement</string>
+    <string name="nrg_p_next">La recharge programmée démarre à %1$s</string>
+    <string name="nrg_h_title" formatted="false">Chauffage intelligent de la batterie</string>
+    <string name="nrg_h_desc" formatted="false">Chauffe la batterie par temps froid pour recharger plus vite sur les bornes rapides. Consomme un peu d\'autonomie.</string>
+    <string name="nrg_h_outside" formatted="false">Extérieur</string>
+    <string name="nrg_h_state" formatted="false">État</string>
+    <string name="nrg_h_on" formatted="false">activé</string>
+    <string name="nrg_h_off" formatted="false">désactivé</string>
+    <string name="nrg_c_since_start" formatted="false">Depuis le démarrage</string>
+    <string name="nrg_c_since_charge" formatted="false">Depuis la dernière recharge</string>
+    <string name="nrg_c_avg" formatted="false">Consommation moyenne</string>
+    <string name="nrg_c_total" formatted="false">Total</string>
+    <string name="nrg_c_acc" formatted="false">Climatisation et accessoires</string>
+    <string name="nrg_c_regen" formatted="false">Récupérée</string>
+    <string name="nrg_c_trend" formatted="false">Évolution de la consommation</string>
+    <string name="nrg_c_avg_line">moyenne %1$s</string>
+    <string name="nrg_c_none" formatted="false">Pas encore de valeurs : elles arrivent en roulant</string>
+    <string name="nrg_c_old" formatted="false">plus ancien</string>
+    <string name="nrg_c_new" formatted="false">maintenant</string>
+    <string name="nrg_c_unit_per100" formatted="false">kWh/100 km</string>
+    <string name="nrg_v_battery" formatted="false">Batterie</string>
+    <string name="nrg_v_time" formatted="false">durée de décharge estimée</string>
+    <string name="nrg_v_range" formatted="false">autonomie en fin de décharge</string>
+    <string name="nrg_v_start" formatted="false">Démarrer la décharge</string>
+    <string name="nrg_v_stop" formatted="false">Arrêter la décharge</string>
+    <string name="nrg_v_title" formatted="false">Arrêter la décharge à</string>
+    <string name="nrg_v_sub" formatted="false">La batterie ne descend pas sous ce seuil (20–80 %)</string>
+    <string name="nrg_v_how" formatted="false">Comment ça marche</string>
+    <string name="nrg_v_how1" formatted="false">1. Branche l\'adaptateur V2L sur la prise de recharge</string>
+    <string name="nrg_v_how2" formatted="false">2. Voiture allumée et arrêtée en P</string>
+    <string name="nrg_s_ok" formatted="false">ok</string>
+    <string name="nrg_s_no" formatted="false">non lu</string>
+    <string name="nrg_s_absent" formatted="false">absent</string>
+    <string name="nrg_k_status" formatted="false">État de recharge</string>
+    <string name="nrg_k_soc" formatted="false">Batterie</string>
+    <string name="nrg_k_limit" formatted="false">Limite de recharge</string>
+    <string name="nrg_k_current" formatted="false">Courant AC</string>
+    <string name="nrg_k_charge" formatted="false">Démarrage et arrêt</string>
+    <string name="nrg_k_schedule" formatted="false">Programmation</string>
+    <string name="nrg_k_heat" formatted="false">Chauffage batterie</string>
+    <string name="nrg_k_v2l" formatted="false">V2L</string>
+    <string name="nrg_k_consumption" formatted="false">Consommation</string>
+    <string name="nrg_d_cancel" formatted="false">Annuler</string>
+    <string name="nrg_d_confirm" formatted="false">Confirmer</string>
+    <string name="nrg_d_save" formatted="false">Enregistrer</string>
+    <string name="nrg_d_sending" formatted="false">Envoi de la commande…</string>
+    <string name="nrg_t_start" formatted="false">Début de la recharge programmée</string>
+    <string name="nrg_t_end" formatted="false">Fin de la recharge programmée</string>
+    <string name="nrg_c_limit_ok">Limite de recharge : %1$d %%</string>
+    <string name="nrg_c_ok" formatted="false">Commande exécutée</string>
+    <string name="nrg_c_fail_readback" formatted="false">La voiture n\'a pas confirmé la commande</string>
+    <string name="nrg_c_err_send">Commande non envoyée : %1$s</string>
+    <string name="nrg_c_err_service" formatted="false">Service de la voiture indisponible</string>
+    <string name="nrg_c_err_moving" formatted="false">Seulement voiture à l\'arrêt</string>
+    <string name="nrg_c_err_unknown_state" formatted="false">Rapport et vitesse non lus : commande non envoyée</string>
+    <string name="nrg_c_err_not_park" formatted="false">Passe en P</string>
+    <string name="nrg_c_err_power" formatted="false">Allume la voiture : éteinte, la batterie ne reçoit pas de commandes</string>
+    <string name="nrg_c_err_same_time" formatted="false">Le début et la fin ne peuvent pas être identiques</string>
+    <string name="nrg_c_err_value" formatted="false">Valeur non valide</string>
+    <string name="nrg_c_err_limit_battery" formatted="false">Sur cette batterie la limite ne se change pas (comme dans l\'appli d\'origine)</string>
+    <string name="nrg_c_err_discharging" formatted="false">Une décharge V2L est en cours</string>
+    <string name="nrg_c_err_not_plugged" formatted="false">Branche le câble de recharge</string>
+    <string name="nrg_c_err_charging" formatted="false">Une recharge est en cours</string>
+    <string name="nrg_c_err_no_v2l_plug" formatted="false">Branche l\'adaptateur V2L</string>
+    <string name="nrg_c_err_v2l_soc" formatted="false">La batterie est déjà sous le seuil</string>
+    <string name="nrg_dg_title" formatted="false">Autodiagnostic</string>
+    <string name="nrg_dg_sub_testing" formatted="false">Test des commandes en cours : ne déplace pas la voiture</string>
+    <string name="nrg_dg_running" formatted="false">Autodiagnostic en cours…</string>
+    <string name="nrg_dg_busy" formatted="false">Autodiagnostic en cours : réessaie dans un instant</string>
+    <string name="nrg_dg_group_system" formatted="false">SYSTÈME</string>
+    <string name="nrg_dg_group_data" formatted="false">DONNÉES DE LA VOITURE</string>
+    <string name="nrg_dg_group_test" formatted="false">Test des commandes</string>
+    <string name="nrg_dg_model" formatted="false">Logiciel de la voiture</string>
+    <string name="nrg_dg_secure" formatted="false">Autorisation système</string>
+    <string name="nrg_dg_access" formatted="false">Service d\'accessibilité</string>
+    <string name="nrg_dg_car_perm" formatted="false">Autorisations de la voiture</string>
+    <string name="nrg_dg_original" formatted="false">Appli Énergie d\'origine</string>
+    <string name="nrg_dg_anim" formatted="false">Animation de recharge</string>
+    <string name="nrg_r_dc_curve" formatted="false">Courbe de recharge DC</string>
+    <string name="nrg_r_now" formatted="false">Maintenant</string>
+    <string name="nrg_r_max" formatted="false">Maximum</string>
+    <string name="nrg_r_curve_wait" formatted="false">La courbe apparaît après les premières secondes</string>
+    <string name="nrg_t_energy" formatted="false">Énergie rechargée</string>
+    <string name="nrg_t_days" formatted="false">Jours</string>
+    <string name="nrg_t_weeks" formatted="false">Semaines</string>
+    <string name="nrg_t_totals">AC %1$s kWh · DC %2$s kWh · total %3$s kWh</string>
+    <string name="nrg_t_period_days">%1$d derniers jours</string>
+    <string name="nrg_t_period_weeks">%1$d dernières semaines</string>
+    <string name="nrg_t_last" formatted="false">Dernières recharges</string>
+    <string name="nrg_t_none" formatted="false">Aucune recharge enregistrée. Désormais elles s\'enregistrent seules, même écran fermé.</string>
+    <string name="nrg_t_partial" formatted="false">partielle</string>
+    <string name="nrg_t_curve_btn" formatted="false">Courbe</string>
+    <string name="nrg_t_curve_missing" formatted="false">Courbe indisponible</string>
+    <string name="nrg_t_loading" formatted="false">Chargement…</string>
+    <string name="nrg_t_max_kw">max %1$s kW</string>
+    <string name="nrg_t_energy_short" formatted="false">Énergie</string>
+    <string name="nrg_t_duration" formatted="false">Durée</string>
+    <string name="nrg_g_stats" formatted="false">Statistiques de recharge</string>
+    <string name="nrg_s_stats_row">Recharges enregistrées : %1$d</string>
+    <string name="nrg_s_export_btn" formatted="false">Exporter</string>
+    <string name="nrg_s_clear_btn" formatted="false">Effacer</string>
+    <string name="nrg_q_clear" formatted="false">Effacer toutes les statistiques de recharge ?</string>
+    <string name="nrg_q_clear_sub" formatted="false">La liste et les courbes enregistrées sont effacées. Action irréversible.</string>
+    <string name="nrg_u_exported">Statistiques exportées : %1$s</string>
+    <string name="nrg_u_export_failed" formatted="false">Échec de l\'exportation</string>
+    <string name="nrg_u_cleared" formatted="false">Statistiques effacées</string>
+    <string name="nrg_dg_kw" formatted="false">Puissance de recharge</string>
+    <string name="nrg_dg_close" formatted="false">Retour à la fermeture</string>
+    <string name="nrg_dg_source" formatted="false">Source des données</string>
+    <string name="nrg_dg_history" formatted="false">Historique de consommation</string>
+    <string name="nrg_dg_outside" formatted="false">Température extérieure</string>
+    <string name="nrg_dg_speed" formatted="false">Vitesse</string>
+    <string name="nrg_dg_gear" formatted="false">Rapport</string>
+    <string name="nrg_dg_power" formatted="false">Voiture allumée</string>
+    <string name="nrg_dg_t_start" formatted="false">Heure de début</string>
+    <string name="nrg_dg_t_end" formatted="false">Heure de fin</string>
+    <string name="nrg_dg_sched_mode" formatted="false">Programmation activée et désactivée</string>
+    <string name="nrg_dg_v2l_limit" formatted="false">Seuil V2L</string>
+    <string name="nrg_dg_v2l_onoff" formatted="false">Démarrage et arrêt V2L</string>
+    <string name="nrg_dg_e_wait" formatted="false">…</string>
+    <string name="nrg_dg_e_fixed" formatted="false">corrigé</string>
+    <string name="nrg_dg_e_missing" formatted="false">manquant</string>
+    <string name="nrg_dg_e_warn" formatted="false">à vérifier</string>
+    <string name="nrg_dg_e_skipped" formatted="false">ignoré</string>
+    <string name="nrg_dg_e_failed" formatted="false">échoué</string>
+    <string name="nrg_dg_e_tested" formatted="false">testé</string>
+    <string name="nrg_dg_e_retry" formatted="false">à refaire</string>
+    <string name="nrg_dg_e_unknown" formatted="false">non vérifié</string>
+    <string name="nrg_dg_d_perm_missing">%1$d non accordées</string>
+    <string name="nrg_dg_d_close_full" formatted="false">retour à l\'appli précédente</string>
+    <string name="nrg_dg_d_close_basic" formatted="false">fermeture simple (autorisation manquante)</string>
+    <string name="nrg_dg_d_not_available" formatted="false">non disponible sur ce logiciel</string>
+    <string name="nrg_dg_d_verified" formatted="false">vérifiée</string>
+    <string name="nrg_dg_d_not_verified" formatted="false">non vérifiée : l\'originale reste</string>
+    <string name="nrg_dg_d_downloading">téléchargement de %1$s</string>
+    <string name="nrg_dg_d_off" formatted="false">désactivée dans les réglages</string>
+    <string name="nrg_dg_d_empty" formatted="false">encore vide, se remplit en roulant</string>
+    <string name="nrg_dg_d_values">%1$d valeurs</string>
+    <string name="nrg_dg_d_v2l_limit">seuil %1$d %%</string>
+    <string name="nrg_dg_d_read_only" formatted="false">lecture seule</string>
+    <string name="nrg_dg_d_manual" formatted="false">pas testé automatiquement</string>
+    <string name="nrg_dg_d_plugged" formatted="false">câble branché</string>
+    <string name="nrg_dg_d_sched_on" formatted="false">j\'active la programmation pour le test</string>
+    <string name="nrg_dg_d_sched_failed" formatted="false">la programmation ne s\'est pas activée</string>
+    <string name="nrg_dg_d_restored" formatted="false">répond, remis comme avant</string>
+    <string name="nrg_dg_d_no_answer" formatted="false">la voiture n\'a pas changé la valeur</string>
+    <string name="nrg_dg_d_not_restored" formatted="false">valeur non remise : vérifie-la</string>
+    <string name="nrg_dg_b_test" formatted="false">Tester les commandes</string>
+    <string name="nrg_dg_b_rerun" formatted="false">Relancer</string>
+    <string name="nrg_dg_b_done" formatted="false">Terminé</string>
+    <string name="nrg_dg_b_hide" formatted="false">Continuer en fond</string>
+    <string name="nrg_dg_q_test" formatted="false">Tester les commandes ?</string>
+    <string name="nrg_dg_sum_test">Test terminé : %1$d réussis, %2$d échoués, %3$d ignorés</string>
+    <string name="nrg_dg_sum_stopped">Test non effectué : %1$s</string>
+    <string name="nrg_dg_never" formatted="false">Jamais lancé</string>
+    <string name="nrg_dg_last">Dernier : %1$s</string>
+    <string name="nrg_c_err_not_available" formatted="false">Sur cette voiture cette donnée ne se lit pas : commande désactivée</string>
+    <string name="nrg_c_err_test_failed" formatted="false">Le test de cette commande a échoué : relance-le depuis les réglages</string>
+    <string name="nrg_set_title" formatted="false">Réglages</string>
+    <string name="nrg_sec_orig" formatted="false">Appli d\'origine</string>
+    <string name="nrg_sec_orig_sub" formatted="false">Remplacement, ouverture</string>
+    <string name="nrg_sec_checks" formatted="false">Contrôles</string>
+    <string name="nrg_sec_checks_sub" formatted="false">Autodiagnostic, test des commandes</string>
+    <string name="nrg_g_orig" formatted="false">Appli Énergie d\'origine</string>
+    <string name="nrg_g_checks" formatted="false">Autodiagnostic et test des commandes</string>
+    <string name="nrg_g_result" formatted="false">Résultat sur cette voiture</string>
+    <string name="nrg_s_orig_app" formatted="false">Appli Énergie d\'origine</string>
+    <string name="nrg_s_open" formatted="false">Ouvrir</string>
+    <string name="nrg_s_autotest" formatted="false">Test automatique des commandes</string>
+    <string name="nrg_s_autotest_sub" formatted="false">Après chaque mise à jour, voiture à l\'arrêt en P et sans câble ; chaque valeur est remise</string>
+    <string name="nrg_s_test_never" formatted="false">Pas encore effectué</string>
+    <string name="nrg_s_test_result">%1$d commandes testées, %2$d échouées</string>
+    <string name="nrg_at_text">Le test automatique des commandes démarre dans %1$d s : touche Annuler pour l\'éviter</string>
+    <string name="nrg_at_now" formatted="false">Tester maintenant</string>
+    <string name="nrg_app_name" formatted="false">MG4 Énergie</string>
+    <string name="nrg_s_replace_ok">Vérification réussie · originale %1$s</string>
+    <string name="nrg_s_replace_no" formatted="false">Vérification pas encore réussie : l\'originale s\'ouvre</string>
+    <string name="nrg_s_check_failed" formatted="false">Contrôle échoué : l\'appli d\'origine reste</string>
+    <string name="nrg_v_how3" formatted="false">3. Appuie sur « Démarrer la décharge » et confirme</string>
+    <string name="nrg_s_stats_sub" formatted="false">Gardées dans l\'appli ; Exporter crée un CSV dans le dossier Download</string>
+    <string name="nrg_s_replace" formatted="false">Ouvrir l\'écran intégré à la place de l\'originale</string>
+    <string name="nrg_dg_sub_running" formatted="false">Le launcher vérifie seul ce que cette voiture possède. À ce stade, aucune commande n\'est envoyée.</string>
+    <string name="nrg_s_check_passed" formatted="false">Contrôle réussi : l\'écran intégré s\'ouvrira à la place de l\'originale</string>
+    <string name="nrg_dg_q_test_text" formatted="false">Voiture à l\'arrêt en P, le launcher change une valeur à la fois (limite, courant, heures, programmation, chauffage et seuil V2L), vérifie que la voiture la relit et la remet aussitôt comme avant. Cela prend environ une minute. Le démarrage et l\'arrêt de la recharge et du V2L ne sont pas touchés.</string>
+    <string name="nrg_note_commands" formatted="false">Chaque commande : voiture arrêtée en P, état vérifié avant l\'envoi et relu après.</string>
+    <string name="nrg_sec_stats_sub" formatted="false">Exporter, supprimer</string>
+    <string name="nrg_chk" formatted="false">Écran énergie</string>
+    <string name="nrg_a11y_desc" formatted="false">Ouvre les écrans climat et énergie intégrés quand l\'appli climat ou l\'appli Énergie d\'origine s\'ouvre. Détecte l\'appli au premier plan et ferme le panneau que le système ouvre quand la climatisation s\'allume.</string>
 </resources>

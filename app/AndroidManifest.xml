@@ -177,6 +177,17 @@
             android:theme="@style/ClimateTheme"
             android:configChanges="uiMode|orientation|screenSize|screenLayout|keyboard|keyboardHidden|navigation|locale|layoutDirection|density|fontScale"
             android:exported="false" />
+        <!-- built-in energy screen (from MG4 Energia): opens from the energy buttons and instead of the original Energy app -->
+        <activity
+            android:name=".energy.EnergyActivity"
+            android:label="@string/nrg_app_name"
+            android:launchMode="singleTask"
+            android:taskAffinity="com.mg4.launcher.energy"
+            android:excludeFromRecents="true"
+            android:screenOrientation="landscape"
+            android:theme="@style/ClimateTheme"
+            android:configChanges="uiMode|orientation|screenSize|screenLayout|keyboard|keyboardHidden|navigation|locale|layoutDirection|density|fontScale"
+            android:exported="false" />
 
         <!-- only to know when the original climate app comes to the front (no screen content) and, with the climate
              screen in front, the steering wheel keys paired with the joystick commands -->

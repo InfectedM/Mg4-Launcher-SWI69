@@ -899,6 +899,13 @@ def main():
             sys.exit("duplicate climate key: cl_" + k)
         S["cl_" + k] = tuple(v[:BASE])
         PL["cl_" + k] = v[BASE]
+    # builtin energy: built-in energy screen (from MG4 Energia): 8 languages, "nrg_" prefix
+    from i18n_energy import NRG
+    for k, v in NRG.items():
+        if "nrg_" + k in S:
+            sys.exit("duplicate energy key: nrg_" + k)
+        S["nrg_" + k] = tuple(v[:BASE])
+        PL["nrg_" + k] = v[BASE]
     missing = [k for k in S if k not in PL]
     if missing:
         print("Polish: %d entries fall back to English (%s)" % (len(missing), ", ".join(missing[:8])))

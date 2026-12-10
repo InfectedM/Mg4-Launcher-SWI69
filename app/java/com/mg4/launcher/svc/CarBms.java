@@ -165,6 +165,26 @@ public final class CarBms {
         return v instanceof Integer ? (Integer) v : Integer.MIN_VALUE;
     }
 
+    /** Boolean value of the property (validity flags of the 0x2120f4xx family), or null if unreadable. */
+    public Boolean getBool(int id) {
+        Object v = get(Boolean.class, id);
+        return v instanceof Boolean ? (Boolean) v : null;
+    }
+
+    /**
+     * Another manager of the same CarService connection (e.g. "advanced_assisted_driving", "info"), for the built-in
+     * energy screen. Null if the CarService is not connected or the manager does not exist.
+     */
+    public Object manager(String name) {
+        Object c = car;
+        if (c == null || bms == null) return null;
+        try {
+            return c.getClass().getMethod("getCarManager", String.class).invoke(c, name);
+        } catch (Throwable e) {
+            return null;
+        }
+    }
+
     private Object get(Class<?> type, int id) {
         Object m = bms;
         Method g = getProperty;

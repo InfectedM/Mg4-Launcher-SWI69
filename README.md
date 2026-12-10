@@ -313,6 +313,7 @@ não foi trazido.
 |---|---|---|
 | Launcher base e as novidades da 0.5.0 (multimédia, meteo, quadro do carro, AA no quadro, marcha-atrás, perfis de condução, caixa negra…) | — | [**MG4 Launcher SWI69**](https://github.com/ernestomicco2026-cell/Mg4-Launcher-SWI69) até à 0.7.0, de Ernesto Micco |
 | **Ecrã de clima** | Botão do clima, app de climatização original | [**MG4 Clima**](https://github.com/ernestomicco2026-cell/HVAC-Clima-MG4) 1.4.5, de Ernesto Micco |
+| **Ecrã de energia** (carregamento, programação, consumo, V2L, estatísticas) | Botões de energia, app Energia original | **MG4 Energia**, de Ernesto Micco |
 | **Vidros** (fecho automático) | Definições → Vidros | [**WinClose**](https://github.com/Skittle6938/winclose), de [Skittle6938](https://github.com/Skittle6938) |
 | **Vidros** no firmware sem a função antiga, **aquecimento da bateria**, **Ao ligar** (modo, regeneração, clima) e botões de modo/regeneração | Vidros; Ao ligar; barra → Condução | [**MG4Control**](https://github.com/SliDeeN/MG4Control), de [SliDeeN](https://github.com/SliDeeN) |
 | Sem envio de registos, código em inglês, botão flutuante do clima, botão de navegação, etc. | — | este fork |

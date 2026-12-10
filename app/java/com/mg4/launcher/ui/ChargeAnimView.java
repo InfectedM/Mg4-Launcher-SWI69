@@ -114,10 +114,59 @@ public final class ChargeAnimView extends View {
 
     // ---- geometry: same photo and same wheel centers as CarView -------------------------------
 
+    /** Built-in energy screen: the clip fills the height of the view, aligned to the right (no car photo below). */
+    private boolean fitRight;
+
+    public void setFitRight(boolean on) {
+        fitRight = on;
+        requestLayout();
+    }
+
+    /**
+     * Built-in energy screen (from MG4 Energia): still frame to show without the animation, the first plug-in frame
+     * (car without cable). Null if the frames are not ready. Decodes a file: not on every draw.
+     */
+    public static Bitmap still(Source src, boolean day) {
+        if (src == null) return null;
+        File clip = src.clip(day, NAMES[PLUG_IN]);
+        File[] f = clip == null ? null : ChargeFrames.frames(clip);
+        if (f == null || f.length == 0) return null;
+        try {
+            return BitmapFactory.decodeFile(f[0].getAbsolutePath());
+        } catch (Throwable e) {
+            return null;
+        }
+    }
+
+    /**
+     * Built-in energy screen: average of three points on the left edge of a frame (far from the car). The decoded video
+     * comes out a few tones off the panel colour on the car, so the panel below takes the real edge colour. 0 = none.
+     */
+    public static int edgeOf(Bitmap b) {
+        try {
+            int w = b.getWidth(), h = b.getHeight();
+            if (w < 8 || h < 8) return 0;
+            int[] p = {b.getPixel(2, 2), b.getPixel(2, h / 2), b.getPixel(2, h - 3)};
+            int r = 0, g = 0, bl = 0;
+            for (int x : p) {
+                r += (x >> 16) & 0xFF;
+                g += (x >> 8) & 0xFF;
+                bl += x & 0xFF;
+            }
+            return 0xFF000000 | (r / 3) << 16 | (g / 3) << 8 | (bl / 3);
+        } catch (Throwable e) {
+            return 0;
+        }
+    }
+
     @Override
     protected void onSizeChanged(int w, int h, int ow, int oh) {
         super.onSizeChanged(w, h, ow, oh);
-        if (w > 0 && h > 0) {
+        if (w > 0 && h > 0 && fitRight) {
+            float k = Math.min(w / CLIP_W, h / CLIP_H);
+            int cw = Math.round(CLIP_W * k), ch = Math.round(CLIP_H * k);
+            dst.set(w - cw, (h - ch) / 2, w, (h - ch) / 2 + ch);
+        } else if (w > 0 && h > 0) {
             float s = CarView.photoScale(w, h);
             float[] wc = CarView.wheelCenter(w, h);   // front wheel center of the photo, in view px
             float k = s * CarView.wheelDistance() / (CLIP_WHEEL_X2 - CLIP_WHEEL_X1);
