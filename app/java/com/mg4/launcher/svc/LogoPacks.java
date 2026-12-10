@@ -192,8 +192,9 @@ public final class LogoPacks {
 
     /** SHA-256, version and source of the pack: from the shared index (also when written by MG4 Radio), else from the launcher. */
     private String metaSha(String cc) {
-        JSONObject e = shared ? SharedMg4.indexEntry(cc) : null;
-        return e != null && e.has("sha256") ? e.optString("sha256", "") : sp.getString("sha_" + cc, "");
+        // security: the shared index is on shared storage (any app can write it), so the "up to date" decision uses
+        // only the SHA-256 the launcher itself verified and saved in its private preferences
+        return sp.getString("sha_" + cc, "");
     }
 
     private int metaVer(String cc) {

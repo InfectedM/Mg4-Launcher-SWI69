@@ -602,7 +602,7 @@ PL = {
     'prf_rename': 'Zmień nazwę',
     'prf_phone': 'Telefon',
     'prf_phone_linked_now': 'Powiązany z %s, teraz połączony',
-    'prf_phone_linked': 'Powiązany z telefonem: stosowany po połączeniu',
+    'prf_phone_linked': 'Powiązany z telefonem: stosowany po jego połączeniu (LKA i ACC bez zmian)',
     'prf_phone_can_link': 'Teraz połączony: %s',
     'prf_phone_none': 'Brak połączonego telefonu: połącz go, aby powiązać z profilem',
     'prf_phone_link': 'Powiąż',

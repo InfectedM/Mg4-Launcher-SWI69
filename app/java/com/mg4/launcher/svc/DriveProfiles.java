@@ -235,6 +235,13 @@ public final class DriveProfiles {
                         }
                         return;
                     }
+                    // security: only a paired phone whose calls or audio profile really connected (a raw ACL link
+                    // can be opened by any nearby device using a known address)
+                    if (i.getIntExtra("android.bluetooth.profile.extra.STATE", -1) != 2) return;   // BluetoothProfile.STATE_CONNECTED
+                    if (d.getBondState() != BluetoothDevice.BOND_BONDED) {
+                        Diag.put("driveProfile.phone", "profile connected from a device that is not paired: ignored");
+                        return;
+                    }
                     connectedAddr = d.getAddress();
                     connectedName = d.getName();
                     phoneConnected(phoneKey(d.getAddress()));
@@ -243,7 +250,9 @@ public final class DriveProfiles {
                 }
             }
         };
-        IntentFilter f = new IntentFilter(BluetoothDevice.ACTION_ACL_CONNECTED);
+        // the car is the hands-free / audio sink side: HFP client and A2DP sink connection states (hidden constants)
+        IntentFilter f = new IntentFilter("android.bluetooth.headsetclient.profile.action.CONNECTION_STATE_CHANGED");
+        f.addAction("android.bluetooth.a2dp-sink.profile.action.CONNECTION_STATE_CHANGED");
         f.addAction(BluetoothDevice.ACTION_ACL_DISCONNECTED);
         app.registerReceiver(bt, f);
     }
@@ -363,8 +372,11 @@ public final class DriveProfiles {
             if (custom && p.power != Prefs.KEEP) items.add(new int[]{VehicleClient.ITEM_POWER, p.power});
             if (custom && p.steer != Prefs.KEEP) items.add(new int[]{VehicleClient.ITEM_STEER, p.steer});
             if (p.pedal != Prefs.KEEP) items.add(new int[]{VehicleClient.ITEM_PEDAL, p.pedal});
-            if (p.lka != Prefs.KEEP) items.add(new int[]{VehicleClient.ITEM_LKA, p.lka});
-            if (p.acc != Prefs.KEEP) items.add(new int[]{VehicleClient.ITEM_ACC, p.acc});
+            // security: driver assistance (LKA, ACC/TJA) is never changed just because a phone connected
+            boolean byPhone = why == WHY_PHONE;
+            if (p.lka != Prefs.KEEP && !byPhone) items.add(new int[]{VehicleClient.ITEM_LKA, p.lka});
+            if (p.acc != Prefs.KEEP && !byPhone) items.add(new int[]{VehicleClient.ITEM_ACC, p.acc});
+            if (byPhone && (p.lka != Prefs.KEEP || p.acc != Prefs.KEEP)) sb.append(" · LKA/ACC left as they are (applied by phone)");
             for (int k = 0; k < items.size(); k++) {
                 int[] it = items.get(k);
                 stop = notSafe(why);

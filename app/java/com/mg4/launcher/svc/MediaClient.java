@@ -2566,6 +2566,36 @@ public final class MediaClient {
         return out;
     }
 
+    /**
+     * The shared folder is on shared storage, where any app with storage access can write: every entry read from it
+     * is checked (band, frequency range, ids, text lengths, list size) and the bad ones are dropped.
+     */
+    private static JSONArray sane(JSONArray a, String what) {
+        JSONArray out = new JSONArray();
+        int dropped = 0;
+        for (int i = 0; i < a.length() && out.length() < 300; i++) {
+            JSONObject o = a.optJSONObject(i);
+            if (o != null && saneStation(o)) out.put(o);
+            else dropped++;
+        }
+        dropped += Math.max(0, a.length() - 300 - dropped);
+        if (dropped > 0) Diag.put("radio.shared.rejected", what + ": " + dropped + " entries ignored (not a valid station)");
+        return out;
+    }
+
+    private static boolean saneStation(JSONObject o) {
+        int band = o.optInt("band", BAND_FM), khz = o.optInt("khz", 0);
+        long sid = o.optLong("sid", 0);
+        if (o.optString("name", "").length() > 64 || o.optString("ensemble", "").length() > 64) return false;
+        if (sid < 0 || sid > 0xFFFFFFFFL) return false;
+        switch (band) {
+            case BAND_FM: return khz >= 64_000 && khz <= 108_000;
+            case BAND_AM: return khz >= 100 && khz <= 30_000;
+            case BAND_DAB: return khz == 0 || khz >= 170_000 && khz <= 1_500_000;
+            default: return false;
+        }
+    }
+
     private static List<Station> stations(JSONArray a) {
         List<Station> out = new ArrayList<>();
         for (int i = 0; i < a.length(); i++) {
@@ -2618,7 +2648,7 @@ public final class MediaClient {
         if (force || mf != sharedFavMtime) {
             sharedFavMtime = mf;
             if (ff.isFile()) {
-                JSONArray a = SharedMg4.readStations(ff);
+                JSONArray a = sane(SharedMg4.readStations(ff), "favourites");
                 favorites = stations(a);
                 sp.edit().putString("radioFavorites", a.toString()).apply();
                 changed = true;
@@ -2627,7 +2657,7 @@ public final class MediaClient {
         if (force || md != sharedDabMtime) {
             sharedDabMtime = md;
             if (fd.isFile()) {
-                JSONArray a = SharedMg4.readStations(fd);
+                JSONArray a = sane(SharedMg4.readStations(fd), "DAB list");
                 List<Station> l = stations(a);
                 java.util.Collections.sort(l, (x, y) -> x.name.compareToIgnoreCase(y.name));
                 dabList = l;

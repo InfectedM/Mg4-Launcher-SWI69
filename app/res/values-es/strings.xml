@@ -579,7 +579,7 @@
     <string name="prf_rename" formatted="false">Renombrar</string>
     <string name="prf_phone" formatted="false">Teléfono</string>
     <string name="prf_phone_linked_now">Vinculado a %s, conectado ahora</string>
-    <string name="prf_phone_linked" formatted="false">Vinculado a un teléfono: se aplica al conectarse</string>
+    <string name="prf_phone_linked" formatted="false">Vinculado a un teléfono: se aplica al conectarse (LKA y ACC no se tocan)</string>
     <string name="prf_phone_can_link">Conectado ahora: %s</string>
     <string name="prf_phone_none" formatted="false">Ningún teléfono conectado ahora: conéctalo para vincularlo al perfil</string>
     <string name="prf_phone_link" formatted="false">Vincular</string>

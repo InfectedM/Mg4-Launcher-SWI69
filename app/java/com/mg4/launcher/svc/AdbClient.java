@@ -42,10 +42,18 @@ public final class AdbClient {
 
     private AdbClient() {}
 
+    /**
+     * Installed AND trusted: the real MG4 ADB runs as the system user, so it is signed with the same platform key as
+     * the launcher (or is a system app). Any other app using the same package name is ignored, never bound.
+     */
     public static boolean installed(Context c) {
         try {
-            c.getPackageManager().getPackageInfo(PKG, 0);
-            return true;
+            android.content.pm.PackageManager pm = c.getPackageManager();
+            android.content.pm.ApplicationInfo ai = pm.getApplicationInfo(PKG, 0);
+            boolean sameKey = pm.checkSignatures(c.getPackageName(), PKG) == android.content.pm.PackageManager.SIGNATURE_MATCH;
+            boolean system = (ai.flags & android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0;
+            if (!sameKey && !system) Diag.put("adb.client", PKG + " installed but not signed with the platform key: ignored");
+            return sameKey || system;
         } catch (Throwable e) {
             return false;
         }
@@ -105,7 +113,7 @@ public final class AdbClient {
             }
         };
         try {
-            bound = c.getApplicationContext().bindService(new Intent(ACTION).setPackage(PKG), conn, Context.BIND_AUTO_CREATE);
+            bound = installed(c) && c.getApplicationContext().bindService(new Intent(ACTION).setPackage(PKG), conn, Context.BIND_AUTO_CREATE);
         } catch (Throwable e) {
             bound = false;
         }
