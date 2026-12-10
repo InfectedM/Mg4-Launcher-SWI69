@@ -393,6 +393,7 @@ public final class SettingsView extends FrameLayout {
             final int idx = i;
             sw.addView(swatch(c, Prefs.CAR_COLOR_VALUES[i], i == sel, Prefs.CAR_COLORS[i], v -> {
                 prefs.setCarColorIndex(idx);
+                com.mg4.launcher.svc.CarColorShare.publish(c, Prefs.CAR_COLORS[idx]);   // upstream: for the other MG4 apps
                 // 1.0.4: with the new colour its pack is downloaded and the old one deleted
                 if (prefs.chargeAnim()) com.mg4.launcher.svc.ChargePack.ensure(c, Prefs.CAR_COLORS[idx], true);
                 host.settingsChanged(false);
@@ -898,48 +899,48 @@ public final class SettingsView extends FrameLayout {
             srcSel.addView(ch, Ui.margins(new LinearLayout.LayoutParams(-2, tp(60)), i == 0 ? 0 : dp(8), 0, 0, 0));
         }
         card.addView(row(c, L.s(R.string.set_sources), L.s(R.string.set_sources_sub), srcSel, false));
-        // 1.0.2 (issue #23): top-right button of the panel: CarPlay/Android Auto (as before), an app, none
-        String top = prefs.topButton();
-        boolean topApp = top.startsWith(Prefs.TOP_APP);
-        String topAppLabel = topApp ? Cam360.label(c, top.substring(Prefs.TOP_APP.length())) : L.s(R.string.top_app);
-        // 1.0.4: the button is next to Map/Media, at the bottom; CarPlay/Android Auto are in the bottom-right bar
-        String[] topNames = {L.s(R.string.top_none), topAppLabel};
-        int topSel = topApp ? 1 : 0;
-        LinearLayout topRow = Ui.row(c);
-        for (int i = 0; i < topNames.length; i++) {
-            final int idx = i;
-            boolean on = i == topSel;
-            TextView ch = choice(c, topNames[i], on, v -> {
-                if (idx == 1) { pickTopApp(c); return; }   // always opens the list, even if already chosen
-                if (idx == topSel) return;
-                prefs.setTopButton(Prefs.TOP_NONE);
-                host.settingsChanged(true);
-                showSection(SEC_HOME);
-            });
-            ch.setPadding(tp(20), 0, tp(20), 0);
-            if (!on) ch.setBackground(Ui.pressable(c, t.panel, 16 * Ui.K, t));
-            topRow.addView(ch, Ui.margins(new LinearLayout.LayoutParams(-2, tp(60)), i == 0 ? 0 : dp(8), 0, 0, 0));
+        // upstream 0.5.0 (issue #53): quick apps next to the navigation button, from 0 to 3 (before: a single button, issue #23)
+        int qn = prefs.quickCount();
+        card.addView(row(c, L.s(R.string.set_quick_count), L.s(R.string.set_quick_count_sub),
+                choices(c, new String[]{"0", "1", "2", "3"}, qn, i -> {
+                    prefs.setQuickCount(i);
+                    com.mg4.launcher.svc.Diag.put("home.quickApps", "count chosen: " + i);
+                    host.settingsChanged(true);
+                    if (i > prefs.quickApps().size()) pickQuickApps(c);
+                    else showSection(SEC_HOME);
+                }), qn == 0));
+        if (qn > 0) {
+            java.util.List<String> qa = prefs.quickApps();
+            StringBuilder names = new StringBuilder();
+            for (int i = 0; i < Math.min(qn, qa.size()); i++) {
+                if (names.length() > 0) names.append(" · ");
+                names.append(Cam360.label(c, qa.get(i)));
+            }
+            card.addView(row(c, L.s(R.string.set_quick_apps), names.length() > 0 ? names.toString() : L.s(R.string.set_quick_apps_none),
+                    button(c, L.s(R.string.set_quick_apps_pick), v -> pickQuickApps(c)), true));
         }
-        card.addView(row(c, L.s(R.string.set_top_button), L.s(R.string.set_top_button_sub), topRow, true));
         col.addView(card, topFull(14));
     }
 
-    /** List of installed apps for the top-right button. */
-    private void pickTopApp(Context c) {
+    /** Upstream 0.5.0 (issue #53): choice of the quick apps, in the order they are tapped, as many as the chosen count. */
+    private void pickQuickApps(Context c) {
         java.util.List<com.mg4.launcher.apps.AppCatalog.App> apps = host.allLaunchableApps();
         String[] names = new String[apps.size()];
         for (int i = 0; i < apps.size(); i++) names[i] = apps.get(i).label;
-        String cur = prefs.topButton();
-        int sel = -1;
-        if (cur.startsWith(Prefs.TOP_APP)) {
-            String pkg = cur.substring(Prefs.TOP_APP.length());
-            for (int i = 0; i < apps.size(); i++) if (apps.get(i).packageName.equals(pkg)) sel = i;
-        }
-        Confirm.pick(this, t, L.s(R.string.top_pick_app), "", names, sel, L.s(R.string.btn_cancel), i -> {
-            prefs.setTopButton(Prefs.TOP_APP + apps.get(i).packageName);
-            host.settingsChanged(true);
-            showSection(SEC_HOME);
-        });
+        java.util.List<Integer> preset = new java.util.ArrayList<>();
+        for (String pkg : prefs.quickApps()) for (int i = 0; i < apps.size(); i++) if (apps.get(i).packageName.equals(pkg)) { preset.add(i); break; }
+        int max = Math.max(1, prefs.quickCount());
+        while (preset.size() > max) preset.remove(preset.size() - 1);
+        Confirm.pickMany(this, t, L.s(R.string.set_quick_apps), L.f(R.string.set_quick_pick_sub, max), names, preset, max,
+                L.s(R.string.btn_cancel), L.s(R.string.btn_save), chosen -> {
+                    java.util.List<String> out = new java.util.ArrayList<>();
+                    for (int i : chosen) if (!out.contains(apps.get(i).packageName)) out.add(apps.get(i).packageName);
+                    prefs.setQuickApps(out);
+                    if (out.size() < prefs.quickCount()) prefs.setQuickCount(out.size());
+                    com.mg4.launcher.svc.Diag.put("home.quickApps", "chosen " + out.size() + ": " + android.text.TextUtils.join(", ", out));
+                    host.settingsChanged(true);
+                    showSection(SEC_HOME);
+                });
     }
 
     private void buildBar(Context c, LinearLayout col) {

@@ -14,14 +14,25 @@ import java.util.Locale;
 import java.util.TimeZone;
 
 /**
- * 1.0.2: automatic day/night theme, the same for all versions, with a chain of sources.
+ * 1.0.2: automatic day/night theme, the same for all versions.
  * 1.0.4: the system (uiMode) is no longer a source: the launcher decides the theme and writes it to the system (syncSystem).
+ * <p>
+ * Upstream 0.4.9: THE SUN DECIDES (in Italy low beams are mandatory by day outside towns, so "lights on = night" went to
+ * night with the sun high). The sun is computed offline from the last known position (if missing, time zone and Italy).
  * <ol>
- *   <li>the headlights (low beam or position lights, car property): on with the sun low = night;</li>
- *   <li>the time: sunrise and sunset computed offline from the last known position (if missing, time zone and Italy).</li>
+ *   <li>sun above 6°: DAY, even with the lights on; the only exception is a tunnel (light sensor, below);</li>
+ *   <li>sun between the horizon and 6° (dawn, dusk): day, but NIGHT with the lights on (night comes earlier);</li>
+ *   <li>sun below the horizon: NIGHT.</li>
  * </ol>
- * A change is applied only if it stays the same for 60 s (the theme does not flicker in a tunnel). The manual Day/Night
- * choice in the settings always takes precedence (Theme checks it).
+ * Tunnel: with the sun high the theme goes to night only if the light sensor reads dark for at least 10 s, and back to day
+ * after 10 s of light. The sensor counts only once it has measured daylight on this car (in the logs of 30 cars almost all
+ * sensors read 0-1 lux even with the sun high: there a "dark" reading means nothing and is not used).
+ * A change is applied only if it stays the same for 60 s and never more than once a minute (except in a tunnel). The
+ * manual Day/Night choice in the settings always takes precedence (Theme checks it).
+ * <p>
+ * Upstream 0.4.8: the theme is decided by the launcher and followed by the system: the SAIC "automatic theme" is set to
+ * manual (restored on uninstall), UiModeManager follows too, and if another app changes the system theme it is put back
+ * (at most 3 times in 10 minutes).
  */
 public final class DayNight {
     public interface Listener {
@@ -29,8 +40,14 @@ public final class DayNight {
     }
 
     private static final long CONFIRM_MS = 60_000, TICK_MS = 20_000, CANDIDATES_EVERY_MS = 10 * 60_000L;
-    private static final long RELIABLE_WINDOW_MS = 72L * 60 * 60 * 1000;
-    private static final String K_SYS_NIGHT_AT = "themeSysNightAt", K_LAT = "themeLastLat", K_LON = "themeLastLon";
+    private static final String K_LAT = "themeLastLat", K_LON = "themeLastLon";
+    /** Sun thresholds (degrees): above SUN_HIGH day; below the horizon (refraction included) night. */
+    static final double SUN_HIGH = 6, HORIZON = -0.833;
+    /** Hysteresis: no more than one change a minute (except tunnels); tunnel: 10 s of dark or light. */
+    private static final long MIN_GAP_MS = 60_000, TUNNEL_MS = 10_000;
+    /** Light sensor: dark below LUX_DARK, light above LUX_LIGHT; reliable after seeing at least LUX_DAY with the sun high. */
+    static final float LUX_DARK = 30, LUX_LIGHT = 100, LUX_DAY = 300;
+    private static final String K_LUX_OK = "themeLuxReliable";
     /** Central Italy: reference if there is no position at all. */
     private static final double ITALY_LAT = 42.5, ITALY_LON = 12.5;
 
@@ -45,8 +62,12 @@ public final class DayNight {
     private Boolean applied;            // automatic theme applied (true = day)
     private Boolean pending;
     private long pendingSince;
+    /** When the last change was applied (one-minute hysteresis). */
+    private long appliedAt;
+    /** The current decision comes from the tunnel rule (applied after 10 s, not 60). */
+    private volatile boolean tunnel;
+    private String reason = "—", lastDecision = "";
     private String lastChange = "—", source = "—", detail = "";
-    private int lastUiNight = -1;
     private long candidatesAt;
 
     private DayNight(Context c) {
@@ -55,7 +76,35 @@ public final class DayNight {
         android.os.HandlerThread t = new android.os.HandlerThread("mg4-theme");
         t.start();
         work = new Handler(t.getLooper());
+        // uiMode change also with the launcher in the background (the activity only hears it in front)
+        try {
+            ctx.registerComponentCallbacks(new android.content.ComponentCallbacks() {
+                @Override
+                public void onConfigurationChanged(Configuration cfg) {
+                    work.postDelayed(() -> checkDrift("configuration change"), 1500);
+                }
+
+                @Override
+                public void onLowMemory() {
+                }
+            });
+        } catch (Throwable ignored) {
+        }
+        // upstream 0.4.8: the SAIC theme (SKIN_THEME_CONFIG) changed by another app does not go through uiMode: listened here
+        try {
+            ctx.getContentResolver().registerContentObserver(android.provider.Settings.System.getUriFor(SKIN_KEY), false,
+                    new android.database.ContentObserver(work) {
+                        @Override
+                        public void onChange(boolean self) {
+                            work.removeCallbacks(skinDrift);
+                            work.postDelayed(skinDrift, 1500);
+                        }
+                    });
+        } catch (Throwable ignored) {
+        }
     }
+
+    private final Runnable skinDrift = () -> checkDrift(SKIN_KEY + " change");
 
     public static synchronized DayNight get(Context c) {
         if (instance == null) instance = new DayNight(c);
@@ -66,11 +115,16 @@ public final class DayNight {
         listener = l;
         work.removeCallbacks(tick);
         work.post(tick);
+        work.post(this::startLightSensor);
+        // another app (or the SAIC system) may put its theme back a few seconds after ours
+        work.postDelayed(() -> checkDrift("check 30 s after start"), 30_000);
+        work.postDelayed(() -> checkDrift("check 120 s after start"), 120_000);
         new Thread(this::ensureLocationPermission, "mg4-location").start();
     }
 
     public void stop() {
         work.removeCallbacksAndMessages(null);
+        stopLightSensor();
         listener = null;
     }
 
@@ -85,7 +139,38 @@ public final class DayNight {
     /** The system changed uiMode: re-evaluate right away and again after the confirmation time. */
     public void onConfigurationChanged() {
         work.post(() -> evaluate(false));
+        work.postDelayed(() -> checkDrift("configuration change"), 1500);
         work.postDelayed(() -> evaluate(false), CONFIRM_MS + 1000);
+    }
+
+    /**
+     * The headlights became readable (CarService ready) or the source changed: re-read and decide RIGHT AWAY, without
+     * the 60 s confirmation; the home is rebuilt if the theme changes.
+     */
+    public static void redecideNow(String why) {
+        DayNight d = instance;
+        if (d == null) return;
+        d.work.post(() -> d.redecide(why));
+    }
+
+    private synchronized void redecide(String why) {
+        boolean target;
+        try {
+            target = compute();
+        } catch (Throwable e) {
+            Diag.error("theme.state", e.toString());
+            return;
+        }
+        pending = null;
+        Diag.put("theme.redecision", why + " · source " + source + " → " + (target ? "day" : "night")
+                + (applied != null && applied == target ? " (already)" : ""));
+        if (applied != null && applied == target) {
+            writeDiag();
+            return;
+        }
+        applyNow(target, "immediate: " + why);
+        Listener l = listener;
+        if (l != null) h.post(() -> l.onThemeChange(target));
     }
 
     /** Automatic theme to apply now (on the first call it is computed right away, without waiting). */
@@ -108,12 +193,18 @@ public final class DayNight {
             applyNow(target, applied == null ? "startup" : "immediate");
             return;
         }
+        // a tunnel already has its own 10 s of confirmation (sensor); the rest 60 s and no more than one change a minute
         if (applied == target) {
             pending = null;
+        } else if (tunnel) {
+            pending = null;
+            applyNow(target, "tunnel (light sensor, 10 s)");
+            Listener l = listener;
+            if (l != null) h.post(() -> l.onThemeChange(target));
         } else if (pending == null || pending != target) {
             pending = target;
             pendingSince = now;
-        } else if (now - pendingSince >= CONFIRM_MS) {
+        } else if (now - pendingSince >= CONFIRM_MS && now - appliedAt >= MIN_GAP_MS) {
             pending = null;
             applyNow(target, "confirmed after 60 s");
             Listener l = listener;
@@ -145,13 +236,24 @@ public final class DayNight {
         return lastSunElevation;
     }
 
+    /** The current decision comes from the light sensor (tunnel). */
+    public boolean tunnelNow() {
+        return tunnel;
+    }
+
+    /** Reason of the current decision (Function check). */
+    public String reason() {
+        return reason;
+    }
+
     public boolean uiStuck() {
         return sp.getBoolean(K_UI_STUCK, false);
     }
 
     private void applyNow(boolean day, String how) {
         applied = day;
-        lastChange = new SimpleDateFormat("dd/MM HH:mm:ss", Locale.ITALY).format(new Date()) + " (" + how + ")";
+        appliedAt = SystemClock.elapsedRealtime();
+        lastChange = new SimpleDateFormat("dd/MM HH:mm:ss", Locale.US).format(new Date()) + " (" + how + ")";
         writeDiag();
         syncSystem("launcher decision (" + how + ")");
     }
@@ -162,60 +264,143 @@ public final class DayNight {
     public static final String SKIN_KEY = "SKIN_THEME_CONFIG";
     /** Broadcast that makes the SAIC launcher, SystemUI, Clima and the other SAIC apps reload the theme. */
     public static final String SKIN_ACTION = "com.saicmotor.changeSkin";
+    /** SAIC "automatic theme" (Settings → General): 1 = the system follows the position lights, 0 = manual, -1 absent. */
+    public static final String SKIN_MODE_KEY = "screen_skin_mode";
+    private static final String K_SKIN_ABSENT = "themeSkinAbsent", K_SKIN_MODE_BEFORE = "themeSaicModeBefore";
 
     private volatile String sysTxt = "not written yet";
+
+    /** Manual choice (Day/Night) or, in Automatic, the launcher's decision; null if not decided yet. */
+    private Boolean wantedDay() {
+        String mode = sp.getString("theme", "auto");
+        return com.mg4.launcher.ui.Prefs.THEME_DAY.equals(mode) ? Boolean.TRUE : com.mg4.launcher.ui.Prefs.THEME_NIGHT.equals(mode) ? Boolean.FALSE : applied;
+    }
 
     /**
      * Writes the effective theme to the system (manual Day/Night choice, otherwise the automatic one).
      * On SWI69 R45 the system-wide theme does not go through UiModeManager: the CarAdapterService service
      * (AutoSkinObserver) and Settings (GeneralModel) write Settings.System SKIN_THEME_CONFIG (0 dark, 1 light)
      * and send the com.saicmotor.changeSkin broadcast; the SAIC launcher, SystemUI and the other apps read it back.
-     * The same is done here. It is written only when the value differs: on launcher decisions, at startup and when
-     * the manual choice changes; never on every tick.
+     * The same is done here, plus UiModeManager. It is written only when the value differs: on launcher decisions, at
+     * startup and when the manual choice changes; never on every tick.
      */
     public void syncSystem(String why) {
-        work.post(() -> {
-            String mode = sp.getString("theme", "auto");
-            Boolean day = com.mg4.launcher.ui.Prefs.THEME_DAY.equals(mode) ? Boolean.TRUE : com.mg4.launcher.ui.Prefs.THEME_NIGHT.equals(mode) ? Boolean.FALSE : applied;
-            if (day == null) return;
-            String at = new SimpleDateFormat("HH:mm:ss", Locale.ITALY).format(new Date());
-            int want = day ? 1 : 0;
-            android.content.ContentResolver cr = ctx.getContentResolver();
-            String auto = "";
+        work.post(() -> syncNow(why));
+    }
+
+    /** true if SKIN_THEME_CONFIG does not exist on this car: no Settings writes, only broadcast and UiModeManager. */
+    public boolean skinAbsent() {
+        return sp.getBoolean(K_SKIN_ABSENT, false);
+    }
+
+    private int readInt(String key) {
+        try {
+            return android.provider.Settings.System.getInt(ctx.getContentResolver(), key, -1);
+        } catch (Throwable e) {
+            return -1;
+        }
+    }
+
+    private void syncNow(String why) {
+        driftWrites.clear();   // new launcher decision → the ping-pong protection starts over
+        driftStopped = false;
+        String mode = sp.getString("theme", "auto");
+        boolean manual = com.mg4.launcher.ui.Prefs.THEME_DAY.equals(mode) || com.mg4.launcher.ui.Prefs.THEME_NIGHT.equals(mode);
+        android.content.ContentResolver cr = ctx.getContentResolver();
+        String at = new SimpleDateFormat("HH:mm:ss", Locale.US).format(new Date());
+        int skinBefore = readInt(SKIN_KEY), modeBefore = readInt(SKIN_MODE_KEY);
+        StringBuilder note = new StringBuilder();
+        // a) car without SKIN_THEME_CONFIG (read -1 with screen_skin_mode -1): never write to Settings
+        if (!skinAbsent() && skinBefore < 0 && modeBefore < 0) {
+            sp.edit().putBoolean(K_SKIN_ABSENT, true).apply();
+            Diag.put("theme.systemAbsent", "SKIN_THEME_CONFIG and screen_skin_mode do not exist on this car: only the "
+                    + SKIN_ACTION + " broadcast and UiModeManager, no Settings writes");
+        }
+        // b) upstream 0.4.8: SAIC "automatic theme" on → set to manual (also with Automatic), otherwise the system puts its
+        //    own theme back after 3 s. The previous value is remembered and restored on uninstall.
+        if (!skinAbsent() && modeBefore == 1) {
             try {
-                auto = " · SAIC automatic theme (screen_skin_mode) " + android.provider.Settings.System.getInt(cr, "screen_skin_mode", -1);
+                android.provider.Settings.System.putInt(cr, SKIN_MODE_KEY, 0);
+                if (sp.getInt(K_SKIN_MODE_BEFORE, -1) < 0) sp.edit().putInt(K_SKIN_MODE_BEFORE, 1).apply();
+                note.append(" · SAIC automatic theme set to manual (was 1): the launcher decides the theme");
+            } catch (Throwable e) {
+                note.append(" · screen_skin_mode not written (").append(e.getClass().getSimpleName()).append(")");
+            }
+        }
+        int modeNow = readInt(SKIN_MODE_KEY);
+        String head = "screen_skin_mode " + modeBefore + (modeNow != modeBefore ? " → " + modeNow : "") + " · " + SKIN_KEY + " " + skinBefore;
+        Boolean day = wantedDay();
+        if (day == null) return;
+        int want = day ? 1 : 0;
+        String res;
+        if (skinAbsent()) {
+            res = "broadcast and UiModeManager only (" + uiMode(day) + ")";
+            try {
+                ctx.sendBroadcast(new android.content.Intent(SKIN_ACTION));
             } catch (Throwable ignored) {
             }
+        } else if (skinBefore == want) {
+            res = "already " + (day ? "day" : "night");
+        } else {
             try {
-                int now = android.provider.Settings.System.getInt(cr, SKIN_KEY, -1);
-                if (now == want) {
-                    sysTxt = "already " + (day ? "day" : "night") + " (" + SKIN_KEY + " " + now + ") · checked at " + at + " · " + why + auto;
-                } else {
-                    boolean ok = android.provider.Settings.System.putInt(cr, SKIN_KEY, want);
-                    ctx.sendBroadcast(new android.content.Intent(SKIN_ACTION));
-                    int after = android.provider.Settings.System.getInt(cr, SKIN_KEY, -1);
-                    sysTxt = "written " + (day ? "day" : "night") + " (" + SKIN_KEY + " " + now + " → " + want + ", broadcast " + SKIN_ACTION
-                            + ") · at " + at + " · result " + (ok && after == want ? "ok" : "error (system says " + after + ")")
-                            + " · " + why + auto;
-                }
+                boolean ok = android.provider.Settings.System.putInt(cr, SKIN_KEY, want);
+                ctx.sendBroadcast(new android.content.Intent(SKIN_ACTION));
+                int after = readInt(SKIN_KEY);
+                res = "written " + skinBefore + " → " + want + " with broadcast " + SKIN_ACTION + " · result " + (ok && after == want ? "ok" : "error (system says " + after + ")");
+            } catch (IllegalArgumentException e) {
+                // SKIN_THEME_CONFIG does not exist on this car: one log line, then never write again
+                sp.edit().putBoolean(K_SKIN_ABSENT, true).apply();
+                Diag.put("theme.systemAbsent", "writing " + SKIN_KEY + " refused (IllegalArgumentException): from now on broadcast and UiModeManager only");
+                ctx.sendBroadcast(new android.content.Intent(SKIN_ACTION));
+                res = "not written (no system theme) · " + uiMode(day);
             } catch (Throwable e) {
-                sysTxt = "written " + (day ? "day" : "night") + " · at " + at + " · result error " + e.getClass().getSimpleName()
-                        + " · " + why + auto;
+                res = "error " + e.getClass().getSimpleName();
             }
-            Diag.put("theme.system", sysTxt);
-            // read back 3 s later: if the SAIC service rewrote it, it shows in the log (no repeated rewriting)
-            final int wanted = want;
-            work.postDelayed(() -> {
-                int v = -1;
-                try {
-                    v = android.provider.Settings.System.getInt(ctx.getContentResolver(), SKIN_KEY, -1);
-                } catch (Throwable ignored) {
-                }
-                appliedOk = v == wanted;
-                Diag.put("theme.system", sysTxt + " · after 3 s: " + (v == 1 ? "day" : v == 0 ? "night" : "unreadable")
-                        + (appliedOk ? "" : " (DIFFERENT from what was written)"));
-            }, 3000);
-        });
+        }
+        if (!skinAbsent()) res += " · " + uiMode(day);   // upstream 0.4.8: UiModeManager too, only if different
+        sysTxt = (day ? "day" : "night") + (manual ? " (manual choice)" : " (launcher automatic)") + " · " + res + " · before: "
+                + head + note + " · at " + at + " · " + why;
+        Diag.put("theme.system", sysTxt);
+        if (skinAbsent()) {
+            appliedOk = true;
+            return;
+        }
+        // read back 3 s later: if the SAIC service rewrote it, it shows in the log (no repeated rewriting here)
+        final int wanted = want;
+        work.postDelayed(() -> {
+            int v = readInt(SKIN_KEY), m = readInt(SKIN_MODE_KEY);
+            appliedOk = v == wanted;
+            int ui = ctx.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+            Diag.put("theme.system", sysTxt + " · after 3 s: " + (v == 1 ? "day" : v == 0 ? "night" : "unreadable")
+                    + " (screen_skin_mode " + m + ")" + (appliedOk ? "" : " (DIFFERENT from what was written)") + " · uiMode "
+                    + (ui == Configuration.UI_MODE_NIGHT_YES ? "night" : ui == Configuration.UI_MODE_NIGHT_NO ? "day" : "undefined"));
+        }, 3000);
+    }
+
+    /** The theme in UiModeManager too, only when different (platform signature permission). */
+    private String uiMode(boolean day) {
+        try {
+            android.app.UiModeManager um = (android.app.UiModeManager) ctx.getSystemService(Context.UI_MODE_SERVICE);
+            int m = day ? android.app.UiModeManager.MODE_NIGHT_NO : android.app.UiModeManager.MODE_NIGHT_YES;
+            if (um.getNightMode() != m) um.setNightMode(m);
+            return "UiModeManager " + (um.getNightMode() == m ? "ok" : "not changed");
+        } catch (Throwable e) {
+            return "UiModeManager error " + e.getClass().getSimpleName();
+        }
+    }
+
+    /** On uninstall from the launcher: the SAIC "automatic theme" goes back to what it was before our manual choice. */
+    public static void restoreSaicMode(Context c) {
+        SharedPreferences p = com.mg4.launcher.ui.Prefs.sp(c);
+        int saved = p.getInt(K_SKIN_MODE_BEFORE, -1);
+        if (saved < 0 || p.getBoolean(K_SKIN_ABSENT, false)) return;
+        try {
+            android.provider.Settings.System.putInt(c.getContentResolver(), SKIN_MODE_KEY, saved);
+            p.edit().remove(K_SKIN_MODE_BEFORE).commit();
+            Diag.put("theme.system", "uninstall: SAIC automatic theme set back to " + saved);
+        } catch (Throwable e) {
+            Diag.put("theme.system", "uninstall: SAIC automatic theme not restored (" + e.getClass().getSimpleName() + ")");
+        }
     }
 
     /** Theme currently written in the system: true day, false night, null unreadable (Function check). */
@@ -228,6 +413,57 @@ public final class DayNight {
         }
     }
 
+    // ---- system theme changed by another app ----------------------------------------------------
+    //
+    // If the system is no longer on the theme decided by the launcher, it is rewritten. At most 3 rewrites in 10 minutes:
+    // then it stops (another app keeps changing it) until the next launcher decision. Only on the "work" thread.
+    private static final int DRIFT_MAX = 3;
+    private static final long DRIFT_WINDOW_MS = 10 * 60_000L;
+    private final java.util.ArrayDeque<Long> driftWrites = new java.util.ArrayDeque<>();
+    private boolean driftStopped;
+
+    private void checkDrift(String when) {
+        Boolean day = wantedDay();
+        if (day == null || driftStopped) return;
+        try {
+            android.app.UiModeManager um = (android.app.UiModeManager) ctx.getSystemService(Context.UI_MODE_SERVICE);
+            int wantUi = day ? android.app.UiModeManager.MODE_NIGHT_NO : android.app.UiModeManager.MODE_NIGHT_YES;
+            int wantSkin = day ? 1 : 0;
+            int nowUi = um.getNightMode();
+            int nowSkin = skinAbsent() ? wantSkin : readInt(SKIN_KEY);
+            if (nowUi == wantUi && (nowSkin == wantSkin || nowSkin < 0)) return;
+            long t = SystemClock.elapsedRealtime();
+            while (!driftWrites.isEmpty() && t - driftWrites.peekFirst() > DRIFT_WINDOW_MS) driftWrites.removeFirst();
+            String was = nowSkin >= 0 && nowSkin != wantSkin ? (nowSkin == 1 ? "day" : "night") + " (" + SKIN_KEY + ")" : nightName(nowUi);
+            if (driftWrites.size() >= DRIFT_MAX) {
+                driftStopped = true;
+                Diag.put("theme.system", "another app keeps changing it (" + DRIFT_MAX + " rewrites in 10 minutes): "
+                        + "stopping until the next launcher decision · the system is now " + was);
+                return;
+            }
+            driftWrites.addLast(t);
+            String skinRes = "";
+            if (nowSkin >= 0 && nowSkin != wantSkin) {
+                android.provider.Settings.System.putInt(ctx.getContentResolver(), SKIN_KEY, wantSkin);
+                ctx.sendBroadcast(new android.content.Intent(SKIN_ACTION));
+                skinRes = " · " + SKIN_KEY + " " + (readInt(SKIN_KEY) == wantSkin ? "ok" : "error");
+            }
+            if (um.getNightMode() != wantUi) um.setNightMode(wantUi);
+            int after = um.getNightMode();
+            String at = new SimpleDateFormat("HH:mm:ss", Locale.US).format(new Date());
+            sysTxt = "realigned: the system had switched to " + was + " by itself · written " + (day ? "day" : "night")
+                    + " at " + at + skinRes + " · UiModeManager " + (after == wantUi ? "ok" : "error (still " + nightName(after) + ")") + " · " + when;
+            Diag.put("theme.system", sysTxt);
+        } catch (Throwable e) {
+            Diag.error("theme.system", "realignment: " + e.getClass().getSimpleName());
+        }
+    }
+
+    private static String nightName(int m) {
+        return m == android.app.UiModeManager.MODE_NIGHT_YES ? "night" : m == android.app.UiModeManager.MODE_NIGHT_NO ? "day"
+                : m == android.app.UiModeManager.MODE_NIGHT_AUTO ? "auto" : String.valueOf(m);
+    }
+
     private volatile boolean appliedOk = true;
 
     /** True if the effective theme of the configuration matches the one written (last check). */
@@ -237,10 +473,8 @@ public final class DayNight {
 
     /** For the Function check: [wanted theme (true day), system theme read back], null if not decided or unreadable. */
     public Boolean[] systemCheck() {
-        String mode = sp.getString("theme", "auto");
-        Boolean day = com.mg4.launcher.ui.Prefs.THEME_DAY.equals(mode) ? Boolean.TRUE : com.mg4.launcher.ui.Prefs.THEME_NIGHT.equals(mode) ? Boolean.FALSE : applied;
         // 0.4.4 (SWI69): the system theme is SKIN_THEME_CONFIG (0 dark, 1 light)
-        return new Boolean[]{day, systemDay()};
+        return new Boolean[]{wantedDay(), systemDay()};
     }
 
     public String systemTxt() {
@@ -256,12 +490,9 @@ public final class DayNight {
         int ui = ctx.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
         int uiNight = ui == Configuration.UI_MODE_NIGHT_YES ? 1 : ui == Configuration.UI_MODE_NIGHT_NO ? 0 : -1;
         uiTxt = uiNight == 1 ? "night" : uiNight == 0 ? "day" : "undefined";
-        int mgr = -1;
         try {
             android.app.UiModeManager um = (android.app.UiModeManager) ctx.getSystemService(Context.UI_MODE_SERVICE);
-            int m = um.getNightMode();
-            mgr = m == android.app.UiModeManager.MODE_NIGHT_YES ? 1 : m == android.app.UiModeManager.MODE_NIGHT_NO ? 0 : -1;
-            mgrTxt = mgr == 1 ? "night" : mgr == 0 ? "day" : m == android.app.UiModeManager.MODE_NIGHT_AUTO ? "auto" : String.valueOf(m);
+            mgrTxt = nightName(um.getNightMode());
         } catch (Throwable e) {
             mgrTxt = "?";
         }
@@ -269,16 +500,8 @@ public final class DayNight {
         CarProps p = VehicleClient.carProps();
         if (p != null && p.ready()) nightProp = p.getBoolQuiet(CarProps.NIGHT_MODE);
         nightPropTxt = nightProp == 1 ? "night" : nightProp == 0 ? "day" : "absent";
-        boolean sysNight = uiNight == 1 || mgr == 1 || nightProp == 1;
         long wall = System.currentTimeMillis();
         trackUiChanges(uiNight, wall);
-        long prevSeen = sp.getLong(K_SYS_NIGHT_AT, 0);
-        boolean changed = lastUiNight >= 0 && uiNight >= 0 && uiNight != lastUiNight;
-        // written only when needed (at most once an hour), not on every tick
-        if ((sysNight || changed) && wall - prevSeen > 60 * 60_000L) sp.edit().putLong(K_SYS_NIGHT_AT, wall).apply();
-        if (uiNight >= 0) lastUiNight = uiNight;
-        long seen = sp.getLong(K_SYS_NIGHT_AT, 0);
-        boolean reliable = seen > 0 && wall - seen < RELIABLE_WINDOW_MS && wall >= seen;
 
         // c) sun (always computed, also needed for the headlights and the diagnostics)
         double[] loc = location();
@@ -291,19 +514,136 @@ public final class DayNight {
         int lights = VehicleClient.lights();
         lightsTxt = lights == 1 ? "on" : lights == 0 ? "off" : "unreadable";
 
-        // 1.0.4 (point A): the system uiMode is NO longer a source. It used to be changed by the SAIC launcher/settings
-        // service; with our launcher nobody changed it and it stayed on "night". Now we decide it (headlights →
-        // sunrise/sunset) and WRITE it to the system (syncSystem). uiMode, UiModeManager and NIGHT_MODE stay in the log.
+        // 1.0.4 (point A): the system uiMode is NO longer a source: we decide it and WRITE it to the system
+        // (syncSystem). uiMode, UiModeManager and NIGHT_MODE stay in the log only.
         uiStuckTxt = "";
-        boolean sunNight = sun.elevation < -0.833;
-        if (lights >= 0) {
-            // with the sun high, lights on means daytime running lights or a tunnel: stays day
-            boolean night = sunNight || (lights == 1 && sun.elevation < 6);
-            source = "headlights (" + lightsTxt + ") + sun";
-            return !night;
+        Decision d = decide(sun.elevation, lights, luxState(sun.elevation));
+        tunnel = d.tunnel;
+        reason = d.reason;
+        source = "sun " + Math.round(sun.elevation) + "° · headlights " + lightsTxt + " · light sensor " + luxTxt();
+        String dec = (d.day ? "day" : "night") + " · " + d.reason;
+        if (!dec.equals(lastDecision)) {
+            // one line only when the choice or the reason changes, not on every tick
+            lastDecision = dec;
+            Diag.put("theme.decision", "sun " + String.format(Locale.US, "%.1f", sun.elevation) + "° · headlights " + lightsTxt
+                    + " · light sensor " + luxTxt() + " → " + dec);
         }
-        source = "time (sunrise/sunset)";
-        return !sunNight;
+        return d.day;
+    }
+
+    /** Result of the sun rule. */
+    static final class Decision {
+        final boolean day, tunnel;
+        final String reason;
+
+        Decision(boolean day, boolean tunnel, String reason) {
+            this.day = day;
+            this.tunnel = tunnel;
+            this.reason = reason;
+        }
+    }
+
+    /** Light sensor state for tunnels: 1 dark for at least 10 s, 0 light for at least 10 s, -1 not usable / in between. */
+    static final int LUX_NONE = -1, LUX_BRIGHT = 0, LUX_TUNNEL = 1;
+
+    /**
+     * The rule (pure). elevation: sun degrees; lights: 1 on, 0 off, -1 unreadable; lux: LUX_TUNNEL / LUX_BRIGHT / LUX_NONE.
+     */
+    static Decision decide(double elevation, int lights, int lux) {
+        if (elevation > SUN_HIGH) {
+            if (lux == LUX_TUNNEL) return new Decision(false, true, "tunnel: light sensor dark for 10 s with the sun high");
+            // with 10 s of measured light (tunnel exit) day comes back right away, without the 60 s
+            if (lux == LUX_BRIGHT) return new Decision(true, true, "sun high, light sensor bright for 10 s");
+            return new Decision(true, false, lights == 1 ? "sun high: day even with the headlights on" : "sun high");
+        }
+        if (elevation < HORIZON) return new Decision(false, false, "sun below the horizon");
+        if (lights == 1) return new Decision(false, false, "sun low and headlights on: early night");
+        return new Decision(true, false, "sun low, headlights " + (lights == 0 ? "off" : "unreadable"));
+    }
+
+    // ---- light sensor for tunnels ------------------------------------------------------------------------------
+
+    private android.hardware.SensorManager luxSm;
+    private android.hardware.SensorEventListener luxListener;
+    private volatile float lux = Float.NaN;
+    /** Start of the current dark / light (elapsedRealtime), 0 = not in that state. Only on the "work" thread. */
+    private volatile long darkSince, brightSince;
+    private boolean luxPosted;
+
+    private void startLightSensor() {
+        if (luxListener != null) return;
+        try {
+            luxSm = (android.hardware.SensorManager) ctx.getSystemService(Context.SENSOR_SERVICE);
+            android.hardware.Sensor light = luxSm == null ? null : luxSm.getDefaultSensor(android.hardware.Sensor.TYPE_LIGHT);
+            if (light == null) return;
+            luxListener = new android.hardware.SensorEventListener() {
+                @Override
+                public void onSensorChanged(android.hardware.SensorEvent e) {
+                    if (e.values == null || e.values.length == 0) return;
+                    onLux(e.values[0]);   // already on the "work" thread (registerListener with its Handler)
+                }
+
+                @Override
+                public void onAccuracyChanged(android.hardware.Sensor s, int a) {
+                }
+            };
+            // one event per second is enough (SENSOR_DELAY_NORMAL is 200 ms): 1 s in microseconds
+            luxSm.registerListener(luxListener, light, 1_000_000, work);
+        } catch (Throwable e) {
+            luxListener = null;
+            Diag.error("theme.decision", "light sensor: " + e.getClass().getSimpleName());
+        }
+    }
+
+    private void stopLightSensor() {
+        try {
+            if (luxSm != null && luxListener != null) luxSm.unregisterListener(luxListener);
+        } catch (Throwable ignored) {
+        }
+        luxListener = null;
+    }
+
+    /** On the "work" thread. Tracks dark/light times and, after 10 s with the sun high, re-evaluates right away. */
+    private void onLux(float v) {
+        lux = v;
+        long now = SystemClock.elapsedRealtime();
+        if (v >= LUX_DAY && lastSunElevation > SUN_HIGH && !sp.getBoolean(K_LUX_OK, false)) {
+            sp.edit().putBoolean(K_LUX_OK, true).apply();
+            Diag.put("theme.decision", "light sensor reliable: " + Math.round(v) + " lux with the sun at " + Math.round(lastSunElevation)
+                    + "° (from now on it counts for tunnels)");
+        }
+        if (v < LUX_DARK) {
+            brightSince = 0;
+            if (darkSince == 0) darkSince = now;
+        } else if (v >= LUX_LIGHT) {
+            darkSince = 0;
+            if (brightSince == 0) brightSince = now;
+        } else {
+            darkSince = 0;
+            brightSince = 0;
+        }
+        // re-evaluation when one of the two states reaches 10 s (once, not on every event)
+        long since = darkSince != 0 ? darkSince : brightSince;
+        if (since != 0 && now - since >= TUNNEL_MS && !luxPosted && sp.getBoolean(K_LUX_OK, false) && lastSunElevation > SUN_HIGH) {
+            luxPosted = true;
+            evaluate(false);
+        }
+        if (since == 0 || now - since < TUNNEL_MS) luxPosted = false;
+    }
+
+    private int luxState(double elevation) {
+        if (!sp.getBoolean(K_LUX_OK, false) || elevation <= SUN_HIGH) return LUX_NONE;
+        long now = SystemClock.elapsedRealtime();
+        if (darkSince != 0 && now - darkSince >= TUNNEL_MS) return LUX_TUNNEL;
+        if (brightSince != 0 && now - brightSince >= TUNNEL_MS) return LUX_BRIGHT;
+        return LUX_NONE;
+    }
+
+    private String luxTxt() {
+        if (luxListener == null) return "absent";
+        float v = lux;
+        String n = Float.isNaN(v) ? "reading" : Math.round(v) + " lux";
+        return n + (sp.getBoolean(K_LUX_OK, false) ? "" : " (not used: never measured daylight)");
     }
 
     // ---- uiMode stuck (1.0.3) -------------------------------------------------------------------
@@ -344,14 +684,10 @@ public final class DayNight {
         if (e != null) e.apply();
     }
 
-    private void markStuck(String why) {
-        sp.edit().putBoolean(K_UI_STUCK, true).putString(K_UI_STUCK_WHY, why).apply();
-    }
-
     private String uiHistoryTxt() {
         long at = sp.getLong(K_UI_CHANGED_AT, 0);
         long onH = (sp.getLong(K_UI_ON_MS, 0) + onPending) / 3_600_000L;
-        return "last uiMode change " + (at == 0 ? "never seen" : new SimpleDateFormat("dd/MM HH:mm", Locale.ITALY).format(new Date(at)))
+        return "last uiMode change " + (at == 0 ? "never seen" : new SimpleDateFormat("dd/MM HH:mm", Locale.US).format(new Date(at)))
                 + " (" + onH + " h powered on since)";
     }
 
@@ -457,13 +793,10 @@ public final class DayNight {
         c.set(Calendar.SECOND, 0);
         c.set(Calendar.MILLISECOND, 0);
         long ms = c.getTimeInMillis() + Math.round(minutesUtc * 60_000);
-        return new SimpleDateFormat("HH:mm", Locale.ITALY).format(new Date(ms));
+        return new SimpleDateFormat("HH:mm", Locale.US).format(new Date(ms));
     }
 
     // ---- tema.candidati: all day/night signals that can be read ----------------------------------
-
-    private float lastLux = Float.NaN;
-    private boolean luxAsked;
 
     private void candidates() {
         StringBuilder sb = new StringBuilder();
@@ -477,32 +810,8 @@ public final class DayNight {
             sb.append("CarService not ready");
         }
         sb.append(" · headlights (service) ").append(VehicleClient.lightsDescription());
-        // light sensor
-        try {
-            android.hardware.SensorManager sm = (android.hardware.SensorManager) ctx.getSystemService(Context.SENSOR_SERVICE);
-            android.hardware.Sensor light = sm == null ? null : sm.getDefaultSensor(android.hardware.Sensor.TYPE_LIGHT);
-            if (light == null) sb.append(" · light sensor absent");
-            else {
-                sb.append(" · light sensor ").append(Float.isNaN(lastLux) ? "reading" : Math.round(lastLux) + " lux");
-                if (!luxAsked) {
-                    luxAsked = true;
-                    sm.registerListener(new android.hardware.SensorEventListener() {
-                        @Override
-                        public void onSensorChanged(android.hardware.SensorEvent e) {
-                            lastLux = e.values[0];
-                            sm.unregisterListener(this);   // one reading is enough for the diagnostics
-                            luxAsked = false;
-                        }
-
-                        @Override
-                        public void onAccuracyChanged(android.hardware.Sensor s, int a) {
-                        }
-                    }, light, android.hardware.SensorManager.SENSOR_DELAY_NORMAL);
-                }
-            }
-        } catch (Throwable e) {
-            sb.append(" · light sensor error");
-        }
+        // light sensor (read continuously for tunnels)
+        sb.append(" · light sensor ").append(luxTxt());
         // system settings related to day/night or brightness
         sb.append(" · settings ").append(settingsMatching());
         try {

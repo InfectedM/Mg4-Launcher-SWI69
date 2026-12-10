@@ -92,6 +92,8 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
         // upstream 0.4.8/0.6.9/0.7.0: original camera kept available, reverse gear safety net (always a camera in R)
         com.mg4.launcher.svc.RetroNet.start(this, vehicle);
         com.mg4.launcher.svc.OrigCamera.ensureAsync(this, "launcher start");
+        // upstream 0.6.x: car colour for the other MG4 apps (Settings.Global mg4_car_color), only if different
+        com.mg4.launcher.svc.CarColorShare.publish(this, Prefs.CAR_COLORS[prefs.carColorIndex()]);
         com.mg4.launcher.svc.SelfCheck.scheduleAfterUpdate(this, updater.currentVersion());
         // 1.0.4 (point F): charging animation pack for the chosen color (in the background, if enabled)
         android.os.Handler later = new android.os.Handler(android.os.Looper.getMainLooper());
@@ -911,6 +913,11 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
 
     @Override
     public void launch(String pkg, String cls) {
+        // upstream 0.6.3: the Radio key opens MG4 Radio when it is active on this car, otherwise the original app
+        if (com.mg4.launcher.svc.RadioApp.isOriginal(pkg, cls)) {
+            com.mg4.launcher.svc.RadioApp.open(this, () -> catalog.launchComponent(pkg, cls));
+            return;
+        }
         catalog.launchComponent(pkg, cls);
     }
 

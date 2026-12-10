@@ -530,6 +530,15 @@ PL = {
     # --- InfectedM fork 0.4.6: Windows (automatic closing, based on WinClose) ---
     'sec_windows': 'Szyby',
     'sec_windows_sub': 'Automatyczne zamykanie, tryb każdej szyby',
+    # phase 5 radiotheme
+    'set_quick_count': 'Szybkie aplikacje obok Mapa/Media',
+    'set_quick_count_sub': 'Ile przycisków pokazać, od żadnego do 3. CarPlay i Android Auto są na dolnym pasku.',
+    'set_quick_apps': 'Szybkie aplikacje',
+    'set_quick_apps_none': 'Nie wybrano aplikacji',
+    'set_quick_apps_pick': 'Wybierz',
+    'set_quick_pick_sub': 'Do %d aplikacji, w kolejności dotykania',
+    'chk_radio_app': 'Przycisk Radio',
+    'chk_shared_folder': 'Wspólny folder MG4',
     # phase 4 camera
     'cam360_auto': 'Automatycznie',
     'chk_reverse': 'Kamera na biegu wstecznym',

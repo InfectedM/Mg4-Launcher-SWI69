@@ -752,7 +752,10 @@ public final class VehicleClient {
             s.lightSwitch = sw == Integer.MIN_VALUE ? -1 : sw;
         }
         // 0.4.3: light state for the automatic theme (DayNight, same as SWI68): 1 on, 0 off, -1 not read
+        int lightsBefore = lightsState;
         lightsState = s.lowBeam == 1 || s.sideLight == 3 || s.lightSwitch == 1 ? 1 : s.lowBeam == 0 || s.sideLight >= 0 ? 0 : -1;
+        // upstream 0.4.6: lights unreadable before (service not ready at startup) and readable now: decide the theme right away
+        if (lightsBefore < 0 && lightsState >= 0) DayNight.redecideNow("headlights readable (" + (lightsState == 1 ? "on" : "off") + ")");
         lightsDesc = "low beam " + s.lowBeam + " · side lights " + s.sideLight + " · switch " + s.lightSwitch
                 + (lampStateOk ? " (lights service)" : " (CarService)");
         Diag.putQuiet("lights.headlights", "low beam " + s.lowBeam + " · side lights " + s.sideLight + " · switch " + s.lightSwitch
