@@ -27,6 +27,18 @@ credits stay in the README ("Sobre este fork").
   (`version`, `apk`, `size`, `notes`) and publish with `gh release create v<ver> <apk> --latest`.
   The in-car updater reads `releases/latest.json` from this fork.
 
+## Related projects (reference)
+Same author as the original launcher (Ernesto Micco), Italian code, no license file: use them as reference for how the
+car works; rewrite in English, credit in the README, never bring their log upload (LogSend) or their own updaters.
+- Original launcher: https://github.com/ernestomicco2026-cell/Mg4-Launcher-SWI69 (fork base; ported up to 0.7.0).
+- MG4 Radio (`com.mg4.radio`): https://github.com/ernestomicco2026-cell/MG4-Radio — built in as package `radio`.
+  Old shared folder (`preferiti.json`, `dab-elenco.json`, `loghi/`, see `svc/SharedMg4.java`) is untrusted input:
+  imported once, validated.
+- MG4 Energia (`com.mg4.energia`): https://github.com/ernestomicco2026-cell/MG4-Energy — built in as package `energy`.
+  Other MG4 apps read Settings.Global `mg4_car_color` (`svc/CarColorShare.java`) and treat the launcher as the theme
+  writer when `com.mg4.launcher` versionName ≥ 0.4.4 on SWI69.
+- MG4 Clima: https://github.com/ernestomicco2026-cell/HVAC-Clima-MG4 — built in as package `climate` (0.4.12).
+
 ## Compatibility
 - SWI69 (Color Radio MY23). Must stay compatible with the original HVAC app (`ICarHvacService`). The MG4 Clima screen is built in (package `climate`, from MG4 Clima 1.4.5, SWI69 only). The MG4 Energia screen (package `energy`, SWI69 only) and the MG4 Radio screen (package `radio`, over `svc/MediaClient`) are built in too. One accessibility service (`ClimateGuard`) replaces the original climate, Energy and radio apps (`EnergyGuard`, `RadioGuard`); the separate `com.mg4.clima`, `com.mg4.energia` and `com.mg4.radio` apps are uninstalled at start (`svc/OldApps`).
 - Preference keys stored in SharedPreferences are persistent data: renaming one needs a one-time migration.
