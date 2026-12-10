@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-<a href="releases/MG4Launcher-SWI69-0.5.0.apk"><img alt="Transferir 0.5.0" src="https://img.shields.io/badge/Transferir-0.5.0-2ea44f?style=for-the-badge&logo=android&logoColor=white"></a>
+<a href="releases/MG4Launcher-SWI69-0.5.1.apk"><img alt="Transferir 0.5.1" src="https://img.shields.io/badge/Transferir-0.5.1-2ea44f?style=for-the-badge&logo=android&logoColor=white"></a>
 </p>
 
 <p align="center">
@@ -228,7 +228,7 @@ SWI69.
 
 Tens de conseguir abrir um gestor de ficheiros no infoentretenimento.
 
-1. Copia `MG4Launcher-SWI69-0.5.0.apk` para uma pen USB formatada em **FAT32** ou **exFAT**.
+1. Copia `MG4Launcher-SWI69-0.5.1.apk` para uma pen USB formatada em **FAT32** ou **exFAT**.
 2. Liga-a ao carro, abre o gestor de ficheiros e toca no APK.
 3. Se o Android disser que não pode instalar apps desta origem: toca em **Definições**, ativa
    **Permitir desta origem** para o gestor de ficheiros e volta atrás.
@@ -243,7 +243,7 @@ Precisas de um computador com o [adb](https://developer.android.com/tools/releas
 O firmware MG pode bloquear a instalação normal de apps; a opção `-f` permite-a.
 
 ```bash
-adb install -r -f MG4Launcher-SWI69-0.5.0.apk
+adb install -r -f MG4Launcher-SWI69-0.5.1.apk
 adb shell cmd package set-home-activity com.mg4.launcher/.MainActivity
 ```
 
@@ -325,6 +325,24 @@ repositórios originais — o autor do launcher original aceita donativos em
 [PayPal](https://paypal.me/ErnestoMicco?locale.x=it_IT&country.x=IT).
 
 ## Versões
+
+#### 0.5.1 (fork InfectedM)
+**MG4 Energia** e **MG4 Radio**, de Ernesto Micco, passam a estar incluídas no launcher (como o MG4 Clima na 0.4.12);
+sem envio de registos nem atualizadores próprios.
+- **Ecrã de energia**: carregamento (limite, corrente AC, iniciar/parar, curva DC ou animação), programação (horários,
+  até ao limite, aquecimento da bateria), consumos, V2L (só se o carro o tiver), estatísticas (kWh AC/DC por dia e
+  semana, últimos carregamentos, curvas DC, exportação CSV para Download) e definições. Os comandos voltam a ler o
+  estado antes de enviar (P, carro ligado, valores aceites) e confirmam a mudança; iniciar/parar e V2L pedem
+  confirmação. Autoverificação só de leitura na primeira abertura.
+- Toque no carro / V2L e o atalho Energia abrem o ecrã de energia no separador certo.
+- **Ecrã de rádio**: FM/DAB com logótipo e género, favoritos ou mais ouvidas, lista com filtros e estrelas, pesquisa FM
+  com confirmação, definições (bloqueadas em andamento). A tecla Rádio abre-o.
+- As apps Energia e rádio originais são substituídas pelos ecrãs incluídos (mesmo serviço de acessibilidade do clima,
+  com proteção contra ciclos); ao fechar volta-se à app de onde se veio.
+- As apps separadas MG4 Clima, MG4 Radio e MG4 Energia são desinstaladas ao arrancar; favoritos e lista DAB da pasta
+  comum antiga importados uma vez.
+- Guardar registo com secções RÁDIO e ENERGIA; verificação de funções com itens de rádio e energia.
+- Janela **Novidades** da 0.5.1.
 
 #### 0.5.0 (fork InfectedM)
 Novidades do launcher original (0.4.5 → 0.7.0) trazidas para o fork, adaptadas e revistas; sem envio de registos.

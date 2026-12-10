@@ -770,6 +770,9 @@
     <string name="news_v0410_2" formatted="false">Il log mostra davvero i crash recenti delle app (prima la sezione restava vuota)</string>
     <string name="news_v0411_1" formatted="false">Codice ripulito e tradotto in inglese, registro diagnostico in inglese; invio dei log rimosso del tutto</string>
     <string name="news_v0411_2" formatted="false">Le impostazioni vengono trasferite automaticamente ai nuovi nomi interni: non si perde nulla</string>
+    <string name="news_v051_1" formatted="false">Schermata Energia integrata (da MG4 Energia): ricarica, programmazione, consumi, V2L, statistiche; i comandi chiedono conferma</string>
+    <string name="news_v051_2" formatted="false">Schermata Radio integrata (da MG4 Radio): FM/DAB, loghi, preferiti, elenco con filtri, ricerca FM</string>
+    <string name="news_v051_3" formatted="false">Sostituiscono le app Energia e radio originali; le app MG4 Clima, Radio ed Energia separate vengono disinstallate</string>
     <string name="news_v050_1" formatted="false">Novità del launcher originale fino alla 0.7.0: radio e sorgenti più affidabili all\'accensione, sorgente «App in riproduzione», meteo, ricarica wireless</string>
     <string name="news_v050_2" formatted="false">Pannello auto: consumo istantaneo, luci e gomme, telecamera delle frecce, pulsanti di ricarica a scelta, Spegni la vettura (solo in P)</string>
     <string name="news_v050_3" formatted="false">Profili di guida, sbrinamento rapido, Android Auto/CarPlay nel riquadro (opzione), retromarcia sempre con una telecamera, tasto 360 automatico</string>

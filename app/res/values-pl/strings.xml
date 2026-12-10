@@ -770,6 +770,9 @@
     <string name="news_v0410_2" formatted="false">Log naprawdę pokazuje ostatnie awarie aplikacji (wcześniej sekcja była pusta)</string>
     <string name="news_v0411_1" formatted="false">Kod uporządkowany i przetłumaczony na angielski, dziennik diagnostyczny po angielsku; wysyłanie logów całkowicie usunięte</string>
     <string name="news_v0411_2" formatted="false">Ustawienia są automatycznie przenoszone na nowe nazwy wewnętrzne: nic nie ginie</string>
+    <string name="news_v051_1" formatted="false">Wbudowany ekran Energii (z MG4 Energia): ładowanie, harmonogram, zużycie, V2L, statystyki; polecenia proszą o potwierdzenie</string>
+    <string name="news_v051_2" formatted="false">Wbudowany ekran Radia (z MG4 Radio): FM/DAB, logo, ulubione, lista z filtrami, wyszukiwanie FM</string>
+    <string name="news_v051_3" formatted="false">Zastępują oryginalne aplikacje Energia i radio; osobne aplikacje MG4 Clima, Radio i Energia są odinstalowywane</string>
     <string name="news_v050_1" formatted="false">Nowości z oryginalnego launchera do 0.7.0: pewniejsze radio i źródła przy uruchomieniu, źródło „Grająca aplikacja”, pogoda, ładowanie bezprzewodowe</string>
     <string name="news_v050_2" formatted="false">Panel auta: chwilowe zużycie, światła i opony, kamera kierunkowskazów, wybierane przyciski ładowania, Wyłącz auto (tylko w P)</string>
     <string name="news_v050_3" formatted="false">Profile jazdy, szybkie odmrażanie, Android Auto/CarPlay w panelu (opcja), cofanie zawsze z kamerą, automatyczny przycisk 360</string>

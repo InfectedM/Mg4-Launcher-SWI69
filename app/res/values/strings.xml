@@ -770,6 +770,9 @@
     <string name="news_v0410_2" formatted="false">The log now really shows recent app crashes (the section used to stay empty)</string>
     <string name="news_v0411_1" formatted="false">Code cleaned up and translated to English, diagnostic log in English; log upload removed entirely</string>
     <string name="news_v0411_2" formatted="false">Settings are moved automatically to the new internal names: nothing is lost</string>
+    <string name="news_v051_1" formatted="false">Built-in Energy screen (from MG4 Energia): charging, schedule, consumption, V2L, statistics; commands ask for confirmation</string>
+    <string name="news_v051_2" formatted="false">Built-in Radio screen (from MG4 Radio): FM/DAB, logos, favourites, list with filters, FM search</string>
+    <string name="news_v051_3" formatted="false">They replace the original Energy and radio apps; the separate MG4 Clima, Radio and Energia apps are uninstalled</string>
     <string name="news_v050_1" formatted="false">News from the original launcher up to 0.7.0: more reliable radio and sources at power-on, \'Playing app\' source, weather, wireless charging</string>
     <string name="news_v050_2" formatted="false">Car panel: instant consumption, lights and tyres, turn-signal camera, chosen charging buttons, Turn off the car (P only)</string>
     <string name="news_v050_3" formatted="false">Drive profiles, quick defrost, Android Auto/CarPlay in the panel (option), reverse always with a camera, automatic 360 key</string>

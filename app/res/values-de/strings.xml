@@ -770,6 +770,9 @@
     <string name="news_v0410_2" formatted="false">Das Log zeigt jetzt wirklich die letzten App-Abstürze (vorher blieb der Abschnitt leer)</string>
     <string name="news_v0411_1" formatted="false">Code bereinigt und ins Englische übersetzt, Diagnoseprotokoll auf Englisch; Log-Upload vollständig entfernt</string>
     <string name="news_v0411_2" formatted="false">Einstellungen werden automatisch auf die neuen internen Namen übertragen: nichts geht verloren</string>
+    <string name="news_v051_1" formatted="false">Integrierter Energie-Bildschirm (aus MG4 Energia): Laden, Zeitplan, Verbrauch, V2L, Statistik; Befehle fragen nach Bestätigung</string>
+    <string name="news_v051_2" formatted="false">Integrierter Radio-Bildschirm (aus MG4 Radio): FM/DAB, Logos, Favoriten, Liste mit Filtern, FM-Suche</string>
+    <string name="news_v051_3" formatted="false">Sie ersetzen die originalen Energie- und Radio-Apps; die separaten Apps MG4 Clima, Radio und Energia werden deinstalliert</string>
     <string name="news_v050_1" formatted="false">Neues vom Original-Launcher bis 0.7.0: zuverlässigere Radio- und Quellenwahl beim Start, Quelle „Spielende App\", Wetter, kabelloses Laden</string>
     <string name="news_v050_2" formatted="false">Fahrzeugbereich: Momentanverbrauch, Lichter und Reifen, Blinkerkamera, wählbare Ladetasten, Auto ausschalten (nur in P)</string>
     <string name="news_v050_3" formatted="false">Fahrprofile, Schnellenteisung, Android Auto/CarPlay im Bereich (Option), Rückwärtsgang immer mit Kamera, automatische 360-Taste</string>
