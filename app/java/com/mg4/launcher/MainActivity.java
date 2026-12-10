@@ -74,6 +74,7 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
             root.postDelayed(saveDiag, 15000);
             return;
         }
+        com.mg4.launcher.svc.BlackBox.start(this);   // phase 5: black box, local only (if accessibility did not start it already)
         catalog = new AppCatalog(this);
         vehicle = new VehicleClient(this);
         conn = new com.mg4.launcher.svc.ConnClient(this);
@@ -184,6 +185,8 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
             // Windows (fork): automatic closing when leaving the car, always runs in the background
             com.mg4.launcher.svc.Windows.get(this).start();
             com.mg4.launcher.svc.EmbedCheck.log(this);
+            // phase 5 (upstream 0.4.7): automatic full diagnostics, once per version (read only, kept in the launcher)
+            com.mg4.launcher.svc.DeepCheck.onPowerOn(this, "launcher start");
             // 0.4.2 (point 11a): at car power-on the last audio source actually used is resumed
             // upstream 0.4.6 (point 0b): media.start always written, even when the resume is not done
             if (android.os.SystemClock.elapsedRealtime() < 5 * 60_000L) media.resumeLastSource("power-on (launcher start)");
@@ -374,7 +377,11 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
                 screenOffAt = android.os.SystemClock.elapsedRealtime();
                 if (home != null) home.pauseChargeAnim();   // 0.4.4: charging animation stopped while the screen is off
             } else if (screenOffAt > 0 && android.os.SystemClock.elapsedRealtime() - screenOffAt > 5 * 60_000L) {
+                long off = android.os.SystemClock.elapsedRealtime() - screenOffAt;
                 screenOffAt = -1;
+                // phase 5 (upstream 0.4.6/0.4.7): new power-on for the boot timeline, function check wait and full diagnostics
+                com.mg4.launcher.svc.BootLog.powerOn("screen wake-up after " + (off / 60_000) + " min");
+                com.mg4.launcher.svc.DeepCheck.onPowerOn(MainActivity.this, "screen wake-up");
                 if (home != null) home.onScreenOn();
                 if (media != null) media.resumeLastSource("wake-up after power-off");
             }

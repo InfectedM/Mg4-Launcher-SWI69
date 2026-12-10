@@ -1658,6 +1658,17 @@ public final class SettingsView extends FrameLayout {
 
         col.addView(label(c, L.s(R.string.set_diag_section)), top(30));
         card = card(c);
+        // phase 5 (upstream 0.4.7): full diagnostics (read only), saved like "Save log"; automatic once per version
+        View deepBtn = button(c, L.s(R.string.deep_start), v -> startDeepCheck());
+        LinearLayout deepRow = row(c, L.s(R.string.deep_title), deepStatus != null ? deepStatus : L.s(R.string.deep_sub), deepBtn, false);
+        TextView deepSub = (TextView) ((ViewGroup) deepRow.getChildAt(0)).getChildAt(1);
+        deepSub.setSingleLine(false);
+        deepSubRef = new java.lang.ref.WeakReference<>(deepSub);
+        deepButtonRef = new java.lang.ref.WeakReference<>(deepBtn);
+        if (com.mg4.launcher.svc.DeepCheck.running()) deepButtonEnabled(false);
+        card.addView(deepRow);
+        card.addView(row(c, L.s(R.string.deep_auto), L.s(R.string.deep_auto_sub),
+                toggle(c, com.mg4.launcher.svc.DeepCheck.autoEnabled(c), on -> com.mg4.launcher.svc.DeepCheck.setAutoEnabled(c, on)), false));
         logSaveBtn = button(c, L.s(R.string.btn_save), v -> saveLog());
         LinearLayout sr = row(c, L.s(R.string.save_log), L.s(R.string.save_log_sub), logSaveBtn, false);
         logSaveSub = (TextView) ((ViewGroup) sr.getChildAt(0)).getChildAt(1);
@@ -1672,6 +1683,9 @@ public final class SettingsView extends FrameLayout {
         });
         card.addView(dr);
         col.addView(card, topFull(14));
+
+        // phase 5 (upstream 0.7.0): ADB debugging through the separate MG4 ADB app, only if it is installed
+        if (com.mg4.launcher.svc.AdbClient.installed(c)) adbCard(c, col);
 
         // 1.0.4 (point D): MG4 Store. If the user removed it the launcher does not put it back: reinstall from here
         // fork: only if this APK bundles the Store (builds without the Store have nothing to install)
@@ -1761,6 +1775,175 @@ public final class SettingsView extends FrameLayout {
             });
         }, "mg4-log").start();
     }
+
+    // ---- phase 5 (upstream 0.4.7): full diagnostics, local only ------------------------------------------------
+    /** Row of the page visible now: the diagnostics always updates that one, even if the page was rebuilt. */
+    private static java.lang.ref.WeakReference<TextView> deepSubRef = new java.lang.ref.WeakReference<>(null);
+    private static java.lang.ref.WeakReference<View> deepButtonRef = new java.lang.ref.WeakReference<>(null);
+    /** Last diagnostics state, for when the page is rebuilt while it runs. */
+    private static String deepStatus;
+
+    private static void deepButtonEnabled(boolean on) {
+        View b = deepButtonRef.get();
+        if (b == null) return;
+        b.setEnabled(on);
+        b.setAlpha(on ? 1f : 0.5f);
+    }
+
+    /** Full diagnostics: read only; the report and the log are saved like "Save log" (USB stick or Download). */
+    private void startDeepCheck() {
+        if (com.mg4.launcher.svc.DeepCheck.running()) return;
+        deepButtonEnabled(false);
+        Context app = getContext().getApplicationContext();
+        com.mg4.launcher.svc.DeepCheck.run(app, new com.mg4.launcher.svc.DeepCheck.Listener() {
+            @Override
+            public void step(int done, int total, String name) {
+                deepStatus = L.f(R.string.deep_running, String.valueOf(done + 1), String.valueOf(total));
+                TextView sub = deepSubRef.get();
+                if (sub != null) sub.setText(deepStatus);
+            }
+
+            @Override
+            public void done(Diag.Saved saved) {
+                if (saved == null) deepStatus = L.s(R.string.log_failed);
+                else deepStatus = L.s(saved.onUsb ? R.string.log_saved_usb : R.string.log_saved) + " " + saved.paths.get(0);
+                TextView sub = deepSubRef.get();
+                if (sub != null) sub.setText(deepStatus);
+                deepButtonEnabled(true);
+                android.widget.Toast.makeText(app, deepStatus, android.widget.Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
+    // ---- phase 5 (upstream 0.7.0): ADB debugging through MG4 ADB ------------------------------------------------
+    // Off by default: the switches appear only after the user turns the item on; the launcher reads the state by itself
+    // but changes it ONLY after a switch flipped by the user and the warning confirmed.
+    private android.os.Bundle adbState;
+    private String adbErr;
+    private boolean adbAsked;
+
+    private void adbCard(Context c, LinearLayout col) {
+        col.addView(label(c, L.s(R.string.adb_title)), top(30));
+        LinearLayout card = card(c);
+        boolean item = com.mg4.launcher.svc.AdbClient.itemOn(c);
+        card.addView(row(c, L.s(R.string.adb_item), L.s(R.string.adb_item_sub), toggle(c, item, on -> {
+            if (on) Confirm.show(this, t, L.s(R.string.adb_title), L.s(R.string.adb_item_warn), L.s(R.string.btn_cancel), L.s(R.string.adb_show),
+                    () -> {
+                        com.mg4.launcher.svc.AdbClient.setItemOn(c, true);
+                        adbAsked = false;
+                        showSection(SEC_SYSTEM);
+                    }, () -> showSection(SEC_SYSTEM));
+            else {
+                com.mg4.launcher.svc.AdbClient.setItemOn(c, false);
+                main.removeCallbacks(adbTick);
+                adbState = null;
+                adbErr = null;
+                adbAsked = false;
+                showSection(SEC_SYSTEM);
+            }
+        }), !item));
+        if (!item) {
+            col.addView(card, topFull(14));
+            return;
+        }
+        com.mg4.launcher.svc.AdbClient.markUi(true);
+        android.os.Bundle b = adbState;
+        if (b == null) {
+            card.addView(row(c, L.s(R.string.adb_title), adbErr != null ? L.s(R.string.adb_unreachable) + " (" + adbErr + ")"
+                    : L.s(R.string.adb_reading), spacer0(c), true));
+        } else {
+            boolean busy = com.mg4.launcher.svc.AdbClient.busy() || b.getBoolean(com.mg4.launcher.svc.AdbClient.K_BUSY);
+            boolean usb = b.getBoolean(com.mg4.launcher.svc.AdbClient.K_USB), wifi = b.getBoolean(com.mg4.launcher.svc.AdbClient.K_WIFI);
+            if (b.getBoolean(com.mg4.launcher.svc.AdbClient.K_USB_AVAILABLE, true)) {
+                card.addView(row(c, L.s(R.string.adb_usb), L.s(usb ? R.string.adb_on : R.string.adb_off), toggle(c, usb, on -> {
+                    if (busy) {
+                        showSection(SEC_SYSTEM);
+                        return;
+                    }
+                    if (on) Confirm.show(this, t, L.s(R.string.adb_usb), L.s(R.string.adb_usb_warn), L.s(R.string.btn_cancel),
+                            L.s(R.string.adb_turn_on), () -> adbSet(c, false, true), () -> showSection(SEC_SYSTEM));
+                    else adbSet(c, false, false);
+                }), false));
+            }
+            if (b.getBoolean(com.mg4.launcher.svc.AdbClient.K_WIFI_AVAILABLE, true)) {
+                String addr = com.mg4.launcher.svc.AdbClient.address(b);
+                String sub = wifi ? (addr != null ? addr + " · adb connect " + addr : L.s(R.string.adb_on) + " · " + L.s(R.string.adb_no_ip))
+                        : L.s(R.string.adb_off) + " · " + L.s(R.string.adb_wifi_park);
+                card.addView(row(c, L.s(R.string.adb_wifi), sub, toggle(c, wifi, on -> {
+                    if (busy) {
+                        showSection(SEC_SYSTEM);
+                        return;
+                    }
+                    if (!on) {
+                        adbSet(c, true, false);
+                        return;
+                    }
+                    if (!parked()) {   // only with the car stopped in P
+                        Diag.put("adb.launcher", "wifi on refused by the launcher: car not in P");
+                        Confirm.notice(this, t, L.s(R.string.adb_wifi), "", new String[]{L.s(R.string.adb_wifi_park)}, L.s(R.string.btn_ok), null);
+                        showSection(SEC_SYSTEM);
+                        return;
+                    }
+                    Confirm.show(this, t, L.s(R.string.adb_wifi), L.s(R.string.adb_wifi_warn), L.s(R.string.btn_cancel),
+                            L.s(R.string.adb_turn_on), () -> adbSet(c, true, true), () -> showSection(SEC_SYSTEM));
+                }), false));
+            }
+            card.addView(row(c, L.s(R.string.adb_open), "MG4 ADB " + b.getString(com.mg4.launcher.svc.AdbClient.K_VERSION, ""),
+                    button(c, L.s(R.string.adb_open_btn), v -> {
+                        if (!com.mg4.launcher.svc.AdbClient.openApp(c)) Diag.put("adb.launcher", "opening MG4 ADB failed");
+                    }), true));
+        }
+        col.addView(card, topFull(14));
+        main.removeCallbacks(adbTick);
+        if (!adbAsked) {
+            adbAsked = true;
+            adbRefresh(c);
+        } else main.postDelayed(adbTick, 3000);
+    }
+
+    /** Car stopped: gear P read (car state service). Gear not read = no (MG4 ADB refuses anyway and reads the lever itself). */
+    private boolean parked() {
+        com.mg4.launcher.svc.VehicleClient v = com.mg4.launcher.svc.SelfCheck.vehicle();
+        if (v == null) return false;
+        com.mg4.launcher.svc.VehicleClient.State s = v.last();
+        return s != null && s.gear == com.mg4.launcher.svc.VehicleClient.GEAR_P;
+    }
+
+    /** Only after the user's switch (and, to turn on, the confirmed warning). */
+    private void adbSet(Context c, boolean wifi, boolean on) {
+        android.widget.Toast.makeText(c, L.s(R.string.adb_working), android.widget.Toast.LENGTH_SHORT).show();
+        com.mg4.launcher.svc.AdbClient.Cb cb = (b, err) -> {
+            if (b != null) adbState = b;
+            adbErr = err;
+            String msg = b == null ? null : b.getString(com.mg4.launcher.svc.AdbClient.K_MESSAGE, "");
+            String outcome = b == null ? "error" : b.getString(com.mg4.launcher.svc.AdbClient.K_OUTCOME, "");
+            if (msg != null && !msg.isEmpty() && !"ok".equals(outcome)) android.widget.Toast.makeText(c, msg, android.widget.Toast.LENGTH_LONG).show();
+            if (isAttachedToWindow() && curKey == SEC_SYSTEM) showSection(SEC_SYSTEM);
+        };
+        if (wifi) com.mg4.launcher.svc.AdbClient.wifi(c, on, cb);
+        else com.mg4.launcher.svc.AdbClient.usb(c, on, cb);
+    }
+
+    /** State read back from MG4 ADB when the page opens and every 3 s while it is open (read only). */
+    private void adbRefresh(Context c) {
+        if (!isAttachedToWindow() || curKey != SEC_SYSTEM || !com.mg4.launcher.svc.AdbClient.itemOn(c)) return;
+        com.mg4.launcher.svc.AdbClient.state(c, (b, err) -> {
+            boolean changed = b == null ? adbState != null || !String.valueOf(err).equals(String.valueOf(adbErr))
+                    : adbState == null || b.getBoolean(com.mg4.launcher.svc.AdbClient.K_USB) != adbState.getBoolean(com.mg4.launcher.svc.AdbClient.K_USB)
+                    || b.getBoolean(com.mg4.launcher.svc.AdbClient.K_WIFI) != adbState.getBoolean(com.mg4.launcher.svc.AdbClient.K_WIFI)
+                    || !String.valueOf(com.mg4.launcher.svc.AdbClient.address(b)).equals(String.valueOf(com.mg4.launcher.svc.AdbClient.address(adbState)));
+            if (b != null) adbState = b;
+            adbErr = err;
+            if (!isAttachedToWindow() || curKey != SEC_SYSTEM) return;
+            if (changed && !com.mg4.launcher.svc.AdbClient.busy()) showSection(SEC_SYSTEM);
+            else {
+                main.removeCallbacks(adbTick);
+                main.postDelayed(adbTick, 3000);
+            }
+        });
+    }
+
+    private final Runnable adbTick = () -> adbRefresh(getContext());
 
     // =========================================================================================
     // UI elements
@@ -2057,6 +2240,10 @@ public final class SettingsView extends FrameLayout {
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
         main.removeCallbacks(refreshTick);
+        // phase 5: MG4 ADB connection closed with the settings (the function check does not keep it either)
+        main.removeCallbacks(adbTick);
+        com.mg4.launcher.svc.AdbClient.markUi(false);
+        com.mg4.launcher.svc.AdbClient.release(getContext());
         // 0.4.4 (fix A): the position is saved when these settings close, so if an option
         // recreates them all (theme, size, language, Home options) the new page restarts from there
         if (curScroll != null) {

@@ -518,6 +518,37 @@
     <string name="set_quick_pick_sub">Até %d apps, pela ordem em que lhes tocar</string>
     <string name="chk_radio_app" formatted="false">Botão Rádio</string>
     <string name="chk_shared_folder" formatted="false">Pasta comum MG4</string>
+    <string name="check_waiting" formatted="false">Em espera</string>
+    <string name="chk_lights_not_tested" formatted="false">Não testado (luzes não acesas)</string>
+    <string name="chk_unlock_boot" formatted="false">Arranque antes do desbloqueio</string>
+    <string name="chk_black_box" formatted="false">Caixa negra</string>
+    <string name="chk_permissions" formatted="false">Permissões do launcher</string>
+    <string name="chk_debug_adb" formatted="false">Depuração ADB (MG4 ADB)</string>
+    <string name="deep_title" formatted="false">Diagnóstico completo</string>
+    <string name="deep_sub" formatted="false">Lê tudo o que é preciso para perceber um problema e guarda-o com o registo na pen USB ou em Download/MG4Launcher. Só leitura, nenhum comando ao carro, nada é enviado. Demora cerca de um minuto.</string>
+    <string name="deep_start" formatted="false">Iniciar</string>
+    <string name="deep_running">Em curso: passo %1$s de %2$s…</string>
+    <string name="deep_auto" formatted="false">Diagnóstico automático após cada atualização</string>
+    <string name="deep_auto_sub" formatted="false">Uma vez por versão, com o carro parado. Só leitura: fica no launcher e junta-se ao próximo «Guardar registo».</string>
+    <string name="adb_title" formatted="false">Depuração ADB</string>
+    <string name="adb_item" formatted="false">Mostrar os controlos ADB</string>
+    <string name="adb_item_sub" formatted="false">Só para programadores, com a app MG4 ADB. Desligado: o launcher não muda nada</string>
+    <string name="adb_item_warn" formatted="false">A depuração ADB permite que um computador controle o infoentretenimento. Liga-a só se souberes o que fazes: o launcher nunca a muda sozinho, só quando tocas num interruptor e confirmas.</string>
+    <string name="adb_show" formatted="false">Mostrar</string>
+    <string name="adb_reading" formatted="false">A ler o estado da MG4 ADB…</string>
+    <string name="adb_unreachable" formatted="false">A MG4 ADB não responde</string>
+    <string name="adb_usb" formatted="false">ADB por USB</string>
+    <string name="adb_wifi" formatted="false">ADB por Wi-Fi</string>
+    <string name="adb_on" formatted="false">Ligado</string>
+    <string name="adb_off" formatted="false">Desligado</string>
+    <string name="adb_no_ip" formatted="false">endereço não disponível (Wi-Fi ou hotspot desligados)</string>
+    <string name="adb_wifi_park" formatted="false">só liga com o carro parado em P</string>
+    <string name="adb_usb_warn" formatted="false">A porta USB-C passa para o computador: enquanto estiver ligado, o CarPlay e o Android Auto por cabo podem não funcionar. O computador confirma-se no ecrã da primeira vez.</string>
+    <string name="adb_wifi_warn" formatted="false">Quem estiver na mesma rede Wi-Fi pode entrar no infoentretenimento: usa-o só em redes de confiança. Fica ligado até o desligares, mesmo depois de reiniciar.</string>
+    <string name="adb_turn_on" formatted="false">Ligar</string>
+    <string name="adb_open" formatted="false">Abrir MG4 ADB</string>
+    <string name="adb_open_btn" formatted="false">Abrir</string>
+    <string name="adb_working" formatted="false">A MG4 ADB está a trabalhar, alguns segundos…</string>
     <string name="cam360_auto" formatted="false">Automática</string>
     <string name="chk_reverse" formatted="false">Câmara em marcha-atrás</string>
     <string name="set_weather" formatted="false">Meteorologia junto à temperatura</string>

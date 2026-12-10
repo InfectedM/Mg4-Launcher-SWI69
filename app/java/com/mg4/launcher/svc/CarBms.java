@@ -194,11 +194,14 @@ public final class CarBms {
         Object m = bms;
         Method s = setProperty;
         if (m == null || s == null) return false;
+        long t0 = android.os.SystemClock.uptimeMillis();
         try {
             s.invoke(m, Integer.class, id, 0, value);
+            BlackBox.call("car BMS", id, true, android.os.SystemClock.uptimeMillis() - t0);   // phase 5: black box
             return true;
         } catch (Throwable e) {
             Throwable c = e.getCause() != null ? e.getCause() : e;
+            BlackBox.call("car BMS", id, false, android.os.SystemClock.uptimeMillis() - t0);
             Diag.error("bms.command.0x" + Integer.toHexString(id), c.toString());
             return false;
         }

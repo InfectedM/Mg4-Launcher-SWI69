@@ -518,6 +518,37 @@
     <string name="set_quick_pick_sub">Up to %d apps, in the order you tap them</string>
     <string name="chk_radio_app" formatted="false">Radio button</string>
     <string name="chk_shared_folder" formatted="false">MG4 shared folder</string>
+    <string name="check_waiting" formatted="false">Waiting</string>
+    <string name="chk_lights_not_tested" formatted="false">Not tested (lights not switched on)</string>
+    <string name="chk_unlock_boot" formatted="false">Start before unlock</string>
+    <string name="chk_black_box" formatted="false">Black box</string>
+    <string name="chk_permissions" formatted="false">Launcher permissions</string>
+    <string name="chk_debug_adb" formatted="false">ADB debugging (MG4 ADB)</string>
+    <string name="deep_title" formatted="false">Full diagnostics</string>
+    <string name="deep_sub" formatted="false">Reads everything needed to understand a problem and saves it with the log to the USB stick or Download/MG4Launcher. Read-only, no command to the car, nothing is sent. Takes about a minute.</string>
+    <string name="deep_start" formatted="false">Start</string>
+    <string name="deep_running">Running: step %1$s of %2$s…</string>
+    <string name="deep_auto" formatted="false">Automatic diagnostics after each update</string>
+    <string name="deep_auto_sub" formatted="false">Once per version, with the car stopped. Read-only: kept in the launcher and added to the next «Save log».</string>
+    <string name="adb_title" formatted="false">ADB debugging</string>
+    <string name="adb_item" formatted="false">Show the ADB controls</string>
+    <string name="adb_item_sub" formatted="false">Developers only, with the MG4 ADB app. Off: the launcher changes nothing</string>
+    <string name="adb_item_warn" formatted="false">ADB debugging lets a computer control the infotainment. Turn it on only if you know what you are doing: the launcher never changes it by itself, only when you flip a switch and confirm.</string>
+    <string name="adb_show" formatted="false">Show</string>
+    <string name="adb_reading" formatted="false">Reading the state from MG4 ADB…</string>
+    <string name="adb_unreachable" formatted="false">MG4 ADB is not responding</string>
+    <string name="adb_usb" formatted="false">ADB over USB</string>
+    <string name="adb_wifi" formatted="false">ADB over Wi-Fi</string>
+    <string name="adb_on" formatted="false">On</string>
+    <string name="adb_off" formatted="false">Off</string>
+    <string name="adb_no_ip" formatted="false">address not available (Wi-Fi or hotspot off)</string>
+    <string name="adb_wifi_park" formatted="false">turns on only with the car parked in P</string>
+    <string name="adb_usb_warn" formatted="false">The USB-C port switches to the computer: while it stays on, wired CarPlay and Android Auto may not work. Confirm the computer on the screen the first time.</string>
+    <string name="adb_wifi_warn" formatted="false">Anyone on the same Wi-Fi network can get into the infotainment: use it only on trusted networks. It stays on until you turn it off, even after a restart.</string>
+    <string name="adb_turn_on" formatted="false">Turn on</string>
+    <string name="adb_open" formatted="false">Open MG4 ADB</string>
+    <string name="adb_open_btn" formatted="false">Open</string>
+    <string name="adb_working" formatted="false">MG4 ADB is working, a few seconds…</string>
     <string name="cam360_auto" formatted="false">Automatic</string>
     <string name="chk_reverse" formatted="false">Camera in reverse gear</string>
     <string name="set_weather" formatted="false">Weather next to the temperature</string>

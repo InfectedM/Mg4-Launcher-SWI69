@@ -68,6 +68,11 @@
     <uses-permission android:name="android.permission.DUMP" />
     <!-- fork: read crashes and Android Auto/CarPlay lines into the saved log (granted by the platform signature) -->
     <uses-permission android:name="android.permission.READ_LOGS" />
+    <!-- phase 5 (upstream 0.6.8): with READ_LOGS, reads Android's own DropBox records after an unexpected restart
+         (black box report, local only; platform signature) -->
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" />
+    <!-- phase 5 (upstream 0.7.0): service of the separate MG4 ADB app (its signature permission and name) -->
+    <uses-permission android:name="com.mg4.adb.permission.CONTROLLO" />
     <!-- 0.4.2: sunrise and sunset for the automatic theme (last known location, the launcher never turns on GPS) -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />

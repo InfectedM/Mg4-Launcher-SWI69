@@ -495,4 +495,59 @@ public final class CarProps {
         if (raw > 500 && raw <= 5000) return raw / 1000f;       // millibar
         return Float.NaN;
     }
+
+    /**
+     * Phase 5 (upstream 1.0.7, full diagnostics): CarService properties with type, areas, access and value (read only).
+     * Values only for booleans and integers; floats only for the standard Android properties (not the SAIC ones, which
+     * could hold the position). Strings, arrays and bytes are never read.
+     */
+    public synchronized String dumpAll() {
+        StringBuilder sb = new StringBuilder();
+        try {
+            Object p = pm();
+            if (p == null) return "CarService not ready\n";
+            List<?> cfgs = (List<?>) p.getClass().getMethod("getPropertyList").invoke(p);
+            sb.append(cfgs.size()).append(" properties\n");
+            Method gi = p.getClass().getMethod("getIntProperty", int.class, int.class);
+            Method gb = p.getClass().getMethod("getBooleanProperty", int.class, int.class);
+            Method gf = p.getClass().getMethod("getFloatProperty", int.class, int.class);
+            java.util.List<int[]> list = new java.util.ArrayList<>();
+            for (Object cfg : cfgs) {
+                int id = (Integer) cfg.getClass().getMethod("getPropertyId").invoke(cfg);
+                int[] ids = (int[]) cfg.getClass().getMethod("getAreaIds").invoke(cfg);
+                int access = -1;
+                try {
+                    access = (Integer) cfg.getClass().getMethod("getAccess").invoke(cfg);
+                } catch (Throwable ignored) {
+                }
+                list.add(new int[]{id, ids == null ? 0 : ids.length, ids != null && ids.length > 0 ? ids[0] : 0, access});
+            }
+            java.util.Collections.sort(list, (a, b) -> Integer.compare(a[0], b[0]));
+            for (int[] e : list) {
+                int id = e[0], type = id & 0x00ff0000;
+                boolean vendor = (id & 0x20000000) != 0;
+                String tn = type == 0x00100000 ? "string" : type == 0x00200000 ? "bool" : type == 0x00400000 ? "int"
+                        : type == 0x00410000 ? "int[]" : type == 0x00500000 ? "long" : type == 0x00600000 ? "float"
+                        : type == 0x00610000 ? "float[]" : type == 0x00700000 ? "byte[]" : type == 0x00e00000 ? "mixed" : "?";
+                String v;
+                try {
+                    if (type == 0x00200000) v = String.valueOf(gb.invoke(p, id, e[2]));
+                    else if (type == 0x00400000) {
+                        int iv = (Integer) gi.invoke(p, id, e[2]);
+                        // a very large SAIC integer could be a coordinate (e.g. latitude x 10^6): not written
+                        v = vendor && Math.abs((long) iv) > 1_000_000L ? "(large number, not written)" : String.valueOf(iv);
+                    } else if (type == 0x00600000 && !vendor) v = String.valueOf(gf.invoke(p, id, e[2]));
+                    else v = "(not read)";
+                } catch (Throwable t) {
+                    Throwable c = t instanceof java.lang.reflect.InvocationTargetException && t.getCause() != null ? t.getCause() : t;
+                    v = "error " + c.getClass().getSimpleName();
+                }
+                sb.append(String.format(java.util.Locale.US, "0x%08x %-7s areas %d access %d %s = %s%n", id, tn, e[1], e[3],
+                        vendor ? "SAIC" : "std", v));
+            }
+        } catch (Throwable e) {
+            sb.append("list not readable: ").append(e).append('\n');
+        }
+        return sb.toString();
+    }
 }

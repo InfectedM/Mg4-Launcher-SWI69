@@ -43,6 +43,7 @@ public final class Diag {
         if (!v.equals(old)) {
             Log.i(TAG, key + " = " + v);
             EVENTS.addLast(now() + "  " + key + " = " + v);
+            BlackBox.line(key + " = " + v);   // phase 5: black box (local only)
             while (EVENTS.size() > 400) EVENTS.removeFirst();
         }
     }
@@ -62,6 +63,7 @@ public final class Diag {
         String line = now() + "  " + where + ": " + msg;
         Log.w(TAG, line);
         EVENTS.addLast(line);
+        BlackBox.line("error " + where + ": " + msg);   // phase 5: black box (local only)
         while (EVENTS.size() > 400) EVENTS.removeFirst();
         if (!ERRORS.isEmpty() && ERRORS.peekLast().endsWith(where + ": " + msg)) return;
         ERRORS.addLast(line);
@@ -172,20 +174,14 @@ public final class Diag {
         return false;
     }
 
-    /** Recent crashes of all apps (logcat crash buffer, needs READ_LOGS granted by the platform signature). */
+    /**
+     * Recent crashes of all apps (logcat crash buffer, needs READ_LOGS granted by the platform signature).
+     * Phase 5 (upstream 0.5.4): by time, from 10 minutes before the Android start, at most 150 kB (start and end), no
+     * longer the last 300 lines: after a restart with many crashes the first one, the one that matters, was left out.
+     */
     private static String crashes() {
-        StringBuilder sb = new StringBuilder();
-        try {
-            Process p = Runtime.getRuntime().exec(new String[]{"logcat", "-d", "-b", "crash", "-v", "time", "-t", "300"});
-            try (BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream(), "UTF-8"))) {
-                String l;
-                while ((l = r.readLine()) != null) sb.append(l).append('\n');
-            }
-            p.waitFor();
-        } catch (Exception e) {
-            sb.append("unavailable: ").append(e).append('\n');
-        }
-        return sb.length() == 0 ? "none\n" : sb.toString();
+        String t = CrashLog.text(CrashLog.bootWall() - 10 * 60_000L, 150_000);
+        return t.isEmpty() ? "none\n" : t;
     }
 
     /**
@@ -304,6 +300,12 @@ public final class Diag {
         sb.append("===== CURRENT VALUES =====\n").append(dump()).append('\n');
         sb.append("===== RECENT EVENTS =====\n").append(events()).append('\n');
         sb.append("===== RECENT CRASHES (all apps) =====\n").append(crashes()).append('\n');
+        // phase 5: black box (local only): previous run and, after an unexpected restart, its report
+        sb.append("===== PREVIOUS RUN (black box) =====\n").append(BlackBox.previousSection()).append('\n');
+        String restart = BlackBox.report();
+        if (restart != null) sb.append("===== UNEXPECTED RESTART (black box report) =====\n").append(restart).append('\n');
+        String deep = DeepCheck.lastAutoReport(c);
+        if (deep != null) sb.append("===== LAST AUTOMATIC FULL DIAGNOSTICS =====\n").append(deep).append('\n');
         sb.append("===== ANDROID AUTO / CARPLAY / USB (system) =====\n").append(projectionLog(c)).append('\n');
         sb.append("===== CLIMATE SCREEN (built-in MG4 Clima) =====\n").append(climate(c)).append('\n');
         sb.append("===== RadioFix =====\n").append(radioFix(c)).append('\n');
@@ -323,10 +325,14 @@ public final class Diag {
      * Must be called off the main thread.
      */
     public static Saved saveLog(Context c) {
+        return saveText(c, "mg4-launcher-log-", buildLog(c));
+    }
+
+    /** Phase 5: same places as {@link #saveLog}, any text (the full diagnostics uses its own file name). */
+    public static Saved saveText(Context c, String prefix, String text) {
         Saved out = new Saved();
         String stamp = new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.ITALY).format(new Date());
-        String name = "mg4-launcher-log-" + stamp + ".txt";
-        String text = buildLog(c);
+        String name = prefix + stamp + ".txt";
         byte[] data;
         try {
             data = text.getBytes("UTF-8");

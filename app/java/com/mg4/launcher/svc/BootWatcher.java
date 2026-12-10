@@ -38,6 +38,7 @@ public final class BootWatcher extends BroadcastReceiver {
         Diag.put("startup.boot", "received at " + time + " (" + (locked ? "locked" : "normal") + ")"
                 + " · " + (SystemClock.elapsedRealtime() / 1000) + " s since power-on");
         StartGuard.markBoot();
+        BlackBox.start(c);   // phase 5: black box, also before unlock
         CrashGuard.install(c);
         BootAccessibility.ensureEnabled(c);
         com.mg4.launcher.climate.ClimateGuard.ensureEnabled(c);   // built-in climate screen (replacement of the original app)
