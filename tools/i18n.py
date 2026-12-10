@@ -899,7 +899,17 @@ def main():
             sys.exit("duplicate climate key: cl_" + k)
         S["cl_" + k] = tuple(v[:BASE])
         PL["cl_" + k] = v[BASE]
-    missing = [k for k in S if k not in PL]
+    # builtin radio: radio screen (from MG4 Radio), 8 languages, "rd_" prefix; rd_guard_desc = description of the
+    # single accessibility service that replaces both the original climate and radio apps
+    from i18n_radio import RD
+    for k, v in RD.items():
+        if "rd_" + k in S:
+            sys.exit("duplicate radio key: rd_" + k)
+        S["rd_" + k] = tuple(v[:BASE])
+        PL["rd_" + k] = v[BASE]
+    S["rd_guard_desc"] = tuple(CL["a11y_desc"][i] + " " + RD["a11y_desc"][i] for i in range(BASE))
+    PL["rd_guard_desc"] = CL["a11y_desc"][BASE] + " " + RD["a11y_desc"][BASE]
+    missing =[k for k in S if k not in PL]
     if missing:
         print("Polish: %d entries fall back to English (%s)" % (len(missing), ", ".join(missing[:8])))
     for i, lang in enumerate(LANGS):

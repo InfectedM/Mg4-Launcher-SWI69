@@ -28,7 +28,9 @@ import java.util.Set;
  * The original app is not modified: if the climate screen crashes, the original stays usable.
  * <p>
  * A separate accessibility service from {@link com.mg4.launcher.svc.BootAccessibility}: it also asks for the steering
- * wheel key filter, which must not depend on the launcher's own service.
+ * wheel key filter, which must not depend on the launcher's own service. It is also the only service that replaces the
+ * original radio app with the built-in radio screen: every window change goes to
+ * {@link com.mg4.launcher.radio.RadioGuard}.
  */
 public final class ClimateGuard extends AccessibilityService {
     /** Original climate app of the SWI69 (R45; also SWI132 R43): package, main screen, analysed versions. */
@@ -279,6 +281,7 @@ public final class ClimateGuard extends AccessibilityService {
         applyFilter(ClimateStore.joystick(this) != ClimateStore.JOY_OFF);
         main.postDelayed(this::prepareCover, 25_000);
         ReturnTo.bind(this);   // Android Auto / CarPlay session (AllGo) for the return on closing
+        com.mg4.launcher.radio.RadioGuard.attach(this);   // built-in radio screen: replacement and automatic check
         ProjectionZone.attach(this);
         if (bg == null) {
             android.os.HandlerThread th = new android.os.HandlerThread("mg4-climate-guard");
@@ -291,6 +294,7 @@ public final class ClimateGuard extends AccessibilityService {
     @Override
     public void onDestroy() {
         if (instance == this) instance = null;
+        com.mg4.launcher.radio.RadioGuard.detach();
         edgesOff();
         hideCover("service closed");
         ProjectionZone.hide(this, "service closed");
@@ -363,6 +367,13 @@ public final class ClimateGuard extends AccessibilityService {
         // another app (not the climate screen nor the original climate) in front → away with the ready window
         if (!fgClimate && !HVAC_PKG.equals(fgPkg)) {
             if (cover != null) hideCover("in front " + fgPkg);
+        }
+        // built-in radio screen: the same service replaces the original radio app (one service for both apps)
+        try {
+            com.mg4.launcher.radio.RadioGuard.onWindow(this, fgPkg, cls == null ? "" : cls.toString(),
+                    getPackageName().equals(fgPkg) && com.mg4.launcher.radio.RadioActivity.class.getName().contentEquals(cls == null ? "" : cls));
+        } catch (Throwable t) {
+            ClimateStore.event(this, "radio replacement: " + t);
         }
         if (!HVAC_PKG.contentEquals(pk)) return;
         if (cls == null || !HVAC_MAIN.contentEquals(cls)) return;   // only the main screen

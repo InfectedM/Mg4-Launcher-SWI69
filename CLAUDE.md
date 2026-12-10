@@ -28,7 +28,7 @@ credits stay in the README ("Sobre este fork").
   The in-car updater reads `releases/latest.json` from this fork.
 
 ## Compatibility
-- SWI69 (Color Radio MY23). Must stay compatible with the original HVAC app (`ICarHvacService`). The MG4 Clima screen is built in (package `climate`, from MG4 Clima 1.4.5, SWI69 only); the separate `com.mg4.clima` app is uninstalled at start.
+- SWI69 (Color Radio MY23). Must stay compatible with the original HVAC app (`ICarHvacService`). The MG4 Clima screen is built in (package `climate`, from MG4 Clima 1.4.5, SWI69 only); the separate `com.mg4.clima` app is uninstalled at start. The MG4 Radio screen is built in too (package `radio`, over `svc/MediaClient`; the original radio app is replaced by the same accessibility service, `ClimateGuard` → `RadioGuard`); `com.mg4.radio` is uninstalled at start.
 - Preference keys stored in SharedPreferences are persistent data: renaming one needs a one-time migration.
 
 ## Build

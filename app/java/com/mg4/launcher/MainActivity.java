@@ -205,6 +205,8 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
             // built-in climate screen: its accessibility service, and the separate MG4 Clima app is removed (not needed)
             com.mg4.launcher.climate.ClimateGuard.ensureEnabled(getApplicationContext());
             com.mg4.launcher.climate.OldClimateApp.removeIfInstalled(getApplicationContext());
+            // built-in radio screen: the separate MG4 Radio app is removed too (it would cover the original radio twice)
+            com.mg4.launcher.radio.OldRadioApp.removeIfInstalled(getApplicationContext());
             com.mg4.launcher.svc.HomeLock.apply(getApplicationContext(), "launcher start");
             com.mg4.launcher.svc.StartGuard.resolvedHome(getApplicationContext());
             com.mg4.launcher.svc.StartGuard.reportKeyApps(getApplicationContext());

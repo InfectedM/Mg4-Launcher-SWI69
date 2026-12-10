@@ -17,23 +17,22 @@ import java.io.RandomAccessFile;
 import java.nio.channels.FileChannel;
 import java.nio.channels.FileLock;
 import java.text.SimpleDateFormat;
-import java.util.Collection;
 import java.util.Date;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
 /**
- * Upstream 0.6.3: common MG4 folder on the infotainment storage, shared with the MG4 Radio app (com.mg4.radio). The data
- * stays if one of the two apps is removed and nothing is downloaded twice.
+ * Upstream 0.6.3: common MG4 folder on the infotainment storage, once shared with the separate MG4 Radio app
+ * (com.mg4.radio), which is now built into the launcher (package radio). Logo packs stay here (nothing is downloaded
+ * twice); the station lists are only read once, for compatibility with old data (MediaClient.importSharedListsOnce).
  * <pre>
  *   MG4/loghi/&lt;CC&gt;/            country logo pack (one file per station + alias.txt)
  *   MG4/loghi/indice.json      version and SHA-256 of the packs present
  *   MG4/loghi/_stazioni/       logos broadcast by DAB stations, only when the pack has none
- *   MG4/radio/preferiti.json   launcher favourites, shared with MG4 Radio
- *   MG4/radio/dab-elenco.json  DAB stations heard (the R45 radio service does not give the list to external clients)
- *   MG4/.lock                  lock against two writers at once (launcher and MG4 Radio)
+ *   MG4/radio/preferiti.json   old shared favourites (imported once, no longer written)
+ *   MG4/radio/dab-elenco.json  old shared DAB list (imported once, no longer written)
+ *   MG4/.lock                  lock against two writers at once
  * </pre>
  * The folder names, file names and JSON field names above are a contract with MG4 Radio (written in Italian by the
  * original author): they must NOT be translated or renamed.
@@ -291,38 +290,11 @@ public final class SharedMg4 {
 
     // ---- station lists (favourites and DAB) -------------------------------------------------
 
-    public interface Key {
-        String of(JSONObject station);
-    }
-
     /** Stations of the file ({"formato":1,"versione":1,"stazioni":[…]}); empty if the file is missing or broken (and no good copy). */
     public static JSONArray readStations(File f) {
         JSONObject o = readJson(f);
         JSONArray a = o == null ? null : o.optJSONArray("stazioni");
         return a == null ? new JSONArray() : a;
-    }
-
-    /**
-     * Merge, not overwrite: the file is re-read, the stations in add are added/updated and those with a key in remove
-     * are removed (a station removed by either app disappears for both). Under the lock.
-     * @return resulting list
-     */
-    public static JSONArray updateStations(File f, List<JSONObject> add, Collection<String> remove, Key key) throws Exception {
-        return locked(() -> {
-            Map<String, JSONObject> m = new LinkedHashMap<>();
-            JSONArray cur = readStations(f);
-            for (int i = 0; i < cur.length(); i++) {
-                JSONObject s = cur.optJSONObject(i);
-                if (s != null) m.put(key.of(s), s);
-            }
-            if (remove != null) for (String k : remove) m.remove(k);
-            if (add != null) for (JSONObject s : add) m.put(key.of(s), s);
-            JSONArray out = new JSONArray();
-            for (JSONObject s : m.values()) out.put(s);
-            // "versione" and "app" as MG4 Radio 0.1.0, "formato" as the SWI68 launcher: only "stazioni" is read
-            writeJson(f, new JSONObject().put("formato", FORMAT).put("versione", FORMAT).put("app", "com.mg4.launcher").put("stazioni", out));
-            return out;
-        });
     }
 
     // ---- folder copy -------------------------------------------------------------------------
