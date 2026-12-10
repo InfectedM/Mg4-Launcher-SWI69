@@ -305,6 +305,9 @@ public final class ClimateGuard extends AccessibilityService {
         }
         CharSequence pk = e.getPackageName(), cls = e.getClassName();
         if (pk == null) return;
+        // an app in the launcher's right panel (Android Auto / CarPlay on a virtual display) is not in front: the
+        // floating climate button must not appear over the home
+        if (com.mg4.launcher.ui.NavWindow.embedded(pk.toString())) return;
         // our windows that are not an activity (floating button, ready window, overlay panel, dialogs) do not count
         // as "in front"; the climate screen and the launcher's own activities do (same package)
         if (getPackageName().contentEquals(pk)) {

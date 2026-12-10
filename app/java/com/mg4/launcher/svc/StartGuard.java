@@ -328,8 +328,33 @@ public final class StartGuard {
         oursSince = -1;
     }
 
+    private static volatile boolean stacksFailed;
+
+    /** Phase 4: topPackage reads only the main display (false: fallback that may also see the panel's virtual display). */
+    public static boolean topIsMainDisplay() {
+        return !stacksFailed;
+    }
+
     /** App in the foreground now (REAL_GET_TASKS, granted by the platform signature). */
     public static String topPackage(Context c) {
+        // phase 4: with an app in the right panel (virtual display) getRunningTasks can return the app on that display:
+        // then only the visible stacks of the main display (0) count. Without the panel (default) nothing changes
+        if (!stacksFailed && com.mg4.launcher.ui.NavWindow.active()) {
+            try {
+                Object am = ActivityManager.class.getMethod("getService").invoke(null);
+                List<?> l = (List<?>) am.getClass().getMethod("getAllStackInfos").invoke(am);
+                if (l != null) {
+                    for (Object si : l) {
+                        Class<?> k = si.getClass();
+                        if (k.getField("displayId").getInt(si) != 0 || !k.getField("visible").getBoolean(si)) continue;
+                        android.content.ComponentName top = (android.content.ComponentName) k.getField("topActivity").get(si);
+                        if (top != null) return top.getPackageName();
+                    }
+                }
+            } catch (Throwable e) {
+                stacksFailed = true;   // no MANAGE_ACTIVITY_STACKS (or other firmware): not tried again
+            }
+        }
         try {
             ActivityManager am = (ActivityManager) c.getSystemService(Context.ACTIVITY_SERVICE);
             @SuppressWarnings("deprecation")

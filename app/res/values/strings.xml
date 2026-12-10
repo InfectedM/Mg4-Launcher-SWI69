@@ -508,6 +508,27 @@
     <string name="chk_ready" formatted="false">READY read</string>
     <string name="sec_windows" formatted="false">Windows</string>
     <string name="sec_windows_sub" formatted="false">Auto close, per-window mode</string>
+    <string name="set_aa_panel" formatted="false">Android Auto / CarPlay in the panel</string>
+    <string name="set_aa_panel_sub" formatted="false">Off: the navigation button opens Android Auto / CarPlay full screen. On: it shows it in the right panel instead of Media (the button goes back to Media). Never during a call or in reverse.</string>
+    <string name="aa_panel_launcher" formatted="false">Launcher</string>
+    <string name="set_aa_connect" formatted="false">When the phone connects</string>
+    <string name="set_aa_connect_sub" formatted="false">Where Android Auto / CarPlay opens when you connect the phone</string>
+    <string name="aa_connect_full" formatted="false">Full screen</string>
+    <string name="aa_connect_tile" formatted="false">In the panel</string>
+    <string name="set_proj_bar" formatted="false">Show only the map in the panel (without the CarPlay bar)</string>
+    <string name="set_proj_bar_sub" formatted="false">Removes the shortcut column on the left only in the panel; in full screen it stays. Applies from the next connection</string>
+    <string name="set_nav_panel" formatted="false">Navigator in the panel</string>
+    <string name="set_nav_panel_sub" formatted="false">The chosen navigation app, if it can be resized, in the right panel instead of Media (from the navigation button)</string>
+    <string name="pip_touch" formatted="false">Tap in the panel</string>
+    <string name="pip_touch_sub" formatted="false">Control the app: taps go to the app in the panel and the corner button opens it full screen. Open full screen: a tap opens it.</string>
+    <string name="pip_touch_control" formatted="false">Control the app</string>
+    <string name="pip_touch_full" formatted="false">Opens full screen</string>
+    <string name="pip_full" formatted="false">Open full screen</string>
+    <string name="pip_jumped" formatted="false">This app does not stay in the panel on this car: the panel goes back to Media</string>
+    <string name="pip_refused" formatted="false">The navigator in the panel is not supported on this car: the panel goes back to Media</string>
+    <string name="nav_kind_projection" formatted="false">CarPlay / Android Auto</string>
+    <string name="nav_other_app_sub2" formatted="false">Navigation and CarPlay / Android Auto apps installed on the car</string>
+    <string name="nav_full_screen" formatted="false">This app can\'t be resized: it opens in full screen</string>
     <string name="sec_start" formatted="false">When the car starts</string>
     <string name="sec_start_sub" formatted="false">Drive mode, regeneration, climate</string>
     <string name="start_enabled" formatted="false">Apply when the car starts</string>

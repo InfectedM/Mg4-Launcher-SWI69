@@ -763,6 +763,49 @@ public final class SettingsView extends FrameLayout {
             navRow.addView(ch, Ui.margins(new LinearLayout.LayoutParams(-2, tp(60)), i == 0 ? 0 : dp(8), 0, 0, 0));
         }
         card.addView(row(c, L.s(R.string.set_nav_default), L.s(R.string.set_nav_default_sub), navRow, false));
+        // phase 4: Android Auto / CarPlay or the navigator in the right panel (off by default: the navigation button
+        // opens them full screen). The home is rebuilt at every change.
+        boolean tileOk = com.mg4.launcher.ui.AaTile.available(c);
+        String aaMode = prefs.aaPanel();
+        boolean showTile = tileOk || Prefs.AA_PANEL_MG4LINK.equals(aaMode);
+        String[] aaVals = showTile ? new String[]{Prefs.AA_PANEL_OFF, Prefs.AA_PANEL_LAUNCHER, Prefs.AA_PANEL_MG4LINK}
+                : new String[]{Prefs.AA_PANEL_OFF, Prefs.AA_PANEL_LAUNCHER};
+        String[] aaNames = showTile ? new String[]{L.s(R.string.off), L.s(R.string.aa_panel_launcher), "MG4Link"}
+                : new String[]{L.s(R.string.off), L.s(R.string.aa_panel_launcher)};
+        card.addView(row(c, L.s(R.string.set_aa_panel), L.s(R.string.set_aa_panel_sub),
+                choices(c, aaNames, java.util.Arrays.asList(aaVals).indexOf(aaMode), i -> {
+                    prefs.setAaPanel(aaVals[i]);
+                    com.mg4.launcher.svc.Diag.put("settings.aaPanel", aaVals[i]);
+                    host.settingsChanged(true);
+                }), false));
+        if (prefs.aaWindow()) {
+            card.addView(row(c, L.s(R.string.set_aa_connect), L.s(R.string.set_aa_connect_sub),
+                    choices(c, new String[]{L.s(R.string.aa_connect_full), L.s(R.string.aa_connect_tile)}, prefs.aaConnectTile() ? 1 : 0, i -> {
+                        prefs.setAaConnectTile(i == 1);
+                        com.mg4.launcher.svc.Diag.put("settings.aaConnectPanel", i == 1 ? "panel" : "full screen");
+                        showSection(SEC_HOME);
+                    }), false));
+            card.addView(row(c, L.s(R.string.set_proj_bar), L.s(R.string.set_proj_bar_sub), toggle(c, prefs.projBarCrop(), on -> {
+                prefs.setProjBarCrop(on);
+                com.mg4.launcher.svc.Diag.put("settings.panelHideCarPlayBar", on);
+            }), false));
+        }
+        // the navigator in the panel only if the chosen navigation app can be resized (or the option is already on)
+        if (prefs.mapPanelWindow() || com.mg4.launcher.ui.NavWindow.available(c, prefs)) {
+            card.addView(row(c, L.s(R.string.set_nav_panel), L.s(R.string.set_nav_panel_sub), toggle(c, prefs.mapPanelWindow(), on -> {
+                prefs.setMapPanelWindow(on);
+                com.mg4.launcher.svc.Diag.put("settings.navInPanel", on);
+                host.settingsChanged(true);
+            }), false));
+        }
+        if (prefs.aaWindow() || prefs.mapPanelWindow()) {
+            card.addView(row(c, L.s(R.string.pip_touch), L.s(R.string.pip_touch_sub),
+                    choices(c, new String[]{L.s(R.string.pip_touch_control), L.s(R.string.pip_touch_full)}, prefs.pipTouchControl() ? 0 : 1, i -> {
+                        prefs.setPipTouchControl(i == 0);
+                        com.mg4.launcher.svc.Diag.put("settings.panelTouchControl", i == 0);
+                        host.settingsChanged(true);
+                    }), false));
+        }
         // 1.0.4 (issue #28): audio sources to show (at least one)
         // 0.4.4 (SWI69): "Online" only if the car really has the source (usually absent on the SWI69)
         boolean onl = com.mg4.launcher.svc.MediaClient.onlinePossible;
@@ -1001,7 +1044,19 @@ public final class SettingsView extends FrameLayout {
      * (Google Maps, Waze, ABRP, OsmAnd...): those that open a "geo:" or "google.navigation:" address plus the known ones.
      */
     private void pickNavApp(Context c) {
-        java.util.List<com.mg4.launcher.apps.AppCatalog.App> apps = host.navCandidateApps();
+        // phase 4: the navigators as before PLUS the known CarPlay / Android Auto projection apps (e.g. MG4CPlay, which
+        // is not an Android navigator), marked as such
+        java.util.List<com.mg4.launcher.apps.AppCatalog.App> apps = new java.util.ArrayList<>();
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (com.mg4.launcher.apps.AppCatalog.App a : host.navCandidateApps())
+            if (a.packageName != null && seen.add(a.packageName)) apps.add(a);
+        int navCount = apps.size();
+        java.util.List<com.mg4.launcher.apps.AppCatalog.App> proj = new java.util.ArrayList<>();
+        for (com.mg4.launcher.apps.AppCatalog.App a : host.allLaunchableApps())
+            if (a.packageName != null && !a.packageName.startsWith("com.allgo.")
+                    && com.mg4.launcher.apps.AppCatalog.isProjection(a.packageName, a.label) && seen.add(a.packageName)) proj.add(a);
+        java.util.Collections.sort(proj, (x, y) -> x.label.compareToIgnoreCase(y.label));
+        apps.addAll(proj);
         if (apps.isEmpty()) {
             android.widget.Toast.makeText(c, L.s(R.string.nav_no_apps), android.widget.Toast.LENGTH_LONG).show();
             return;
@@ -1009,12 +1064,17 @@ public final class SettingsView extends FrameLayout {
         String[] names = new String[apps.size()];
         int sel = -1;
         for (int i = 0; i < apps.size(); i++) {
-            names[i] = apps.get(i).label;
+            names[i] = apps.get(i).label + (i >= navCount ? " · " + L.s(R.string.nav_kind_projection) : "");
             if (apps.get(i).packageName.equals(prefs.navApp())) sel = i;
         }
-        Confirm.pick(this, t, L.s(R.string.nav_other_app), L.s(R.string.nav_other_app_sub), names, sel, L.s(R.string.btn_cancel), i -> {
-            prefs.setNavApp(apps.get(i).packageName);
-            com.mg4.launcher.svc.Diag.put("nav.chosenApp", apps.get(i).packageName + " (from settings)");
+        Confirm.pick(this, t, L.s(R.string.nav_other_app), L.s(proj.isEmpty() ? R.string.nav_other_app_sub : R.string.nav_other_app_sub2),
+                names, sel, L.s(R.string.btn_cancel), i -> {
+            String pkg = apps.get(i).packageName;
+            prefs.setNavApp(pkg);
+            com.mg4.launcher.svc.Diag.put("nav.chosenApp", pkg + (i >= navCount ? " (projection app)" : "") + " (from settings)");
+            // with the navigator in the panel on, an app that cannot be resized opens full screen: said right away
+            if (prefs.mapPanelWindow() && !com.mg4.launcher.svc.EmbedCheck.resizeable(c, pkg))
+                android.widget.Toast.makeText(c, L.s(R.string.nav_full_screen), android.widget.Toast.LENGTH_LONG).show();
             host.settingsChanged(false);
             showSection(SEC_HOME);
         });

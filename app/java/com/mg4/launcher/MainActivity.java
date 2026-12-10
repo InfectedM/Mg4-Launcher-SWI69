@@ -895,6 +895,8 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
     /** Opens the chosen navigator: MG, the phone's one (CarPlay/Android Auto) or an installed app. */
     @Override
     public void launchNavigator(String which) {
+        // phase 4: an app or the projection in the right panel is released first, so it really opens full screen
+        com.mg4.launcher.ui.NavWindow.releaseActive("navigator opened full screen");
         boolean phone = media.last().deviceType != 0;
         if (Prefs.NAV_PHONE.equals(which) || (Prefs.NAV_AUTO.equals(which) && phone)) {
             if (phone) {

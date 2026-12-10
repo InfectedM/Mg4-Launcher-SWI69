@@ -508,6 +508,27 @@
     <string name="chk_ready" formatted="false">READY gelesen</string>
     <string name="sec_windows" formatted="false">Fenster</string>
     <string name="sec_windows_sub" formatted="false">Automatisch schließen, Modus je Fenster</string>
+    <string name="set_aa_panel" formatted="false">Android Auto / CarPlay im Bereich</string>
+    <string name="set_aa_panel_sub" formatted="false">Aus: die Navigationstaste öffnet Android Auto / CarPlay im Vollbild. An: es wird im rechten Bereich statt Medien gezeigt (die Taste führt zurück zu Medien). Nie während eines Anrufs oder im Rückwärtsgang.</string>
+    <string name="aa_panel_launcher" formatted="false">Vom Launcher</string>
+    <string name="set_aa_connect" formatted="false">Beim Verbinden des Telefons</string>
+    <string name="set_aa_connect_sub" formatted="false">Wo Android Auto / CarPlay beim Verbinden des Telefons öffnet</string>
+    <string name="aa_connect_full" formatted="false">Vollbild</string>
+    <string name="aa_connect_tile" formatted="false">Im Bereich</string>
+    <string name="set_proj_bar" formatted="false">Im Bereich nur die Karte zeigen (ohne CarPlay-Leiste)</string>
+    <string name="set_proj_bar_sub" formatted="false">Entfernt die Verknüpfungsspalte links nur im Bereich; im Vollbild bleibt sie. Gilt ab der nächsten Verbindung</string>
+    <string name="set_nav_panel" formatted="false">Navi im Bereich</string>
+    <string name="set_nav_panel_sub" formatted="false">Die gewählte Navi-App, wenn sie sich verkleinern lässt, im rechten Bereich statt Medien (über die Navigationstaste)</string>
+    <string name="pip_touch" formatted="false">Tippen im Bereich</string>
+    <string name="pip_touch_sub" formatted="false">App steuern: Tippen geht an die App im Bereich, die Taste in der Ecke öffnet sie im Vollbild. Im Vollbild öffnen: ein Tippen öffnet sie.</string>
+    <string name="pip_touch_control" formatted="false">App steuern</string>
+    <string name="pip_touch_full" formatted="false">Öffnet im Vollbild</string>
+    <string name="pip_full" formatted="false">Im Vollbild öffnen</string>
+    <string name="pip_jumped" formatted="false">Diese App bleibt in diesem Auto nicht im Bereich: der Bereich zeigt wieder Medien</string>
+    <string name="pip_refused" formatted="false">Das Navi im Bereich wird in diesem Auto nicht unterstützt: der Bereich zeigt wieder Medien</string>
+    <string name="nav_kind_projection" formatted="false">CarPlay / Android Auto</string>
+    <string name="nav_other_app_sub2" formatted="false">Navigations- und CarPlay-/Android-Auto-Apps im Auto</string>
+    <string name="nav_full_screen" formatted="false">Diese App lässt sich nicht verkleinern: sie öffnet im Vollbild</string>
     <string name="sec_start" formatted="false">Beim Start</string>
     <string name="sec_start_sub" formatted="false">Fahrmodus, Rekuperation, Klima</string>
     <string name="start_enabled" formatted="false">Beim Start anwenden</string>

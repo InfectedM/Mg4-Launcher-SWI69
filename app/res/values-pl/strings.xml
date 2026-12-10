@@ -508,6 +508,27 @@
     <string name="chk_ready" formatted="false">READY odczytany</string>
     <string name="sec_windows" formatted="false">Szyby</string>
     <string name="sec_windows_sub" formatted="false">Automatyczne zamykanie, tryb każdej szyby</string>
+    <string name="set_aa_panel" formatted="false">Android Auto / CarPlay w panelu</string>
+    <string name="set_aa_panel_sub" formatted="false">Wyłączone: przycisk nawigacji otwiera Android Auto / CarPlay na pełnym ekranie. Włączone: pokazuje je w prawym panelu zamiast Multimediów (przycisk wraca do Multimediów). Nigdy podczas rozmowy ani na biegu wstecznym.</string>
+    <string name="aa_panel_launcher" formatted="false">Z launchera</string>
+    <string name="set_aa_connect" formatted="false">Po podłączeniu telefonu</string>
+    <string name="set_aa_connect_sub" formatted="false">Gdzie otwiera się Android Auto / CarPlay po podłączeniu telefonu</string>
+    <string name="aa_connect_full" formatted="false">Pełny ekran</string>
+    <string name="aa_connect_tile" formatted="false">W panelu</string>
+    <string name="set_proj_bar" formatted="false">W panelu pokazuj tylko mapę (bez paska CarPlay)</string>
+    <string name="set_proj_bar_sub" formatted="false">Usuwa kolumnę skrótów po lewej tylko w panelu; na pełnym ekranie zostaje. Działa od następnego połączenia</string>
+    <string name="set_nav_panel" formatted="false">Nawigacja w panelu</string>
+    <string name="set_nav_panel_sub" formatted="false">Wybrana aplikacja nawigacyjna, jeśli da się ją zmniejszyć, w prawym panelu zamiast Multimediów (z przycisku nawigacji)</string>
+    <string name="pip_touch" formatted="false">Dotyk w panelu</string>
+    <string name="pip_touch_sub" formatted="false">Steruj aplikacją: dotyki trafiają do aplikacji w panelu, a przycisk w rogu otwiera ją na pełnym ekranie. Otwórz na pełnym ekranie: dotknięcie ją otwiera.</string>
+    <string name="pip_touch_control" formatted="false">Steruj aplikacją</string>
+    <string name="pip_touch_full" formatted="false">Otwiera na pełnym ekranie</string>
+    <string name="pip_full" formatted="false">Otwórz na pełnym ekranie</string>
+    <string name="pip_jumped" formatted="false">Ta aplikacja nie zostaje w panelu w tym samochodzie: panel wraca do Multimediów</string>
+    <string name="pip_refused" formatted="false">Nawigacja w panelu nie jest obsługiwana w tym aucie: panel wraca do Multimediów</string>
+    <string name="nav_kind_projection" formatted="false">CarPlay / Android Auto</string>
+    <string name="nav_other_app_sub2" formatted="false">Nawigacje i aplikacje CarPlay / Android Auto zainstalowane w aucie</string>
+    <string name="nav_full_screen" formatted="false">Tej aplikacji nie da się zmniejszyć: otwiera się na pełnym ekranie</string>
     <string name="sec_start" formatted="false">Przy uruchomieniu</string>
     <string name="sec_start_sub" formatted="false">Tryb jazdy, rekuperacja, klimatyzacja</string>
     <string name="start_enabled" formatted="false">Zastosuj przy uruchomieniu</string>
