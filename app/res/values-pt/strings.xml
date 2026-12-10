@@ -510,6 +510,8 @@
     <string name="chk_ready" formatted="false">READY lido</string>
     <string name="sec_windows" formatted="false">Vidros</string>
     <string name="sec_windows_sub" formatted="false">Fecho automático, modo por vidro</string>
+    <string name="cam360_auto" formatted="false">Automática</string>
+    <string name="chk_reverse" formatted="false">Câmara em marcha-atrás</string>
     <string name="set_weather" formatted="false">Meteorologia junto à temperatura</string>
     <string name="set_weather_sub" formatted="false">Ícone e uma palavra antes da temperatura exterior. Com internet; gelo e calor também sem</string>
     <string name="wx_clear" formatted="false">limpo</string>

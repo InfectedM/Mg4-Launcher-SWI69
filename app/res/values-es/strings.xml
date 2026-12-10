@@ -510,6 +510,8 @@
     <string name="chk_ready" formatted="false">READY leído</string>
     <string name="sec_windows" formatted="false">Ventanillas</string>
     <string name="sec_windows_sub" formatted="false">Cierre automático, modo por ventanilla</string>
+    <string name="cam360_auto" formatted="false">Automática</string>
+    <string name="chk_reverse" formatted="false">Cámara en marcha atrás</string>
     <string name="set_weather" formatted="false">Tiempo junto a la temperatura</string>
     <string name="set_weather_sub" formatted="false">Icono y una palabra antes de la temperatura exterior. Con internet; helada y calor también sin él</string>
     <string name="wx_clear" formatted="false">despejado</string>

@@ -522,6 +522,8 @@ public final class Prefs {
 
     /** 360 key of the bar: "" default, "orig", "mg4", "app:<package>", "hidden". */
     public static final String CAM_ORIGINAL = "orig", CAM_MG4 = "mg4", CAM_APP = "app:", CAM_HIDDEN = "hidden";
+    /** Upstream 0.6.8: "Automatic" = the installed substitute 360 app (MG4 Vista if more than one), otherwise the original. */
+    public static final String CAM_AUTO = "auto";
 
     public String cam360() {
         return sp.getString("cam360", "");

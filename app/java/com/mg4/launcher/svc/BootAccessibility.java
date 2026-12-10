@@ -211,6 +211,7 @@ public final class BootAccessibility extends AccessibilityService {
             IntentFilter pf = new IntentFilter(Intent.ACTION_PACKAGE_ADDED);
             pf.addAction(Intent.ACTION_PACKAGE_REPLACED);
             pf.addAction(Intent.ACTION_PACKAGE_CHANGED);
+            pf.addAction(Intent.ACTION_PACKAGE_REMOVED);   // upstream 0.4.8: a 360 app removed → original camera checked
             pf.addDataScheme("package");
             registerReceiver(packages, pf);
             packagesRegistered = true;
@@ -278,6 +279,7 @@ public final class BootAccessibility extends AccessibilityService {
         // 0.4.2 (point 6): reverse gear (cameras) and app to reopen afterwards; before StartGuard, which replaces the MG home
         try {
             RetroReturn.onForeground(this, pkg);
+            RetroNet.onForeground(pkg);   // upstream 0.6.9: who answers the R
         } catch (Throwable t) {
             Diag.error("reverse.return", t.toString());
         }
@@ -404,6 +406,12 @@ public final class BootAccessibility extends AccessibilityService {
         public void onReceive(Context c, Intent i) {
             String a = i.getAction() == null ? "" : i.getAction();
             Context app = c.getApplicationContext();
+            String pkg = i.getData() == null ? null : i.getData().getSchemeSpecificPart();
+            boolean removed = Intent.ACTION_PACKAGE_REMOVED.equals(a);
+            // upstream 0.4.8/0.4.9: original camera kept available (left alone while a substitute 360 app is installed)
+            if (removed && !i.getBooleanExtra(Intent.EXTRA_REPLACING, false) || Intent.ACTION_PACKAGE_CHANGED.equals(a) && OrigCamera.concerns(pkg))
+                OrigCamera.ensureAsync(app, (removed ? "app uninstalled (" : "app changed (") + pkg + ")");
+            if (removed) return;
             String what = Intent.ACTION_PACKAGE_ADDED.equals(a) ? "app installed"
                     : Intent.ACTION_PACKAGE_REPLACED.equals(a) ? "app updated" : "app changed";
             HomeDefault.noteCause(what);

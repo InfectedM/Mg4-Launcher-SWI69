@@ -510,6 +510,8 @@
     <string name="chk_ready" formatted="false">READY gelesen</string>
     <string name="sec_windows" formatted="false">Fenster</string>
     <string name="sec_windows_sub" formatted="false">Automatisch schließen, Modus je Fenster</string>
+    <string name="cam360_auto" formatted="false">Automatisch</string>
+    <string name="chk_reverse" formatted="false">Kamera im Rückwärtsgang</string>
     <string name="set_weather" formatted="false">Wetter neben der Temperatur</string>
     <string name="set_weather_sub" formatted="false">Symbol und ein Wort vor der Außentemperatur. Mit Internet; Frost und Hitze auch ohne</string>
     <string name="wx_clear" formatted="false">klar</string>
