@@ -162,6 +162,16 @@ public final class MediaClient {
         // navigation directions from CarPlay/AA
         public boolean tbtActive;
         public String tbtDistance = "", tbtRoad = "";
+        // built-in radio screen (com.mg4.launcher.radio): both band lists with thumbnails, DAB service and PTY on air,
+        // source actually playing (filled only in the snapshot for the radio screen)
+        public List<Station> fm = new ArrayList<>(), dab = new ArrayList<>();
+        public long radioSid;
+        public int radioPty = -1;
+        public int active;
+        /** Station on air with all the fields needed to tune it again or add it to the favourites (null if none). */
+        public Station radioStation;
+        /** Radio app installed and radio service connected (read on the worker thread). */
+        public boolean radioAppPresent, radioServiceLinked;
     }
 
     public interface Listener {
@@ -408,6 +418,7 @@ public final class MediaClient {
         if (started) return;
         started = true;
         running = true;
+        homeRunning = true;
         resuming = false;   // upstream 0.6.3: no resume in progress when the launcher starts (before a possible resume below)
         if (bg == null) {
             thread.start();
@@ -421,7 +432,7 @@ public final class MediaClient {
         bt.connect();
         radioMbs.connect();
         remote.connect();
-        bg.post(this::setupSharedLists);     // upstream 0.6.3: favourites and DAB list in the shared MG4 folder
+        bg.post(this::importSharedListsOnce);   // built-in radio: one-time import of the old shared MG4/radio lists
         bg.post(loop);
         WheelKeys.start(ctx);
         WheelKeys.setMedia(wheel);
@@ -438,14 +449,198 @@ public final class MediaClient {
 
     /** Pauses the reads (launcher not visible) without disconnecting from the services. */
     public void pause() {
+        homeRunning = false;
+        if (screenOpen) return;   // built-in radio screen in front: the reads go on for it
         running = false;
         if (bg != null) bg.removeCallbacks(loop);
     }
 
     public void resume() {
+        homeRunning = true;
         if (bg == null || running) return;
         running = true;
         bg.post(loop);
+    }
+
+    // ---- built-in radio screen (com.mg4.launcher.radio) -----------------------------------------------------------
+    // The radio screen runs in the launcher process over this client: same radio service, station lists, favourites
+    // and logos as the home. While it is open the 1 s reads go on even with the home stopped behind it.
+
+    private volatile boolean homeRunning, screenOpen;
+    private volatile Listener screenListener;
+
+    /** The client of the launcher home, null if the home has not started it (or stopped it). */
+    public static MediaClient current() {
+        MediaClient m = instanceNow;
+        return m != null && m.started ? m : null;
+    }
+
+    /** Radio screen open (listener = radio snapshot at every read) or closed (null). Main thread. */
+    public void setScreen(Listener l) {
+        screenListener = l;
+        screenOpen = l != null;
+        if (screenOpen) {
+            if (bg == null || running) return;
+            running = true;
+            bg.post(loop);
+        } else if (!homeRunning) {
+            running = false;
+            if (bg != null) bg.removeCallbacks(loop);
+        }
+    }
+
+    /** Play/pause on the radio: play = real start of the radio source (audio focus, last station), as the Play button. */
+    public void radioPlayPause() {
+        markRadioByUser();
+        chosen = SRC_RADIO;
+        post(() -> {
+            try {
+                if (radioMbs.isPlaying()) {
+                    MediaController.TransportControls tc = radioMbs.controls();
+                    if (tc == null) throw new RemoteException("radio session unavailable");
+                    tc.pause();
+                } else {
+                    startRadio("radio screen Play");
+                }
+            } catch (Exception e) {
+                Diag.error("radio.screen.play", e.toString());
+            }
+            poll();
+        });
+    }
+
+    /** Previous/next station on the radio session (as the stock radio app's arrows). */
+    public void radioSkip(boolean forward) {
+        markRadioByUser();
+        chosen = SRC_RADIO;
+        post(() -> radioRetry(forward ? "next" : "previous", 0, () -> {
+            MediaController.TransportControls tc = radioMbs.controls();
+            if (tc == null) throw new RemoteException("radio session unavailable");
+            if (forward) tc.skipToNext();
+            else tc.skipToPrevious();
+        }));
+    }
+
+    /** Radio service package installed (the original radio app: UI and service in the same app). */
+    public boolean radioAppInstalled() {
+        try {
+            ctx.getPackageManager().getPackageInfo(RADIO_PKG, 0);
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** Radio state for the screen, also when another source is shown in the home (worker thread, inside poll). */
+    private State screenRadio(State shownState, int shown, int active) {
+        State rs;
+        if (shown == SRC_RADIO) rs = shownState;
+        else {
+            rs = new State();
+            rs.source = SRC_RADIO;
+            try {
+                fillRadio(rs);
+            } catch (Exception e) {
+                Diag.error("radio.screen", e.toString());
+            }
+        }
+        State out = new State();
+        out.source = SRC_RADIO;
+        out.playing = rs.playing;
+        out.title = rs.title;
+        out.subtitle = rs.subtitle;
+        out.radioBand = rs.radioBand;
+        out.radioFreq = rs.radioFreq;
+        out.radioUnit = rs.radioUnit;
+        out.radioKhz = rs.radioKhz;
+        out.stationKey = rs.stationKey;
+        out.stationIsFavorite = rs.stationIsFavorite;
+        out.logo = rs.logo;
+        out.scanning = rs.scanning;
+        out.scanFailures = rs.scanFailures;
+        out.favorites = rs.favorites;
+        out.active = active;
+        out.radioAppPresent = radioAppInstalled();
+        out.radioServiceLinked = radioLinked();
+        if (rs.radioBand == BAND_DAB) {
+            Station d = currentDab(rs.title);
+            if (d != null && (d.sid != 0 || !d.name.isEmpty())) {
+                out.radioSid = d.sid;
+                out.radioPty = d.pty;
+                Station c = copy(d);
+                if (c.name.isEmpty()) c.name = rs.title;
+                c.key = rs.stationKey;
+                out.radioStation = c;
+            }
+        } else if (rs.radioKhz > 0) {
+            Station f = new Station();
+            f.band = rs.radioBand;
+            f.khz = rs.radioKhz;
+            f.name = rs.title.equals(rs.radioFreq + " " + rs.radioUnit) ? "" : rs.title;
+            f.key = rs.stationKey;
+            out.radioStation = f;
+        }
+        out.fm = withThumbs(fmList);
+        out.dab = withThumbs(dabList);
+        return out;
+    }
+
+    private static Station copy(Station d) {
+        Station c = new Station();
+        c.band = d.band;
+        c.khz = d.khz;
+        c.sid = d.sid;
+        c.eid = d.eid;
+        c.index = d.index;
+        c.pty = d.pty;
+        c.type = d.type;
+        c.channel = d.channel;
+        c.name = d.name;
+        c.ensemble = d.ensemble;
+        c.key = d.key;
+        return c;
+    }
+
+    /** Fresh station read forced (radio check): the 1 s / screen-on limits of the home reads do not apply. */
+    private volatile boolean forceRead;
+
+    /**
+     * Radio snapshot read now on the worker thread, with a fresh read of the station on air (radio check). Never call it
+     * from the main thread. Null if the client is not started or the read takes more than 5 s.
+     */
+    public State radioNow() {
+        Handler h = bg;
+        if (h == null || !started) return null;
+        final State[] out = {null};
+        java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
+        h.post(() -> {
+            try {
+                State s = new State();
+                s.source = SRC_RADIO;
+                forceRead = true;
+                radioReadAt = 0;
+                fillRadio(s);
+                out[0] = screenRadio(s, SRC_RADIO, lastActiveSrc);
+            } catch (Exception e) {
+                Diag.error("radio.check.read", e.toString());
+            } finally {
+                forceRead = false;
+                done.countDown();
+            }
+        });
+        try {
+            done.await(5, java.util.concurrent.TimeUnit.SECONDS);
+        } catch (InterruptedException ignored) {
+        }
+        return out[0];
+    }
+
+    private List<Station> withThumbs(List<Station> l) {
+        for (Station st : l) {
+            if (st.key.isEmpty()) st.key = StationLogos.key(st.band, st.sid, st.khz, st.name);
+            if (st.logo == null) st.logo = logos.getThumb(st.key, st.name);
+        }
+        return l;
     }
 
     public void stop() {
@@ -797,7 +992,6 @@ public final class MediaClient {
     }
 
     private void poll() {
-        if (sharedLists && SystemClock.uptimeMillis() - sharedCheckAt > 5000) reloadShared(false);   // upstream 0.6.3: MG4 Radio changes
         State s = new State();
 
         // CarPlay / Android Auto connected?
@@ -911,8 +1105,11 @@ public final class MediaClient {
 
         last = s;
         if (firstListPending && s.source != 0 && s.source != SRC_RADIO) firstDabList("source other than the radio");   // upstream 0.6.5
+        Listener sl = screenListener;
+        State rs = sl == null ? null : screenRadio(s, shown, active);
         main.post(() -> {
             if (listener != null) listener.onMediaState(s);
+            if (rs != null && screenListener == sl) sl.onMediaState(rs);
         });
     }
 
@@ -1052,7 +1249,7 @@ public final class MediaClient {
         // Launcher behind or screen off: no repeated reads, the service events remain. Updates triggered by the events
         // use the last station read.
         long nowRead = SystemClock.uptimeMillis();
-        if (b != null && !resuming && (!running || nowRead - radioReadAt < 900 || !screenOn())) b = null;
+        if (b != null && !resuming && !forceRead && (!running || nowRead - radioReadAt < 900 || !screenOn())) b = null;
         if (b != null) {
             radioReadAt = nowRead;
             try {
@@ -1336,7 +1533,7 @@ public final class MediaClient {
     private void firstDabList(String why) {
         if (!dabList.isEmpty()) {
             firstListPending = false;
-            Diag.put("radio.list.first", "not needed: " + dabList.size() + " DAB stations already known (" + (sharedLists ? "shared folder" : "launcher") + ")");
+            Diag.put("radio.list.first", "not needed: " + dabList.size() + " DAB stations already known (launcher)");
             return;
         }
         State st = last;
@@ -2513,27 +2710,14 @@ public final class MediaClient {
             Diag.error("radio.list.save", e.toString());
         }
         sp.edit().putString(key, a.toString()).apply();
-        // upstream 0.6.3: the DAB list also goes to the shared folder, merged with MG4 Radio's (added, never removed)
-        if ("radioDabList".equals(key) && sharedLists) {
-            List<JSONObject> add = new ArrayList<>();
-            for (int i = 0; i < a.length(); i++) add.add(a.optJSONObject(i));
-            post(() -> {
-                try {
-                    SharedMg4.updateStations(sharedDabFile(), add, null, MediaClient::stationId);
-                    reloadShared(true);
-                } catch (Exception e) {
-                    Diag.error("radio.shared.dab", e.getClass().getSimpleName());
-                }
-            });
-        }
     }
 
-    // ---- upstream 0.6.3: favourites and DAB list in the shared folder MG4/radio, shared with MG4 Radio ----------
+    // ---- old shared folder MG4/radio (upstream 0.6.3, shared with the separate MG4 Radio app) --------------------
+    // MG4 Radio is now built into the launcher: favourites and the DAB list live only in the launcher preferences
+    // ("radioFavorites", "radioDabList"). What the shared folder holds (written by MG4 Radio or by launcher 0.5.0) is
+    // imported once, checked entry by entry, and the folder is no longer written.
 
-    private volatile boolean sharedLists;
-    private long sharedFavMtime = -1, sharedDabMtime = -1, sharedCheckAt;
-
-    /** File names are a contract with MG4 Radio: never rename them. */
+    /** File names written by MG4 Radio and launcher 0.5.0. */
     static java.io.File sharedFavFile() {
         return new java.io.File(SharedMg4.radio(), "preferiti.json");
     }
@@ -2553,17 +2737,6 @@ public final class MediaClient {
             return sid != 0 ? "dab:" + Long.toHexString(sid) : "dab:" + o.optString("name", "").trim().toLowerCase(java.util.Locale.ROOT);
         }
         return (band == BAND_AM ? "am:" : "fm:") + o.optInt("khz");
-    }
-
-    private static List<JSONObject> jsonList(List<Station> l) {
-        List<JSONObject> out = new ArrayList<>();
-        for (Station st : l) {
-            try {
-                out.add(st.toJson());
-            } catch (Exception ignored) {
-            }
-        }
-        return out;
     }
 
     /**
@@ -2609,66 +2782,48 @@ public final class MediaClient {
     }
 
     /**
-     * At startup (bg thread): if the shared folder is usable, one-time move of the "radioFavorites" and "radioDabList"
-     * lists (merged with what MG4 Radio already wrote), then they are read only from there. If not, everything stays in
-     * the launcher preferences as before.
+     * At startup (bg thread), once: favourites and DAB list found in the old shared folder are merged into the launcher
+     * lists (same station = same id, the launcher entry wins). Every entry is validated ({@link #sane}). Retried at the
+     * next start only if the folder exists but cannot be read. Log radio.shared.import.
      */
-    void setupSharedLists() {
-        if (!SharedMg4.usable(ctx)) {
-            sharedLists = false;
-            Diag.put("radio.shared.lists", "favourites and DAB list in the launcher storage (shared folder not usable)");
+    void importSharedListsOnce() {
+        if (sp.getBoolean("sharedRadioImportDone", false)) return;
+        java.io.File ff = sharedFavFile(), fd = sharedDabFile();
+        if (!ff.isFile() && !fd.isFile()) {
+            sp.edit().putBoolean("sharedRadioImportDone", true).apply();
+            Diag.put("radio.shared.import", "nothing to import (no shared MG4/radio lists)");
             return;
         }
-        if (!sp.getBoolean("sharedRadioMoveDone", false)) {
-            int nf = favorites.size(), nd = dabList.size();
-            try {
-                JSONArray f = SharedMg4.updateStations(sharedFavFile(), jsonList(favorites), null, MediaClient::stationId);
-                JSONArray d = SharedMg4.updateStations(sharedDabFile(), jsonList(dabList), null, MediaClient::stationId);
-                sp.edit().putBoolean("sharedRadioMoveDone", true).apply();
-                SharedMg4.noteMove("radio", "favourites " + nf + " from the launcher → " + f.length() + " in the shared folder · DAB list "
-                        + nd + " → " + d.length());
-            } catch (Exception e) {
-                SharedMg4.noteMove("radio", "favourites and DAB list not moved: " + e.getClass().getSimpleName()
-                        + " (kept in the launcher, retried at the next start)");
-                return;
-            }
+        SharedMg4.grantStorage(ctx);
+        if (!ff.canRead() && !fd.canRead()) {
+            Diag.put("radio.shared.import", "shared lists present but not readable: retried at the next start");
+            return;
         }
-        sharedLists = true;
-        reloadShared(true);
-        Diag.put("radio.shared.lists", "shared folder " + SharedMg4.radio().getPath() + " · favourites " + favorites.size()
-                + " · DAB list " + dabList.size());
+        int nf = favorites.size(), nd = dabList.size();
+        List<Station> fav = merge(favorites, stations(sane(SharedMg4.readStations(ff), "favourites")));
+        List<Station> dab = merge(dabList, stations(sane(SharedMg4.readStations(fd), "DAB list")));
+        java.util.Collections.sort(dab, (x, y) -> x.name.compareToIgnoreCase(y.name));
+        if (fav.size() > nf) saveFavorites(fav);
+        if (dab.size() > nd) {
+            dabList = dab;
+            saveList("radioDabList", dab);
+        }
+        sp.edit().putBoolean("sharedRadioImportDone", true).apply();
+        Diag.put("radio.shared.import", "favourites " + nf + " → " + favorites.size() + " · DAB list " + nd + " → " + dabList.size()
+                + " (from " + SharedMg4.radio().getPath() + ", no longer written)");
     }
 
-    /** Re-reads the shared files if they changed (MG4 Radio may add or remove). The preferences stay a copy. */
-    private synchronized void reloadShared(boolean force) {
-        sharedCheckAt = SystemClock.uptimeMillis();
-        java.io.File ff = sharedFavFile(), fd = sharedDabFile();
-        long mf = ff.lastModified(), md = fd.lastModified();
-        boolean changed = false;
-        if (force || mf != sharedFavMtime) {
-            sharedFavMtime = mf;
-            if (ff.isFile()) {
-                JSONArray a = sane(SharedMg4.readStations(ff), "favourites");
-                favorites = stations(a);
-                sp.edit().putString("radioFavorites", a.toString()).apply();
-                changed = true;
-            }
+    /** Launcher list plus the imported stations it does not have yet (same id as the shared files). */
+    private static List<Station> merge(List<Station> mine, List<Station> imported) {
+        List<Station> out = new ArrayList<>(mine);
+        java.util.Set<String> have = new java.util.HashSet<>();
+        try {
+            for (Station st : mine) have.add(stationId(st.toJson()));
+            for (Station st : imported) if (have.add(stationId(st.toJson())) && out.size() < 300) out.add(st);
+        } catch (Exception e) {
+            Diag.error("radio.shared.import", e.getClass().getSimpleName());
         }
-        if (force || md != sharedDabMtime) {
-            sharedDabMtime = md;
-            if (fd.isFile()) {
-                JSONArray a = sane(SharedMg4.readStations(fd), "DAB list");
-                List<Station> l = stations(a);
-                java.util.Collections.sort(l, (x, y) -> x.name.compareToIgnoreCase(y.name));
-                dabList = l;
-                sp.edit().putString("radioDabList", a.toString()).apply();
-                changed = true;
-            }
-        }
-        if (changed && !force) {
-            radioListWhy = "shared folder (MG4 Radio)";
-            Diag.put("radio.shared.lists", "updated from the shared folder · favourites " + favorites.size() + " · DAB list " + dabList.size());
-        }
+        return out;
     }
 
     /** Merges FM stations into the list (same frequency = same station); replace = result of a full search. */
@@ -2760,7 +2915,6 @@ public final class MediaClient {
      * "Home without station change" check.
      */
     private final Runnable radioRefresh = () -> {
-        if (sharedLists) reloadShared(false);
         radioListLog = "";
         if (running) poll();
         homeReturnCheck(this.refreshWhy);
@@ -2859,8 +3013,12 @@ public final class MediaClient {
 
     /** FM: full station search (Radio app scan). DAB: refreshes the list from the service. */
     public void searchStations() {
+        searchStations(last.radioBand);
+    }
+
+    /** Search on the given band (built-in radio screen: the band shown there, also when the home shows another source). */
+    public void searchStations(int band) {
         markRadioByUser();
-        int band = last.radioBand;
         // upstream 0.6.7: it is a user tap: the search is always sent to the service, even with the radio on air (the
         // 0.6.5 rule is for automatic requests). The "search in progress" label lasts at most 60 s.
         scanBand = band;
@@ -2985,26 +3143,6 @@ public final class MediaClient {
     }
 
     private void saveFavorites(List<Station> list) {
-        // upstream 0.6.3: only the change (added and removed) is written to the shared folder, merged with what is in the
-        // file: a station removed here disappears in MG4 Radio too, and vice versa
-        if (sharedLists) {
-            java.util.Map<String, JSONObject> before = new java.util.LinkedHashMap<>(), after = new java.util.LinkedHashMap<>();
-            for (JSONObject o : jsonList(favorites)) before.put(stationId(o), o);
-            for (JSONObject o : jsonList(list)) after.put(stationId(o), o);
-            List<JSONObject> add = new ArrayList<>();
-            List<String> remove = new ArrayList<>();
-            for (java.util.Map.Entry<String, JSONObject> e : after.entrySet()) if (!before.containsKey(e.getKey())) add.add(e.getValue());
-            for (String k : before.keySet()) if (!after.containsKey(k)) remove.add(k);
-            post(() -> {
-                try {
-                    SharedMg4.updateStations(sharedFavFile(), add, remove, MediaClient::stationId);
-                    reloadShared(true);
-                    Diag.put("radio.favourites", favorites.size() + " stations (shared folder)");
-                } catch (Exception e) {
-                    Diag.error("radio.shared.favourites", e.getClass().getSimpleName());
-                }
-            });
-        }
         JSONArray a = new JSONArray();
         try {
             for (Station st : list) a.put(st.toJson());

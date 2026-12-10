@@ -115,6 +115,7 @@ public final class SelfCheck {
         l.add(new Item("sharedFolder", R.string.chk_shared_folder));  // upstream 0.6.3
         l.add(new Item("wheelKeys", R.string.chk_keys));
         l.add(new Item("climateButton", R.string.chk_sys_button));
+        l.add(new Item("energyScreen", R.string.nrg_chk));          // built-in energy screen (from MG4 Energia)
         l.add(new Item("fogIndicator", R.string.chk_fog_window));
         l.add(new Item("seatsWheel", R.string.chk_comfort));
         l.add(new Item("update", R.string.chk_update));
@@ -294,7 +295,7 @@ public final class SelfCheck {
                 break;
             }
             case "radioApp": {
-                // upstream 0.6.3: what the Radio key opens (MG4 Radio when active, otherwise the original)
+                // what the Radio key opens: the built-in radio screen; the replacement of the original radio app and its check
                 Object[] r = RadioApp.check(c);
                 int k = (Integer) r[0];
                 set(it, k < 0 ? ABSENT : OK, (String) r[1], "");
@@ -479,6 +480,18 @@ public final class SelfCheck {
                 if (app) set(it, OK, "opens " + (builtIn ? "the built-in climate screen" : "the original Climate app")
                         + " · climate accessibility " + com.mg4.launcher.climate.ClimateGuard.enabledState(c), "");
                 else set(it, ABSENT, "Climate app not installed", "");
+                break;
+            }
+            case "energyScreen": {
+                // built-in energy screen: what the energy buttons open and whether it replaces the original Energy app
+                boolean orig = installed(c, com.mg4.launcher.apps.MgApps.ENERGY_PKG);
+                boolean repl = com.mg4.launcher.energy.EnergyStore.replace(c);
+                boolean ver = com.mg4.launcher.energy.EnergyGuard.verified(c);
+                set(it, OK, "energy buttons open the built-in energy screen · replacement of the original "
+                        + (!orig ? "not needed (Energy app absent)" : !repl ? "off in the settings"
+                        : ver ? "on (version verified)" : "waiting for the energy self-check")
+                        + " · " + com.mg4.launcher.energy.EnergyGuard.originalLine(c)
+                        + " · accessibility " + com.mg4.launcher.climate.ClimateGuard.enabledState(c), "");
                 break;
             }
             case "fogIndicator": {

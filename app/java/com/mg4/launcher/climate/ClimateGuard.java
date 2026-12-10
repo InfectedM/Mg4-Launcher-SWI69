@@ -28,7 +28,9 @@ import java.util.Set;
  * The original app is not modified: if the climate screen crashes, the original stays usable.
  * <p>
  * A separate accessibility service from {@link com.mg4.launcher.svc.BootAccessibility}: it also asks for the steering
- * wheel key filter, which must not depend on the launcher's own service.
+ * wheel key filter, which must not depend on the launcher's own service. It is also the only service that replaces the
+ * original Energy and radio apps with the built-in energy and radio screens: every window change goes to
+ * {@link com.mg4.launcher.energy.EnergyGuard} and {@link com.mg4.launcher.radio.RadioGuard}.
  */
 public final class ClimateGuard extends AccessibilityService {
     /** Original climate app of the SWI69 (R45; also SWI132 R43): package, main screen, analysed versions. */
@@ -286,11 +288,15 @@ public final class ClimateGuard extends AccessibilityService {
             bg = new android.os.Handler(th.getLooper());
             bg.postDelayed(powerPoll, 20_000);
         }
+        // the other built-in screens replaced through this same service (no second accessibility service)
+        com.mg4.launcher.radio.RadioGuard.attach(this);   // radio: replacement and automatic check
+        com.mg4.launcher.energy.EnergyGuard.onServiceConnected(this);   // energy: background reading
     }
 
     @Override
     public void onDestroy() {
         if (instance == this) instance = null;
+        com.mg4.launcher.radio.RadioGuard.detach();
         edgesOff();
         hideCover("service closed");
         ProjectionZone.hide(this, "service closed");
@@ -363,6 +369,14 @@ public final class ClimateGuard extends AccessibilityService {
         // another app (not the climate screen nor the original climate) in front → away with the ready window
         if (!fgClimate && !HVAC_PKG.equals(fgPkg)) {
             if (cover != null) hideCover("in front " + fgPkg);
+        }
+        // the other built-in screens: this same service replaces the original Energy and radio apps (one service)
+        com.mg4.launcher.energy.EnergyGuard.onWindow(this, pk, cls);
+        try {
+            com.mg4.launcher.radio.RadioGuard.onWindow(this, fgPkg, cls == null ? "" : cls.toString(),
+                    getPackageName().equals(fgPkg) && com.mg4.launcher.radio.RadioActivity.class.getName().contentEquals(cls == null ? "" : cls));
+        } catch (Throwable t) {
+            ClimateStore.event(this, "radio replacement: " + t);
         }
         if (!HVAC_PKG.contentEquals(pk)) return;
         if (cls == null || !HVAC_MAIN.contentEquals(cls)) return;   // only the main screen

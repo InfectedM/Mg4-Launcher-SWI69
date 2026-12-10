@@ -224,6 +224,11 @@ public final class VehicleClient {
         return last;
     }
 
+    /** Battery manager of the CarService (shared with the built-in energy screen: one connection only). */
+    public CarBms bms() {
+        return bms;
+    }
+
     public void start() {
         if (running) return;
         running = true;

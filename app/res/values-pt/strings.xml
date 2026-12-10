@@ -930,4 +930,324 @@ Para sozinho se o carro andar ou se saíres deste ecrã. Não mexas na climatiza
     <string name="cl_s_never" formatted="false">Nunca</string>
     <string name="cl_p_settings_later" formatted="false">As definições abrem-se no MG4 Clima em ecrã inteiro</string>
     <string name="cl_b_ok" formatted="false">OK</string>
+    <string name="rd_gen_0" formatted="false">Notícias</string>
+    <string name="rd_gen_1" formatted="false">Desporto</string>
+    <string name="rd_gen_2" formatted="false">Conversa e cultura</string>
+    <string name="rd_gen_3" formatted="false">Pop</string>
+    <string name="rd_gen_4" formatted="false">Rock</string>
+    <string name="rd_gen_5" formatted="false">Clássica</string>
+    <string name="rd_gen_6" formatted="false">Jazz</string>
+    <string name="rd_gen_7" formatted="false">Música</string>
+    <string name="rd_gen_8" formatted="false">Trânsito e tempo</string>
+    <string name="rd_st_recent" formatted="false">Mais ouvidas</string>
+    <string name="rd_st_empty" formatted="false">Aqui vão aparecer as favoritas e as estações que mais ouves</string>
+    <string name="rd_st_more" formatted="false">desliza</string>
+    <string name="rd_app_name" formatted="false">MG4 Radio</string>
+    <string name="rd_a11y_desc" formatted="false">Abre o MG4 Radio quando se abre a app de rádio original, só depois de uma verificação bem-sucedida. Lê apenas qual app está em primeiro plano.</string>
+    <string name="rd_b_fav_added" formatted="false">Adicionada às favoritas</string>
+    <string name="rd_b_fav_removed" formatted="false">Retirada das favoritas</string>
+    <string name="rd_b_logos_check" formatted="false">A verificar os pacotes de logótipos</string>
+    <string name="rd_b_moving_settings" formatted="false">As definições abrem com o carro parado</string>
+    <string name="rd_b_not_ready" formatted="false">O rádio ainda não está pronto</string>
+    <string name="rd_b_refreshing" formatted="false">A pedir a lista ao rádio</string>
+    <string name="rd_b_verify_no" formatted="false">Verificação falhou ou adiada: vê Abertura</string>
+    <string name="rd_b_verify_ok" formatted="false">Verificação concluída</string>
+    <string name="rd_b_verify_started" formatted="false">Verificação iniciada: faz-se com o carro parado em P</string>
+    <string name="rd_d_cancel" formatted="false">Cancelar</string>
+    <string name="rd_d_confirm" formatted="false">Confirmar</string>
+    <string name="rd_f_dab" formatted="false">DAB</string>
+    <string name="rd_f_fav" formatted="false">Favoritas</string>
+    <string name="rd_f_fm" formatted="false">FM</string>
+    <string name="rd_g_lists" formatted="false">Favoritas e listas</string>
+    <string name="rd_g_logos" formatted="false">Logótipos das estações</string>
+    <string name="rd_g_open" formatted="false">App de rádio original</string>
+    <string name="rd_l_dab">Estações DAB · %1$d</string>
+    <string name="rd_l_empty_fav" formatted="false">Sem favoritas. Toca na estrela ao lado de uma estação para a juntar: são as mesmas do launcher MG4.</string>
+    <string name="rd_l_empty_list" formatted="false">Lista vazia. Toca em Atualizar para a pedir ao rádio.</string>
+    <string name="rd_l_empty_wait" formatted="false">As estações aparecem logo que o rádio responda.</string>
+    <string name="rd_l_fav" formatted="false">Favoritas</string>
+    <string name="rd_l_fav_waiting" formatted="false">À ESPERA DO RÁDIO</string>
+    <string name="rd_l_fm">Estações FM · %1$d</string>
+    <string name="rd_l_searching" formatted="false">A procurar…</string>
+    <string name="rd_q_scan" formatted="false">Procurar estações FM?</string>
+    <string name="rd_q_scan_text" formatted="false">Neste carro a procura é a do rádio original: a música para até acabar, normalmente menos de um minuto.</string>
+    <string name="rd_r_none_text" formatted="false">Escolhe uma estação da lista à direita ou toca em FM ou DAB.</string>
+    <string name="rd_r_none_title" formatted="false">Nenhuma estação a tocar</string>
+    <string name="rd_r_off_absent" formatted="false">Serviço de rádio não encontrado</string>
+    <string name="rd_r_off_text" formatted="false">O serviço de rádio do carro está a arrancar:
+o MG4 Radio tenta de novo sozinho dentro de segundos.</string>
+    <string name="rd_r_off_title" formatted="false">O rádio ainda não responde</string>
+    <string name="rd_r_original" formatted="false">Rádio original</string>
+    <string name="rd_r_paused" formatted="false">em pausa</string>
+    <string name="rd_r_retry" formatted="false">Tentar de novo</string>
+    <string name="rd_s_absent" formatted="false">não presente</string>
+    <string name="rd_s_lists">%1$d favoritas · %2$d FM · %3$d DAB</string>
+    <string name="rd_s_logos_busy" formatted="false">Em curso…</string>
+    <string name="rd_s_logos_check" formatted="false">Verificar agora</string>
+    <string name="rd_s_logos_country">País: %1$s</string>
+    <string name="rd_s_logos_have">Pacotes instalados: %1$s</string>
+    <string name="rd_s_logos_none" formatted="false">Ainda nenhum pacote: em Wi-Fi transfere-se sozinho</string>
+    <string name="rd_s_open" formatted="false">Abrir</string>
+    <string name="rd_s_orig_app" formatted="false">App de rádio original</string>
+    <string name="rd_s_replace" formatted="false">Abrir o MG4 Radio em vez do original</string>
+    <string name="rd_s_replace_ok" formatted="false">Ativa: a verificação neste rádio correu bem</string>
+    <string name="rd_s_replace_unknown" formatted="false">Versão do rádio ainda desconhecida: fica o original</string>
+    <string name="rd_s_replace_wait" formatted="false">Começa depois da verificação automática com o carro parado</string>
+    <string name="rd_s_verify" formatted="false">Verificação</string>
+    <string name="rd_s_verify_btn" formatted="false">Verificar agora</string>
+    <string name="rd_s_verify_fail">Falhou (%1$d de 3): fica a app original</string>
+    <string name="rd_s_verify_later" formatted="false">Adiada: precisa do carro parado em P com o rádio a tocar</string>
+    <string name="rd_s_verify_never" formatted="false">Ainda não feita</string>
+    <string name="rd_s_verify_ok" formatted="false">Concluída nesta versão do rádio</string>
+    <string name="rd_s_verify_running" formatted="false">Em curso…</string>
+    <string name="rd_sec_logos" formatted="false">Logótipos</string>
+    <string name="rd_sec_logos_sub" formatted="false">Pacotes do país</string>
+    <string name="rd_sec_open" formatted="false">Abertura</string>
+    <string name="rd_sec_open_sub" formatted="false">Em vez do rádio original</string>
+    <string name="rd_sec_radio" formatted="false">Rádio</string>
+    <string name="rd_set_title" formatted="false">Definições</string>
+    <string name="nrg_tab_charge" formatted="false">Carga</string>
+    <string name="nrg_tab_schedule" formatted="false">Programa</string>
+    <string name="nrg_tab_consumption" formatted="false">Consumo</string>
+    <string name="nrg_tab_v2l" formatted="false">V2L</string>
+    <string name="nrg_tab_stats" formatted="false">Estatísticas</string>
+    <string name="nrg_tab_settings" formatted="false">Definições</string>
+    <string name="nrg_st_0" formatted="false">Cabo desligado</string>
+    <string name="nrg_st_1" formatted="false">Carga AC</string>
+    <string name="nrg_st_2" formatted="false">Carga concluída</string>
+    <string name="nrg_st_3" formatted="false">Equilíbrio</string>
+    <string name="nrg_st_4" formatted="false">Erro de carga</string>
+    <string name="nrg_st_5" formatted="false">A ligar…</string>
+    <string name="nrg_st_6" formatted="false">Ligado, não reconhecido</string>
+    <string name="nrg_st_7" formatted="false">Ligado, sem carregar</string>
+    <string name="nrg_st_8" formatted="false">Carga interrompida</string>
+    <string name="nrg_st_9" formatted="false">Carga programada</string>
+    <string name="nrg_st_10" formatted="false">Carga rápida DC</string>
+    <string name="nrg_st_11" formatted="false">V2L ligado</string>
+    <string name="nrg_st_12" formatted="false">A carregar</string>
+    <string name="nrg_st_13" formatted="false">A descarregar</string>
+    <string name="nrg_st_14" formatted="false">Descarga interrompida</string>
+    <string name="nrg_st_15" formatted="false">Descarga concluída</string>
+    <string name="nrg_st_16" formatted="false">Carga sem fios</string>
+    <string name="nrg_st_unknown" formatted="false">Estado não lido</string>
+    <string name="nrg_st_v2l_unplugged" formatted="false">Liga o adaptador V2L</string>
+    <string name="nrg_reason_1" formatted="false">Rede elétrica anómala</string>
+    <string name="nrg_reason_2" formatted="false">Tomada de carga sobreaquecida</string>
+    <string name="nrg_reason_3" formatted="false">Conector mal inserido</string>
+    <string name="nrg_reason_4" formatted="false">Posto de carga não compatível</string>
+    <string name="nrg_reason_9" formatted="false">Erro do bloqueio do conector</string>
+    <string name="nrg_reason_other">Carga interrompida (código %1$d)</string>
+    <string name="nrg_r_power" formatted="false">Potência</string>
+    <string name="nrg_r_range" formatted="false">Autonomia</string>
+    <string name="nrg_r_end">fim previsto · daqui a %1$s</string>
+    <string name="nrg_r_no_cable" formatted="false">Liga o cabo para carregar</string>
+    <string name="nrg_r_anim_loading" formatted="false">A preparar a animação…</string>
+    <string name="nrg_r_limit_title" formatted="false">Limite de carga</string>
+    <string name="nrg_r_at_limit">%1$s no limite</string>
+    <string name="nrg_r_limit_unknown" formatted="false">Limite não lido</string>
+    <string name="nrg_r_current_title" formatted="false">Corrente de carga AC</string>
+    <string name="nrg_r_current_max" formatted="false">Máx</string>
+    <string name="nrg_r_start" formatted="false">Iniciar carga</string>
+    <string name="nrg_r_stop" formatted="false">Parar carga</string>
+    <string name="nrg_dur_hm">%1$d h %2$d min</string>
+    <string name="nrg_dur_m">%1$d min</string>
+    <string name="nrg_p_need_on" formatted="false">Liga primeiro a carga programada: as horas só valem quando está ligada</string>
+    <string name="nrg_p_title" formatted="false">Carga programada</string>
+    <string name="nrg_p_sub" formatted="false">Carrega todos os dias neste intervalo</string>
+    <string name="nrg_p_start" formatted="false">Início</string>
+    <string name="nrg_p_end" formatted="false">Fim</string>
+    <string name="nrg_p_until_limit" formatted="false">até ao limite</string>
+    <string name="nrg_p_continue" formatted="false">Continuar até ao limite depois do fim</string>
+    <string name="nrg_p_continue_sub" formatted="false">Se no fim não chegou ao limite, continua</string>
+    <string name="nrg_p_piles" formatted="false">Aplica-se a</string>
+    <string name="nrg_p_all" formatted="false">Todos os carregadores</string>
+    <string name="nrg_p_mg" formatted="false">Só carregador MG</string>
+    <string name="nrg_p_next">A carga programada começa às %1$s</string>
+    <string name="nrg_h_title" formatted="false">Aquecimento inteligente da bateria</string>
+    <string name="nrg_h_desc" formatted="false">Aquece a bateria com frio para carregar mais depressa nos carregadores rápidos. Gasta um pouco de autonomia.</string>
+    <string name="nrg_h_outside" formatted="false">Exterior</string>
+    <string name="nrg_h_state" formatted="false">Estado</string>
+    <string name="nrg_h_on" formatted="false">ligado</string>
+    <string name="nrg_h_off" formatted="false">desligado</string>
+    <string name="nrg_c_since_start" formatted="false">Desde o arranque</string>
+    <string name="nrg_c_since_charge" formatted="false">Desde a última carga</string>
+    <string name="nrg_c_avg" formatted="false">Consumo médio</string>
+    <string name="nrg_c_total" formatted="false">Total</string>
+    <string name="nrg_c_acc" formatted="false">Climatização e acessórios</string>
+    <string name="nrg_c_regen" formatted="false">Recuperada</string>
+    <string name="nrg_c_trend" formatted="false">Evolução do consumo</string>
+    <string name="nrg_c_avg_line">média %1$s</string>
+    <string name="nrg_c_none" formatted="false">Ainda sem valores: chegam enquanto conduzes</string>
+    <string name="nrg_c_old" formatted="false">mais antigo</string>
+    <string name="nrg_c_new" formatted="false">agora</string>
+    <string name="nrg_c_unit_per100" formatted="false">kWh/100 km</string>
+    <string name="nrg_v_battery" formatted="false">Bateria</string>
+    <string name="nrg_v_time" formatted="false">tempo de descarga estimado</string>
+    <string name="nrg_v_range" formatted="false">autonomia no fim da descarga</string>
+    <string name="nrg_v_start" formatted="false">Iniciar descarga</string>
+    <string name="nrg_v_stop" formatted="false">Parar descarga</string>
+    <string name="nrg_v_title" formatted="false">Parar a descarga aos</string>
+    <string name="nrg_v_sub" formatted="false">A bateria não desce abaixo deste nível (20–80 %)</string>
+    <string name="nrg_v_how" formatted="false">Como funciona</string>
+    <string name="nrg_v_how1" formatted="false">1. Liga o adaptador V2L à tomada de carga</string>
+    <string name="nrg_v_how2" formatted="false">2. Carro ligado e parado em P</string>
+    <string name="nrg_s_ok" formatted="false">ok</string>
+    <string name="nrg_s_no" formatted="false">não lido</string>
+    <string name="nrg_s_absent" formatted="false">não presente</string>
+    <string name="nrg_k_status" formatted="false">Estado de carga</string>
+    <string name="nrg_k_soc" formatted="false">Bateria</string>
+    <string name="nrg_k_limit" formatted="false">Limite de carga</string>
+    <string name="nrg_k_current" formatted="false">Corrente AC</string>
+    <string name="nrg_k_charge" formatted="false">Início e paragem</string>
+    <string name="nrg_k_schedule" formatted="false">Programação</string>
+    <string name="nrg_k_heat" formatted="false">Aquecimento da bateria</string>
+    <string name="nrg_k_v2l" formatted="false">V2L</string>
+    <string name="nrg_k_consumption" formatted="false">Consumo</string>
+    <string name="nrg_d_cancel" formatted="false">Cancelar</string>
+    <string name="nrg_d_confirm" formatted="false">Confirmar</string>
+    <string name="nrg_d_save" formatted="false">Guardar</string>
+    <string name="nrg_d_sending" formatted="false">A enviar o comando…</string>
+    <string name="nrg_t_start" formatted="false">Início da carga programada</string>
+    <string name="nrg_t_end" formatted="false">Fim da carga programada</string>
+    <string name="nrg_c_limit_ok">Limite de carga: %1$d %%</string>
+    <string name="nrg_c_ok" formatted="false">Comando executado</string>
+    <string name="nrg_c_fail_readback" formatted="false">O carro não confirmou o comando</string>
+    <string name="nrg_c_err_send">Comando não enviado: %1$s</string>
+    <string name="nrg_c_err_service" formatted="false">Serviço do carro indisponível</string>
+    <string name="nrg_c_err_moving" formatted="false">Só com o carro parado</string>
+    <string name="nrg_c_err_unknown_state" formatted="false">Mudança e velocidade não lidas: comando não enviado</string>
+    <string name="nrg_c_err_not_park" formatted="false">Põe a mudança em P</string>
+    <string name="nrg_c_err_power" formatted="false">Liga o carro: desligado, a bateria não recebe comandos</string>
+    <string name="nrg_c_err_same_time" formatted="false">O início e o fim não podem ser iguais</string>
+    <string name="nrg_c_err_value" formatted="false">Valor inválido</string>
+    <string name="nrg_c_err_limit_battery" formatted="false">Nesta bateria o limite não se altera (como na app original)</string>
+    <string name="nrg_c_err_discharging" formatted="false">Está a decorrer uma descarga V2L</string>
+    <string name="nrg_c_err_not_plugged" formatted="false">Liga o cabo de carga</string>
+    <string name="nrg_c_err_charging" formatted="false">Está a decorrer uma carga</string>
+    <string name="nrg_c_err_no_v2l_plug" formatted="false">Liga o adaptador V2L</string>
+    <string name="nrg_c_err_v2l_soc" formatted="false">A bateria já está abaixo do nível</string>
+    <string name="nrg_dg_title" formatted="false">Autodiagnóstico</string>
+    <string name="nrg_dg_sub_testing" formatted="false">Teste dos comandos a decorrer: não movas o carro</string>
+    <string name="nrg_dg_running" formatted="false">Autodiagnóstico a decorrer…</string>
+    <string name="nrg_dg_busy" formatted="false">Autodiagnóstico a decorrer: tenta daqui a pouco</string>
+    <string name="nrg_dg_group_system" formatted="false">SISTEMA</string>
+    <string name="nrg_dg_group_data" formatted="false">DADOS DO CARRO</string>
+    <string name="nrg_dg_group_test" formatted="false">Teste dos comandos</string>
+    <string name="nrg_dg_model" formatted="false">Software do carro</string>
+    <string name="nrg_dg_secure" formatted="false">Permissão de sistema</string>
+    <string name="nrg_dg_access" formatted="false">Serviço de acessibilidade</string>
+    <string name="nrg_dg_car_perm" formatted="false">Permissões do carro</string>
+    <string name="nrg_dg_original" formatted="false">App Energia original</string>
+    <string name="nrg_dg_anim" formatted="false">Animação de carga</string>
+    <string name="nrg_r_dc_curve" formatted="false">Curva de carga DC</string>
+    <string name="nrg_r_now" formatted="false">Agora</string>
+    <string name="nrg_r_max" formatted="false">Máxima</string>
+    <string name="nrg_r_curve_wait" formatted="false">A curva aparece após os primeiros segundos de carga</string>
+    <string name="nrg_t_energy" formatted="false">Energia carregada</string>
+    <string name="nrg_t_days" formatted="false">Dias</string>
+    <string name="nrg_t_weeks" formatted="false">Semanas</string>
+    <string name="nrg_t_totals">AC %1$s kWh · DC %2$s kWh · total %3$s kWh</string>
+    <string name="nrg_t_period_days">últimos %1$d dias</string>
+    <string name="nrg_t_period_weeks">últimas %1$d semanas</string>
+    <string name="nrg_t_last" formatted="false">Últimas cargas</string>
+    <string name="nrg_t_none" formatted="false">Nenhuma carga registada. A partir de agora registam-se sozinhas, mesmo com o ecrã fechado.</string>
+    <string name="nrg_t_partial" formatted="false">parcial</string>
+    <string name="nrg_t_curve_btn" formatted="false">Curva</string>
+    <string name="nrg_t_curve_missing" formatted="false">Curva não disponível</string>
+    <string name="nrg_t_loading" formatted="false">A carregar…</string>
+    <string name="nrg_t_max_kw">máx. %1$s kW</string>
+    <string name="nrg_t_energy_short" formatted="false">Energia</string>
+    <string name="nrg_t_duration" formatted="false">Duração</string>
+    <string name="nrg_g_stats" formatted="false">Estatísticas de carga</string>
+    <string name="nrg_s_stats_row">Cargas guardadas: %1$d</string>
+    <string name="nrg_s_export_btn" formatted="false">Exportar</string>
+    <string name="nrg_s_clear_btn" formatted="false">Apagar</string>
+    <string name="nrg_q_clear" formatted="false">Apagar todas as estatísticas de carga?</string>
+    <string name="nrg_q_clear_sub" formatted="false">Apagam-se a lista e as curvas guardadas. Não se pode anular.</string>
+    <string name="nrg_u_exported">Estatísticas exportadas: %1$s</string>
+    <string name="nrg_u_export_failed" formatted="false">Exportação falhou</string>
+    <string name="nrg_u_cleared" formatted="false">Estatísticas apagadas</string>
+    <string name="nrg_dg_kw" formatted="false">Potência de carga</string>
+    <string name="nrg_dg_close" formatted="false">Regresso ao fechar</string>
+    <string name="nrg_dg_source" formatted="false">Fonte dos dados</string>
+    <string name="nrg_dg_history" formatted="false">Histórico de consumo</string>
+    <string name="nrg_dg_outside" formatted="false">Temperatura exterior</string>
+    <string name="nrg_dg_speed" formatted="false">Velocidade</string>
+    <string name="nrg_dg_gear" formatted="false">Mudança</string>
+    <string name="nrg_dg_power" formatted="false">Carro ligado</string>
+    <string name="nrg_dg_t_start" formatted="false">Hora de início</string>
+    <string name="nrg_dg_t_end" formatted="false">Hora de fim</string>
+    <string name="nrg_dg_sched_mode" formatted="false">Programação ligada e desligada</string>
+    <string name="nrg_dg_v2l_limit" formatted="false">Limite V2L</string>
+    <string name="nrg_dg_v2l_onoff" formatted="false">Início e paragem V2L</string>
+    <string name="nrg_dg_e_wait" formatted="false">…</string>
+    <string name="nrg_dg_e_fixed" formatted="false">corrigido</string>
+    <string name="nrg_dg_e_missing" formatted="false">falta</string>
+    <string name="nrg_dg_e_warn" formatted="false">verificar</string>
+    <string name="nrg_dg_e_skipped" formatted="false">ignorado</string>
+    <string name="nrg_dg_e_failed" formatted="false">falhou</string>
+    <string name="nrg_dg_e_tested" formatted="false">testado</string>
+    <string name="nrg_dg_e_retry" formatted="false">a repetir</string>
+    <string name="nrg_dg_e_unknown" formatted="false">por verificar</string>
+    <string name="nrg_dg_d_perm_missing">%1$d não concedidas</string>
+    <string name="nrg_dg_d_close_full" formatted="false">volta à app anterior</string>
+    <string name="nrg_dg_d_close_basic" formatted="false">só fecho simples (falta uma permissão)</string>
+    <string name="nrg_dg_d_not_available" formatted="false">não disponível neste software</string>
+    <string name="nrg_dg_d_verified" formatted="false">verificada</string>
+    <string name="nrg_dg_d_not_verified" formatted="false">não verificada: fica a original</string>
+    <string name="nrg_dg_d_downloading">a transferir %1$s</string>
+    <string name="nrg_dg_d_off" formatted="false">desligada nas definições</string>
+    <string name="nrg_dg_d_empty" formatted="false">ainda vazio, enche-se a conduzir</string>
+    <string name="nrg_dg_d_values">%1$d valores</string>
+    <string name="nrg_dg_d_v2l_limit">limite %1$d %%</string>
+    <string name="nrg_dg_d_read_only" formatted="false">só leitura</string>
+    <string name="nrg_dg_d_manual" formatted="false">não é testado sozinho</string>
+    <string name="nrg_dg_d_plugged" formatted="false">cabo ligado</string>
+    <string name="nrg_dg_d_sched_on" formatted="false">a ligar a programação para o teste</string>
+    <string name="nrg_dg_d_sched_failed" formatted="false">a programação não ligou</string>
+    <string name="nrg_dg_d_restored" formatted="false">responde, reposto como estava</string>
+    <string name="nrg_dg_d_no_answer" formatted="false">o carro não mudou o valor</string>
+    <string name="nrg_dg_d_not_restored" formatted="false">valor não reposto: verifica-o</string>
+    <string name="nrg_dg_b_test" formatted="false">Testar os comandos</string>
+    <string name="nrg_dg_b_rerun" formatted="false">Repetir</string>
+    <string name="nrg_dg_b_done" formatted="false">Feito</string>
+    <string name="nrg_dg_b_hide" formatted="false">Continuar em fundo</string>
+    <string name="nrg_dg_q_test" formatted="false">Testar os comandos?</string>
+    <string name="nrg_dg_sum_test">Teste terminado: %1$d bem-sucedidos, %2$d falhados, %3$d ignorados</string>
+    <string name="nrg_dg_sum_stopped">Teste não feito: %1$s</string>
+    <string name="nrg_dg_never" formatted="false">Nunca feito</string>
+    <string name="nrg_dg_last">Último: %1$s</string>
+    <string name="nrg_c_err_not_available" formatted="false">Neste carro este dado não se lê: comando desligado</string>
+    <string name="nrg_c_err_test_failed" formatted="false">O teste deste comando falhou: repete-o nas definições</string>
+    <string name="nrg_set_title" formatted="false">Definições</string>
+    <string name="nrg_sec_orig" formatted="false">App original</string>
+    <string name="nrg_sec_orig_sub" formatted="false">Substituição, abertura</string>
+    <string name="nrg_sec_checks" formatted="false">Verificações</string>
+    <string name="nrg_sec_checks_sub" formatted="false">Autodiagnóstico, teste dos comandos</string>
+    <string name="nrg_g_orig" formatted="false">App Energia original</string>
+    <string name="nrg_g_checks" formatted="false">Autodiagnóstico e teste dos comandos</string>
+    <string name="nrg_g_result" formatted="false">Resultado neste carro</string>
+    <string name="nrg_s_orig_app" formatted="false">App Energia original</string>
+    <string name="nrg_s_open" formatted="false">Abrir</string>
+    <string name="nrg_s_autotest" formatted="false">Teste automático dos comandos</string>
+    <string name="nrg_s_autotest_sub" formatted="false">Após cada atualização, com o carro parado em P e sem cabo; cada valor volta ao que era</string>
+    <string name="nrg_s_test_never" formatted="false">Ainda não feito</string>
+    <string name="nrg_s_test_result">%1$d comandos testados, %2$d falhados</string>
+    <string name="nrg_at_text">O teste automático dos comandos começa dentro de %1$d s: toca em Cancelar para não o fazer</string>
+    <string name="nrg_at_now" formatted="false">Testar agora</string>
+    <string name="nrg_app_name" formatted="false">MG4 Energia</string>
+    <string name="nrg_s_replace_ok">Verificação concluída · original %1$s</string>
+    <string name="nrg_s_replace_no" formatted="false">Verificação ainda não concluída: abre a original</string>
+    <string name="nrg_s_check_failed" formatted="false">Verificação falhou: fica a app original</string>
+    <string name="nrg_v_how3" formatted="false">3. Carrega em «Iniciar descarga» e confirma</string>
+    <string name="nrg_s_stats_sub" formatted="false">Ficam só na app; Exportar cria um CSV na pasta Download</string>
+    <string name="nrg_s_replace" formatted="false">Abrir o ecrã integrado em vez da original</string>
+    <string name="nrg_dg_sub_running" formatted="false">O launcher verifica sozinho o que este carro tem. Nesta fase não envia comandos.</string>
+    <string name="nrg_s_check_passed" formatted="false">Verificação concluída: o ecrã integrado vai abrir em vez da original</string>
+    <string name="nrg_dg_q_test_text" formatted="false">Com o carro parado em P, o launcher muda um valor de cada vez (limite, corrente, horas, programação, aquecimento e limite V2L), verifica que o carro o relê e repõe-no logo como estava. Demora cerca de um minuto. O início e a paragem da carga e do V2L não são tocados.</string>
+    <string name="nrg_note_commands" formatted="false">Cada comando: carro parado em P, estado verificado antes do envio e relido depois.</string>
+    <string name="nrg_sec_stats_sub" formatted="false">Exportar, apagar</string>
+    <string name="nrg_chk" formatted="false">Ecrã de energia</string>
+    <string name="nrg_a11y_desc" formatted="false">Abre os ecrãs integrados de clima e energia quando se abrem a app de climatização ou a app Energia originais. Lê qual app está em primeiro plano e fecha o painel que o sistema abre quando a climatização liga.</string>
+    <string name="guard_desc" formatted="false">Abre os ecrãs integrados de clima, energia e rádio quando se abre a app original de climatização, Energia ou rádio (energia e rádio só depois de uma verificação bem-sucedida). Também fecha o painel que o sistema abre quando a climatização liga. Lê apenas qual app está em primeiro plano, nunca o conteúdo do ecrã.</string>
 </resources>

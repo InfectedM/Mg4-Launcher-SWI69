@@ -930,4 +930,324 @@ Araç hareket ederse veya bu ekrandan çıkarsan kendiliğinden durur. Test sır
     <string name="cl_s_never" formatted="false">Asla</string>
     <string name="cl_p_settings_later" formatted="false">Ayarlar MG4 Klima tam ekrandayken açılır</string>
     <string name="cl_b_ok" formatted="false">Tamam</string>
+    <string name="rd_gen_0" formatted="false">Haber</string>
+    <string name="rd_gen_1" formatted="false">Spor</string>
+    <string name="rd_gen_2" formatted="false">Söyleşi ve kültür</string>
+    <string name="rd_gen_3" formatted="false">Pop</string>
+    <string name="rd_gen_4" formatted="false">Rock</string>
+    <string name="rd_gen_5" formatted="false">Klasik</string>
+    <string name="rd_gen_6" formatted="false">Caz</string>
+    <string name="rd_gen_7" formatted="false">Müzik</string>
+    <string name="rd_gen_8" formatted="false">Trafik ve hava</string>
+    <string name="rd_st_recent" formatted="false">En çok dinlenenler</string>
+    <string name="rd_st_empty" formatted="false">Favorilerin ve en çok dinlediğin istasyonlar burada görünecek</string>
+    <string name="rd_st_more" formatted="false">kaydır</string>
+    <string name="rd_app_name" formatted="false">MG4 Radio</string>
+    <string name="rd_a11y_desc" formatted="false">Orijinal radyo uygulaması açıldığında, yalnızca başarılı bir kontrolden sonra MG4 Radio\'yu açar. Yalnızca ön plandaki uygulamayı okur.</string>
+    <string name="rd_b_fav_added" formatted="false">Favorilere eklendi</string>
+    <string name="rd_b_fav_removed" formatted="false">Favorilerden çıkarıldı</string>
+    <string name="rd_b_logos_check" formatted="false">Logo paketleri denetleniyor</string>
+    <string name="rd_b_moving_settings" formatted="false">Ayarlar araç dururken açılır</string>
+    <string name="rd_b_not_ready" formatted="false">Radyo henüz hazır değil</string>
+    <string name="rd_b_refreshing" formatted="false">Liste radyodan isteniyor</string>
+    <string name="rd_b_verify_no" formatted="false">Kontrol başarısız veya ertelendi: Açılış\'a bak</string>
+    <string name="rd_b_verify_ok" formatted="false">Kontrol başarılı</string>
+    <string name="rd_b_verify_started" formatted="false">Kontrol başladı: araç P\'de dururken yapılır</string>
+    <string name="rd_d_cancel" formatted="false">İptal</string>
+    <string name="rd_d_confirm" formatted="false">Onayla</string>
+    <string name="rd_f_dab" formatted="false">DAB</string>
+    <string name="rd_f_fav" formatted="false">Favoriler</string>
+    <string name="rd_f_fm" formatted="false">FM</string>
+    <string name="rd_g_lists" formatted="false">Favoriler ve listeler</string>
+    <string name="rd_g_logos" formatted="false">İstasyon logoları</string>
+    <string name="rd_g_open" formatted="false">Orijinal radyo uygulaması</string>
+    <string name="rd_l_dab">DAB istasyonları · %1$d</string>
+    <string name="rd_l_empty_fav" formatted="false">Favori yok. Eklemek için istasyonun yanındaki yıldıza dokun: favoriler MG4 launcher ile aynıdır.</string>
+    <string name="rd_l_empty_list" formatted="false">Liste boş. Radyodan istemek için Yenile\'ye dokun.</string>
+    <string name="rd_l_empty_wait" formatted="false">İstasyonlar radyo yanıt verir vermez görünür.</string>
+    <string name="rd_l_fav" formatted="false">Favoriler</string>
+    <string name="rd_l_fav_waiting" formatted="false">RADYO BEKLENİYOR</string>
+    <string name="rd_l_fm">FM istasyonları · %1$d</string>
+    <string name="rd_l_searching" formatted="false">Aranıyor…</string>
+    <string name="rd_q_scan" formatted="false">FM istasyonları aransın mı?</string>
+    <string name="rd_q_scan_text" formatted="false">Bu araçta arama orijinal radyonunkidir: bitene kadar müzik durur, genelde bir dakikadan az.</string>
+    <string name="rd_r_none_text" formatted="false">Sağdaki listeden bir istasyon seç ya da FM veya DAB\'a dokun.</string>
+    <string name="rd_r_none_title" formatted="false">Çalan istasyon yok</string>
+    <string name="rd_r_off_absent" formatted="false">Radyo hizmeti bulunamadı</string>
+    <string name="rd_r_off_text" formatted="false">Aracın radyo hizmeti başlıyor:
+MG4 Radio birkaç saniye içinde kendisi yeniden dener.</string>
+    <string name="rd_r_off_title" formatted="false">Radyo henüz yanıt vermiyor</string>
+    <string name="rd_r_original" formatted="false">Orijinal radyo</string>
+    <string name="rd_r_paused" formatted="false">duraklatıldı</string>
+    <string name="rd_r_retry" formatted="false">Yeniden dene</string>
+    <string name="rd_s_absent" formatted="false">yok</string>
+    <string name="rd_s_lists">%1$d favori · %2$d FM · %3$d DAB</string>
+    <string name="rd_s_logos_busy" formatted="false">Sürüyor…</string>
+    <string name="rd_s_logos_check" formatted="false">Şimdi denetle</string>
+    <string name="rd_s_logos_country">Ülke: %1$s</string>
+    <string name="rd_s_logos_have">Yüklü paketler: %1$s</string>
+    <string name="rd_s_logos_none" formatted="false">Henüz paket yok: Wi-Fi\'da kendiliğinden iner</string>
+    <string name="rd_s_open" formatted="false">Aç</string>
+    <string name="rd_s_orig_app" formatted="false">Orijinal radyo uygulaması</string>
+    <string name="rd_s_replace" formatted="false">Orijinal yerine MG4 Radio\'yu aç</string>
+    <string name="rd_s_replace_ok" formatted="false">Etkin: bu radyodaki kontrol başarılı</string>
+    <string name="rd_s_replace_unknown" formatted="false">Radyo sürümü henüz bilinmiyor: orijinal kalır</string>
+    <string name="rd_s_replace_wait" formatted="false">Araç dururken otomatik kontrolden sonra başlar</string>
+    <string name="rd_s_verify" formatted="false">Kontrol</string>
+    <string name="rd_s_verify_btn" formatted="false">Şimdi kontrol et</string>
+    <string name="rd_s_verify_fail">Başarısız (3\'te %1$d): orijinal uygulama kalır</string>
+    <string name="rd_s_verify_later" formatted="false">Ertelendi: araç P\'de durmalı ve radyo çalmalı</string>
+    <string name="rd_s_verify_never" formatted="false">Henüz yapılmadı</string>
+    <string name="rd_s_verify_ok" formatted="false">Bu radyo sürümünde başarılı</string>
+    <string name="rd_s_verify_running" formatted="false">Sürüyor…</string>
+    <string name="rd_sec_logos" formatted="false">Logolar</string>
+    <string name="rd_sec_logos_sub" formatted="false">Ülke paketleri</string>
+    <string name="rd_sec_open" formatted="false">Açılış</string>
+    <string name="rd_sec_open_sub" formatted="false">Orijinal radyo yerine</string>
+    <string name="rd_sec_radio" formatted="false">Radyo</string>
+    <string name="rd_set_title" formatted="false">Ayarlar</string>
+    <string name="nrg_tab_charge" formatted="false">Şarj</string>
+    <string name="nrg_tab_schedule" formatted="false">Program</string>
+    <string name="nrg_tab_consumption" formatted="false">Tüketim</string>
+    <string name="nrg_tab_v2l" formatted="false">V2L</string>
+    <string name="nrg_tab_stats" formatted="false">İstatistik</string>
+    <string name="nrg_tab_settings" formatted="false">Ayarlar</string>
+    <string name="nrg_st_0" formatted="false">Kablo takılı değil</string>
+    <string name="nrg_st_1" formatted="false">AC şarj</string>
+    <string name="nrg_st_2" formatted="false">Şarj tamamlandı</string>
+    <string name="nrg_st_3" formatted="false">Dengeleme</string>
+    <string name="nrg_st_4" formatted="false">Şarj hatası</string>
+    <string name="nrg_st_5" formatted="false">Bağlanıyor…</string>
+    <string name="nrg_st_6" formatted="false">Bağlı, tanınmadı</string>
+    <string name="nrg_st_7" formatted="false">Bağlı, şarj olmuyor</string>
+    <string name="nrg_st_8" formatted="false">Şarj durduruldu</string>
+    <string name="nrg_st_9" formatted="false">Planlı şarj</string>
+    <string name="nrg_st_10" formatted="false">DC hızlı şarj</string>
+    <string name="nrg_st_11" formatted="false">V2L bağlı</string>
+    <string name="nrg_st_12" formatted="false">Şarj oluyor</string>
+    <string name="nrg_st_13" formatted="false">Deşarj oluyor</string>
+    <string name="nrg_st_14" formatted="false">Deşarj durduruldu</string>
+    <string name="nrg_st_15" formatted="false">Deşarj tamamlandı</string>
+    <string name="nrg_st_16" formatted="false">Kablosuz şarj</string>
+    <string name="nrg_st_unknown" formatted="false">Durum okunamadı</string>
+    <string name="nrg_st_v2l_unplugged" formatted="false">V2L adaptörünü tak</string>
+    <string name="nrg_reason_1" formatted="false">Şebeke arızası</string>
+    <string name="nrg_reason_2" formatted="false">Şarj soketi aşırı ısındı</string>
+    <string name="nrg_reason_3" formatted="false">Konnektör yanlış takıldı</string>
+    <string name="nrg_reason_4" formatted="false">Şarj istasyonu uyumsuz</string>
+    <string name="nrg_reason_9" formatted="false">Soket kilidi hatası</string>
+    <string name="nrg_reason_other">Şarj durdu (kod %1$d)</string>
+    <string name="nrg_r_power" formatted="false">Güç</string>
+    <string name="nrg_r_range" formatted="false">Menzil</string>
+    <string name="nrg_r_end">tahmini bitiş · %1$s sonra</string>
+    <string name="nrg_r_no_cable" formatted="false">Şarj için kabloyu tak</string>
+    <string name="nrg_r_anim_loading" formatted="false">Animasyon hazırlanıyor…</string>
+    <string name="nrg_r_limit_title" formatted="false">Şarj sınırı</string>
+    <string name="nrg_r_at_limit">sınırda %1$s</string>
+    <string name="nrg_r_limit_unknown" formatted="false">Sınır okunamadı</string>
+    <string name="nrg_r_current_title" formatted="false">AC şarj akımı</string>
+    <string name="nrg_r_current_max" formatted="false">Maks</string>
+    <string name="nrg_r_start" formatted="false">Şarjı başlat</string>
+    <string name="nrg_r_stop" formatted="false">Şarjı durdur</string>
+    <string name="nrg_dur_hm">%1$d sa %2$d dk</string>
+    <string name="nrg_dur_m">%1$d dk</string>
+    <string name="nrg_p_need_on" formatted="false">Önce programlı şarjı aç: saatler yalnızca açıkken geçerli</string>
+    <string name="nrg_p_title" formatted="false">Planlı şarj</string>
+    <string name="nrg_p_sub" formatted="false">Her gün bu saat aralığında şarj eder</string>
+    <string name="nrg_p_start" formatted="false">Başlangıç</string>
+    <string name="nrg_p_end" formatted="false">Bitiş</string>
+    <string name="nrg_p_until_limit" formatted="false">sınıra kadar</string>
+    <string name="nrg_p_continue" formatted="false">Bitişten sonra sınıra kadar devam et</string>
+    <string name="nrg_p_continue_sub" formatted="false">Bitişte sınıra ulaşmadıysa devam eder</string>
+    <string name="nrg_p_piles" formatted="false">Geçerli olduğu yer</string>
+    <string name="nrg_p_all" formatted="false">Tüm şarj cihazları</string>
+    <string name="nrg_p_mg" formatted="false">Yalnızca MG şarj cihazı</string>
+    <string name="nrg_p_next">Planlı şarj %1$s saatinde başlar</string>
+    <string name="nrg_h_title" formatted="false">Akıllı batarya ısıtma</string>
+    <string name="nrg_h_desc" formatted="false">Soğukta bataryayı ısıtır, hızlı şarj istasyonlarında daha hızlı şarj olur. Biraz menzil harcar.</string>
+    <string name="nrg_h_outside" formatted="false">Dışarısı</string>
+    <string name="nrg_h_state" formatted="false">Durum</string>
+    <string name="nrg_h_on" formatted="false">açık</string>
+    <string name="nrg_h_off" formatted="false">kapalı</string>
+    <string name="nrg_c_since_start" formatted="false">Başlangıçtan beri</string>
+    <string name="nrg_c_since_charge" formatted="false">Son şarjdan beri</string>
+    <string name="nrg_c_avg" formatted="false">Ortalama tüketim</string>
+    <string name="nrg_c_total" formatted="false">Toplam</string>
+    <string name="nrg_c_acc" formatted="false">Klima ve aksesuarlar</string>
+    <string name="nrg_c_regen" formatted="false">Geri kazanılan</string>
+    <string name="nrg_c_trend" formatted="false">Tüketim eğilimi</string>
+    <string name="nrg_c_avg_line">ortalama %1$s</string>
+    <string name="nrg_c_none" formatted="false">Henüz değer yok: sürerken gelir</string>
+    <string name="nrg_c_old" formatted="false">en eski</string>
+    <string name="nrg_c_new" formatted="false">şimdi</string>
+    <string name="nrg_c_unit_per100" formatted="false">kWh/100 km</string>
+    <string name="nrg_v_battery" formatted="false">Batarya</string>
+    <string name="nrg_v_time" formatted="false">tahmini deşarj süresi</string>
+    <string name="nrg_v_range" formatted="false">deşarj sonunda menzil</string>
+    <string name="nrg_v_start" formatted="false">Deşarjı başlat</string>
+    <string name="nrg_v_stop" formatted="false">Deşarjı durdur</string>
+    <string name="nrg_v_title" formatted="false">Deşarjı şurada durdur</string>
+    <string name="nrg_v_sub" formatted="false">Batarya bu seviyenin altına inmez (%20–80)</string>
+    <string name="nrg_v_how" formatted="false">Nasıl çalışır</string>
+    <string name="nrg_v_how1" formatted="false">1. V2L adaptörünü şarj soketine tak</string>
+    <string name="nrg_v_how2" formatted="false">2. Araç açık ve P\'de</string>
+    <string name="nrg_s_ok" formatted="false">tamam</string>
+    <string name="nrg_s_no" formatted="false">okunamadı</string>
+    <string name="nrg_s_absent" formatted="false">yok</string>
+    <string name="nrg_k_status" formatted="false">Şarj durumu</string>
+    <string name="nrg_k_soc" formatted="false">Batarya</string>
+    <string name="nrg_k_limit" formatted="false">Şarj sınırı</string>
+    <string name="nrg_k_current" formatted="false">AC akımı</string>
+    <string name="nrg_k_charge" formatted="false">Başlat ve durdur</string>
+    <string name="nrg_k_schedule" formatted="false">Program</string>
+    <string name="nrg_k_heat" formatted="false">Batarya ısıtma</string>
+    <string name="nrg_k_v2l" formatted="false">V2L</string>
+    <string name="nrg_k_consumption" formatted="false">Tüketim</string>
+    <string name="nrg_d_cancel" formatted="false">İptal</string>
+    <string name="nrg_d_confirm" formatted="false">Onayla</string>
+    <string name="nrg_d_save" formatted="false">Kaydet</string>
+    <string name="nrg_d_sending" formatted="false">Komut gönderiliyor…</string>
+    <string name="nrg_t_start" formatted="false">Planlı şarj başlangıcı</string>
+    <string name="nrg_t_end" formatted="false">Planlı şarj bitişi</string>
+    <string name="nrg_c_limit_ok">Şarj sınırı: %%%1$d</string>
+    <string name="nrg_c_ok" formatted="false">Komut uygulandı</string>
+    <string name="nrg_c_fail_readback" formatted="false">Araç komutu onaylamadı</string>
+    <string name="nrg_c_err_send">Komut gönderilmedi: %1$s</string>
+    <string name="nrg_c_err_service" formatted="false">Araç hizmeti kullanılamıyor</string>
+    <string name="nrg_c_err_moving" formatted="false">Yalnızca araç dururken</string>
+    <string name="nrg_c_err_unknown_state" formatted="false">Vites ve hız okunamadı: komut gönderilmedi</string>
+    <string name="nrg_c_err_not_park" formatted="false">Vitesi P\'ye al</string>
+    <string name="nrg_c_err_power" formatted="false">Aracı çalıştır: kapalıyken batarya komut almaz</string>
+    <string name="nrg_c_err_same_time" formatted="false">Başlangıç ve bitiş aynı olamaz</string>
+    <string name="nrg_c_err_value" formatted="false">Geçersiz değer</string>
+    <string name="nrg_c_err_limit_battery" formatted="false">Bu bataryada sınır değiştirilemez (orijinal uygulamadaki gibi)</string>
+    <string name="nrg_c_err_discharging" formatted="false">V2L deşarjı sürüyor</string>
+    <string name="nrg_c_err_not_plugged" formatted="false">Şarj kablosunu tak</string>
+    <string name="nrg_c_err_charging" formatted="false">Şarj sürüyor</string>
+    <string name="nrg_c_err_no_v2l_plug" formatted="false">V2L adaptörünü tak</string>
+    <string name="nrg_c_err_v2l_soc" formatted="false">Batarya zaten eşiğin altında</string>
+    <string name="nrg_dg_title" formatted="false">Otomatik kontrol</string>
+    <string name="nrg_dg_sub_testing" formatted="false">Komut testi sürüyor: aracı hareket ettirme</string>
+    <string name="nrg_dg_running" formatted="false">Otomatik kontrol sürüyor…</string>
+    <string name="nrg_dg_busy" formatted="false">Otomatik kontrol sürüyor: birazdan tekrar dene</string>
+    <string name="nrg_dg_group_system" formatted="false">SİSTEM</string>
+    <string name="nrg_dg_group_data" formatted="false">ARAÇ VERİLERİ</string>
+    <string name="nrg_dg_group_test" formatted="false">Komut testi</string>
+    <string name="nrg_dg_model" formatted="false">Araç yazılımı</string>
+    <string name="nrg_dg_secure" formatted="false">Sistem izni</string>
+    <string name="nrg_dg_access" formatted="false">Erişilebilirlik hizmeti</string>
+    <string name="nrg_dg_car_perm" formatted="false">Araç izinleri</string>
+    <string name="nrg_dg_original" formatted="false">Orijinal Enerji uygulaması</string>
+    <string name="nrg_dg_anim" formatted="false">Şarj animasyonu</string>
+    <string name="nrg_r_dc_curve" formatted="false">DC şarj eğrisi</string>
+    <string name="nrg_r_now" formatted="false">Şimdi</string>
+    <string name="nrg_r_max" formatted="false">En yüksek</string>
+    <string name="nrg_r_curve_wait" formatted="false">Eğri şarjın ilk saniyelerinden sonra görünür</string>
+    <string name="nrg_t_energy" formatted="false">Şarj edilen enerji</string>
+    <string name="nrg_t_days" formatted="false">Günler</string>
+    <string name="nrg_t_weeks" formatted="false">Haftalar</string>
+    <string name="nrg_t_totals">AC %1$s kWh · DC %2$s kWh · toplam %3$s kWh</string>
+    <string name="nrg_t_period_days">son %1$d gün</string>
+    <string name="nrg_t_period_weeks">son %1$d hafta</string>
+    <string name="nrg_t_last" formatted="false">Son şarjlar</string>
+    <string name="nrg_t_none" formatted="false">Henüz kayıtlı şarj yok. Bundan sonra ekran kapalıyken bile kendiliğinden kaydedilir.</string>
+    <string name="nrg_t_partial" formatted="false">kısmi</string>
+    <string name="nrg_t_curve_btn" formatted="false">Eğri</string>
+    <string name="nrg_t_curve_missing" formatted="false">Eğri yok</string>
+    <string name="nrg_t_loading" formatted="false">Yükleniyor…</string>
+    <string name="nrg_t_max_kw">en çok %1$s kW</string>
+    <string name="nrg_t_energy_short" formatted="false">Enerji</string>
+    <string name="nrg_t_duration" formatted="false">Süre</string>
+    <string name="nrg_g_stats" formatted="false">Şarj istatistikleri</string>
+    <string name="nrg_s_stats_row">Kayıtlı şarjlar: %1$d</string>
+    <string name="nrg_s_export_btn" formatted="false">Dışa aktar</string>
+    <string name="nrg_s_clear_btn" formatted="false">Sil</string>
+    <string name="nrg_q_clear" formatted="false">Tüm şarj istatistikleri silinsin mi?</string>
+    <string name="nrg_q_clear_sub" formatted="false">Liste ve kayıtlı eğriler silinir. Geri alınamaz.</string>
+    <string name="nrg_u_exported">İstatistikler dışa aktarıldı: %1$s</string>
+    <string name="nrg_u_export_failed" formatted="false">Dışa aktarma başarısız</string>
+    <string name="nrg_u_cleared" formatted="false">İstatistikler silindi</string>
+    <string name="nrg_dg_kw" formatted="false">Şarj gücü</string>
+    <string name="nrg_dg_close" formatted="false">Kapatınca geri dönüş</string>
+    <string name="nrg_dg_source" formatted="false">Veri kaynağı</string>
+    <string name="nrg_dg_history" formatted="false">Tüketim geçmişi</string>
+    <string name="nrg_dg_outside" formatted="false">Dış sıcaklık</string>
+    <string name="nrg_dg_speed" formatted="false">Hız</string>
+    <string name="nrg_dg_gear" formatted="false">Vites</string>
+    <string name="nrg_dg_power" formatted="false">Araç açık</string>
+    <string name="nrg_dg_t_start" formatted="false">Başlangıç saati</string>
+    <string name="nrg_dg_t_end" formatted="false">Bitiş saati</string>
+    <string name="nrg_dg_sched_mode" formatted="false">Program açık ve kapalı</string>
+    <string name="nrg_dg_v2l_limit" formatted="false">V2L eşiği</string>
+    <string name="nrg_dg_v2l_onoff" formatted="false">V2L başlat ve durdur</string>
+    <string name="nrg_dg_e_wait" formatted="false">…</string>
+    <string name="nrg_dg_e_fixed" formatted="false">düzeltildi</string>
+    <string name="nrg_dg_e_missing" formatted="false">eksik</string>
+    <string name="nrg_dg_e_warn" formatted="false">kontrol et</string>
+    <string name="nrg_dg_e_skipped" formatted="false">atlandı</string>
+    <string name="nrg_dg_e_failed" formatted="false">başarısız</string>
+    <string name="nrg_dg_e_tested" formatted="false">denendi</string>
+    <string name="nrg_dg_e_retry" formatted="false">yeniden denenecek</string>
+    <string name="nrg_dg_e_unknown" formatted="false">kontrol edilmedi</string>
+    <string name="nrg_dg_d_perm_missing">%1$d izin verilmedi</string>
+    <string name="nrg_dg_d_close_full" formatted="false">önceki uygulamaya döner</string>
+    <string name="nrg_dg_d_close_basic" formatted="false">yalnızca basit kapatma (izin eksik)</string>
+    <string name="nrg_dg_d_not_available" formatted="false">bu yazılımda yok</string>
+    <string name="nrg_dg_d_verified" formatted="false">doğrulandı</string>
+    <string name="nrg_dg_d_not_verified" formatted="false">doğrulanmadı: orijinal kalır</string>
+    <string name="nrg_dg_d_downloading">%1$s indiriliyor</string>
+    <string name="nrg_dg_d_off" formatted="false">ayarlarda kapalı</string>
+    <string name="nrg_dg_d_empty" formatted="false">henüz boş, sürüşte dolar</string>
+    <string name="nrg_dg_d_values">%1$d değer</string>
+    <string name="nrg_dg_d_v2l_limit">eşik %%%1$d</string>
+    <string name="nrg_dg_d_read_only" formatted="false">yalnızca okuma</string>
+    <string name="nrg_dg_d_manual" formatted="false">otomatik denenmez</string>
+    <string name="nrg_dg_d_plugged" formatted="false">kablo takılı</string>
+    <string name="nrg_dg_d_sched_on" formatted="false">test için program açılıyor</string>
+    <string name="nrg_dg_d_sched_failed" formatted="false">program açılmadı</string>
+    <string name="nrg_dg_d_restored" formatted="false">yanıt veriyor, eski haline getirildi</string>
+    <string name="nrg_dg_d_no_answer" formatted="false">araç değeri değiştirmedi</string>
+    <string name="nrg_dg_d_not_restored" formatted="false">değer geri alınamadı: kontrol et</string>
+    <string name="nrg_dg_b_test" formatted="false">Komutları dene</string>
+    <string name="nrg_dg_b_rerun" formatted="false">Yeniden</string>
+    <string name="nrg_dg_b_done" formatted="false">Tamam</string>
+    <string name="nrg_dg_b_hide" formatted="false">Arka planda sürdür</string>
+    <string name="nrg_dg_q_test" formatted="false">Komutlar denensin mi?</string>
+    <string name="nrg_dg_sum_test">Test bitti: %1$d başarılı, %2$d başarısız, %3$d atlandı</string>
+    <string name="nrg_dg_sum_stopped">Test yapılmadı: %1$s</string>
+    <string name="nrg_dg_never" formatted="false">Hiç yapılmadı</string>
+    <string name="nrg_dg_last">Son: %1$s</string>
+    <string name="nrg_c_err_not_available" formatted="false">Bu araçta bu veri okunamıyor: komut kapalı</string>
+    <string name="nrg_c_err_test_failed" formatted="false">Bu komutun testi başarısız: ayarlardan yeniden yap</string>
+    <string name="nrg_set_title" formatted="false">Ayarlar</string>
+    <string name="nrg_sec_orig" formatted="false">Orijinal uygulama</string>
+    <string name="nrg_sec_orig_sub" formatted="false">Değiştirme, açma</string>
+    <string name="nrg_sec_checks" formatted="false">Kontroller</string>
+    <string name="nrg_sec_checks_sub" formatted="false">Otomatik kontrol, komut testi</string>
+    <string name="nrg_g_orig" formatted="false">Orijinal Enerji uygulaması</string>
+    <string name="nrg_g_checks" formatted="false">Otomatik kontrol ve komut testi</string>
+    <string name="nrg_g_result" formatted="false">Bu araçtaki sonuç</string>
+    <string name="nrg_s_orig_app" formatted="false">Orijinal Enerji uygulaması</string>
+    <string name="nrg_s_open" formatted="false">Aç</string>
+    <string name="nrg_s_autotest" formatted="false">Otomatik komut testi</string>
+    <string name="nrg_s_autotest_sub" formatted="false">Her güncellemeden sonra, araç P\'de dururken ve kablosuz; her değer eski haline döner</string>
+    <string name="nrg_s_test_never" formatted="false">Henüz yapılmadı</string>
+    <string name="nrg_s_test_result">%1$d komut denendi, %2$d başarısız</string>
+    <string name="nrg_at_text">Otomatik komut testi %1$d sn içinde başlıyor: yapmamak için İptal\'e dokun</string>
+    <string name="nrg_at_now" formatted="false">Şimdi dene</string>
+    <string name="nrg_app_name" formatted="false">MG4 Enerji</string>
+    <string name="nrg_s_replace_ok">Kontrol başarılı · orijinal %1$s</string>
+    <string name="nrg_s_replace_no" formatted="false">Kontrol henüz başarılı değil: orijinal açılır</string>
+    <string name="nrg_s_check_failed" formatted="false">Kontrol başarısız: orijinal uygulama kalır</string>
+    <string name="nrg_v_how3" formatted="false">3. «Deşarjı başlat»a bas ve onayla</string>
+    <string name="nrg_s_stats_sub" formatted="false">Yalnızca uygulamada kalır; Dışa aktar, Download klasörüne CSV yazar</string>
+    <string name="nrg_s_replace" formatted="false">Orijinal yerine yerleşik ekranı aç</string>
+    <string name="nrg_dg_sub_running" formatted="false">Launcher bu araçta neler olduğunu kendisi kontrol ediyor. Bu aşamada komut göndermez.</string>
+    <string name="nrg_s_check_passed" formatted="false">Kontrol başarılı: orijinal yerine yerleşik ekran açılacak</string>
+    <string name="nrg_dg_q_test_text" formatted="false">Araç P konumunda dururken launcher her seferinde bir değeri değiştirir (sınır, akım, saatler, program, ısıtma ve V2L eşiği), aracın bunu okuduğunu kontrol eder ve hemen eski haline getirir. Yaklaşık bir dakika sürer. Şarj ve V2L başlatma ile durdurmaya dokunulmaz.</string>
+    <string name="nrg_note_commands" formatted="false">Her komut: araç P\'de duruyor, durum gönderimden önce kontrol edilir ve sonra tekrar okunur.</string>
+    <string name="nrg_sec_stats_sub" formatted="false">Dışa aktar, sil</string>
+    <string name="nrg_chk" formatted="false">Enerji ekranı</string>
+    <string name="nrg_a11y_desc" formatted="false">Orijinal klima veya Enerji uygulaması açıldığında yerleşik klima ve enerji ekranlarını açar. Ön plandaki uygulamayı okur ve klima açıldığında sistemin açtığı paneli kapatır.</string>
+    <string name="guard_desc" formatted="false">Orijinal klima, Enerji veya radyo uygulaması açıldığında yerleşik klima, enerji ve radyo ekranlarını açar (enerji ve radyo yalnızca başarılı bir kontrolden sonra). Klima açıldığında sistemin açtığı paneli de kapatır. Yalnızca hangi uygulamanın ön planda olduğunu okur, ekran içeriğini asla okumaz.</string>
 </resources>

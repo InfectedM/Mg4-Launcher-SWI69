@@ -284,6 +284,22 @@ public final class Diag {
         }
     }
 
+    private static String radio(Context c) {
+        try {
+            return com.mg4.launcher.radio.RadioStore.text(c);
+        } catch (Throwable t) {
+            return "unavailable: " + t;
+        }
+    }
+
+    private static String energy(Context c) {
+        try {
+            return com.mg4.launcher.energy.EnergyStore.text(c);
+        } catch (Throwable t) {
+            return "unavailable: " + t;
+        }
+    }
+
     /** Full log text: version, current values, recent events, launcher logcat (same format as the SWI69). */
     public static String buildLog(Context c) {
         StringBuilder sb = new StringBuilder();
@@ -308,6 +324,8 @@ public final class Diag {
         if (deep != null) sb.append("===== LAST AUTOMATIC FULL DIAGNOSTICS =====\n").append(deep).append('\n');
         sb.append("===== ANDROID AUTO / CARPLAY / USB (system) =====\n").append(projectionLog(c)).append('\n');
         sb.append("===== CLIMATE SCREEN (built-in MG4 Clima) =====\n").append(climate(c)).append('\n');
+        sb.append("===== RADIO SCREEN (built-in MG4 Radio) =====\n").append(radio(c)).append('\n');
+        sb.append("===== ENERGY SCREEN (built-in MG4 Energia) =====\n").append(energy(c)).append('\n');
         sb.append("===== RadioFix =====\n").append(radioFix(c)).append('\n');
         sb.append("===== LAUNCHER LOGCAT =====\n").append(logcat());
         return sb.toString();
