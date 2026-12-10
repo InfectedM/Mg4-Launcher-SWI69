@@ -530,6 +530,9 @@ PL = {
     # --- InfectedM fork 0.4.6: Windows (automatic closing, based on WinClose) ---
     'sec_windows': 'Szyby',
     'sec_windows_sub': 'Automatyczne zamykanie, tryb każdej szyby',
+    # phase 4 camera
+    'cam360_auto': 'Automatycznie',
+    'chk_reverse': 'Kamera na biegu wstecznym',
     # phase 2 weather
     'set_weather': 'Pogoda obok temperatury',
     'set_weather_sub': 'Ikona i jedno słowo przed temperaturą zewnętrzną. Z internetem; mróz i upał także bez niego',

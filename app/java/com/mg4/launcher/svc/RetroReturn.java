@@ -42,6 +42,13 @@ public final class RetroReturn {
         opener = o;
     }
 
+    /** Upstream 0.4.8: app in the foreground now (from the accessibility service), "" if not known. */
+    public static synchronized String front() {
+        return cameraFront != null ? cameraFront : current == null ? "" : current;
+    }
+
+    private static String cameraFront;
+
     public static boolean isCamera(String pkg) {
         if (pkg == null || pkg.startsWith("com.mg4.")) return false;   // MG4 360 opened on purpose is not reversing
         String p = pkg.toLowerCase(java.util.Locale.ROOT);
@@ -135,8 +142,10 @@ public final class RetroReturn {
         if (pkg == null || "com.android.systemui".equals(pkg)) return;
         if (isCamera(pkg)) {
             if (!inReverse) start(c, "cameras in foreground (" + pkg + ")");
+            cameraFront = pkg;   // for front(); current stays the previous app (needed to reopen it afterwards)
             return;
         }
+        cameraFront = null;
         if (inReverse) end(c, "cameras closed, in front " + pkg);
         else if (restorePending && !ignorable(c, pkg) && !pkg.equals(saved)) {
             userChoice = true;   // between closing and the check the user opened another app
@@ -146,6 +155,7 @@ public final class RetroReturn {
 
     /** SAIC camera broadcasts (com.saicmotor.360camera.show / close). */
     public static synchronized void onCameraBroadcast(Context c, boolean show) {
+        RetroNet.onCameraAnnounced(show);   // upstream 0.7.0: the safety net waits for the camera announced by the system
         if (show && !inReverse) start(c, "broadcast cameras opened");
         else if (!show && inReverse) end(c, "broadcast cameras closed");
     }
@@ -172,6 +182,11 @@ public final class RetroReturn {
         long dur = SystemClock.elapsedRealtime() - startedAt;
         if (saved == null) {
             Diag.put("reverse.return", "reversing ended (" + why + ") · no app to reopen");
+            // upstream 0.7.0: the camera opened by the safety net does not close on its own after R: back to the home
+            if (RetroNet.openedByNet()) {
+                final Context app = c.getApplicationContext();
+                h.postDelayed(() -> leftoverCamera(app, 0), CHECK_AFTER_MS);
+            }
             return;
         }
         if (dur > MAX_REVERSE_MS) {
@@ -182,6 +197,32 @@ public final class RetroReturn {
         restorePending = true;
         final Context app = c.getApplicationContext();
         h.postDelayed(() -> check(app, why, dur), CHECK_AFTER_MS);
+    }
+
+    /**
+     * Fork: gear out of R (RetroNet). The screen opened by the safety net does not close on its own and no SAIC broadcast
+     * may arrive: without this, reversing would never end here and the previous app would never come back.
+     */
+    public static synchronized void onGearLeftReverse(Context c) {
+        if (inReverse && RetroNet.openedByNet()) end(c, "gear out of R, camera opened by the safety net");
+    }
+
+    /** Upstream 0.7.0: no app to reopen, but the camera opened by the safety net stayed in front: back to the home. */
+    static synchronized void leftoverCamera(Context c, int round) {
+        if (inReverse) return;
+        String top = StartGuard.topPackage(c);
+        if (top == null || !isCamera(top)) return;
+        if (RetroNet.inReverse()) {   // gear read every 1 s: still in R, one more try
+            if (round == 0) h.postDelayed(() -> leftoverCamera(c, 1), 1500);
+            return;
+        }
+        try {
+            c.startActivity(new android.content.Intent(c, com.mg4.launcher.MainActivity.class).setAction(android.content.Intent.ACTION_MAIN)
+                    .addCategory(android.content.Intent.CATEGORY_HOME).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+            Diag.put("reverse.return", "reversing ended · " + top + " opened by the safety net stayed in front after R · launcher brought back");
+        } catch (Throwable e) {
+            Diag.put("reverse.return", "reversing ended · safety net camera stayed in front · launcher not brought back (" + e.getClass().getSimpleName() + ")");
+        }
     }
 
     /** Records who brought the launcher (or the MG home) to the foreground after the cameras. */
@@ -211,6 +252,16 @@ public final class RetroReturn {
     private static synchronized void check(Context c, String why, long dur) {
         if (!restorePending) return;
         String top = StartGuard.topPackage(c);
+        // upstream 0.7.0: the camera in front was opened by the safety net and did not close on its own after R. Not a
+        // choice of the user: the saved app (CarPlay) is brought back.
+        if (top != null && isCamera(top) && RetroNet.openedByNet() && !userChoice) {
+            if (RetroNet.inReverse()) {   // gear read every 1 s: still in R, try again once
+                h.postDelayed(() -> check(c, why, dur), 1500);
+                return;
+            }
+            restoreNow(c, "reversing ended (" + (dur / 1000) + " s) · in front " + top + " opened by the safety net, left after R");
+            return;
+        }
         if (top != null && !top.equals(c.getPackageName()) && !BootWatcher.MG_HOME.equals(top)) {
             restorePending = false;
             Diag.put("reverse.return", "reversing ended (" + (dur / 1000) + " s) · saved app " + saved + " · in front "

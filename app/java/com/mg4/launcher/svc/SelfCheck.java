@@ -99,6 +99,7 @@ public final class SelfCheck {
         l.add(new Item("ready", R.string.chk_ready));
         l.add(new Item("weather", R.string.chk_weather));
         l.add(new Item("wirelessCharge", R.string.chk_wireless));
+        l.add(new Item("reverse", R.string.chk_reverse));
         l.add(new Item("powerOff", R.string.chk_power));
         return l;
     }
@@ -371,6 +372,12 @@ public final class SelfCheck {
                 // upstream 0.6.0: never the position, only where it came from
                 if (!new com.mg4.launcher.ui.Prefs(c).weather()) set(it, ABSENT, "off in the settings", "");
                 else set(it, Weather.available() ? OK : ABSENT, Weather.checkText(), "");
+                break;
+            }
+            case "reverse": {
+                // upstream 0.6.9: reverse gear safety net, read only
+                Object[] r = RetroNet.check(c);
+                set(it, (Boolean) r[0] ? OK : FAIL, (String) r[1], "");
                 break;
             }
             case "wirelessCharge": {

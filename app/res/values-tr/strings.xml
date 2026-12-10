@@ -510,6 +510,8 @@
     <string name="chk_ready" formatted="false">READY okundu</string>
     <string name="sec_windows" formatted="false">Camlar</string>
     <string name="sec_windows_sub" formatted="false">Otomatik kapatma, cam başına mod</string>
+    <string name="cam360_auto" formatted="false">Otomatik</string>
+    <string name="chk_reverse" formatted="false">Geri viteste kamera</string>
     <string name="set_weather" formatted="false">Sıcaklığın yanında hava durumu</string>
     <string name="set_weather_sub" formatted="false">Dış sıcaklığın önünde simge ve bir kelime. İnternetle; don ve sıcak internetsiz de</string>
     <string name="wx_clear" formatted="false">açık</string>

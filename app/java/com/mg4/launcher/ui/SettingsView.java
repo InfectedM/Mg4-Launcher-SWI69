@@ -968,12 +968,19 @@ public final class SettingsView extends FrameLayout {
             tileRow.addView(ch, Ui.margins(new LinearLayout.LayoutParams(-2, tp(60)), i == 0 ? 0 : dp(8), 0, 0, 0));
         }
         card.addView(row(c, L.s(R.string.set_tile), L.s(R.string.set_tile_sub), tileRow, false));
-        // 0.4.0 (point 8): what the 360 key opens
+        // 0.4.0 (point 8): what the 360 key opens. Upstream 0.6.8: Automatic / Original 360 / Another app… / Hidden, with
+        // the known 360 apps installed (and MG4 360) on a second row
         String cam = prefs.cam360();
-        boolean camApp = cam.startsWith(Prefs.CAM_APP);
-        String appLabel = camApp ? com.mg4.launcher.ui.Cam360.label(c, cam.substring(Prefs.CAM_APP.length())) : L.s(R.string.cam360_app);
-        String[] camNames = {L.s(R.string.cam360_original), L.s(R.string.cam360_mg4), appLabel, L.s(R.string.cam360_hidden)};
-        int camSel = Prefs.CAM_ORIGINAL.equals(cam) ? 0 : Prefs.CAM_MG4.equals(cam) ? 1 : camApp ? 2 : cam.isEmpty() ? 0 : 3;
+        java.util.List<String[]> known = Cam360.knownInstalled(c);
+        String camPkg = cam.startsWith(Prefs.CAM_APP) ? cam.substring(Prefs.CAM_APP.length())
+                : Prefs.CAM_MG4.equals(cam) ? Cam360.mg4Package(c) : null;
+        int knownSel = -1;
+        for (int i = 0; i < known.size(); i++) if (known.get(i)[0].equals(camPkg)) knownSel = i;
+        boolean camOther = knownSel < 0 && camPkg != null && !camPkg.isEmpty();
+        String appLabel = camOther ? Cam360.label(c, camPkg) : L.s(R.string.cam360_app);
+        String[] camNames = {L.s(R.string.cam360_auto), L.s(R.string.cam360_original), appLabel, L.s(R.string.cam360_hidden)};
+        int camSel = Prefs.CAM_AUTO.equals(cam) ? 0 : knownSel >= 0 ? -1 : camOther ? 2 : Prefs.CAM_HIDDEN.equals(cam) ? 3 : 1;
+        LinearLayout camBox = Ui.column(c);
         LinearLayout camRow = Ui.row(c);
         for (int i = 0; i < camNames.length; i++) {
             final int idx = i;
@@ -981,15 +988,38 @@ public final class SettingsView extends FrameLayout {
             TextView ch = choice(c, camNames[i], on, v -> {
                 if (idx == 2) { pickCam360App(c); return; }   // always opens the list, even if already selected
                 if (idx == camSel) return;
-                prefs.setCam360(idx == 0 ? Prefs.CAM_ORIGINAL : idx == 1 ? Prefs.CAM_MG4 : Prefs.CAM_HIDDEN);
+                prefs.setCam360(idx == 0 ? Prefs.CAM_AUTO : idx == 1 ? Prefs.CAM_ORIGINAL : Prefs.CAM_HIDDEN);
                 host.settingsChanged(false);
                 showSection(SEC_BAR);
             });
             ch.setPadding(tp(20), 0, tp(20), 0);
             if (!on) ch.setBackground(Ui.pressable(c, t.panel, 16 * Ui.K, t));
+            if (i == 2) {   // long app names shortened with an ellipsis
+                ch.setMaxWidth(tp(340));
+                ch.setSingleLine(true);
+                ch.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            }
             camRow.addView(ch, Ui.margins(new LinearLayout.LayoutParams(-2, tp(60)), i == 0 ? 0 : dp(8), 0, 0, 0));
         }
-        card.addView(row(c, L.s(R.string.set_cam360), L.s(R.string.set_cam360_sub), camRow, false));
+        camBox.addView(camRow);
+        if (!known.isEmpty()) {
+            LinearLayout knownRow = Ui.row(c);
+            for (int i = 0; i < known.size(); i++) {
+                final String pkg = known.get(i)[0];
+                boolean on = i == knownSel;
+                TextView ch = choice(c, known.get(i)[1], on, v -> {
+                    if (on) return;
+                    prefs.setCam360(Prefs.CAM_APP + pkg);
+                    host.settingsChanged(false);
+                    showSection(SEC_BAR);
+                });
+                ch.setPadding(tp(20), 0, tp(20), 0);
+                if (!on) ch.setBackground(Ui.pressable(c, t.panel, 16 * Ui.K, t));
+                knownRow.addView(ch, Ui.margins(new LinearLayout.LayoutParams(-2, tp(60)), i == 0 ? 0 : dp(8), 0, 0, 0));
+            }
+            camBox.addView(knownRow, Ui.margins(new LinearLayout.LayoutParams(-2, -2), 0, dp(8), 0, 0));
+        }
+        card.addView(row(c, L.s(R.string.set_cam360), L.s(R.string.set_cam360_sub), camBox, false));
         // 0.4.2 (point 9): seat and wheel heating Automatic / Show / Hide
         String[] triVals = {Prefs.SHOW_AUTO, Prefs.SHOW_ON, Prefs.SHOW_OFF};
         String[] triNames = {L.s(R.string.fog_auto), L.s(R.string.fog_show), L.s(R.string.fog_hide)};

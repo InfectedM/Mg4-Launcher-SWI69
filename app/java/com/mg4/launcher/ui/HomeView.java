@@ -2263,6 +2263,7 @@ public final class HomeView extends LinearLayout {
         // the original stays hidden if the car configuration says there are no cameras.
         Cam360.Target cam = Cam360.resolve(c, prefs);
         camKind = cam.kind;
+        camTarget = cam;
         cameraBtn = shortcut(c, 0, cam.label.isEmpty() ? L.s(R.string.app_camera) : cam.label, cam.pkg, cam.cls);
         if (camKind == Cam360.HIDDEN
                 || (camKind == Cam360.ORIGINAL && Boolean.FALSE.equals(VehicleClient.cameraPresent(vehicle.last().cameraConfig))))
@@ -2561,7 +2562,7 @@ public final class HomeView extends LinearLayout {
     private View shortcut(Context c, int icon, String desc, String pkg, String cls) {
         int size = bs(64, BIG_SHORTCUT);
         boolean camera = icon == 0;
-        View.OnClickListener l = camera ? v -> host.openCamera() : v -> host.launch(pkg, cls);
+        View.OnClickListener l = camera ? v -> open360(c) : v -> host.launch(pkg, cls);
         View f;
         if (icon == 0) {
             TextView tv = Ui.text(c, "360°", bt(25, 34), t.text, Ui.BOLD);   // 0.4.2 (point 8c): large, readable label
@@ -2576,12 +2577,89 @@ public final class HomeView extends LinearLayout {
             f = barIcon(c, icon, t.text, 0, size, bs(30, BIG_ICON - 2), big ? 22 : 18 * Ui.K, desc, l);
         }
         f.setLayoutParams(Ui.margins(Ui.lp(scWidth(size), size), roomy ? scHalf : dp(6), 0, scHalf, 0));
-        if (camera ? !host.canOpenCamera() : !host.canLaunch(pkg, cls)) {
+        if (camera ? !canOpen360() : !host.canLaunch(pkg, cls)) {
             f.setAlpha(0.35f);
             f.setClickable(false);
             f.setOnClickListener(null);
         }
         return f;
+    }
+
+    /** What the 360 key opens (resolved when the bar is built). */
+    private Cam360.Target camTarget;
+
+    /** The 360 choice changed in the settings (the bar is not rebuilt): what the key opens. */
+    public void refresh360() {
+        if (cameraBtn == null) return;
+        camTarget = Cam360.resolve(getContext(), prefs);
+        camKind = camTarget.kind;
+        boolean ok = canOpen360();
+        cameraBtn.setAlpha(ok ? 1f : 0.35f);
+        cameraBtn.setClickable(ok);
+        cameraBtn.setOnClickListener(ok ? v -> open360(getContext()) : null);
+        // visibility: the next onVehicle (called right after by MainActivity.settingsChanged)
+    }
+
+    private boolean canOpen360() {
+        Cam360.Target cam = camTarget;
+        if (cam == null || cam.kind == Cam360.ORIGINAL || cam.pkg == null) return host.canOpenCamera();
+        return host.canLaunch(cam.pkg, cam.cls);
+    }
+
+    /**
+     * 360 key. Before, the key always opened the original cameras, whatever the choice. Upstream 1.0.9/0.6.8: with the
+     * original, first check that it is really on (turned back on if another app had turned it off and no substitute 360
+     * app is installed); with another app, if after 3 s it is not in front, the original is opened. One log line per
+     * press (bar.button360).
+     */
+    private void open360(Context c) {
+        Cam360.Target cam = camTarget;
+        if (cam == null || cam.kind == Cam360.HIDDEN) return;
+        Context app = c.getApplicationContext();
+        boolean orig = cam.kind == Cam360.ORIGINAL || cam.pkg == null;
+        new Thread(() -> {
+            String state;
+            try {
+                state = orig ? com.mg4.launcher.svc.OrigCamera.ensure(app, "360 key").text()
+                        : com.mg4.launcher.svc.OrigCamera.read(app).text();
+            } catch (Throwable e) {
+                state = "not read (" + e.getClass().getSimpleName() + ")";
+            }
+            final String st = state;
+            post(() -> {
+                String what = orig ? "original 360" : cam.kind == Cam360.MG4 ? "MG4 360 " + cam.pkg : "app " + cam.pkg;
+                String res;
+                if (orig) res = host.openCamera() ? "opened" : "NOT opened";
+                else {
+                    IndicatorCam.releaseActive("360 key");   // the turn-signal camera uses the same cameras
+                    try {
+                        boolean can = host.canLaunch(cam.pkg, cam.cls);
+                        host.launch(cam.pkg, cam.cls);
+                        res = can ? "opened" : "NOT openable (activity not found or off)";
+                    } catch (Throwable e) {
+                        res = "not opened: " + e.getClass().getSimpleName();
+                    }
+                }
+                Diag.put("bar.button360", "pressed → " + what + " · " + res + " · original " + st);
+                if (orig) return;
+                // upstream 0.6.8: safety net for any app replacing the original
+                postDelayed(() -> new Thread(() -> {
+                    String top = com.mg4.launcher.svc.StartGuard.topPackage(app);
+                    if (cam.pkg.equals(top)) return;
+                    // meanwhile the rear camera started (or another camera is in front): nothing is opened over it
+                    if (com.mg4.launcher.svc.OrigCamera.isAnyCamera(app, top)) return;
+                    VehicleClient.State v = lastVehicle;
+                    if (v != null && v.gear == VehicleClient.GEAR_REVERSE) return;
+                    boolean installed = com.mg4.launcher.svc.OrigCamera.read(app).installed;
+                    post(() -> {
+                        if (!isAttachedToWindow()) return;
+                        String r2 = !installed ? "original missing" : host.canOpenCamera() && host.openCamera() ? "original 360 opened"
+                                : "original 360 NOT opened";
+                        Diag.put("bar.button360", what + " not in front after 3 s (in front " + top + ") → " + r2);
+                    });
+                }, "mg4-key360").start(), 3000);
+            });
+        }, "mg4-key360").start();
     }
 
     // =========================================================================================

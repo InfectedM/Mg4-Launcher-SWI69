@@ -510,6 +510,8 @@
     <string name="chk_ready" formatted="false">READY odczytany</string>
     <string name="sec_windows" formatted="false">Szyby</string>
     <string name="sec_windows_sub" formatted="false">Automatyczne zamykanie, tryb każdej szyby</string>
+    <string name="cam360_auto" formatted="false">Automatycznie</string>
+    <string name="chk_reverse" formatted="false">Kamera na biegu wstecznym</string>
     <string name="set_weather" formatted="false">Pogoda obok temperatury</string>
     <string name="set_weather_sub" formatted="false">Ikona i jedno słowo przed temperaturą zewnętrzną. Z internetem; mróz i upał także bez niego</string>
     <string name="wx_clear" formatted="false">bezchmurnie</string>

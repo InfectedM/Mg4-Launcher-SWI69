@@ -89,6 +89,9 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
         // upstream 0.6.0/0.6.9: weather next to the temperature, phone wireless charging icon
         com.mg4.launcher.svc.Weather.start(this);
         com.mg4.launcher.svc.WirelessCharge.start(vehicle);
+        // upstream 0.4.8/0.6.9/0.7.0: original camera kept available, reverse gear safety net (always a camera in R)
+        com.mg4.launcher.svc.RetroNet.start(this, vehicle);
+        com.mg4.launcher.svc.OrigCamera.ensureAsync(this, "launcher start");
         com.mg4.launcher.svc.SelfCheck.scheduleAfterUpdate(this, updater.currentVersion());
         // 1.0.4 (point F): charging animation pack for the chosen color (in the background, if enabled)
         android.os.Handler later = new android.os.Handler(android.os.Looper.getMainLooper());
@@ -1131,6 +1134,7 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
         } else if (home != null) {
             home.applyCarLook();
             home.refreshNav();
+            home.refresh360();
             home.onVehicle(vehicle.last());
         }
     }

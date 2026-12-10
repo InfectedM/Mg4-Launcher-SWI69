@@ -510,6 +510,8 @@
     <string name="chk_ready" formatted="false">READY letto</string>
     <string name="sec_windows" formatted="false">Finestrini</string>
     <string name="sec_windows_sub" formatted="false">Chiusura automatica, modo per finestrino</string>
+    <string name="cam360_auto" formatted="false">Automatica</string>
+    <string name="chk_reverse" formatted="false">Telecamera in retromarcia</string>
     <string name="set_weather" formatted="false">Meteo accanto alla temperatura</string>
     <string name="set_weather_sub" formatted="false">Icona e una parola prima della temperatura esterna. Con internet; gelo e caldo anche senza</string>
     <string name="wx_clear" formatted="false">sereno</string>

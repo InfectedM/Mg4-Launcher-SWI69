@@ -577,6 +577,9 @@ S = {
     # --- InfectedM fork 0.4.6: Windows (automatic closing, based on WinClose) ---
     'sec_windows': ('Finestrini', 'Windows', 'Ventanillas', 'Fenster', 'Vidros', 'Vitres', 'Camlar'),
     'sec_windows_sub': ('Chiusura automatica, modo per finestrino', 'Auto close, per-window mode', 'Cierre automático, modo por ventanilla', 'Automatisch schließen, Modus je Fenster', 'Fecho automático, modo por vidro', 'Fermeture automatique, mode par vitre', 'Otomatik kapatma, cam başına mod'),
+    # phase 4 camera
+    'cam360_auto': ('Automatica', 'Automatic', 'Automática', 'Automatisch', 'Automática', 'Automatique', 'Otomatik'),
+    'chk_reverse': ('Telecamera in retromarcia', 'Camera in reverse gear', 'Cámara en marcha atrás', 'Kamera im Rückwärtsgang', 'Câmara em marcha-atrás', 'Caméra en marche arrière', 'Geri viteste kamera'),
     # phase 2 weather
     'set_weather': ('Meteo accanto alla temperatura', 'Weather next to the temperature', 'Tiempo junto a la temperatura', 'Wetter neben der Temperatur', 'Meteorologia junto à temperatura', 'Météo à côté de la température', 'Sıcaklığın yanında hava durumu'),
     'set_weather_sub': ('Icona e una parola prima della temperatura esterna. Con internet; gelo e caldo anche senza', 'Icon and one word before the outside temperature. Needs internet; frost and heat work without it', 'Icono y una palabra antes de la temperatura exterior. Con internet; helada y calor también sin él', 'Symbol und ein Wort vor der Außentemperatur. Mit Internet; Frost und Hitze auch ohne', 'Ícone e uma palavra antes da temperatura exterior. Com internet; gelo e calor também sem', 'Icône et un mot avant la température extérieure. Avec internet ; gel et chaleur aussi sans', 'Dış sıcaklığın önünde simge ve bir kelime. İnternetle; don ve sıcak internetsiz de'),
