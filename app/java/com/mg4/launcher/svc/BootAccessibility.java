@@ -275,6 +275,9 @@ public final class BootAccessibility extends AccessibilityService {
         if (e.getEventType() != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return;
         if ("android".equals(pkg)) onResolver(e);   // upstream 0.4.8: "Always / Just once" chooser
         if (StartGuard.otherDisplay(pkg)) return;   // upstream 0.4.6: projection on the cluster, not "in front"
+        // phase 4: an app running in the right panel (launcher virtual display) is not "in front" on the car screen
+        if (com.mg4.launcher.ui.NavWindow.embedded(pkg)) return;
+        AaConnect.onForeground(this, pkg);   // phase 4: Android Auto / CarPlay in the panel when the phone connects
         guardAndroidSettings(pkg);   // 0.4.4 (issue #29): Android settings opened → MG home re-enabled in advance
         // 0.4.2 (point 6): reverse gear (cameras) and app to reopen afterwards; before StartGuard, which replaces the MG home
         try {

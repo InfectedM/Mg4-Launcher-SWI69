@@ -829,7 +829,7 @@ public final class MediaClient {
         }
         Diag.putQuiet("projection", "source " + projSrc + " · " + (s.deviceType == DEV_AAUTO ? "AA" : s.deviceType == DEV_CARPLAY ? "CarPlay" : "none"));
         if (radioInsteadOfPhoneAt != 0 && s.deviceType != 0) phoneArrivedLate(s);
-        // TODO(phase AaConnect): upstream 0.6.8 hooks the phone connection here (AaConnect.onDevice)
+        AaConnect.onDevice(ctx, s.deviceType);   // phase 4: phone connection (Android Auto / CarPlay in the panel)
 
         // available sources
         s.sources.add(SRC_RADIO);
@@ -3012,8 +3012,19 @@ public final class MediaClient {
         }
     }
 
+    /** AllGo screen of CarPlay or Android Auto (the same one opened full screen). */
+    public static ComponentName projectionComponent(int deviceType) {
+        return deviceType == DEV_AAUTO ? new ComponentName("com.allgo.app.androidauto", "com.allgo.app.androidauto.ProjectionActivity")
+                : new ComponentName("com.allgo.carplay.service", "com.allgo.carplay.service.CarPlayActivity");
+    }
+
     /** Opens CarPlay or Android Auto full screen. */
     public boolean openProjection() {
+        AaConnect.userOpened();   // phase 4: opened by the user: no automatic panel on connection
+        // phase 4: if AA/CarPlay is in the right panel (virtual display) it is released first, so it really opens full
+        // screen and does not stay attached to the panel's display
+        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper())
+            com.mg4.launcher.ui.NavWindow.releaseActive("AA/CarPlay opened full screen");
         int type = last.deviceType;
         Intent i = new Intent(Intent.ACTION_MAIN);
         if (type == DEV_AAUTO) {

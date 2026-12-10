@@ -246,6 +246,18 @@ public final class AppCatalog {
         return out;
     }
 
+    /** Phase 4: known CarPlay / Android Auto projection apps (MG4CPlay and similar), offered among the navigators. */
+    static final String[] PROJECTION_PACKAGES = {"com.shihab.diplay.hudtest"};
+    static final String[] PROJECTION_WORDS = {"carplay", "androidauto", "android auto", "mg4link", "cplay", "autokit", "carlink", "zlink"};
+
+    /** True if the package or the name suggest a projection app (CarPlay / Android Auto). */
+    public static boolean isProjection(String pkg, String label) {
+        for (String p : PROJECTION_PACKAGES) if (p.equals(pkg)) return true;
+        String a = (pkg + " " + label).toLowerCase(Locale.ROOT);
+        for (String w : PROJECTION_WORDS) if (a.contains(w)) return true;
+        return false;
+    }
+
     public Intent navIntent(String hint) {
         List<String> candidates = new ArrayList<>();
         if (hint != null && !hint.isEmpty()) candidates.add(hint);
@@ -318,6 +330,7 @@ public final class AppCatalog {
 
     public boolean launch(App a) {
         try {
+            com.mg4.launcher.ui.NavWindow.releaseIfPkg(a.packageName, "app opened full screen by the user");
             ctx.startActivity(a.intent());
             return true;
         } catch (Exception e) {
@@ -393,6 +406,7 @@ public final class AppCatalog {
         try {
             Intent i = resolveLaunch(pkg, cls);
             if (i == null) return false;
+            com.mg4.launcher.ui.NavWindow.releaseIfPkg(pkg, "app opened full screen by the user");
             ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             return true;
         } catch (Exception e) {

@@ -579,6 +579,27 @@
     <string name="heat_refused" formatted="false">La voiture n\'a pas accepté la commande : vous pouvez le modifier dans l\'appli d\'origine</string>
     <string name="set_drive_items" formatted="false">Éléments du groupe Conduite</string>
     <string name="set_drive_items_sub" formatted="false">Ce qui apparaît dans le groupe Conduite de la barre du bas. Ce que la voiture n\'a pas n\'apparaît jamais</string>
+    <string name="set_aa_panel" formatted="false">Android Auto / CarPlay dans le panneau</string>
+    <string name="set_aa_panel_sub" formatted="false">Désactivé : le bouton de navigation ouvre Android Auto / CarPlay en plein écran. Activé : il l\'affiche dans le panneau de droite à la place des Médias (le bouton revient aux Médias). Jamais pendant un appel ni en marche arrière.</string>
+    <string name="aa_panel_launcher" formatted="false">Du launcher</string>
+    <string name="set_aa_connect" formatted="false">À la connexion du téléphone</string>
+    <string name="set_aa_connect_sub" formatted="false">Où s\'ouvre Android Auto / CarPlay quand vous connectez le téléphone</string>
+    <string name="aa_connect_full" formatted="false">Plein écran</string>
+    <string name="aa_connect_tile" formatted="false">Dans le panneau</string>
+    <string name="set_proj_bar" formatted="false">Dans le panneau, afficher seulement la carte (sans la barre CarPlay)</string>
+    <string name="set_proj_bar_sub" formatted="false">Retire la colonne de raccourcis à gauche seulement dans le panneau ; en plein écran elle reste. Vaut dès la prochaine connexion</string>
+    <string name="set_nav_panel" formatted="false">Navigateur dans le panneau</string>
+    <string name="set_nav_panel_sub" formatted="false">L\'appli de navigation choisie, si elle se redimensionne, dans le panneau de droite à la place des Médias (depuis le bouton de navigation)</string>
+    <string name="pip_touch" formatted="false">Appui dans le panneau</string>
+    <string name="pip_touch_sub" formatted="false">Commander l\'appli : les appuis vont à l\'appli du panneau et le bouton dans le coin l\'ouvre en plein écran. Ouvrir en plein écran : un appui l\'ouvre.</string>
+    <string name="pip_touch_control" formatted="false">Commander l\'appli</string>
+    <string name="pip_touch_full" formatted="false">Ouvre en plein écran</string>
+    <string name="pip_full" formatted="false">Ouvrir en plein écran</string>
+    <string name="pip_jumped" formatted="false">Cette appli ne reste pas dans le panneau sur cette voiture : le panneau revient aux Médias</string>
+    <string name="pip_refused" formatted="false">Le navigateur dans le panneau n\'est pas pris en charge sur cette voiture : le panneau revient aux Médias</string>
+    <string name="nav_kind_projection" formatted="false">CarPlay / Android Auto</string>
+    <string name="nav_other_app_sub2" formatted="false">Navigateurs et apps CarPlay / Android Auto installés dans la voiture</string>
+    <string name="nav_full_screen" formatted="false">Cette app ne se redimensionne pas : elle s\'ouvre en plein écran</string>
     <string name="sec_start" formatted="false">Au démarrage</string>
     <string name="sec_start_sub" formatted="false">Mode de conduite, régénération, climat</string>
     <string name="start_enabled" formatted="false">Appliquer au démarrage</string>

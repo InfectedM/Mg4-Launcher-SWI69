@@ -78,6 +78,13 @@
     <uses-permission android:name="android.permission.STATUS_BAR" />
     <uses-permission android:name="android.permission.STATUS_BAR_SERVICE" />
     <uses-permission android:name="android.permission.INTERNAL_SYSTEM_WINDOW" />
+    <!-- phase 4: Android Auto / CarPlay or the navigator in the right panel (option, off by default): virtual display
+         with touch forwarding, moving it full screen and reading the main display's stacks (platform signature) -->
+    <uses-permission android:name="android.permission.ACTIVITY_EMBEDDING" />
+    <uses-permission android:name="android.permission.INJECT_EVENTS" />
+    <uses-permission android:name="android.permission.MANAGE_ACTIVITY_STACKS" />
+    <!-- phase 4: Android Auto map surface lent to MG4Link (signature permission of MG4Link, if installed) -->
+    <uses-permission android:name="com.allgo.app.androidauto.permission.PROJECTION_TILE" />
 
     <application android:networkSecurityConfig="@xml/network_security_config"
         android:label="@string/app_name"

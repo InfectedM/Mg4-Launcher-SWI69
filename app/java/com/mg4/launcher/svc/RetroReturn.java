@@ -111,6 +111,7 @@ public final class RetroReturn {
                 String pkg = ti.topActivity.getPackageName();
                 // like the SWI68: only systemui, keyboard and panels are skipped; launcher and MG home reach neverReopen
                 if (isCamera(pkg) || topIgnored(pkg)) continue;
+                if (com.mg4.launcher.ui.NavWindow.embedded(pkg)) continue;   // phase 4: in the launcher's right panel, not in front
                 if (neverReopen(c, pkg)) return null;   // the launcher, the MG home or an excluded app was in front
                 return new Object[]{pkg, ti.id};
             }

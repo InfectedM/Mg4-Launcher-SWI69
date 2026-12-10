@@ -579,6 +579,27 @@
     <string name="heat_refused" formatted="false">El coche no aceptó la orden: puedes cambiarlo desde la app original</string>
     <string name="set_drive_items" formatted="false">Elementos del grupo Conducción</string>
     <string name="set_drive_items_sub" formatted="false">Lo que aparece en el grupo Conducción de la barra inferior. Lo que el coche no tiene no aparece nunca</string>
+    <string name="set_aa_panel" formatted="false">Android Auto / CarPlay en el panel</string>
+    <string name="set_aa_panel_sub" formatted="false">Apagado: el botón de navegación abre Android Auto / CarPlay a pantalla completa. Encendido: lo muestra en el panel derecho en lugar de Multimedia (el botón vuelve a Multimedia). Nunca durante una llamada ni marcha atrás.</string>
+    <string name="aa_panel_launcher" formatted="false">Del launcher</string>
+    <string name="set_aa_connect" formatted="false">Al conectar el teléfono</string>
+    <string name="set_aa_connect_sub" formatted="false">Dónde se abre Android Auto / CarPlay al conectar el teléfono</string>
+    <string name="aa_connect_full" formatted="false">Pantalla completa</string>
+    <string name="aa_connect_tile" formatted="false">En el panel</string>
+    <string name="set_proj_bar" formatted="false">Mostrar solo el mapa en el panel (sin la barra de CarPlay)</string>
+    <string name="set_proj_bar_sub" formatted="false">Quita la columna de accesos de la izquierda solo en el panel; a pantalla completa se queda. Vale desde la próxima conexión</string>
+    <string name="set_nav_panel" formatted="false">Navegador en el panel</string>
+    <string name="set_nav_panel_sub" formatted="false">La app de navegación elegida, si se puede redimensionar, en el panel derecho en lugar de Multimedia (desde el botón de navegación)</string>
+    <string name="pip_touch" formatted="false">Toque en el panel</string>
+    <string name="pip_touch_sub" formatted="false">Controlar la app: los toques van a la app del panel y el botón de la esquina la abre a pantalla completa. Abrir a pantalla completa: un toque la abre.</string>
+    <string name="pip_touch_control" formatted="false">Controlar la app</string>
+    <string name="pip_touch_full" formatted="false">Abre a pantalla completa</string>
+    <string name="pip_full" formatted="false">Abrir a pantalla completa</string>
+    <string name="pip_jumped" formatted="false">Esta app no se queda en el panel en este coche: el panel vuelve a Multimedia</string>
+    <string name="pip_refused" formatted="false">El navegador en el panel no es compatible con este coche: el panel vuelve a Multimedia</string>
+    <string name="nav_kind_projection" formatted="false">CarPlay / Android Auto</string>
+    <string name="nav_other_app_sub2" formatted="false">Navegadores y apps CarPlay / Android Auto instaladas en el coche</string>
+    <string name="nav_full_screen" formatted="false">Esta app no se puede redimensionar: se abre a pantalla completa</string>
     <string name="sec_start" formatted="false">Al arrancar</string>
     <string name="sec_start_sub" formatted="false">Modo de conducción, regeneración, clima</string>
     <string name="start_enabled" formatted="false">Aplicar al arrancar</string>

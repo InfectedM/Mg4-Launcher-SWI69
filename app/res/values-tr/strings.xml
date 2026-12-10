@@ -579,6 +579,27 @@
     <string name="heat_refused" formatted="false">Araç komutu kabul etmedi: orijinal uygulamadan değiştirebilirsin</string>
     <string name="set_drive_items" formatted="false">Sürüş grubu öğeleri</string>
     <string name="set_drive_items_sub" formatted="false">Alt çubuktaki Sürüş grubunda görünenler. Aracın sahip olmadığı öğeler hiç görünmez</string>
+    <string name="set_aa_panel" formatted="false">Panelde Android Auto / CarPlay</string>
+    <string name="set_aa_panel_sub" formatted="false">Kapalı: navigasyon düğmesi Android Auto / CarPlay\'i tam ekran açar. Açık: Medya yerine sağ panelde gösterir (düğme Medya\'ya döner). Arama sırasında veya geri viteste asla.</string>
+    <string name="aa_panel_launcher" formatted="false">Launcher\'dan</string>
+    <string name="set_aa_connect" formatted="false">Telefon bağlandığında</string>
+    <string name="set_aa_connect_sub" formatted="false">Telefonu bağladığınızda Android Auto / CarPlay\'in açılacağı yer</string>
+    <string name="aa_connect_full" formatted="false">Tam ekran</string>
+    <string name="aa_connect_tile" formatted="false">Panelde</string>
+    <string name="set_proj_bar" formatted="false">Panelde yalnızca haritayı göster (CarPlay çubuğu olmadan)</string>
+    <string name="set_proj_bar_sub" formatted="false">Soldaki kısayol sütununu yalnızca panelde kaldırır; tam ekranda kalır. Bir sonraki bağlantıdan itibaren geçerli</string>
+    <string name="set_nav_panel" formatted="false">Panelde navigasyon</string>
+    <string name="set_nav_panel_sub" formatted="false">Seçilen navigasyon uygulaması, yeniden boyutlandırılabiliyorsa, Medya yerine sağ panelde (navigasyon düğmesinden)</string>
+    <string name="pip_touch" formatted="false">Paneldeki dokunuş</string>
+    <string name="pip_touch_sub" formatted="false">Uygulamayı kontrol et: dokunuşlar paneldeki uygulamaya gider, köşedeki düğme tam ekran açar. Tam ekran aç: bir dokunuş açar.</string>
+    <string name="pip_touch_control" formatted="false">Uygulamayı kontrol et</string>
+    <string name="pip_touch_full" formatted="false">Tam ekran açar</string>
+    <string name="pip_full" formatted="false">Tam ekran aç</string>
+    <string name="pip_jumped" formatted="false">Bu uygulama bu araçta panelde kalmıyor: panel Medya\'ya dönüyor</string>
+    <string name="pip_refused" formatted="false">Panelde navigasyon bu araçta desteklenmiyor: panel Medya\'ya dönüyor</string>
+    <string name="nav_kind_projection" formatted="false">CarPlay / Android Auto</string>
+    <string name="nav_other_app_sub2" formatted="false">Araçta yüklü navigasyon ve CarPlay / Android Auto uygulamaları</string>
+    <string name="nav_full_screen" formatted="false">Bu uygulama yeniden boyutlandırılamıyor: tam ekran açılır</string>
     <string name="sec_start" formatted="false">Çalıştırınca</string>
     <string name="sec_start_sub" formatted="false">Sürüş modu, rejenerasyon, klima</string>
     <string name="start_enabled" formatted="false">Çalıştırınca uygula</string>
