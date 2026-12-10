@@ -170,6 +170,7 @@ public final class BootAccessibility extends AccessibilityService {
             Diag.put("startup.accessibility", "inactive (firmware not SWI69)");
             return;
         }
+        BlackBox.start(this);   // phase 5: black box, also before unlock (device-protected storage)
         StartGuard.markA11y();
         CrashGuard.install(this);
         watchList(this);
@@ -310,6 +311,7 @@ public final class BootAccessibility extends AccessibilityService {
     /** App in front on the main display (window state event, already filtered). */
     private void foreground(String pkg, String cls) {
         fgEvents++;
+        BlackBox.foreground(pkg);   // phase 5: black box, package name only (local only)
         guardAndroidSettings(pkg);   // 0.4.4 (issue #29): Android settings opened → MG home re-enabled in advance
         // 0.4.2 (point 6): reverse gear (cameras) and app to reopen afterwards; before StartGuard, which replaces the MG home
         try {

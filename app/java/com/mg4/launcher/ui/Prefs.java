@@ -440,7 +440,9 @@ public final class Prefs {
     /** Items of the Driving group, in their order; ids match the group tiles. */
     public static final String DRV_LKA = "lka", DRV_OPD = "opd", DRV_ACC = "acc", DRV_PEDAL = "pedal", DRV_MODE = "mode",
             DRV_REGEN = "regen", DRV_BAT_HEAT = "bheat";
-    public static final String[] DRV_ALL = {DRV_LKA, DRV_OPD, DRV_ACC, DRV_PEDAL, DRV_MODE, DRV_REGEN, DRV_BAT_HEAT};
+    /** Phase 5: Custom mode items (power, steering) and the drive profiles button. */
+    public static final String DRV_CUSTOM = "custom", DRV_PROFILES = "profiles";
+    public static final String[] DRV_ALL = {DRV_LKA, DRV_OPD, DRV_ACC, DRV_PEDAL, DRV_MODE, DRV_REGEN, DRV_BAT_HEAT, DRV_CUSTOM, DRV_PROFILES};
 
     /** Driving group items the user hid (all shown by default; an item added later appears by itself). */
     public Set<String> driveItemsHidden() {
@@ -665,6 +667,40 @@ public final class Prefs {
 
     public void setTopButton(String v) {
         sp.edit().putString("topButton", v == null ? TOP_PROJECTION : v).apply();
+    }
+
+    /** Upstream 0.5.0 (issue #53): quick apps next to the navigation button, from 0 to 3. */
+    public static final int QUICK_MAX = 3;
+
+    /**
+     * Packages of the chosen quick apps (at most 3, in order). Without a choice yet, the app of the old single button
+     * ("topButton" = app:package) is carried over.
+     */
+    public java.util.List<String> quickApps() {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        if (sp.contains("quickApps")) {
+            for (String p : sp.getString("quickApps", "").split(","))
+                if (!p.trim().isEmpty() && !out.contains(p.trim()) && out.size() < QUICK_MAX) out.add(p.trim());
+        } else {
+            String top = topButton();
+            if (top.startsWith(TOP_APP) && top.length() > TOP_APP.length()) out.add(top.substring(TOP_APP.length()));
+        }
+        return out;
+    }
+
+    public void setQuickApps(java.util.List<String> pkgs) {
+        sp.edit().putString("quickApps", android.text.TextUtils.join(",", pkgs)).apply();
+    }
+
+    /** How many quick apps to show (0–3). Without a choice: as many as the old single button had (0 or 1). */
+    public int quickCount() {
+        int n = sp.getInt("quickAppCount", -1);
+        if (n < 0) n = quickApps().size();
+        return Math.max(0, Math.min(QUICK_MAX, n));
+    }
+
+    public void setQuickCount(int n) {
+        sp.edit().putInt("quickAppCount", Math.max(0, Math.min(QUICK_MAX, n))).apply();
     }
 
     // ---- car panel and charging (ported from upstream 0.4.6-0.6.5) -------------------------------------------------

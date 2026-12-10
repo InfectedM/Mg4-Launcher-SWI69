@@ -484,5 +484,5 @@ public final class ChargeAnimView extends View {
     }
 
     /** Phase text for the log (HomeView composes it with the rest). */
-    public static volatile String phaseTxt = "phase ferma";
+    public static volatile String phaseTxt = "phase idle";
 }

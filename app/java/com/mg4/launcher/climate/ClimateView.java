@@ -793,13 +793,15 @@ public final class ClimateView extends View {
     }
 
     private void drawTiles(Canvas c, boolean usable, boolean on, boolean[] dir) {
-        String[] ids = {"auto", "ac", "eco", "glass", "face", "feet", "recirc", "frontDefrost", "rearDefrost", "wheel",
-                "seatDriver", "seatPassenger"};
+        String[] ids = {"auto", "ac", "eco", "glass", "face", "feet", "recirc", "frontDefrost", "rearDefrost", "quickDefrost",
+                "wheel", "seatDriver", "seatPassenger"};
         List<String> order = new ArrayList<>();
         for (String id : ids) {
             if (id.startsWith("seat") && !st.hasSeatHeat()) continue;
             if (id.equals("wheel") && !st.hasWheel) continue;
             if ((id.equals("frontDefrost") || id.equals("rearDefrost")) && !defrostTiles) continue;
+            // phase 5: quick defrost (launcher feature, upstream 1.3.0 point 5) when the car has a defrost to read
+            if (id.equals("quickDefrost") && !com.mg4.launcher.svc.QuickDefrost.supported(st)) continue;
             order.add(id);
         }
         if (rhd) {
@@ -833,6 +835,10 @@ public final class ClimateView extends View {
                     break;
                 case "frontDefrost": hot = st.frontDefrost == 1; active = hot; ic = R.drawable.climate_defrost_front; label = L.s(R.string.cl_t_front); break;
                 case "rearDefrost": hot = st.rearDefrost == 1; active = hot; ic = R.drawable.climate_defrost_rear; label = L.s(R.string.cl_t_rear); break;
+                case "quickDefrost":
+                    hot = com.mg4.launcher.svc.QuickDefrost.active(); active = hot; ic = R.drawable.climate_defrost_front;
+                    label = hot ? L.f(R.string.qd_left, com.mg4.launcher.svc.QuickDefrost.minutesLeft()) : L.s(R.string.qd_title);
+                    break;
                 case "wheel": hot = st.wheel == 3; active = hot; ic = R.drawable.climate_wheel_heat; label = L.s(R.string.cl_t_wheel); break;
                 case "seatDriver":
                     level = st.seatDrv >= 0 && st.seatDrv <= 3 ? st.seatDrv : 0; hot = level > 0; active = hot;
@@ -845,7 +851,7 @@ public final class ClimateView extends View {
             }
             // state at a glance: active as in the launcher (text-coloured background, icon and label in contrast),
             // bigger icon; A/C on in COLD (icon and border), heating in warm; unavailable (climate not usable) = dimmed
-            boolean na = !usable;
+            boolean na = !usable && !id.equals("quickDefrost");   // quick defrost also switches the climate on
             boolean cool = active && !hot && id.equals("ac");
             boolean filled = active && !hot && !cool;
             int bg = hot ? HEATBG : filled ? ACCENTBG : CHIP;

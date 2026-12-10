@@ -86,6 +86,11 @@ public final class VehicleClient {
     // driving assistant (ACC/TJA) and brake pedal (0.3.8 / 0.2.5): same car properties as SWI68
     private static final int VS_SET_ACC_TJA = 152, VS_GET_ACC_TJA = 153, VS_SET_PEDAL = 156, VS_GET_PEDAL = 157;
     private static final int K_ACC_TJA = 80153, K_PEDAL = 80157;
+    // phase 5 (upstream 0.5.0): Custom drive mode items on the same service (setSteeringMode / getSteeringMode,
+    // setPowerTrainCustomMode / getPowerTrainCustomMode). SWI69 (A9/EH32) values: power 2 Eco, 3 Normal, 4 Sport;
+    // steering 1 Comfort, 2 Normal, 3 Sport. They only count with the drive mode Custom (7).
+    private static final int VS_SET_STEERING = 154, VS_GET_STEERING = 155, VS_SET_POWERTRAIN = 177, VS_GET_POWERTRAIN = 178;
+    private static final int K_STEER = 80155, K_POWER = 80178;
     private static final String IPK = "com.saicmotor.carapi.ipk.ICarIpkService";
     private static final int IPK_TYRE_UNIT = 29;      // 0 bar, 1 kPa, 2 psi (user's choice on the cluster)
     private static final int IPK_DAY_NIGHT = 23;      // 0.4.2: getClusterDayNightMode (only diagnostics tema.candidati)
@@ -166,6 +171,9 @@ public final class VehicleClient {
         /** 0.4.14: drive mode (car value: 2 Eco, 3 Normal, 4 Sport, 6 Snow, 7 Custom) and regeneration
          *  (0 low, 1 medium, 2 high, 3 adaptive, 5 off, 6 One Pedal); -1 unavailable. */
         public int driveMode = -1, regen = -1;
+        /** Phase 5: Custom mode items (car values: power 2 Eco, 3 Normal, 4 Sport; steering 1 Comfort, 2 Normal,
+         *  3 Sport); -1 unavailable. */
+        public int powertrain = -1, steering = -1;
         public int opdInhibit;            // OPD inhibit reason (1 charging, 2 system, 3 conditions), 0 none
         public int fanLevel = -1;         // 0 off, 1..max, 15 auto
         public int fanMin = FAN_MIN, fanMax = FAN_MAX;
@@ -257,6 +265,15 @@ public final class VehicleClient {
             bg.postDelayed(this, 2000);
         }
     };
+
+    /** Phase 5 (full diagnostics): sub-service of the hub by code, null if unavailable (read-only use). */
+    public IBinder subService(int code) {
+        try {
+            return sub(code);
+        } catch (Throwable e) {
+            return null;
+        }
+    }
 
     private IBinder sub(int code) throws RemoteException {
         synchronized (subs) {
@@ -623,6 +640,9 @@ public final class VehicleClient {
             s.readySource = "SENSOR_EPTRDY error " + e.getClass().getSimpleName();
         }
         Diag.putQuiet("car.ready", "ready " + s.ready + " (" + s.readySource + ") · gear " + gearName(s.gear));
+        // phase 5 (upstream 0.5.4): black box, only changes of gear, speed (to 10 km/h), READY and ignition
+        int ign = readIgnition();
+        BlackBox.vehicle(s.gear, s.speedKmh, s.ready, ign == Integer.MIN_VALUE ? -1 : ign);
     }
 
     /** Gear name from the car state service, for the logs. */
@@ -752,7 +772,10 @@ public final class VehicleClient {
             s.lightSwitch = sw == Integer.MIN_VALUE ? -1 : sw;
         }
         // 0.4.3: light state for the automatic theme (DayNight, same as SWI68): 1 on, 0 off, -1 not read
+        int lightsBefore = lightsState;
         lightsState = s.lowBeam == 1 || s.sideLight == 3 || s.lightSwitch == 1 ? 1 : s.lowBeam == 0 || s.sideLight >= 0 ? 0 : -1;
+        // upstream 0.4.6: lights unreadable before (service not ready at startup) and readable now: decide the theme right away
+        if (lightsBefore < 0 && lightsState >= 0) DayNight.redecideNow("headlights readable (" + (lightsState == 1 ? "on" : "off") + ")");
         lightsDesc = "low beam " + s.lowBeam + " · side lights " + s.sideLight + " · switch " + s.lightSwitch
                 + (lampStateOk ? " (lights service)" : " (CarService)");
         Diag.putQuiet("lights.headlights", "low beam " + s.lowBeam + " · side lights " + s.sideLight + " · switch " + s.lightSwitch
@@ -797,7 +820,10 @@ public final class VehicleClient {
             s.accTja = held(K_ACC_TJA, at == 1 || at == 2 || at == 4 ? at : -1, now);
             int bp = Rpc.callInt(v, VS, VS_GET_PEDAL);
             s.pedal = held(K_PEDAL, bp >= 0 && bp <= 2 ? bp : -1, now);
-            Diag.put("adas.driving", "ACC/TJA " + at + ", pedal " + bp);
+            int pw = Rpc.callInt(v, VS, VS_GET_POWERTRAIN), sg = Rpc.callInt(v, VS, VS_GET_STEERING);
+            s.powertrain = held(K_POWER, customValid(ITEM_POWER, pw) ? pw : -1, now);
+            s.steering = held(K_STEER, customValid(ITEM_STEER, sg) ? sg : -1, now);
+            Diag.put("adas.driving", "ACC/TJA " + at + ", pedal " + bp + ", Custom power " + pw + ", steering " + sg);
         } catch (Exception e) {
             Diag.put("adas.driving", "unreadable: " + e);
         }
@@ -1267,6 +1293,194 @@ public final class VehicleClient {
             writeRegen(next);
             poll();
         });
+    }
+
+    // ---- phase 5 (upstream 0.5.0): Custom mode items and synchronous items for the drive profiles ----------------
+
+    /** Items a drive profile can set besides drive mode and regeneration (see {@link #setItemSync}). */
+    public static final int ITEM_LKA = 1, ITEM_ACC = 2, ITEM_PEDAL = 3, ITEM_POWER = 4, ITEM_STEER = 5;
+    /** Results of {@link #setItemSync}. */
+    public static final int ITEM_OK = 0, ITEM_SAME = 1, ITEM_REFUSED = 2, ITEM_UNAVAILABLE = 3, ITEM_NOT_CUSTOM = 4;
+
+    /** Valid car values of a Custom item (power 2/3/4, steering 1/2/3). */
+    public static boolean customValid(int item, int v) {
+        return item == ITEM_POWER ? v >= 2 && v <= 4 : item == ITEM_STEER && v >= 1 && v <= 3;
+    }
+
+    /**
+     * Custom power / steering from the Driving group: next value, only with the car stopped and the drive mode Custom
+     * (as the car's own settings). False if not sent.
+     */
+    public boolean cycleCustom(int item) {
+        if (bg == null || !stopped() || last.driveMode != MODE_CUSTOM) return false;
+        boolean power = item == ITEM_POWER;
+        int key = power ? K_POWER : K_STEER;
+        int cur = predicted(key, power ? last.powertrain : last.steering);
+        if (!customValid(item, cur)) return false;
+        int next = power ? (cur == 4 ? 2 : cur + 1) : (cur == 3 ? 1 : cur + 1);
+        hold(key, next);
+        bg.post(() -> {
+            try {
+                IBinder b = vs();
+                if (b == null) return;
+                Rpc.call(b, VS, power ? VS_SET_POWERTRAIN : VS_SET_STEERING, p -> p.writeInt(next));
+                Diag.put("command.last", "drive.custom · " + (power ? "power " : "steering ") + cur + " → " + next);
+            } catch (Exception e) {
+                Diag.error("drive.custom", e.toString());
+                forget(BIND_VS);
+            }
+            poll();
+        });
+        return true;
+    }
+
+    private interface VehicleCall {
+        int run() throws Exception;
+    }
+
+    /** Runs on the vehicle thread and waits for the result (up to 5 s); Integer.MIN_VALUE if it did not run. */
+    private int onVehicle(VehicleCall f) {
+        Handler h = bg;
+        if (h == null || Looper.myLooper() == h.getLooper()) return Integer.MIN_VALUE;
+        final int[] out = {Integer.MIN_VALUE};
+        final boolean[] done = {false};
+        h.post(() -> {
+            int r = Integer.MIN_VALUE;
+            try {
+                r = f.run();
+            } catch (Exception e) {
+                forget(BIND_VS);
+            }
+            synchronized (done) {
+                out[0] = r;
+                done[0] = true;
+                done.notifyAll();
+            }
+        });
+        long until = android.os.SystemClock.uptimeMillis() + 5000;
+        synchronized (done) {
+            while (!done[0]) {
+                long left = until - android.os.SystemClock.uptimeMillis();
+                if (left <= 0) break;
+                try {
+                    done.wait(left);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    break;
+                }
+            }
+        }
+        return out[0];
+    }
+
+    /** Current value of a profile item as the car reports it (vehicle thread), Integer.MIN_VALUE if not readable. */
+    private int readItem(IBinder st, int item) throws Exception {
+        switch (item) {
+            case ITEM_LKA:
+                return lkaConfig == 0 ? lkaOn(Rpc.callInt(st, VS, VS_GET_LAS)) : Integer.MIN_VALUE;
+            case ITEM_ACC:
+                return Rpc.callInt(st, VS, VS_GET_ACC_TJA);
+            case ITEM_PEDAL:
+                return Rpc.callInt(st, VS, VS_GET_PEDAL);
+            case ITEM_POWER:
+                return Rpc.callInt(st, VS, VS_GET_POWERTRAIN);
+            default:
+                return Rpc.callInt(st, VS, VS_GET_STEERING);
+        }
+    }
+
+    private static boolean itemValid(int item, int v) {
+        switch (item) {
+            case ITEM_LKA: return v == 0 || v == 1;
+            case ITEM_ACC: return v == 1 || v == 2 || v == 4;
+            case ITEM_PEDAL: return v >= 0 && v <= 2;
+            default: return customValid(item, v);
+        }
+    }
+
+    /**
+     * One drive profile item, from a worker thread (never the vehicle thread): the value is read right before (if it
+     * is not valid or already the wanted one, nothing is sent), the command is sent, then read again after 1 s.
+     * Custom items only with the drive mode Custom. Returns {before, after, ITEM_*}. Diag key drive.profileItem.
+     */
+    public int[] setItemSync(int item, int want) {
+        final int[] before = {Integer.MIN_VALUE};
+        int res = onVehicle(() -> {
+            IBinder st = vs();
+            if (st == null) return ITEM_UNAVAILABLE;
+            int b = readItem(st, item);
+            before[0] = b;
+            if (!itemValid(item, b) || !itemValid(item, want)) return ITEM_UNAVAILABLE;
+            if (b == want) return ITEM_SAME;
+            if (item >= ITEM_POWER) {
+                int m = readProp(DRIVE_MODE);
+                if (m != MODE_CUSTOM) return ITEM_NOT_CUSTOM;
+            }
+            switch (item) {
+                case ITEM_LKA: {
+                    final int v = want == 1 ? 2 : 1;   // as toggleLka: 2 (LDW) turns on, 1 turns off
+                    Rpc.call(st, VS, VS_SET_LAS, p -> p.writeInt(v));
+                    break;
+                }
+                case ITEM_ACC: Rpc.call(st, VS, VS_SET_ACC_TJA, p -> p.writeInt(want)); break;
+                case ITEM_PEDAL: Rpc.call(st, VS, VS_SET_PEDAL, p -> p.writeInt(want)); break;
+                case ITEM_POWER: Rpc.call(st, VS, VS_SET_POWERTRAIN, p -> p.writeInt(want)); break;
+                default: Rpc.call(st, VS, VS_SET_STEERING, p -> p.writeInt(want)); break;
+            }
+            return ITEM_OK;
+        });
+        int after = before[0];
+        if (res == ITEM_OK) {
+            try {
+                Thread.sleep(ASSIST_REREAD_MS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            after = onVehicle(() -> {
+                IBinder st = vs();
+                return st == null ? Integer.MIN_VALUE : readItem(st, item);
+            });
+            if (after != want) res = ITEM_REFUSED;
+        } else if (res == Integer.MIN_VALUE) {
+            res = ITEM_UNAVAILABLE;
+        }
+        Diag.put("drive.profileItem", itemName(item) + " · before " + (before[0] == Integer.MIN_VALUE ? "not read" : before[0])
+                + " · wanted " + want + " · after " + (after == Integer.MIN_VALUE ? "not read" : after) + " · " + itemResult(res) + " · " + speedTxt());
+        Handler h = bg;
+        if (h != null) h.post(this::poll);
+        return new int[]{before[0], after, res};
+    }
+
+    public static String itemName(int item) {
+        switch (item) {
+            case ITEM_LKA: return "LKA";
+            case ITEM_ACC: return "ACC/TJA";
+            case ITEM_PEDAL: return "brake pedal";
+            case ITEM_POWER: return "Custom power";
+            default: return "Custom steering";
+        }
+    }
+
+    public static String itemResult(int res) {
+        switch (res) {
+            case ITEM_OK: return "ok";
+            case ITEM_SAME: return "already so";
+            case ITEM_REFUSED: return "NOT accepted by the car";
+            case ITEM_NOT_CUSTOM: return "drive mode not Custom: no command";
+            default: return "unavailable: no command";
+        }
+    }
+
+    /** {mode, regeneration} read now, from a worker thread (never the vehicle thread); -1 if unreadable. */
+    public int[] readDrivingSync() {
+        final int[] out = {-1, -1};
+        int ok = onVehicle(() -> {
+            int[] r = readDrivingNow();
+            out[0] = r[0];
+            out[1] = r[1];
+            return 1;
+        });
+        return ok == 1 ? out : new int[]{-1, -1};
     }
 
     // ---- charging states ----------------------------------------------------------------------

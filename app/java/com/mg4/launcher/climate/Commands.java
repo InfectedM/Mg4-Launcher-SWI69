@@ -48,6 +48,11 @@ final class Commands {
             toast(L.s(R.string.cl_a_not_connected));
             return;
         }
+        if (id.equals("quickDefrost")) {   // phase 5: switches the climate on itself, so before the "usable" check
+            ClimateStore.event(ctx, "tap on quick defrost (" + (com.mg4.launcher.svc.QuickDefrost.active() ? "restore" : "start") + ")");
+            if (!com.mg4.launcher.svc.QuickDefrost.toggle(ctx)) toast(L.s(R.string.qd_busy));
+            return;
+        }
         if (!s.usable()) {
             toast(L.s(R.string.cl_a_switch_on));
             return;

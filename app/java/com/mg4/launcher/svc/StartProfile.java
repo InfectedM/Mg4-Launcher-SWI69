@@ -56,6 +56,7 @@ public final class StartProfile {
             p.setLastReadyAt(now);
         }
         if (!newStart) return;
+        DriveProfiles.newStart();
         if (!p.startEnabled()) {
             Diag.put(TAG, "new start · off in the settings");
             return;
@@ -97,13 +98,41 @@ public final class StartProfile {
     private static void run(Context c, VehicleClient v, StringBuilder log) throws Exception {
         Prefs p = new Prefs(c);
         int mode = p.startInt(MODE), regen = p.startInt(REGEN);
+        // phase 5: drive profile at the start (the one linked to the phone connected now, otherwise the chosen one).
+        // Its drive mode / regeneration win over the ones above where they are set; they still go through the
+        // confirmed path below, then the profile's other items (Custom, pedal, LKA, ACC/TJA).
+        int prf = DriveProfiles.phoneProfile(c);
+        int why = DriveProfiles.WHY_PHONE;
+        // if the Bluetooth path already took the phone profile it applies it itself (8 s after the connection)
+        if (prf < 0 || !DriveProfiles.claimPhone()) {
+            prf = DriveProfiles.startIndex(c);
+            why = DriveProfiles.WHY_START;
+        }
+        java.util.List<DriveProfiles.Profile> list = DriveProfiles.load(c);
+        if (prf >= list.size()) prf = -1;
+        // a profile chosen by hand (or the phone's) already applied in this start wins: its drive mode / regeneration
+        // are not overwritten here (applySync would skip the profile's other items anyway)
+        if (prf >= 0 && DriveProfiles.outranked(why)) {
+            log.append(log.length() > 0 ? " · " : "").append("profile ").append(prf + 1)
+                    .append(" skipped: a profile of higher precedence was already applied in this start");
+            prf = -1;
+        }
+        if (prf >= 0) {
+            DriveProfiles.Profile dp = list.get(prf);
+            if (dp.mode != Prefs.KEEP) mode = dp.mode;
+            if (dp.regen != Prefs.KEEP) regen = dp.regen;
+        }
         if (mode != Prefs.KEEP || regen != Prefs.KEEP) driving(v, mode, regen, log);
+        if (prf >= 0) DriveProfiles.applySync(c, prf, why, true, log);
         int power = p.startInt(POWER);
         if (power != Prefs.KEEP) climate(c, p, power == 1, log);
     }
 
-    /** Drive mode and regeneration on the vehicle thread, then checked once after 2 s (one retry). */
-    private static void driving(VehicleClient v, int mode, int regen, StringBuilder log) throws InterruptedException {
+    /**
+     * Drive mode and regeneration on the vehicle thread, then checked once after 2 s (one retry). Also used by
+     * {@link DriveProfiles}. True if the car reads back what was wanted.
+     */
+    static boolean driving(VehicleClient v, int mode, int regen, StringBuilder log) throws InterruptedException {
         final Object lock = new Object();
         final int[][] out = new int[1][];
         Runnable write = () -> {
@@ -132,9 +161,10 @@ public final class StartProfile {
                         .append(okMode ? "" : " (car reads " + (r == null ? "?" : r[0]) + ")");
                 if (regen != Prefs.KEEP) log.append(log.length() > 0 ? " · " : "").append("regeneration ").append(VehicleClient.regenName(regen))
                         .append(okRegen ? "" : " (car reads " + (r == null ? "?" : r[1]) + ")");
-                return;
+                return okMode && okRegen;
             }
         }
+        return false;
     }
 
     private static void climate(Context c, Prefs p, boolean wantOn, StringBuilder log) throws Exception {
@@ -215,27 +245,27 @@ public final class StartProfile {
         }
     }
 
-    private interface Field {
+    interface Field {
         int of(HvacClient.State s);
     }
 
     /** Presses a toggle button once and waits until the car shows the change. */
     private static HvacClient.State press(HvacClient hv, HvacClient.State s, String name, Field f, int cmd, int want,
                                           StringBuilder steps) throws Exception {
-        return command(hv, s, name, f, cmd, 1, want, steps);
+        return command(TAG, hv, s, name, f, cmd, 1, want, steps);
     }
 
     /** Sends a value and waits until the car shows it. */
     private static HvacClient.State set(HvacClient hv, HvacClient.State s, String name, Field f, int cmd, int value,
                                         StringBuilder steps) throws Exception {
-        return command(hv, s, name, f, cmd, value, value, steps);
+        return command(TAG, hv, s, name, f, cmd, value, value, steps);
     }
 
     /**
      * One command, then the state is read every 300 ms until the field changes (up to 4 s) and once more 600 ms
      * later, so the next decision is never taken on a value the car has not updated yet.
      */
-    private static HvacClient.State command(HvacClient hv, HvacClient.State s, String name, Field f, int cmd, int arg,
+    static HvacClient.State command(String tag, HvacClient hv, HvacClient.State s, String name, Field f, int cmd, int arg,
                                             int want, StringBuilder steps) throws Exception {
         int before = f.of(s);
         hv.send(cmd, arg);
@@ -251,7 +281,7 @@ public final class StartProfile {
         int after = f.of(r);
         String step = name + " " + before + "→" + after + (after == want ? "" : after == before ? " (no change)" : " (wanted " + want + ")");
         steps.append(steps.length() > 0 ? ", " : "").append(step);
-        Diag.put(TAG + ".step", step);
+        Diag.put(tag + ".step", step);
         return r;
     }
 

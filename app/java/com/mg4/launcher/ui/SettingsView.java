@@ -310,8 +310,10 @@ public final class SettingsView extends FrameLayout {
     private int curKey = -1;
 
     private void showSection(int s) {
+        if (s != SEC_START) editProfile = -1;   // phase 5: the profile editor belongs to the start section
         Context c = getContext();
-        int key = s + (diagOpen ? 100 : 0);
+        // phase 5: the profile editor is its own page for the scroll position (it opens at the top)
+        int key = s + (diagOpen ? 100 : 0) + (s == SEC_START && editProfile >= 0 ? 200 : 0);
         int keep = 0;
         if (curScroll != null && curKey == key) keep = curScroll.getScrollY();
         else if (curScroll == null && keptSection == key && SystemClock.uptimeMillis() - keptAt < 5000) keep = keptY;
@@ -393,6 +395,7 @@ public final class SettingsView extends FrameLayout {
             final int idx = i;
             sw.addView(swatch(c, Prefs.CAR_COLOR_VALUES[i], i == sel, Prefs.CAR_COLORS[i], v -> {
                 prefs.setCarColorIndex(idx);
+                com.mg4.launcher.svc.CarColorShare.publish(c, Prefs.CAR_COLORS[idx]);   // upstream: for the other MG4 apps
                 // 1.0.4: with the new colour its pack is downloaded and the old one deleted
                 if (prefs.chargeAnim()) com.mg4.launcher.svc.ChargePack.ensure(c, Prefs.CAR_COLORS[idx], true);
                 host.settingsChanged(false);
@@ -549,6 +552,10 @@ public final class SettingsView extends FrameLayout {
     // ---- 0.4.14: settings applied when the car starts (StartProfile) ---------------------------
 
     private void buildStart(Context c, LinearLayout col) {
+        if (editProfile >= 0) {
+            buildProfileEditor(c, col);
+            return;
+        }
         LinearLayout main = card(c);
         main.addView(row(c, L.s(R.string.start_enabled), L.s(R.string.start_enabled_sub), toggle(c, prefs.startEnabled(), on -> {
             prefs.setStartEnabled(on);
@@ -583,6 +590,8 @@ public final class SettingsView extends FrameLayout {
                 new String[]{keep, L.s(R.string.regen_low), L.s(R.string.regen_medium), L.s(R.string.regen_high), L.s(R.string.regen_adaptive), "One Pedal"},
                 new int[]{Prefs.KEEP, 0, 1, 2, 3, 6});
 
+        buildProfiles(c, col);
+
         col.addView(label(c, L.s(R.string.start_climate)), top(30));
         String on = L.s(R.string.start_on), off = L.s(R.string.start_off);
         startChoices(c, col, L.s(R.string.start_power), com.mg4.launcher.svc.StartProfile.POWER,
@@ -602,6 +611,182 @@ public final class SettingsView extends FrameLayout {
         startChoices(c, col, "ECO", com.mg4.launcher.svc.StartProfile.ECO, new String[]{keep, on, off}, new int[]{Prefs.KEEP, 1, 0});
         startChoices(c, col, L.s(R.string.tile_recirc), com.mg4.launcher.svc.StartProfile.RECIRC,
                 new String[]{keep, L.s(R.string.recirc_in), L.s(R.string.recirc_out), "Auto"}, new int[]{Prefs.KEEP, 0, 1, 2});
+    }
+
+    // ---- phase 5 (upstream 0.5.0): drive profiles ---------------------------------------------------
+
+    /** Profile open in the editor (index), -1 = the section itself. */
+    private int editProfile = -1;
+
+    private static String profileName(com.mg4.launcher.svc.DriveProfiles.Profile p, int i) {
+        return com.mg4.launcher.svc.DriveProfiles.title(p, L.f(R.string.prf_default_name, i + 1));
+    }
+
+    /** One line with what a profile changes. */
+    private static String profileSummary(com.mg4.launcher.svc.DriveProfiles.Profile p) {
+        java.util.List<String> parts = new java.util.ArrayList<>();
+        if (p.mode != Prefs.KEEP) parts.add(HomeView.modeName(p.mode));
+        if (p.regen != Prefs.KEEP) parts.add(L.s(R.string.tile_regen) + " " + HomeView.regenLabel(p.regen));
+        if (p.mode == com.mg4.launcher.svc.VehicleClient.MODE_CUSTOM && p.power != Prefs.KEEP)
+            parts.add(L.s(R.string.prf_power) + " " + HomeView.powerName(p.power));
+        if (p.mode == com.mg4.launcher.svc.VehicleClient.MODE_CUSTOM && p.steer != Prefs.KEEP)
+            parts.add(L.s(R.string.prf_steer) + " " + HomeView.steerName(p.steer));
+        if (p.pedal != Prefs.KEEP) parts.add(L.s(R.string.tile_pedal) + " " + HomeView.pedalName(p.pedal));
+        if (p.lka != Prefs.KEEP) parts.add("LKA " + L.s(p.lka == 1 ? R.string.start_on : R.string.start_off));
+        if (p.acc != Prefs.KEEP) parts.add(p.acc == 4 ? "ACC/TJA " + L.s(R.string.start_off) : HomeView.accName(p.acc));
+        return parts.isEmpty() ? L.s(R.string.prf_empty) : android.text.TextUtils.join(" · ", parts);
+    }
+
+    /** List of the profiles (apply / edit), new profile, profile at the start. */
+    private void buildProfiles(Context c, LinearLayout col) {
+        col.addView(label(c, L.s(R.string.prf_title)), top(30));
+        LinearLayout pc = card(c);
+        java.util.List<com.mg4.launcher.svc.DriveProfiles.Profile> list = com.mg4.launcher.svc.DriveProfiles.load(c);
+        int startIdx = com.mg4.launcher.svc.DriveProfiles.startIndex(c);
+        for (int i = 0; i < list.size(); i++) {
+            final int idx = i;
+            com.mg4.launcher.svc.DriveProfiles.Profile p = list.get(i);
+            String sum = profileSummary(p);
+            if (i == startIdx) sum = L.s(R.string.prf_is_start) + " · " + sum;
+            if (!p.phone.isEmpty()) sum += " · " + L.s(R.string.prf_has_phone);
+            LinearLayout btns = Ui.row(c);
+            btns.addView(button(c, L.s(R.string.prf_apply), b -> HomeView.profileApply(c, idx)));
+            TextView edit = button(c, L.s(R.string.prf_edit), b -> {
+                editProfile = idx;
+                showSection(SEC_START);
+            });
+            btns.addView(edit);
+            ((LinearLayout.LayoutParams) edit.getLayoutParams()).leftMargin = dp(8);
+            pc.addView(row(c, profileName(p, i), sum, btns, false));
+        }
+        if (list.size() < com.mg4.launcher.svc.DriveProfiles.MAX) {
+            pc.addView(row(c, L.s(R.string.prf_new), L.f(R.string.prf_new_sub, com.mg4.launcher.svc.DriveProfiles.MAX),
+                    button(c, L.s(R.string.prf_add), b -> {
+                        java.util.List<com.mg4.launcher.svc.DriveProfiles.Profile> l = com.mg4.launcher.svc.DriveProfiles.load(c);
+                        if (l.size() >= com.mg4.launcher.svc.DriveProfiles.MAX) return;
+                        l.add(new com.mg4.launcher.svc.DriveProfiles.Profile());
+                        com.mg4.launcher.svc.DriveProfiles.save(c, l);
+                        com.mg4.launcher.svc.Diag.put("driveProfile.saved", "new profile " + l.size());
+                        editProfile = l.size() - 1;
+                        host.settingsChanged(false);
+                        showSection(SEC_START);
+                    }), true));
+        }
+        col.addView(pc, topFull(14));
+        col.addView(Ui.text(c, L.s(R.string.prf_hint), 17, t.sub, Ui.REGULAR), top(14));
+        if (list.isEmpty()) return;
+        col.addView(Ui.text(c, L.s(R.string.prf_start), 18, t.text, Ui.REGULAR), top(20));
+        Flow f = new Flow(c);
+        for (int i = -1; i < list.size(); i++) {
+            final int v = i;
+            f.addView(choice(c, i < 0 ? L.s(R.string.prf_none) : profileName(list.get(i), i), i == startIdx, x -> {
+                if (v == startIdx) return;
+                com.mg4.launcher.svc.DriveProfiles.setStartIndex(c, v);
+                com.mg4.launcher.svc.Diag.put("driveProfile.saved", "profile at the start: " + (v < 0 ? "none" : "profile " + (v + 1)));
+                showSection(SEC_START);
+            }));
+        }
+        col.addView(f, topFull(10));
+        col.addView(Ui.text(c, L.s(R.string.prf_start_sub), 16, t.sub, Ui.REGULAR), top(8));
+    }
+
+    private interface ProfileEdit {
+        void edit(com.mg4.launcher.svc.DriveProfiles.Profile p);
+    }
+
+    /** Changes the open profile, saves it and redraws the page. */
+    private void editOpenProfile(ProfileEdit e) {
+        java.util.List<com.mg4.launcher.svc.DriveProfiles.Profile> l = com.mg4.launcher.svc.DriveProfiles.load(getContext());
+        if (editProfile < 0 || editProfile >= l.size()) return;
+        e.edit(l.get(editProfile));
+        com.mg4.launcher.svc.DriveProfiles.save(getContext(), l);
+        showSection(SEC_START);
+    }
+
+    /** "Leave as is" + values, outside the cards (as the start items). */
+    private void profileChoices(Context c, LinearLayout col, String title, String[] names, int[] values, int cur, OnNumber l) {
+        col.addView(Ui.text(c, title, 18, t.text, Ui.REGULAR), top(20));
+        Flow f = new Flow(c);
+        for (int i = -1; i < names.length; i++) {
+            final int v = i < 0 ? Prefs.KEEP : values[i];
+            f.addView(choice(c, i < 0 ? L.s(R.string.start_keep) : names[i], v == cur, x -> {
+                if (v != cur) l.chosen(v);
+            }));
+        }
+        col.addView(f, topFull(10));
+    }
+
+    private void buildProfileEditor(Context c, LinearLayout col) {
+        java.util.List<com.mg4.launcher.svc.DriveProfiles.Profile> l = com.mg4.launcher.svc.DriveProfiles.load(c);
+        if (editProfile < 0 || editProfile >= l.size()) {
+            editProfile = -1;
+            post(() -> showSection(SEC_START));
+            return;
+        }
+        final int idx = editProfile;
+        com.mg4.launcher.svc.DriveProfiles.Profile p = l.get(idx);
+        LinearLayout nc = card(c);
+        nc.addView(row(c, profileName(p, idx), L.s(R.string.prf_back_sub), button(c, L.s(R.string.prf_back), b -> {
+            editProfile = -1;
+            host.settingsChanged(false);
+            showSection(SEC_START);
+        }), false));
+        nc.addView(row(c, L.s(R.string.prf_name), profileName(p, idx), button(c, L.s(R.string.prf_rename),
+                b -> Confirm.input(this, t, L.s(R.string.prf_name), "", p.name, L.f(R.string.prf_default_name, idx + 1),
+                        L.s(R.string.btn_cancel), L.s(R.string.btn_save), txt -> editOpenProfile(x -> {
+                            String n = txt.trim();
+                            x.name = n.length() > 30 ? n.substring(0, 30) : n;
+                        }))), false));
+        // linked phone: recognised by Bluetooth; its name is only shown here, never logged
+        String[] ph = com.mg4.launcher.svc.DriveProfiles.connectedPhone();
+        boolean linkedNow = ph != null && !p.phone.isEmpty() && com.mg4.launcher.svc.DriveProfiles.phoneKey(ph[0]).equals(p.phone);
+        String phoneSub = !p.phone.isEmpty() ? (linkedNow ? L.f(R.string.prf_phone_linked_now, ph[1]) : L.s(R.string.prf_phone_linked))
+                : ph != null ? L.f(R.string.prf_phone_can_link, ph[1]) : L.s(R.string.prf_phone_none);
+        View phBtn = !p.phone.isEmpty() ? button(c, L.s(R.string.prf_phone_unlink), b -> editOpenProfile(x -> x.phone = ""))
+                : ph != null ? button(c, L.s(R.string.prf_phone_link), b -> {
+                    String key = com.mg4.launcher.svc.DriveProfiles.phoneKey(ph[0]);
+                    java.util.List<com.mg4.launcher.svc.DriveProfiles.Profile> all = com.mg4.launcher.svc.DriveProfiles.load(c);
+                    for (int i = 0; i < all.size(); i++) if (i != idx && key.equals(all.get(i).phone)) all.get(i).phone = "";   // one phone, one profile
+                    if (idx < all.size()) all.get(idx).phone = key;
+                    com.mg4.launcher.svc.DriveProfiles.save(c, all);
+                    com.mg4.launcher.svc.Diag.put("driveProfile.saved", "profile " + (idx + 1) + " linked to the connected phone");
+                    showSection(SEC_START);
+                }) : spacer0(c);
+        nc.addView(row(c, L.s(R.string.prf_phone), phoneSub, phBtn, false));
+        nc.addView(row(c, L.s(R.string.prf_delete), "", button(c, L.s(R.string.prf_delete), b -> Confirm.show(this, t, L.s(R.string.prf_delete),
+                profileName(p, idx), L.s(R.string.btn_cancel), L.s(R.string.prf_delete), () -> {
+                    java.util.List<com.mg4.launcher.svc.DriveProfiles.Profile> all = com.mg4.launcher.svc.DriveProfiles.load(c);
+                    if (idx < all.size()) all.remove(idx);
+                    int d = com.mg4.launcher.svc.DriveProfiles.startIndex(c);
+                    if (d == idx) com.mg4.launcher.svc.DriveProfiles.setStartIndex(c, -1);
+                    else if (d > idx) com.mg4.launcher.svc.DriveProfiles.setStartIndex(c, d - 1);
+                    com.mg4.launcher.svc.DriveProfiles.save(c, all);
+                    com.mg4.launcher.svc.Diag.put("driveProfile.saved", "profile " + (idx + 1) + " removed");
+                    editProfile = -1;
+                    host.settingsChanged(false);
+                    showSection(SEC_START);
+                })), true));
+        col.addView(nc, topFull(0));
+
+        String on = L.s(R.string.start_on), off = L.s(R.string.start_off);
+        col.addView(label(c, L.s(R.string.start_driving)), top(30));
+        profileChoices(c, col, L.s(R.string.start_mode), new String[]{"Eco", "Normal", "Sport", L.s(R.string.start_mode_snow), L.s(R.string.mode_custom)},
+                new int[]{2, 3, 4, 6, com.mg4.launcher.svc.VehicleClient.MODE_CUSTOM}, p.mode, v -> editOpenProfile(x -> x.mode = v));
+        profileChoices(c, col, L.s(R.string.start_regen),
+                new String[]{L.s(R.string.regen_low), L.s(R.string.regen_medium), L.s(R.string.regen_high), L.s(R.string.regen_adaptive), "One Pedal"},
+                new int[]{0, 1, 2, 3, 6}, p.regen, v -> editOpenProfile(x -> x.regen = v));
+        if (p.mode == com.mg4.launcher.svc.VehicleClient.MODE_CUSTOM) {
+            profileChoices(c, col, L.s(R.string.prf_power), new String[]{"Eco", "Normal", "Sport"}, new int[]{2, 3, 4}, p.power,
+                    v -> editOpenProfile(x -> x.power = v));
+            profileChoices(c, col, L.s(R.string.prf_steer), new String[]{"Comfort", "Normal", "Sport"}, new int[]{1, 2, 3}, p.steer,
+                    v -> editOpenProfile(x -> x.steer = v));
+        }
+        profileChoices(c, col, L.s(R.string.tile_pedal), new String[]{"Comfort", "Medium", "Sport"}, new int[]{1, 0, 2}, p.pedal,
+                v -> editOpenProfile(x -> x.pedal = v));
+        col.addView(label(c, L.s(R.string.prf_assist)), top(30));
+        profileChoices(c, col, "LKA", new String[]{on, off}, new int[]{1, 0}, p.lka, v -> editOpenProfile(x -> x.lka = v));
+        profileChoices(c, col, L.s(R.string.tile_acc), new String[]{"ACC", "TJA", off}, new int[]{1, 2, 4}, p.acc, v -> editOpenProfile(x -> x.acc = v));
+        col.addView(Ui.text(c, L.s(R.string.prf_editor_hint), 16, t.sub, Ui.REGULAR), top(20));
     }
 
     /** Title + buttons outside the cards (like the Windows numbers): the first is always "leave as it is". */
@@ -898,48 +1083,48 @@ public final class SettingsView extends FrameLayout {
             srcSel.addView(ch, Ui.margins(new LinearLayout.LayoutParams(-2, tp(60)), i == 0 ? 0 : dp(8), 0, 0, 0));
         }
         card.addView(row(c, L.s(R.string.set_sources), L.s(R.string.set_sources_sub), srcSel, false));
-        // 1.0.2 (issue #23): top-right button of the panel: CarPlay/Android Auto (as before), an app, none
-        String top = prefs.topButton();
-        boolean topApp = top.startsWith(Prefs.TOP_APP);
-        String topAppLabel = topApp ? Cam360.label(c, top.substring(Prefs.TOP_APP.length())) : L.s(R.string.top_app);
-        // 1.0.4: the button is next to Map/Media, at the bottom; CarPlay/Android Auto are in the bottom-right bar
-        String[] topNames = {L.s(R.string.top_none), topAppLabel};
-        int topSel = topApp ? 1 : 0;
-        LinearLayout topRow = Ui.row(c);
-        for (int i = 0; i < topNames.length; i++) {
-            final int idx = i;
-            boolean on = i == topSel;
-            TextView ch = choice(c, topNames[i], on, v -> {
-                if (idx == 1) { pickTopApp(c); return; }   // always opens the list, even if already chosen
-                if (idx == topSel) return;
-                prefs.setTopButton(Prefs.TOP_NONE);
-                host.settingsChanged(true);
-                showSection(SEC_HOME);
-            });
-            ch.setPadding(tp(20), 0, tp(20), 0);
-            if (!on) ch.setBackground(Ui.pressable(c, t.panel, 16 * Ui.K, t));
-            topRow.addView(ch, Ui.margins(new LinearLayout.LayoutParams(-2, tp(60)), i == 0 ? 0 : dp(8), 0, 0, 0));
+        // upstream 0.5.0 (issue #53): quick apps next to the navigation button, from 0 to 3 (before: a single button, issue #23)
+        int qn = prefs.quickCount();
+        card.addView(row(c, L.s(R.string.set_quick_count), L.s(R.string.set_quick_count_sub),
+                choices(c, new String[]{"0", "1", "2", "3"}, qn, i -> {
+                    prefs.setQuickCount(i);
+                    com.mg4.launcher.svc.Diag.put("home.quickApps", "count chosen: " + i);
+                    host.settingsChanged(true);
+                    if (i > prefs.quickApps().size()) pickQuickApps(c);
+                    else showSection(SEC_HOME);
+                }), qn == 0));
+        if (qn > 0) {
+            java.util.List<String> qa = prefs.quickApps();
+            StringBuilder names = new StringBuilder();
+            for (int i = 0; i < Math.min(qn, qa.size()); i++) {
+                if (names.length() > 0) names.append(" · ");
+                names.append(Cam360.label(c, qa.get(i)));
+            }
+            card.addView(row(c, L.s(R.string.set_quick_apps), names.length() > 0 ? names.toString() : L.s(R.string.set_quick_apps_none),
+                    button(c, L.s(R.string.set_quick_apps_pick), v -> pickQuickApps(c)), true));
         }
-        card.addView(row(c, L.s(R.string.set_top_button), L.s(R.string.set_top_button_sub), topRow, true));
         col.addView(card, topFull(14));
     }
 
-    /** List of installed apps for the top-right button. */
-    private void pickTopApp(Context c) {
+    /** Upstream 0.5.0 (issue #53): choice of the quick apps, in the order they are tapped, as many as the chosen count. */
+    private void pickQuickApps(Context c) {
         java.util.List<com.mg4.launcher.apps.AppCatalog.App> apps = host.allLaunchableApps();
         String[] names = new String[apps.size()];
         for (int i = 0; i < apps.size(); i++) names[i] = apps.get(i).label;
-        String cur = prefs.topButton();
-        int sel = -1;
-        if (cur.startsWith(Prefs.TOP_APP)) {
-            String pkg = cur.substring(Prefs.TOP_APP.length());
-            for (int i = 0; i < apps.size(); i++) if (apps.get(i).packageName.equals(pkg)) sel = i;
-        }
-        Confirm.pick(this, t, L.s(R.string.top_pick_app), "", names, sel, L.s(R.string.btn_cancel), i -> {
-            prefs.setTopButton(Prefs.TOP_APP + apps.get(i).packageName);
-            host.settingsChanged(true);
-            showSection(SEC_HOME);
-        });
+        java.util.List<Integer> preset = new java.util.ArrayList<>();
+        for (String pkg : prefs.quickApps()) for (int i = 0; i < apps.size(); i++) if (apps.get(i).packageName.equals(pkg)) { preset.add(i); break; }
+        int max = Math.max(1, prefs.quickCount());
+        while (preset.size() > max) preset.remove(preset.size() - 1);
+        Confirm.pickMany(this, t, L.s(R.string.set_quick_apps), L.f(R.string.set_quick_pick_sub, max), names, preset, max,
+                L.s(R.string.btn_cancel), L.s(R.string.btn_save), chosen -> {
+                    java.util.List<String> out = new java.util.ArrayList<>();
+                    for (int i : chosen) if (!out.contains(apps.get(i).packageName)) out.add(apps.get(i).packageName);
+                    prefs.setQuickApps(out);
+                    if (out.size() < prefs.quickCount()) prefs.setQuickCount(out.size());
+                    com.mg4.launcher.svc.Diag.put("home.quickApps", "chosen " + out.size() + ": " + android.text.TextUtils.join(", ", out));
+                    host.settingsChanged(true);
+                    showSection(SEC_HOME);
+                });
     }
 
     private void buildBar(Context c, LinearLayout col) {
@@ -1657,6 +1842,17 @@ public final class SettingsView extends FrameLayout {
 
         col.addView(label(c, L.s(R.string.set_diag_section)), top(30));
         card = card(c);
+        // phase 5 (upstream 0.4.7): full diagnostics (read only), saved like "Save log"; automatic once per version
+        View deepBtn = button(c, L.s(R.string.deep_start), v -> startDeepCheck());
+        LinearLayout deepRow = row(c, L.s(R.string.deep_title), deepStatus != null ? deepStatus : L.s(R.string.deep_sub), deepBtn, false);
+        TextView deepSub = (TextView) ((ViewGroup) deepRow.getChildAt(0)).getChildAt(1);
+        deepSub.setSingleLine(false);
+        deepSubRef = new java.lang.ref.WeakReference<>(deepSub);
+        deepButtonRef = new java.lang.ref.WeakReference<>(deepBtn);
+        if (com.mg4.launcher.svc.DeepCheck.running()) deepButtonEnabled(false);
+        card.addView(deepRow);
+        card.addView(row(c, L.s(R.string.deep_auto), L.s(R.string.deep_auto_sub),
+                toggle(c, com.mg4.launcher.svc.DeepCheck.autoEnabled(c), on -> com.mg4.launcher.svc.DeepCheck.setAutoEnabled(c, on)), false));
         logSaveBtn = button(c, L.s(R.string.btn_save), v -> saveLog());
         LinearLayout sr = row(c, L.s(R.string.save_log), L.s(R.string.save_log_sub), logSaveBtn, false);
         logSaveSub = (TextView) ((ViewGroup) sr.getChildAt(0)).getChildAt(1);
@@ -1671,6 +1867,9 @@ public final class SettingsView extends FrameLayout {
         });
         card.addView(dr);
         col.addView(card, topFull(14));
+
+        // phase 5 (upstream 0.7.0): ADB debugging through the separate MG4 ADB app, only if it is installed
+        if (com.mg4.launcher.svc.AdbClient.installed(c)) adbCard(c, col);
 
         // 1.0.4 (point D): MG4 Store. If the user removed it the launcher does not put it back: reinstall from here
         // fork: only if this APK bundles the Store (builds without the Store have nothing to install)
@@ -1760,6 +1959,175 @@ public final class SettingsView extends FrameLayout {
             });
         }, "mg4-log").start();
     }
+
+    // ---- phase 5 (upstream 0.4.7): full diagnostics, local only ------------------------------------------------
+    /** Row of the page visible now: the diagnostics always updates that one, even if the page was rebuilt. */
+    private static java.lang.ref.WeakReference<TextView> deepSubRef = new java.lang.ref.WeakReference<>(null);
+    private static java.lang.ref.WeakReference<View> deepButtonRef = new java.lang.ref.WeakReference<>(null);
+    /** Last diagnostics state, for when the page is rebuilt while it runs. */
+    private static String deepStatus;
+
+    private static void deepButtonEnabled(boolean on) {
+        View b = deepButtonRef.get();
+        if (b == null) return;
+        b.setEnabled(on);
+        b.setAlpha(on ? 1f : 0.5f);
+    }
+
+    /** Full diagnostics: read only; the report and the log are saved like "Save log" (USB stick or Download). */
+    private void startDeepCheck() {
+        if (com.mg4.launcher.svc.DeepCheck.running()) return;
+        deepButtonEnabled(false);
+        Context app = getContext().getApplicationContext();
+        com.mg4.launcher.svc.DeepCheck.run(app, new com.mg4.launcher.svc.DeepCheck.Listener() {
+            @Override
+            public void step(int done, int total, String name) {
+                deepStatus = L.f(R.string.deep_running, String.valueOf(done + 1), String.valueOf(total));
+                TextView sub = deepSubRef.get();
+                if (sub != null) sub.setText(deepStatus);
+            }
+
+            @Override
+            public void done(Diag.Saved saved) {
+                if (saved == null) deepStatus = L.s(R.string.log_failed);
+                else deepStatus = L.s(saved.onUsb ? R.string.log_saved_usb : R.string.log_saved) + " " + saved.paths.get(0);
+                TextView sub = deepSubRef.get();
+                if (sub != null) sub.setText(deepStatus);
+                deepButtonEnabled(true);
+                android.widget.Toast.makeText(app, deepStatus, android.widget.Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
+    // ---- phase 5 (upstream 0.7.0): ADB debugging through MG4 ADB ------------------------------------------------
+    // Off by default: the switches appear only after the user turns the item on; the launcher reads the state by itself
+    // but changes it ONLY after a switch flipped by the user and the warning confirmed.
+    private android.os.Bundle adbState;
+    private String adbErr;
+    private boolean adbAsked;
+
+    private void adbCard(Context c, LinearLayout col) {
+        col.addView(label(c, L.s(R.string.adb_title)), top(30));
+        LinearLayout card = card(c);
+        boolean item = com.mg4.launcher.svc.AdbClient.itemOn(c);
+        card.addView(row(c, L.s(R.string.adb_item), L.s(R.string.adb_item_sub), toggle(c, item, on -> {
+            if (on) Confirm.show(this, t, L.s(R.string.adb_title), L.s(R.string.adb_item_warn), L.s(R.string.btn_cancel), L.s(R.string.adb_show),
+                    () -> {
+                        com.mg4.launcher.svc.AdbClient.setItemOn(c, true);
+                        adbAsked = false;
+                        showSection(SEC_SYSTEM);
+                    }, () -> showSection(SEC_SYSTEM));
+            else {
+                com.mg4.launcher.svc.AdbClient.setItemOn(c, false);
+                main.removeCallbacks(adbTick);
+                adbState = null;
+                adbErr = null;
+                adbAsked = false;
+                showSection(SEC_SYSTEM);
+            }
+        }), !item));
+        if (!item) {
+            col.addView(card, topFull(14));
+            return;
+        }
+        com.mg4.launcher.svc.AdbClient.markUi(true);
+        android.os.Bundle b = adbState;
+        if (b == null) {
+            card.addView(row(c, L.s(R.string.adb_title), adbErr != null ? L.s(R.string.adb_unreachable) + " (" + adbErr + ")"
+                    : L.s(R.string.adb_reading), spacer0(c), true));
+        } else {
+            boolean busy = com.mg4.launcher.svc.AdbClient.busy() || b.getBoolean(com.mg4.launcher.svc.AdbClient.K_BUSY);
+            boolean usb = b.getBoolean(com.mg4.launcher.svc.AdbClient.K_USB), wifi = b.getBoolean(com.mg4.launcher.svc.AdbClient.K_WIFI);
+            if (b.getBoolean(com.mg4.launcher.svc.AdbClient.K_USB_AVAILABLE, true)) {
+                card.addView(row(c, L.s(R.string.adb_usb), L.s(usb ? R.string.adb_on : R.string.adb_off), toggle(c, usb, on -> {
+                    if (busy) {
+                        showSection(SEC_SYSTEM);
+                        return;
+                    }
+                    if (on) Confirm.show(this, t, L.s(R.string.adb_usb), L.s(R.string.adb_usb_warn), L.s(R.string.btn_cancel),
+                            L.s(R.string.adb_turn_on), () -> adbSet(c, false, true), () -> showSection(SEC_SYSTEM));
+                    else adbSet(c, false, false);
+                }), false));
+            }
+            if (b.getBoolean(com.mg4.launcher.svc.AdbClient.K_WIFI_AVAILABLE, true)) {
+                String addr = com.mg4.launcher.svc.AdbClient.address(b);
+                String sub = wifi ? (addr != null ? addr + " · adb connect " + addr : L.s(R.string.adb_on) + " · " + L.s(R.string.adb_no_ip))
+                        : L.s(R.string.adb_off) + " · " + L.s(R.string.adb_wifi_park);
+                card.addView(row(c, L.s(R.string.adb_wifi), sub, toggle(c, wifi, on -> {
+                    if (busy) {
+                        showSection(SEC_SYSTEM);
+                        return;
+                    }
+                    if (!on) {
+                        adbSet(c, true, false);
+                        return;
+                    }
+                    if (!parked()) {   // only with the car stopped in P
+                        Diag.put("adb.launcher", "wifi on refused by the launcher: car not in P");
+                        Confirm.notice(this, t, L.s(R.string.adb_wifi), "", new String[]{L.s(R.string.adb_wifi_park)}, L.s(R.string.btn_ok), null);
+                        showSection(SEC_SYSTEM);
+                        return;
+                    }
+                    Confirm.show(this, t, L.s(R.string.adb_wifi), L.s(R.string.adb_wifi_warn), L.s(R.string.btn_cancel),
+                            L.s(R.string.adb_turn_on), () -> adbSet(c, true, true), () -> showSection(SEC_SYSTEM));
+                }), false));
+            }
+            card.addView(row(c, L.s(R.string.adb_open), "MG4 ADB " + b.getString(com.mg4.launcher.svc.AdbClient.K_VERSION, ""),
+                    button(c, L.s(R.string.adb_open_btn), v -> {
+                        if (!com.mg4.launcher.svc.AdbClient.openApp(c)) Diag.put("adb.launcher", "opening MG4 ADB failed");
+                    }), true));
+        }
+        col.addView(card, topFull(14));
+        main.removeCallbacks(adbTick);
+        if (!adbAsked) {
+            adbAsked = true;
+            adbRefresh(c);
+        } else main.postDelayed(adbTick, 3000);
+    }
+
+    /** Car stopped: gear P read (car state service). Gear not read = no (MG4 ADB refuses anyway and reads the lever itself). */
+    private boolean parked() {
+        com.mg4.launcher.svc.VehicleClient v = com.mg4.launcher.svc.SelfCheck.vehicle();
+        if (v == null) return false;
+        com.mg4.launcher.svc.VehicleClient.State s = v.last();
+        return s != null && s.gear == com.mg4.launcher.svc.VehicleClient.GEAR_P;
+    }
+
+    /** Only after the user's switch (and, to turn on, the confirmed warning). */
+    private void adbSet(Context c, boolean wifi, boolean on) {
+        android.widget.Toast.makeText(c, L.s(R.string.adb_working), android.widget.Toast.LENGTH_SHORT).show();
+        com.mg4.launcher.svc.AdbClient.Cb cb = (b, err) -> {
+            if (b != null) adbState = b;
+            adbErr = err;
+            String msg = b == null ? null : b.getString(com.mg4.launcher.svc.AdbClient.K_MESSAGE, "");
+            String outcome = b == null ? "error" : b.getString(com.mg4.launcher.svc.AdbClient.K_OUTCOME, "");
+            if (msg != null && !msg.isEmpty() && !"ok".equals(outcome)) android.widget.Toast.makeText(c, msg, android.widget.Toast.LENGTH_LONG).show();
+            if (isAttachedToWindow() && curKey == SEC_SYSTEM) showSection(SEC_SYSTEM);
+        };
+        if (wifi) com.mg4.launcher.svc.AdbClient.wifi(c, on, cb);
+        else com.mg4.launcher.svc.AdbClient.usb(c, on, cb);
+    }
+
+    /** State read back from MG4 ADB when the page opens and every 3 s while it is open (read only). */
+    private void adbRefresh(Context c) {
+        if (!isAttachedToWindow() || curKey != SEC_SYSTEM || !com.mg4.launcher.svc.AdbClient.itemOn(c)) return;
+        com.mg4.launcher.svc.AdbClient.state(c, (b, err) -> {
+            boolean changed = b == null ? adbState != null || !String.valueOf(err).equals(String.valueOf(adbErr))
+                    : adbState == null || b.getBoolean(com.mg4.launcher.svc.AdbClient.K_USB) != adbState.getBoolean(com.mg4.launcher.svc.AdbClient.K_USB)
+                    || b.getBoolean(com.mg4.launcher.svc.AdbClient.K_WIFI) != adbState.getBoolean(com.mg4.launcher.svc.AdbClient.K_WIFI)
+                    || !String.valueOf(com.mg4.launcher.svc.AdbClient.address(b)).equals(String.valueOf(com.mg4.launcher.svc.AdbClient.address(adbState)));
+            if (b != null) adbState = b;
+            adbErr = err;
+            if (!isAttachedToWindow() || curKey != SEC_SYSTEM) return;
+            if (changed && !com.mg4.launcher.svc.AdbClient.busy()) showSection(SEC_SYSTEM);
+            else {
+                main.removeCallbacks(adbTick);
+                main.postDelayed(adbTick, 3000);
+            }
+        });
+    }
+
+    private final Runnable adbTick = () -> adbRefresh(getContext());
 
     // =========================================================================================
     // UI elements
@@ -2056,6 +2424,10 @@ public final class SettingsView extends FrameLayout {
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
         main.removeCallbacks(refreshTick);
+        // phase 5: MG4 ADB connection closed with the settings (the function check does not keep it either)
+        main.removeCallbacks(adbTick);
+        com.mg4.launcher.svc.AdbClient.markUi(false);
+        com.mg4.launcher.svc.AdbClient.release(getContext());
         // 0.4.4 (fix A): the position is saved when these settings close, so if an option
         // recreates them all (theme, size, language, Home options) the new page restarts from there
         if (curScroll != null) {

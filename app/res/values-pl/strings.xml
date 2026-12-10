@@ -510,6 +510,85 @@
     <string name="chk_ready" formatted="false">READY odczytany</string>
     <string name="sec_windows" formatted="false">Szyby</string>
     <string name="sec_windows_sub" formatted="false">Automatyczne zamykanie, tryb każdej szyby</string>
+    <string name="set_quick_count" formatted="false">Szybkie aplikacje obok Mapa/Media</string>
+    <string name="set_quick_count_sub" formatted="false">Ile przycisków pokazać, od żadnego do 3. CarPlay i Android Auto są na dolnym pasku.</string>
+    <string name="set_quick_apps" formatted="false">Szybkie aplikacje</string>
+    <string name="set_quick_apps_none" formatted="false">Nie wybrano aplikacji</string>
+    <string name="set_quick_apps_pick" formatted="false">Wybierz</string>
+    <string name="set_quick_pick_sub">Do %d aplikacji, w kolejności dotykania</string>
+    <string name="chk_radio_app" formatted="false">Przycisk Radio</string>
+    <string name="chk_shared_folder" formatted="false">Wspólny folder MG4</string>
+    <string name="check_waiting" formatted="false">Oczekiwanie</string>
+    <string name="chk_lights_not_tested" formatted="false">Nie sprawdzono (światła nie włączone)</string>
+    <string name="chk_unlock_boot" formatted="false">Start przed odblokowaniem</string>
+    <string name="chk_black_box" formatted="false">Czarna skrzynka</string>
+    <string name="chk_permissions" formatted="false">Uprawnienia launchera</string>
+    <string name="chk_debug_adb" formatted="false">Debugowanie ADB (MG4 ADB)</string>
+    <string name="deep_title" formatted="false">Pełna diagnostyka</string>
+    <string name="deep_sub" formatted="false">Odczytuje wszystko, co potrzebne do zrozumienia problemu, i zapisuje to z logiem na pendrive lub w Download/MG4Launcher. Tylko odczyt, bez poleceń dla samochodu, nic nie jest wysyłane. Trwa około minuty.</string>
+    <string name="deep_start" formatted="false">Uruchom</string>
+    <string name="deep_running">W toku: krok %1$s z %2$s…</string>
+    <string name="deep_auto" formatted="false">Automatyczna diagnostyka po każdej aktualizacji</string>
+    <string name="deep_auto_sub" formatted="false">Raz na wersję, gdy samochód stoi. Tylko odczyt: zostaje w launcherze i dochodzi do następnego «Zapisz log».</string>
+    <string name="adb_title" formatted="false">Debugowanie ADB</string>
+    <string name="adb_item" formatted="false">Pokaż przełączniki ADB</string>
+    <string name="adb_item_sub" formatted="false">Tylko dla programistów, z aplikacją MG4 ADB. Wyłączone: launcher niczego nie zmienia</string>
+    <string name="adb_item_warn" formatted="false">Debugowanie ADB pozwala komputerowi sterować systemem multimedialnym. Włącz je tylko, jeśli wiesz, co robisz: launcher nigdy nie zmienia go sam, tylko gdy dotkniesz przełącznika i potwierdzisz.</string>
+    <string name="adb_show" formatted="false">Pokaż</string>
+    <string name="adb_reading" formatted="false">Odczyt stanu z MG4 ADB…</string>
+    <string name="adb_unreachable" formatted="false">MG4 ADB nie odpowiada</string>
+    <string name="adb_usb" formatted="false">ADB przez USB</string>
+    <string name="adb_wifi" formatted="false">ADB przez Wi-Fi</string>
+    <string name="adb_on" formatted="false">Włączone</string>
+    <string name="adb_off" formatted="false">Wyłączone</string>
+    <string name="adb_no_ip" formatted="false">adres niedostępny (Wi-Fi lub hotspot wyłączone)</string>
+    <string name="adb_wifi_park" formatted="false">włącza się tylko przy aucie stojącym na P</string>
+    <string name="adb_usb_warn" formatted="false">Port USB-C przechodzi na komputer: dopóki jest włączone, CarPlay i Android Auto po kablu mogą nie działać. Komputer potwierdza się na ekranie za pierwszym razem.</string>
+    <string name="adb_wifi_warn" formatted="false">Każdy w tej samej sieci Wi-Fi może wejść do systemu multimedialnego: używaj tylko w zaufanych sieciach. Zostaje włączone, dopóki go nie wyłączysz, także po restarcie.</string>
+    <string name="adb_turn_on" formatted="false">Włącz</string>
+    <string name="adb_open" formatted="false">Otwórz MG4 ADB</string>
+    <string name="adb_open_btn" formatted="false">Otwórz</string>
+    <string name="adb_working" formatted="false">MG4 ADB pracuje, kilka sekund…</string>
+    <string name="prf_title" formatted="false">Profile jazdy</string>
+    <string name="prf_custom_items" formatted="false">Ustawienia Niestandardowe (moc, układ kierowniczy)</string>
+    <string name="prf_power" formatted="false">Moc</string>
+    <string name="prf_steer" formatted="false">Układ kierowniczy</string>
+    <string name="prf_assist" formatted="false">Asystenci</string>
+    <string name="prf_default_name">Profil %d</string>
+    <string name="prf_pick_msg" formatted="false">Stosowany od razu, tylko na postoju</string>
+    <string name="prf_applying" formatted="false">Stosowanie profilu…</string>
+    <string name="prf_applied" formatted="false">Profil zastosowany</string>
+    <string name="prf_stopped" formatted="false">Profil działa tylko na postoju: przerwano</string>
+    <string name="prf_busy" formatted="false">Profil jest już stosowany</string>
+    <string name="prf_partial" formatted="false">Niektóre ustawienia się nie zmieniły: samochód ich nie przyjął</string>
+    <string name="prf_apply" formatted="false">Zastosuj</string>
+    <string name="prf_edit" formatted="false">Edytuj</string>
+    <string name="prf_new" formatted="false">Nowy profil</string>
+    <string name="prf_new_sub">Do %d profili, np. Miasto, Autostrada, Zima lub jeden na kierowcę</string>
+    <string name="prf_add" formatted="false">Dodaj</string>
+    <string name="prf_none" formatted="false">Brak</string>
+    <string name="prf_empty" formatted="false">Nic nie zmienia</string>
+    <string name="prf_is_start" formatted="false">Przy uruchomieniu</string>
+    <string name="prf_has_phone" formatted="false">powiązany z telefonem</string>
+    <string name="prf_hint" formatted="false">Ręcznie (tutaj lub z grupy Jazda na pasku) profil stosuje się tylko na postoju. Samoczynnie (przy uruchomieniu lub po połączeniu powiązanego telefonu) tylko gdy ustawienia przy uruchomieniu powyżej są włączone i tylko w P. Kolejność: ręcznie, telefon, uruchomienie: automatyczny nigdy nie zastępuje wybranego wyżej w tym samym uruchomieniu.</string>
+    <string name="prf_start" formatted="false">Profil przy uruchomieniu</string>
+    <string name="prf_start_sub" formatted="false">Tryb jazdy i rekuperacja profilu mają pierwszeństwo przed ustawieniami powyżej. Telefon powiązany z profilem, połączony przy uruchomieniu, ma pierwszeństwo.</string>
+    <string name="prf_back" formatted="false">Wstecz</string>
+    <string name="prf_back_sub" formatted="false">Zmiany są już zapisane</string>
+    <string name="prf_name" formatted="false">Nazwa</string>
+    <string name="prf_rename" formatted="false">Zmień nazwę</string>
+    <string name="prf_phone" formatted="false">Telefon</string>
+    <string name="prf_phone_linked_now">Powiązany z %s, teraz połączony</string>
+    <string name="prf_phone_linked" formatted="false">Powiązany z telefonem: stosowany po połączeniu</string>
+    <string name="prf_phone_can_link">Teraz połączony: %s</string>
+    <string name="prf_phone_none" formatted="false">Brak połączonego telefonu: połącz go, aby powiązać z profilem</string>
+    <string name="prf_phone_link" formatted="false">Powiąż</string>
+    <string name="prf_phone_unlink" formatted="false">Odłącz</string>
+    <string name="prf_delete" formatted="false">Usuń profil</string>
+    <string name="prf_editor_hint" formatted="false">Moc i układ kierowniczy działają tylko w trybie Niestandardowym. Każde ustawienie jest odczytywane ponownie po poleceniu: dziennik mówi, co się zmieniło.</string>
+    <string name="qd_title" formatted="false">Szybkie odmrażanie</string>
+    <string name="qd_left">Wł. · %d min</string>
+    <string name="qd_busy" formatted="false">Chwila: szybkie odmrażanie wciąż wysyła polecenia</string>
     <string name="cam360_auto" formatted="false">Automatycznie</string>
     <string name="chk_reverse" formatted="false">Kamera na biegu wstecznym</string>
     <string name="set_weather" formatted="false">Pogoda obok temperatury</string>

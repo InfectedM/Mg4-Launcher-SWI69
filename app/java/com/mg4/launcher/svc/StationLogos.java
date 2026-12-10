@@ -213,9 +213,12 @@ public final class StationLogos {
         return f == null ? null : decode(f, target);
     }
 
-    private void seen(String name, boolean has) {
-        String nm = clean(name);
-        if (nm.length() < 2 || nm.matches("[0-9.,\\s]+( FM| MHz)?")) return;
+    private void seen(String name, String key, boolean has) {
+        String nm0 = clean(name);
+        if (nm0.length() < 2 || nm0.matches("[0-9.,\\s]+( FM| MHz)?")) return;
+        // upstream 0.6.3: band and country in the log too, to complete the packs (station names only)
+        String cc = firstCountry(packs);
+        String nm = nm0 + " (" + (key != null && key.startsWith("dab_") ? "DAB" : "FM") + (cc.isEmpty() ? "" : ", " + cc) + ")";
         boolean changed = has ? seenWith.add(nm) | seenWithout.remove(nm) : !seenWith.contains(nm) && seenWithout.add(nm);
         if (!changed) return;
         Diag.put("logos.stations", seenWith.size() + " with logo, " + seenWithout.size() + " without");
@@ -304,11 +307,13 @@ public final class StationLogos {
         if (uf != null) b = decode(uf, target);
         if (b == null) b = packLogo(k, target);
         if (b == null && !n.isEmpty() && !n.equals(k)) b = packLogo(n, target);
+        // upstream 0.6.3: logo broadcast by the station and saved in the shared folder (MG4/loghi/_stazioni)
+        if (b == null && packs.isShared()) b = sharedStationLogo(n.isEmpty() ? k : n, key, target);
         if (b == null) {
             File f = new File(dir, key + ".png");
             if (f.exists()) b = decode(f, target);   // fork: the saved PNGs (DAB art) are downscaled too
         }
-        seen(name, b != null);
+        seen(name, key, b != null);
         if (b != null) return b;
         missUntil.put(key, now + 30_000);
         File none = new File(dir, key + ".none");
@@ -322,6 +327,15 @@ public final class StationLogos {
 
     /** Logo received from the DAB station: saved permanently (unless the user has put in their own). */
     public synchronized void put(String key, Bitmap b) {
+        put(key, null, b);
+    }
+
+    /**
+     * Upstream 0.6.3: as put, and if the country pack has no logo for this station it is also saved in the shared folder
+     * MG4/loghi/_stazioni/ for MG4 Radio. The pack logo always wins. DAB logos are saved as dab_&lt;hex sid&gt;.png, the
+     * name MG4 Radio 0.1.0 reads; both that and &lt;name&gt;.png are read back.
+     */
+    public synchronized void put(String key, String name, Bitmap b) {
         if (b == null || b.getWidth() < 8) return;
         // fork: a copy downscaled to 192 px is stored (DAB art arrives at ~320×240). NEVER recycle b: it is the
         // MediaMetadata bitmap and is still shown as the logo of the station on air.
@@ -331,7 +345,37 @@ public final class StationLogos {
         if (!need && !save) return;
         Bitmap small = scaleTo(b, FULL);
         if (need) full.put(key, small);
-        if (save) bg.post(() -> save(key, small));
+        if (!save) return;
+        String n = norm(clean(name));
+        bg.post(() -> {
+            save(key, small);
+            if (packs.isShared()) saveShared(key.startsWith("dab_") || n.isEmpty() ? key : n, n, small);
+        });
+    }
+
+    /** Station logo in MG4/loghi/_stazioni (by normalized name or, without a name, by DAB key). */
+    private Bitmap sharedStationLogo(String n, String key, int target) {
+        File d = SharedMg4.stationLogos();
+        File f = new File(d, n + ".png");
+        if (!f.isFile()) f = new File(d, key + ".png");
+        return f.isFile() ? decode(f, target) : null;
+    }
+
+    private void saveShared(String file, String n, Bitmap b) {
+        if (file.isEmpty() || !n.isEmpty() && packs.find(n) != null) return;   // the pack already has the logo: it wins
+        try {
+            File f = new File(SharedMg4.stationLogos(), file + ".png");
+            if (f.isFile()) return;   // already saved (also by MG4 Radio)
+            ByteArrayOutputStream bo = new ByteArrayOutputStream();
+            b.compress(Bitmap.CompressFormat.PNG, 100, bo);
+            SharedMg4.locked(() -> {
+                SharedMg4.writeAtomic(f, bo.toByteArray());
+                return null;
+            });
+            Diag.put("radio.shared.stationLogo", "saved " + file + ".png (" + b.getWidth() + "×" + b.getHeight() + ")");
+        } catch (Exception e) {
+            Diag.put("radio.shared.stationLogo", "not saved: " + e.getClass().getSimpleName());
+        }
     }
 
     private void save(String key, Bitmap b) {
@@ -431,7 +475,7 @@ public final class StationLogos {
         return out;
     }
 
-    private static String L_country(LogoPacks packs) {
+    private static String firstCountry(LogoPacks packs) {
         try {
             List<String> ch = packs.chosen();
             return ch.isEmpty() ? "" : ch.get(0);

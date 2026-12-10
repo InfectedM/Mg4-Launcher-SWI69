@@ -510,6 +510,85 @@
     <string name="chk_ready" formatted="false">READY gelesen</string>
     <string name="sec_windows" formatted="false">Fenster</string>
     <string name="sec_windows_sub" formatted="false">Automatisch schließen, Modus je Fenster</string>
+    <string name="set_quick_count" formatted="false">Schnell-Apps neben Karte/Medien</string>
+    <string name="set_quick_count_sub" formatted="false">Wie viele Tasten angezeigt werden, keine bis 3. CarPlay und Android Auto sind in der unteren Leiste.</string>
+    <string name="set_quick_apps" formatted="false">Schnell-Apps</string>
+    <string name="set_quick_apps_none" formatted="false">Keine App gewählt</string>
+    <string name="set_quick_apps_pick" formatted="false">Wählen</string>
+    <string name="set_quick_pick_sub">Bis zu %d Apps, in der Reihenfolge des Antippens</string>
+    <string name="chk_radio_app" formatted="false">Radio-Taste</string>
+    <string name="chk_shared_folder" formatted="false">Gemeinsamer MG4-Ordner</string>
+    <string name="check_waiting" formatted="false">Warten</string>
+    <string name="chk_lights_not_tested" formatted="false">Nicht getestet (Licht nicht eingeschaltet)</string>
+    <string name="chk_unlock_boot" formatted="false">Start vor dem Entsperren</string>
+    <string name="chk_black_box" formatted="false">Blackbox</string>
+    <string name="chk_permissions" formatted="false">Launcher-Berechtigungen</string>
+    <string name="chk_debug_adb" formatted="false">ADB-Debugging (MG4 ADB)</string>
+    <string name="deep_title" formatted="false">Vollständige Diagnose</string>
+    <string name="deep_sub" formatted="false">Liest alles, was zum Verstehen eines Problems nötig ist, und speichert es mit dem Protokoll auf dem USB-Stick oder in Download/MG4Launcher. Nur lesen, keine Befehle an das Auto, nichts wird gesendet. Dauert etwa eine Minute.</string>
+    <string name="deep_start" formatted="false">Starten</string>
+    <string name="deep_running">Läuft: Schritt %1$s von %2$s…</string>
+    <string name="deep_auto" formatted="false">Automatische Diagnose nach jedem Update</string>
+    <string name="deep_auto_sub" formatted="false">Einmal pro Version, bei stehendem Auto. Nur lesen: bleibt im Launcher und kommt zum nächsten «Log speichern» dazu.</string>
+    <string name="adb_title" formatted="false">ADB-Debugging</string>
+    <string name="adb_item" formatted="false">ADB-Schalter anzeigen</string>
+    <string name="adb_item_sub" formatted="false">Nur für Entwickler, mit der App MG4 ADB. Aus: der Launcher ändert nichts</string>
+    <string name="adb_item_warn" formatted="false">ADB-Debugging erlaubt einem Computer, das Infotainment zu steuern. Nur einschalten, wenn du weißt, was du tust: der Launcher ändert es nie von selbst, nur wenn du einen Schalter betätigst und bestätigst.</string>
+    <string name="adb_show" formatted="false">Anzeigen</string>
+    <string name="adb_reading" formatted="false">Status wird von MG4 ADB gelesen…</string>
+    <string name="adb_unreachable" formatted="false">MG4 ADB antwortet nicht</string>
+    <string name="adb_usb" formatted="false">ADB über USB</string>
+    <string name="adb_wifi" formatted="false">ADB über WLAN</string>
+    <string name="adb_on" formatted="false">An</string>
+    <string name="adb_off" formatted="false">Aus</string>
+    <string name="adb_no_ip" formatted="false">Adresse nicht verfügbar (WLAN oder Hotspot aus)</string>
+    <string name="adb_wifi_park" formatted="false">lässt sich nur bei stehendem Auto in P einschalten</string>
+    <string name="adb_usb_warn" formatted="false">Der USB-C-Anschluss wechselt zum Computer: solange es an ist, können CarPlay und Android Auto per Kabel ausfallen. Den Computer beim ersten Mal am Bildschirm bestätigen.</string>
+    <string name="adb_wifi_warn" formatted="false">Jeder im selben WLAN kann ins Infotainment gelangen: nur in vertrauenswürdigen Netzen nutzen. Es bleibt an, bis du es ausschaltest, auch nach einem Neustart.</string>
+    <string name="adb_turn_on" formatted="false">Einschalten</string>
+    <string name="adb_open" formatted="false">MG4 ADB öffnen</string>
+    <string name="adb_open_btn" formatted="false">Öffnen</string>
+    <string name="adb_working" formatted="false">MG4 ADB arbeitet, ein paar Sekunden…</string>
+    <string name="prf_title" formatted="false">Fahrprofile</string>
+    <string name="prf_custom_items" formatted="false">Individuell-Einstellungen (Leistung, Lenkung)</string>
+    <string name="prf_power" formatted="false">Leistung</string>
+    <string name="prf_steer" formatted="false">Lenkung</string>
+    <string name="prf_assist" formatted="false">Assistenz</string>
+    <string name="prf_default_name">Profil %d</string>
+    <string name="prf_pick_msg" formatted="false">Wird sofort angewendet, nur im Stand</string>
+    <string name="prf_applying" formatted="false">Profil wird angewendet…</string>
+    <string name="prf_applied" formatted="false">Profil angewendet</string>
+    <string name="prf_stopped" formatted="false">Profile nur im Stand: abgebrochen</string>
+    <string name="prf_busy" formatted="false">Ein Profil wird bereits angewendet</string>
+    <string name="prf_partial" formatted="false">Einige Einstellungen wurden nicht geändert: das Auto hat sie nicht angenommen</string>
+    <string name="prf_apply" formatted="false">Anwenden</string>
+    <string name="prf_edit" formatted="false">Bearbeiten</string>
+    <string name="prf_new" formatted="false">Neues Profil</string>
+    <string name="prf_new_sub">Bis zu %d Profile, z. B. Stadt, Autobahn, Winter oder eines pro Fahrer</string>
+    <string name="prf_add" formatted="false">Hinzufügen</string>
+    <string name="prf_none" formatted="false">Keines</string>
+    <string name="prf_empty" formatted="false">Ändert nichts</string>
+    <string name="prf_is_start" formatted="false">Beim Start</string>
+    <string name="prf_has_phone" formatted="false">mit einem Telefon verknüpft</string>
+    <string name="prf_hint" formatted="false">Von Hand (hier oder in der Gruppe Fahren der Leiste) wird ein Profil nur im Stand angewendet. Automatisch (beim Start oder wenn ein verknüpftes Telefon verbunden wird) nur, wenn die Start-Einstellungen oben an sind, und nur in P. Reihenfolge: von Hand, Telefon, Start: ein automatisches überdeckt nie ein höher gewähltes im selben Start.</string>
+    <string name="prf_start" formatted="false">Profil beim Start</string>
+    <string name="prf_start_sub" formatted="false">Fahrmodus und Rekuperation des Profils gehen den Einstellungen oben vor. Ein mit einem Profil verknüpftes, beim Start verbundenes Telefon hat Vorrang.</string>
+    <string name="prf_back" formatted="false">Zurück</string>
+    <string name="prf_back_sub" formatted="false">Änderungen sind bereits gespeichert</string>
+    <string name="prf_name" formatted="false">Name</string>
+    <string name="prf_rename" formatted="false">Umbenennen</string>
+    <string name="prf_phone" formatted="false">Telefon</string>
+    <string name="prf_phone_linked_now">Verknüpft mit %s, jetzt verbunden</string>
+    <string name="prf_phone_linked" formatted="false">Mit einem Telefon verknüpft: wird beim Verbinden angewendet</string>
+    <string name="prf_phone_can_link">Jetzt verbunden: %s</string>
+    <string name="prf_phone_none" formatted="false">Gerade kein Telefon verbunden: verbinde es, um es mit dem Profil zu verknüpfen</string>
+    <string name="prf_phone_link" formatted="false">Verknüpfen</string>
+    <string name="prf_phone_unlink" formatted="false">Lösen</string>
+    <string name="prf_delete" formatted="false">Profil löschen</string>
+    <string name="prf_editor_hint" formatted="false">Leistung und Lenkung gelten nur im Modus Individuell. Jede Einstellung wird nach dem Befehl neu gelesen: das Protokoll zeigt, was sich geändert hat.</string>
+    <string name="qd_title" formatted="false">Schnellenteisung</string>
+    <string name="qd_left">An · %d min</string>
+    <string name="qd_busy" formatted="false">Einen Moment: die Schnellenteisung sendet noch Befehle</string>
     <string name="cam360_auto" formatted="false">Automatisch</string>
     <string name="chk_reverse" formatted="false">Kamera im Rückwärtsgang</string>
     <string name="set_weather" formatted="false">Wetter neben der Temperatur</string>
