@@ -294,7 +294,7 @@ public final class SelfCheck {
                 break;
             }
             case "radioApp": {
-                // upstream 0.6.3: what the Radio key opens (MG4 Radio when active, otherwise the original)
+                // what the Radio key opens: the built-in radio screen; the replacement of the original radio app and its check
                 Object[] r = RadioApp.check(c);
                 int k = (Integer) r[0];
                 set(it, k < 0 ? ABSENT : OK, (String) r[1], "");

@@ -930,4 +930,81 @@ Stoppt von selbst, wenn das Auto fährt oder du diesen Bildschirm verlässt. Wä
     <string name="cl_s_never" formatted="false">Nie</string>
     <string name="cl_p_settings_later" formatted="false">Die Einstellungen öffnen sich in MG4 Klima im Vollbild</string>
     <string name="cl_b_ok" formatted="false">OK</string>
+    <string name="rd_gen_0" formatted="false">Nachrichten</string>
+    <string name="rd_gen_1" formatted="false">Sport</string>
+    <string name="rd_gen_2" formatted="false">Wort und Kultur</string>
+    <string name="rd_gen_3" formatted="false">Pop</string>
+    <string name="rd_gen_4" formatted="false">Rock</string>
+    <string name="rd_gen_5" formatted="false">Klassik</string>
+    <string name="rd_gen_6" formatted="false">Jazz</string>
+    <string name="rd_gen_7" formatted="false">Musik</string>
+    <string name="rd_gen_8" formatted="false">Verkehr und Wetter</string>
+    <string name="rd_st_recent" formatted="false">Meistgehört</string>
+    <string name="rd_st_empty" formatted="false">Hier erscheinen deine Favoriten und meistgehörten Sender</string>
+    <string name="rd_st_more" formatted="false">wischen</string>
+    <string name="rd_app_name" formatted="false">MG4 Radio</string>
+    <string name="rd_a11y_desc" formatted="false">Öffnet MG4 Radio, wenn die Original-Radio-App geöffnet wird, erst nach erfolgreicher Prüfung. Liest nur, welche App im Vordergrund ist.</string>
+    <string name="rd_b_fav_added" formatted="false">Zu Favoriten hinzugefügt</string>
+    <string name="rd_b_fav_removed" formatted="false">Aus Favoriten entfernt</string>
+    <string name="rd_b_logos_check" formatted="false">Prüfe die Logo-Pakete</string>
+    <string name="rd_b_moving_settings" formatted="false">Einstellungen nur bei stehendem Auto</string>
+    <string name="rd_b_not_ready" formatted="false">Das Radio ist noch nicht bereit</string>
+    <string name="rd_b_refreshing" formatted="false">Liste wird vom Radio geholt</string>
+    <string name="rd_b_verify_no" formatted="false">Prüfung fehlgeschlagen oder verschoben: siehe Öffnen</string>
+    <string name="rd_b_verify_ok" formatted="false">Prüfung bestanden</string>
+    <string name="rd_b_verify_started" formatted="false">Prüfung gestartet: läuft bei stehendem Auto in P</string>
+    <string name="rd_d_cancel" formatted="false">Abbrechen</string>
+    <string name="rd_d_confirm" formatted="false">Bestätigen</string>
+    <string name="rd_f_dab" formatted="false">DAB</string>
+    <string name="rd_f_fav" formatted="false">Favoriten</string>
+    <string name="rd_f_fm" formatted="false">FM</string>
+    <string name="rd_g_lists" formatted="false">Favoriten und Listen</string>
+    <string name="rd_g_logos" formatted="false">Senderlogos</string>
+    <string name="rd_g_open" formatted="false">Original-Radio-App</string>
+    <string name="rd_l_dab">DAB-Sender · %1$d</string>
+    <string name="rd_l_empty_fav" formatted="false">Keine Favoriten. Tippe auf den Stern neben einem Sender: Die Favoriten sind dieselben wie im MG4-Launcher.</string>
+    <string name="rd_l_empty_list" formatted="false">Leere Liste. Tippe auf Aktualisieren, um sie vom Radio zu holen.</string>
+    <string name="rd_l_empty_wait" formatted="false">Die Sender erscheinen, sobald das Radio antwortet.</string>
+    <string name="rd_l_fav" formatted="false">Favoriten</string>
+    <string name="rd_l_fav_waiting" formatted="false">WARTE AUF DAS RADIO</string>
+    <string name="rd_l_fm">FM-Sender · %1$d</string>
+    <string name="rd_l_searching" formatted="false">Suche…</string>
+    <string name="rd_q_scan" formatted="false">FM-Sender suchen?</string>
+    <string name="rd_q_scan_text" formatted="false">In diesem Auto sucht das Original-Radio: Die Musik stoppt bis zum Ende, meist unter einer Minute.</string>
+    <string name="rd_r_none_text" formatted="false">Wähle rechts einen Sender oder tippe auf FM oder DAB.</string>
+    <string name="rd_r_none_title" formatted="false">Kein Sender aktiv</string>
+    <string name="rd_r_off_absent" formatted="false">Radiodienst nicht gefunden</string>
+    <string name="rd_r_off_text" formatted="false">Der Radiodienst des Autos startet gerade:
+MG4 Radio versucht es in wenigen Sekunden erneut.</string>
+    <string name="rd_r_off_title" formatted="false">Das Radio antwortet noch nicht</string>
+    <string name="rd_r_original" formatted="false">Original-Radio</string>
+    <string name="rd_r_paused" formatted="false">pausiert</string>
+    <string name="rd_r_retry" formatted="false">Erneut</string>
+    <string name="rd_s_absent" formatted="false">nicht vorhanden</string>
+    <string name="rd_s_lists">%1$d Favoriten · %2$d FM · %3$d DAB</string>
+    <string name="rd_s_logos_busy" formatted="false">Läuft…</string>
+    <string name="rd_s_logos_check" formatted="false">Jetzt prüfen</string>
+    <string name="rd_s_logos_country">Land: %1$s</string>
+    <string name="rd_s_logos_have">Installierte Pakete: %1$s</string>
+    <string name="rd_s_logos_none" formatted="false">Noch kein Paket: im WLAN lädt es sich selbst</string>
+    <string name="rd_s_open" formatted="false">Öffnen</string>
+    <string name="rd_s_orig_app" formatted="false">Original-Radio-App</string>
+    <string name="rd_s_replace" formatted="false">MG4 Radio statt des Originals öffnen</string>
+    <string name="rd_s_replace_ok" formatted="false">Aktiv: Die Prüfung an diesem Radio ist bestanden</string>
+    <string name="rd_s_replace_unknown" formatted="false">Radioversion noch unbekannt: Das Original bleibt</string>
+    <string name="rd_s_replace_wait" formatted="false">Startet nach der automatischen Prüfung bei stehendem Auto</string>
+    <string name="rd_s_verify" formatted="false">Prüfung</string>
+    <string name="rd_s_verify_btn" formatted="false">Jetzt prüfen</string>
+    <string name="rd_s_verify_fail">Fehlgeschlagen (%1$d von 3): Die Original-App bleibt</string>
+    <string name="rd_s_verify_later" formatted="false">Verschoben: Auto muss in P stehen und das Radio laufen</string>
+    <string name="rd_s_verify_never" formatted="false">Noch nicht gemacht</string>
+    <string name="rd_s_verify_ok" formatted="false">Bestanden mit dieser Radioversion</string>
+    <string name="rd_s_verify_running" formatted="false">Läuft…</string>
+    <string name="rd_sec_logos" formatted="false">Logos</string>
+    <string name="rd_sec_logos_sub" formatted="false">Länderpakete</string>
+    <string name="rd_sec_open" formatted="false">Öffnen</string>
+    <string name="rd_sec_open_sub" formatted="false">Statt des Original-Radios</string>
+    <string name="rd_sec_radio" formatted="false">Radio</string>
+    <string name="rd_set_title" formatted="false">Einstellungen</string>
+    <string name="rd_guard_desc" formatted="false">Öffnet den MG4-Klima-Bildschirm, wenn die Original-Klima-App geöffnet wird. Erkennt die App im Vordergrund und schließt das Feld, das das System beim Einschalten der Klimaanlage öffnet. Öffnet MG4 Radio, wenn die Original-Radio-App geöffnet wird, erst nach erfolgreicher Prüfung. Liest nur, welche App im Vordergrund ist.</string>
 </resources>

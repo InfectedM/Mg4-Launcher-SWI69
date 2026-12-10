@@ -930,4 +930,81 @@ Araç hareket ederse veya bu ekrandan çıkarsan kendiliğinden durur. Test sır
     <string name="cl_s_never" formatted="false">Asla</string>
     <string name="cl_p_settings_later" formatted="false">Ayarlar MG4 Klima tam ekrandayken açılır</string>
     <string name="cl_b_ok" formatted="false">Tamam</string>
+    <string name="rd_gen_0" formatted="false">Haber</string>
+    <string name="rd_gen_1" formatted="false">Spor</string>
+    <string name="rd_gen_2" formatted="false">Söyleşi ve kültür</string>
+    <string name="rd_gen_3" formatted="false">Pop</string>
+    <string name="rd_gen_4" formatted="false">Rock</string>
+    <string name="rd_gen_5" formatted="false">Klasik</string>
+    <string name="rd_gen_6" formatted="false">Caz</string>
+    <string name="rd_gen_7" formatted="false">Müzik</string>
+    <string name="rd_gen_8" formatted="false">Trafik ve hava</string>
+    <string name="rd_st_recent" formatted="false">En çok dinlenenler</string>
+    <string name="rd_st_empty" formatted="false">Favorilerin ve en çok dinlediğin istasyonlar burada görünecek</string>
+    <string name="rd_st_more" formatted="false">kaydır</string>
+    <string name="rd_app_name" formatted="false">MG4 Radio</string>
+    <string name="rd_a11y_desc" formatted="false">Orijinal radyo uygulaması açıldığında, yalnızca başarılı bir kontrolden sonra MG4 Radio\'yu açar. Yalnızca ön plandaki uygulamayı okur.</string>
+    <string name="rd_b_fav_added" formatted="false">Favorilere eklendi</string>
+    <string name="rd_b_fav_removed" formatted="false">Favorilerden çıkarıldı</string>
+    <string name="rd_b_logos_check" formatted="false">Logo paketleri denetleniyor</string>
+    <string name="rd_b_moving_settings" formatted="false">Ayarlar araç dururken açılır</string>
+    <string name="rd_b_not_ready" formatted="false">Radyo henüz hazır değil</string>
+    <string name="rd_b_refreshing" formatted="false">Liste radyodan isteniyor</string>
+    <string name="rd_b_verify_no" formatted="false">Kontrol başarısız veya ertelendi: Açılış\'a bak</string>
+    <string name="rd_b_verify_ok" formatted="false">Kontrol başarılı</string>
+    <string name="rd_b_verify_started" formatted="false">Kontrol başladı: araç P\'de dururken yapılır</string>
+    <string name="rd_d_cancel" formatted="false">İptal</string>
+    <string name="rd_d_confirm" formatted="false">Onayla</string>
+    <string name="rd_f_dab" formatted="false">DAB</string>
+    <string name="rd_f_fav" formatted="false">Favoriler</string>
+    <string name="rd_f_fm" formatted="false">FM</string>
+    <string name="rd_g_lists" formatted="false">Favoriler ve listeler</string>
+    <string name="rd_g_logos" formatted="false">İstasyon logoları</string>
+    <string name="rd_g_open" formatted="false">Orijinal radyo uygulaması</string>
+    <string name="rd_l_dab">DAB istasyonları · %1$d</string>
+    <string name="rd_l_empty_fav" formatted="false">Favori yok. Eklemek için istasyonun yanındaki yıldıza dokun: favoriler MG4 launcher ile aynıdır.</string>
+    <string name="rd_l_empty_list" formatted="false">Liste boş. Radyodan istemek için Yenile\'ye dokun.</string>
+    <string name="rd_l_empty_wait" formatted="false">İstasyonlar radyo yanıt verir vermez görünür.</string>
+    <string name="rd_l_fav" formatted="false">Favoriler</string>
+    <string name="rd_l_fav_waiting" formatted="false">RADYO BEKLENİYOR</string>
+    <string name="rd_l_fm">FM istasyonları · %1$d</string>
+    <string name="rd_l_searching" formatted="false">Aranıyor…</string>
+    <string name="rd_q_scan" formatted="false">FM istasyonları aransın mı?</string>
+    <string name="rd_q_scan_text" formatted="false">Bu araçta arama orijinal radyonunkidir: bitene kadar müzik durur, genelde bir dakikadan az.</string>
+    <string name="rd_r_none_text" formatted="false">Sağdaki listeden bir istasyon seç ya da FM veya DAB\'a dokun.</string>
+    <string name="rd_r_none_title" formatted="false">Çalan istasyon yok</string>
+    <string name="rd_r_off_absent" formatted="false">Radyo hizmeti bulunamadı</string>
+    <string name="rd_r_off_text" formatted="false">Aracın radyo hizmeti başlıyor:
+MG4 Radio birkaç saniye içinde kendisi yeniden dener.</string>
+    <string name="rd_r_off_title" formatted="false">Radyo henüz yanıt vermiyor</string>
+    <string name="rd_r_original" formatted="false">Orijinal radyo</string>
+    <string name="rd_r_paused" formatted="false">duraklatıldı</string>
+    <string name="rd_r_retry" formatted="false">Yeniden dene</string>
+    <string name="rd_s_absent" formatted="false">yok</string>
+    <string name="rd_s_lists">%1$d favori · %2$d FM · %3$d DAB</string>
+    <string name="rd_s_logos_busy" formatted="false">Sürüyor…</string>
+    <string name="rd_s_logos_check" formatted="false">Şimdi denetle</string>
+    <string name="rd_s_logos_country">Ülke: %1$s</string>
+    <string name="rd_s_logos_have">Yüklü paketler: %1$s</string>
+    <string name="rd_s_logos_none" formatted="false">Henüz paket yok: Wi-Fi\'da kendiliğinden iner</string>
+    <string name="rd_s_open" formatted="false">Aç</string>
+    <string name="rd_s_orig_app" formatted="false">Orijinal radyo uygulaması</string>
+    <string name="rd_s_replace" formatted="false">Orijinal yerine MG4 Radio\'yu aç</string>
+    <string name="rd_s_replace_ok" formatted="false">Etkin: bu radyodaki kontrol başarılı</string>
+    <string name="rd_s_replace_unknown" formatted="false">Radyo sürümü henüz bilinmiyor: orijinal kalır</string>
+    <string name="rd_s_replace_wait" formatted="false">Araç dururken otomatik kontrolden sonra başlar</string>
+    <string name="rd_s_verify" formatted="false">Kontrol</string>
+    <string name="rd_s_verify_btn" formatted="false">Şimdi kontrol et</string>
+    <string name="rd_s_verify_fail">Başarısız (3\'te %1$d): orijinal uygulama kalır</string>
+    <string name="rd_s_verify_later" formatted="false">Ertelendi: araç P\'de durmalı ve radyo çalmalı</string>
+    <string name="rd_s_verify_never" formatted="false">Henüz yapılmadı</string>
+    <string name="rd_s_verify_ok" formatted="false">Bu radyo sürümünde başarılı</string>
+    <string name="rd_s_verify_running" formatted="false">Sürüyor…</string>
+    <string name="rd_sec_logos" formatted="false">Logolar</string>
+    <string name="rd_sec_logos_sub" formatted="false">Ülke paketleri</string>
+    <string name="rd_sec_open" formatted="false">Açılış</string>
+    <string name="rd_sec_open_sub" formatted="false">Orijinal radyo yerine</string>
+    <string name="rd_sec_radio" formatted="false">Radyo</string>
+    <string name="rd_set_title" formatted="false">Ayarlar</string>
+    <string name="rd_guard_desc" formatted="false">Orijinal klima uygulaması açıldığında MG4 Klima ekranını açar. Ön plandaki uygulamayı okur ve klima açıldığında sistemin açtığı paneli kapatır. Orijinal radyo uygulaması açıldığında, yalnızca başarılı bir kontrolden sonra MG4 Radio\'yu açar. Yalnızca ön plandaki uygulamayı okur.</string>
 </resources>

@@ -244,7 +244,8 @@ public final class BootAccessibility extends AccessibilityService {
     private void onSystemHomeTouch() {
         String top = StartGuard.topPackage(this);
         // already in front: nothing to do (the built-in climate screen is the same package but not the home)
-        if (getPackageName().equals(top) && !com.mg4.launcher.climate.ClimateActivity.inFront()) return;
+        if (getPackageName().equals(top) && !com.mg4.launcher.climate.ClimateActivity.inFront()
+                && !com.mg4.launcher.radio.RadioActivity.inFront()) return;
         boolean ok = performGlobalAction(GLOBAL_ACTION_HOME);
         Diag.put("home.touchButton", (top == null ? "unknown" : top) + " · performGlobalAction(HOME) · "
                 + (ok ? "succeeded" : "failed"));

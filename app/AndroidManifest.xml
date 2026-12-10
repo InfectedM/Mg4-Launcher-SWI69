@@ -178,8 +178,21 @@
             android:configChanges="uiMode|orientation|screenSize|screenLayout|keyboard|keyboardHidden|navigation|locale|layoutDirection|density|fontScale"
             android:exported="false" />
 
-        <!-- only to know when the original climate app comes to the front (no screen content) and, with the climate
-             screen in front, the steering wheel keys paired with the joystick commands -->
+        <!-- built-in radio screen (from MG4 Radio): opens from the launcher's Radio key and, after the check, instead of
+             the original radio app (replacement done by ClimateGuard, the single replacement service) -->
+        <activity
+            android:name=".radio.RadioActivity"
+            android:label="@string/rd_app_name"
+            android:launchMode="singleTask"
+            android:taskAffinity="com.mg4.launcher.radio"
+            android:excludeFromRecents="true"
+            android:screenOrientation="landscape"
+            android:theme="@style/ClimateTheme"
+            android:configChanges="uiMode|orientation|screenSize|screenLayout|keyboard|keyboardHidden|navigation|locale|layoutDirection|density|fontScale"
+            android:exported="false" />
+
+        <!-- only to know when the original climate or radio app comes to the front (no screen content) and, with the
+             climate screen in front, the steering wheel keys paired with the joystick commands -->
         <service
             android:name=".climate.ClimateGuard"
             android:label="@string/cl_app_name"
