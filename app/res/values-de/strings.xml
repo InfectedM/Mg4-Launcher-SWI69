@@ -510,6 +510,46 @@
     <string name="chk_ready" formatted="false">READY gelesen</string>
     <string name="sec_windows" formatted="false">Fenster</string>
     <string name="sec_windows_sub" formatted="false">Automatisch schließen, Modus je Fenster</string>
+    <string name="prf_title" formatted="false">Fahrprofile</string>
+    <string name="prf_custom_items" formatted="false">Individuell-Einstellungen (Leistung, Lenkung)</string>
+    <string name="prf_power" formatted="false">Leistung</string>
+    <string name="prf_steer" formatted="false">Lenkung</string>
+    <string name="prf_assist" formatted="false">Assistenz</string>
+    <string name="prf_default_name">Profil %d</string>
+    <string name="prf_pick_msg" formatted="false">Wird sofort angewendet, nur im Stand</string>
+    <string name="prf_applying" formatted="false">Profil wird angewendet…</string>
+    <string name="prf_applied" formatted="false">Profil angewendet</string>
+    <string name="prf_stopped" formatted="false">Profile nur im Stand: abgebrochen</string>
+    <string name="prf_busy" formatted="false">Ein Profil wird bereits angewendet</string>
+    <string name="prf_partial" formatted="false">Einige Einstellungen wurden nicht geändert: das Auto hat sie nicht angenommen</string>
+    <string name="prf_apply" formatted="false">Anwenden</string>
+    <string name="prf_edit" formatted="false">Bearbeiten</string>
+    <string name="prf_new" formatted="false">Neues Profil</string>
+    <string name="prf_new_sub">Bis zu %d Profile, z. B. Stadt, Autobahn, Winter oder eines pro Fahrer</string>
+    <string name="prf_add" formatted="false">Hinzufügen</string>
+    <string name="prf_none" formatted="false">Keines</string>
+    <string name="prf_empty" formatted="false">Ändert nichts</string>
+    <string name="prf_is_start" formatted="false">Beim Start</string>
+    <string name="prf_has_phone" formatted="false">mit einem Telefon verknüpft</string>
+    <string name="prf_hint" formatted="false">Von Hand (hier oder in der Gruppe Fahren der Leiste) wird ein Profil nur im Stand angewendet. Automatisch (beim Start oder wenn ein verknüpftes Telefon verbunden wird) nur, wenn die Start-Einstellungen oben an sind, und nur in P. Reihenfolge: von Hand, Telefon, Start: ein automatisches überdeckt nie ein höher gewähltes im selben Start.</string>
+    <string name="prf_start" formatted="false">Profil beim Start</string>
+    <string name="prf_start_sub" formatted="false">Fahrmodus und Rekuperation des Profils gehen den Einstellungen oben vor. Ein mit einem Profil verknüpftes, beim Start verbundenes Telefon hat Vorrang.</string>
+    <string name="prf_back" formatted="false">Zurück</string>
+    <string name="prf_back_sub" formatted="false">Änderungen sind bereits gespeichert</string>
+    <string name="prf_name" formatted="false">Name</string>
+    <string name="prf_rename" formatted="false">Umbenennen</string>
+    <string name="prf_phone" formatted="false">Telefon</string>
+    <string name="prf_phone_linked_now">Verknüpft mit %s, jetzt verbunden</string>
+    <string name="prf_phone_linked" formatted="false">Mit einem Telefon verknüpft: wird beim Verbinden angewendet</string>
+    <string name="prf_phone_can_link">Jetzt verbunden: %s</string>
+    <string name="prf_phone_none" formatted="false">Gerade kein Telefon verbunden: verbinde es, um es mit dem Profil zu verknüpfen</string>
+    <string name="prf_phone_link" formatted="false">Verknüpfen</string>
+    <string name="prf_phone_unlink" formatted="false">Lösen</string>
+    <string name="prf_delete" formatted="false">Profil löschen</string>
+    <string name="prf_editor_hint" formatted="false">Leistung und Lenkung gelten nur im Modus Individuell. Jede Einstellung wird nach dem Befehl neu gelesen: das Protokoll zeigt, was sich geändert hat.</string>
+    <string name="qd_title" formatted="false">Schnellenteisung</string>
+    <string name="qd_left">An · %d min</string>
+    <string name="qd_busy" formatted="false">Einen Moment: die Schnellenteisung sendet noch Befehle</string>
     <string name="cam360_auto" formatted="false">Automatisch</string>
     <string name="chk_reverse" formatted="false">Kamera im Rückwärtsgang</string>
     <string name="set_weather" formatted="false">Wetter neben der Temperatur</string>

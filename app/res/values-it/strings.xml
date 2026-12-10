@@ -510,6 +510,46 @@
     <string name="chk_ready" formatted="false">READY letto</string>
     <string name="sec_windows" formatted="false">Finestrini</string>
     <string name="sec_windows_sub" formatted="false">Chiusura automatica, modo per finestrino</string>
+    <string name="prf_title" formatted="false">Profili di guida</string>
+    <string name="prf_custom_items" formatted="false">Voci Personalizzato (potenza, sterzo)</string>
+    <string name="prf_power" formatted="false">Potenza</string>
+    <string name="prf_steer" formatted="false">Sterzo</string>
+    <string name="prf_assist" formatted="false">Assistenza</string>
+    <string name="prf_default_name">Profilo %d</string>
+    <string name="prf_pick_msg" formatted="false">Si applica subito, solo ad auto ferma</string>
+    <string name="prf_applying" formatted="false">Applico il profilo…</string>
+    <string name="prf_applied" formatted="false">Profilo applicato</string>
+    <string name="prf_stopped" formatted="false">Il profilo si applica solo ad auto ferma: fermato</string>
+    <string name="prf_busy" formatted="false">Un profilo si sta già applicando</string>
+    <string name="prf_partial" formatted="false">Qualche voce non è cambiata: l\'auto non l\'ha accettata</string>
+    <string name="prf_apply" formatted="false">Applica</string>
+    <string name="prf_edit" formatted="false">Modifica</string>
+    <string name="prf_new" formatted="false">Nuovo profilo</string>
+    <string name="prf_new_sub">Fino a %d profili, per esempio Città, Autostrada, Inverno o uno per guidatore</string>
+    <string name="prf_add" formatted="false">Aggiungi</string>
+    <string name="prf_none" formatted="false">Nessuno</string>
+    <string name="prf_empty" formatted="false">Non cambia niente</string>
+    <string name="prf_is_start" formatted="false">All\'avvio</string>
+    <string name="prf_has_phone" formatted="false">legato a un telefono</string>
+    <string name="prf_hint" formatted="false">A mano (qui o dal gruppo Guida della barra) un profilo si applica solo ad auto ferma. Da solo (all\'avvio o quando si collega un telefono legato) solo se le impostazioni all\'avvio qui sopra sono accese, e solo in P. Ordine: a mano, telefono, avvio: uno automatico non copre mai uno scelto più in alto nello stesso avvio.</string>
+    <string name="prf_start" formatted="false">Profilo all\'avvio</string>
+    <string name="prf_start_sub" formatted="false">Modalità e recupero del profilo vincono su quelli qui sopra. Un telefono legato a un profilo, collegato all\'avvio, passa davanti.</string>
+    <string name="prf_back" formatted="false">Indietro</string>
+    <string name="prf_back_sub" formatted="false">Le modifiche sono già salvate</string>
+    <string name="prf_name" formatted="false">Nome</string>
+    <string name="prf_rename" formatted="false">Rinomina</string>
+    <string name="prf_phone" formatted="false">Telefono</string>
+    <string name="prf_phone_linked_now">Legato a %s, collegato adesso</string>
+    <string name="prf_phone_linked" formatted="false">Legato a un telefono: si applica quando si collega</string>
+    <string name="prf_phone_can_link">Collegato adesso: %s</string>
+    <string name="prf_phone_none" formatted="false">Nessun telefono collegato adesso: collegalo per legarlo al profilo</string>
+    <string name="prf_phone_link" formatted="false">Lega</string>
+    <string name="prf_phone_unlink" formatted="false">Togli</string>
+    <string name="prf_delete" formatted="false">Elimina profilo</string>
+    <string name="prf_editor_hint" formatted="false">Potenza e sterzo valgono solo con la modalità Personalizzato. Ogni voce viene riletta dopo il comando: il log dice cosa è cambiato.</string>
+    <string name="qd_title" formatted="false">Sbrinamento rapido</string>
+    <string name="qd_left">Acceso · %d min</string>
+    <string name="qd_busy" formatted="false">Un momento: lo sbrinamento rapido sta ancora mandando i comandi</string>
     <string name="cam360_auto" formatted="false">Automatica</string>
     <string name="chk_reverse" formatted="false">Telecamera in retromarcia</string>
     <string name="set_weather" formatted="false">Meteo accanto alla temperatura</string>

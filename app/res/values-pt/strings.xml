@@ -510,6 +510,46 @@
     <string name="chk_ready" formatted="false">READY lido</string>
     <string name="sec_windows" formatted="false">Vidros</string>
     <string name="sec_windows_sub" formatted="false">Fecho automático, modo por vidro</string>
+    <string name="prf_title" formatted="false">Perfis de condução</string>
+    <string name="prf_custom_items" formatted="false">Itens Personalizado (potência, direção)</string>
+    <string name="prf_power" formatted="false">Potência</string>
+    <string name="prf_steer" formatted="false">Direção</string>
+    <string name="prf_assist" formatted="false">Assistência</string>
+    <string name="prf_default_name">Perfil %d</string>
+    <string name="prf_pick_msg" formatted="false">Aplica-se logo, só com o carro parado</string>
+    <string name="prf_applying" formatted="false">A aplicar o perfil…</string>
+    <string name="prf_applied" formatted="false">Perfil aplicado</string>
+    <string name="prf_stopped" formatted="false">O perfil só se aplica com o carro parado: interrompido</string>
+    <string name="prf_busy" formatted="false">Já está a ser aplicado um perfil</string>
+    <string name="prf_partial" formatted="false">Alguns itens não mudaram: o carro não os aceitou</string>
+    <string name="prf_apply" formatted="false">Aplicar</string>
+    <string name="prf_edit" formatted="false">Editar</string>
+    <string name="prf_new" formatted="false">Novo perfil</string>
+    <string name="prf_new_sub">Até %d perfis, por exemplo Cidade, Autoestrada, Inverno ou um por condutor</string>
+    <string name="prf_add" formatted="false">Adicionar</string>
+    <string name="prf_none" formatted="false">Nenhum</string>
+    <string name="prf_empty" formatted="false">Não muda nada</string>
+    <string name="prf_is_start" formatted="false">Ao arrancar</string>
+    <string name="prf_has_phone" formatted="false">associado a um telefone</string>
+    <string name="prf_hint" formatted="false">À mão (aqui ou no grupo Condução da barra) um perfil só se aplica com o carro parado. Sozinho (ao arrancar ou quando se liga um telefone associado) só se as definições de arranque acima estiverem ligadas, e só em P. Ordem: à mão, telefone, arranque: um automático nunca se sobrepõe a um escolhido mais acima no mesmo arranque.</string>
+    <string name="prf_start" formatted="false">Perfil ao arrancar</string>
+    <string name="prf_start_sub" formatted="false">O modo e a regeneração do perfil ganham aos de cima. Um telefone associado a um perfil, ligado ao arrancar, tem prioridade.</string>
+    <string name="prf_back" formatted="false">Voltar</string>
+    <string name="prf_back_sub" formatted="false">As alterações já estão guardadas</string>
+    <string name="prf_name" formatted="false">Nome</string>
+    <string name="prf_rename" formatted="false">Renomear</string>
+    <string name="prf_phone" formatted="false">Telefone</string>
+    <string name="prf_phone_linked_now">Associado a %s, ligado agora</string>
+    <string name="prf_phone_linked" formatted="false">Associado a um telefone: aplica-se quando se liga</string>
+    <string name="prf_phone_can_link">Ligado agora: %s</string>
+    <string name="prf_phone_none" formatted="false">Nenhum telefone ligado agora: ligue-o para o associar ao perfil</string>
+    <string name="prf_phone_link" formatted="false">Associar</string>
+    <string name="prf_phone_unlink" formatted="false">Remover</string>
+    <string name="prf_delete" formatted="false">Eliminar perfil</string>
+    <string name="prf_editor_hint" formatted="false">Potência e direção só contam com o modo Personalizado. Cada item é relido depois do comando: o registo diz o que mudou.</string>
+    <string name="qd_title" formatted="false">Desembaciamento rápido</string>
+    <string name="qd_left">Ligado · %d min</string>
+    <string name="qd_busy" formatted="false">Um momento: o desembaciamento rápido ainda está a enviar comandos</string>
     <string name="cam360_auto" formatted="false">Automática</string>
     <string name="chk_reverse" formatted="false">Câmara em marcha-atrás</string>
     <string name="set_weather" formatted="false">Meteorologia junto à temperatura</string>

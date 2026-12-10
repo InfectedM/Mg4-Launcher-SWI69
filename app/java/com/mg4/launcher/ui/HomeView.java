@@ -3184,6 +3184,48 @@ public final class HomeView extends LinearLayout {
         return v == 1 ? "ACC" : v == 2 ? "TJA" : v == 4 ? "OFF" : "—";
     }
 
+    /** Phase 5: Custom power (car values 2 Eco, 3 Normal, 4 Sport). */
+    static String powerName(int v) {
+        return v == 2 ? "Eco" : v == 3 ? "Normal" : v == 4 ? "Sport" : "—";
+    }
+
+    /** Phase 5: Custom steering (car values 1 Comfort, 2 Normal, 3 Sport). */
+    static String steerName(int v) {
+        return v == 1 ? "Comfort" : v == 2 ? "Normal" : v == 3 ? "Sport" : "—";
+    }
+
+    /** Phase 5: Custom power / steering tile (only with the car stopped and in Custom). */
+    private void customTap(int item) {
+        if (!VehicleClient.stopped()) {
+            android.widget.Toast.makeText(getContext(), L.s(R.string.drive_stopped), android.widget.Toast.LENGTH_LONG).show();
+            return;
+        }
+        vehicle.cycleCustom(item);
+    }
+
+    /** Phase 5: choice of a drive profile from the Driving group, applied right away (car stopped). */
+    private void pickProfile() {
+        if (popup != null) popup.close();
+        java.util.List<com.mg4.launcher.svc.DriveProfiles.Profile> list = com.mg4.launcher.svc.DriveProfiles.load(getContext());
+        if (list.isEmpty()) return;
+        String[] names = new String[list.size()];
+        for (int i = 0; i < list.size(); i++)
+            names[i] = com.mg4.launcher.svc.DriveProfiles.title(list.get(i), L.f(R.string.prf_default_name, i + 1));
+        Confirm.pick(host.overlay(), t, L.s(R.string.prf_title), L.s(R.string.prf_pick_msg), names,
+                com.mg4.launcher.svc.DriveProfiles.lastApplied(), L.s(R.string.btn_cancel), i -> profileApply(getContext(), i));
+    }
+
+    /** Applies a profile by hand and says how it went (also used by the settings). */
+    static void profileApply(Context c, int idx) {
+        Context app = c.getApplicationContext();
+        android.widget.Toast.makeText(app, L.s(R.string.prf_applying), android.widget.Toast.LENGTH_SHORT).show();
+        com.mg4.launcher.svc.DriveProfiles.apply(app, idx, com.mg4.launcher.svc.DriveProfiles.WHY_MANUAL, (ok, why) -> {
+            int msg = ok ? R.string.prf_applied : "moving".equals(why) ? R.string.prf_stopped : "busy".equals(why) ? R.string.prf_busy
+                    : R.string.prf_partial;
+            android.widget.Toast.makeText(app, L.s(msg), android.widget.Toast.LENGTH_LONG).show();
+        });
+    }
+
     private void driveTap(boolean pedal) {
         if (!VehicleClient.stopped()) {
             android.widget.Toast.makeText(getContext(), L.s(R.string.drive_stopped), android.widget.Toast.LENGTH_LONG).show();
@@ -3400,6 +3442,8 @@ public final class HomeView extends LinearLayout {
         final boolean climate, drive;
         final Dimmer catcher;
         final LinearLayout card, tiles;
+        /** Phase 5: row the next tile goes into (the second row holds drive profiles and the Custom items). */
+        LinearLayout target;
         final View arrow;
         final Runnable closer = this::close;
         final java.util.List<FrameLayout> tileViews = new java.util.ArrayList<>();
@@ -3430,6 +3474,7 @@ public final class HomeView extends LinearLayout {
             card.addView(head, new LayoutParams(-1, -2));
             tiles = Ui.row(c);
             card.addView(tiles, Ui.margins(new LayoutParams(-2, -2), 0, dp(24), 0, 0));
+            target = tiles;
             buildTiles(c);
             arrow = new View(c) {
                 final android.graphics.Paint ap = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
@@ -3475,10 +3520,28 @@ public final class HomeView extends LinearLayout {
                 // TODO(phase 3): battery heating key in the quick menu.
                 if (DriveItems.shown(prefs, s, Prefs.DRV_BAT_HEAT)) addTile(c, "bheat", null, R.drawable.ic_battery_heat, L.s(R.string.tile_bat_heat),
                         v -> DriveItems.toggleBatteryHeat(getContext(), vehicle, "driving tile"));
+                // phase 5 (upstream 0.5.0): second row with the drive profiles and, in Custom, power and steering
+                boolean prof = DriveItems.shown(prefs, s, Prefs.DRV_PROFILES), cust = DriveItems.shown(prefs, s, Prefs.DRV_CUSTOM);
+                if (prof || cust) {
+                    LinearLayout row2 = Ui.row(c);
+                    card.addView(row2, Ui.margins(new LayoutParams(-2, -2), 0, dp(20), 0, 0));
+                    target = row2;
+                    if (prof) addTile(c, "profile", null, R.drawable.ic_car, L.s(R.string.prf_title), v -> pickProfile());
+                    if (cust && s.powertrain >= 0) addTile(c, "power", null, R.drawable.ic_power, L.s(R.string.prf_power),
+                            v -> customTap(VehicleClient.ITEM_POWER));
+                    if (cust && s.steering >= 0) addTile(c, "steer", null, R.drawable.ic_steering, L.s(R.string.prf_steer),
+                            v -> customTap(VehicleClient.ITEM_STEER));
+                    target = tiles;
+                }
             } else if (climate) {
                 addTile(c, "ac", "A/C", 0, L.s(R.string.ac_desc), v -> vehicle.toggleAc());
                 addTile(c, "auto", "AUTO", 0, L.s(R.string.tile_auto), v -> vehicle.toggleAuto());
                 if (s.loopMode >= 0) addTile(c, "recirc", null, recircRes(s.loopMode), L.s(R.string.tile_recirc), v -> vehicle.toggleRecirc());
+                // phase 5 (upstream 1.3.0 point 5): quick defrost, also while driving (ordinary climate commands)
+                if (s.defrostOn >= 0) addTile(c, "quick", null, R.drawable.climate_defrost_front, L.s(R.string.qd_title), v -> {
+                    if (!com.mg4.launcher.svc.QuickDefrost.toggle(getContext()))
+                        android.widget.Toast.makeText(getContext(), L.s(R.string.qd_busy), android.widget.Toast.LENGTH_SHORT).show();
+                });
             } else {
                 // 0.9.6: tiles in the physical order of the seats (left, wheel, right). With right-hand drive the driver
                 // is on the right seat: the labels change, not the commands (each tile controls the seat in front of it).
@@ -3523,7 +3586,7 @@ public final class HomeView extends LinearLayout {
             st.setGravity(Gravity.CENTER);
             col.addView(st, Ui.margins(new LayoutParams(w - dp(10), -2), 0, dp(4), 0, 0));
             LinearLayout notches = Ui.row(c);
-            if (!climate || id.equals("pedal") || id.equals("mode") || id.equals("regen")) {
+            if (!climate || id.equals("pedal") || id.equals("mode") || id.equals("regen") || id.equals("power") || id.equals("steer")) {
                 int n = id.equals("wheel") ? 1 : 3;
                 for (int i = 0; i < n; i++) {
                     View d = new View(c);
@@ -3534,7 +3597,7 @@ public final class HomeView extends LinearLayout {
             FrameLayout.LayoutParams flp = new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER);
             f.addView(col, flp);
             f.setTag(new Object[]{id, main, nm, st, notches});
-            tiles.addView(f, Ui.margins(new LayoutParams(w, h), tileViews.isEmpty() ? 0 : dp(20), 0, 0, 0));
+            target.addView(f, Ui.margins(new LayoutParams(w, h), target.getChildCount() == 0 ? 0 : dp(20), 0, 0, 0));
             tileViews.add(f);
         }
 
@@ -3554,6 +3617,10 @@ public final class HomeView extends LinearLayout {
                     case "mode": state = s.driveMode < 0 ? -1 : 0; level = modeNotches(s.driveMode); break;
                     case "regen": state = s.regen < 0 ? -1 : 0; level = regenNotches(s.regen); break;
                     case "bheat": state = s.batHeat; break;
+                    case "power": state = s.powertrain < 0 ? -1 : 0; level = s.powertrain - 1; break;   // 2 Eco 1 tick … 4 Sport 3
+                    case "steer": state = s.steering < 0 ? -1 : 0; level = s.steering; break;            // 1 Comfort … 3 Sport
+                    case "profile": state = 0; break;
+                    case "quick": state = com.mg4.launcher.svc.QuickDefrost.active() ? 1 : 0; break;
                     case "wheel": state = s.wheelHeat; level = s.wheelHeat > 0 ? 1 : 0; break;
                     default:
                         level = id.equals("seatL") ? s.seatLeft : s.seatRight;
@@ -3576,6 +3643,10 @@ public final class HomeView extends LinearLayout {
                 if (state >= 0 && id.equals("pedal")) stateText = pedalName(s.pedal);
                 if (state >= 0 && id.equals("mode")) stateText = modeName(s.driveMode);
                 if (state >= 0 && id.equals("regen")) stateText = regenLabel(s.regen);
+                if (state >= 0 && id.equals("power")) stateText = powerName(s.powertrain);
+                if (state >= 0 && id.equals("steer")) stateText = steerName(s.steering);
+                if (id.equals("profile")) stateText = com.mg4.launcher.svc.DriveProfiles.lastAppliedName();
+                if (id.equals("quick") && on) stateText = L.f(R.string.qd_left, com.mg4.launcher.svc.QuickDefrost.minutesLeft());
                 st.setText(stateText);
                 android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
                 g.setCornerRadius(rad);

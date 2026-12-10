@@ -440,7 +440,9 @@ public final class Prefs {
     /** Items of the Driving group, in their order; ids match the group tiles. */
     public static final String DRV_LKA = "lka", DRV_OPD = "opd", DRV_ACC = "acc", DRV_PEDAL = "pedal", DRV_MODE = "mode",
             DRV_REGEN = "regen", DRV_BAT_HEAT = "bheat";
-    public static final String[] DRV_ALL = {DRV_LKA, DRV_OPD, DRV_ACC, DRV_PEDAL, DRV_MODE, DRV_REGEN, DRV_BAT_HEAT};
+    /** Phase 5: Custom mode items (power, steering) and the drive profiles button. */
+    public static final String DRV_CUSTOM = "custom", DRV_PROFILES = "profiles";
+    public static final String[] DRV_ALL = {DRV_LKA, DRV_OPD, DRV_ACC, DRV_PEDAL, DRV_MODE, DRV_REGEN, DRV_BAT_HEAT, DRV_CUSTOM, DRV_PROFILES};
 
     /** Driving group items the user hid (all shown by default; an item added later appears by itself). */
     public Set<String> driveItemsHidden() {
