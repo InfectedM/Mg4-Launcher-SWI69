@@ -258,6 +258,15 @@ public final class VehicleClient {
         }
     };
 
+    /** Phase 5 (full diagnostics): sub-service of the hub by code, null if unavailable (read-only use). */
+    public IBinder subService(int code) {
+        try {
+            return sub(code);
+        } catch (Throwable e) {
+            return null;
+        }
+    }
+
     private IBinder sub(int code) throws RemoteException {
         synchronized (subs) {
             IBinder b = subs.get(code);
@@ -623,6 +632,9 @@ public final class VehicleClient {
             s.readySource = "SENSOR_EPTRDY error " + e.getClass().getSimpleName();
         }
         Diag.putQuiet("car.ready", "ready " + s.ready + " (" + s.readySource + ") · gear " + gearName(s.gear));
+        // phase 5 (upstream 0.5.4): black box, only changes of gear, speed (to 10 km/h), READY and ignition
+        int ign = readIgnition();
+        BlackBox.vehicle(s.gear, s.speedKmh, s.ready, ign == Integer.MIN_VALUE ? -1 : ign);
     }
 
     /** Gear name from the car state service, for the logs. */

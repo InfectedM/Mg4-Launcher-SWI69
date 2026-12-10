@@ -119,7 +119,10 @@ public final class StartGuard {
     }
 
     public static synchronized void markProcess() {
-        if (tProcess < 0) tProcess = Process.getStartElapsedRealtime();
+        if (tProcess < 0) {
+            tProcess = Process.getStartElapsedRealtime();
+            BootLog.markAt("launcher", tProcess, null);   // phase 5: boot timeline
+        }
     }
 
     public static synchronized void markA11y() {

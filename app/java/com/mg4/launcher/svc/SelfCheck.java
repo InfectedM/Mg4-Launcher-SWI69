@@ -20,7 +20,18 @@ import java.util.List;
  * keys test (which asks to press a key).
  */
 public final class SelfCheck {
-    public static final int OK = 1, FAIL = 0, ABSENT = -1, SKIPPED = -2;
+    public static final int OK = 1, FAIL = 0, ABSENT = -1, SKIPPED = -2, WAITING = -3;
+    /**
+     * Phase 5 (upstream 0.4.7, from SWI68 1.0.7): tests that depend on the network or the car services. Right after
+     * power-on they are not ready yet: instead of ✗ the row shows "waiting" and is retried every 3 s until 120 s from the
+     * launcher start (or the screen wake-up). Only after that, ✗.
+     */
+    private static final java.util.Set<String> WAIT_KEYS = new java.util.HashSet<>(java.util.Arrays.asList(
+            "vehicle", "climate", "radio", "media", "bms", "carplayAA", "tempOutside", "tempInside", "lights", "ready",
+            "stations", "update", "notices"));
+    private static final long READY_WAIT_MS = 120_000, RETRY_MS = 3000;
+    /** Phase 5 (upstream 0.4.9): tests that, if still unreadable after the wait, become "not available", not ✗. */
+    private static final java.util.Set<String> SOFT_KEYS = new java.util.HashSet<>(java.util.Arrays.asList("tempInside", "lights"));
 
     public static final class Item {
         public final String key;
@@ -30,6 +41,8 @@ public final class SelfCheck {
         public String detail = "";
         /** Word-free detail (numbers, °C, ports) shown on screen next to the translated sentence. */
         public String shown = "";
+        /** Phase 5 (upstream 0.4.8): on-screen phrase instead of the status one (0 = the status one), e.g. "Not tested". */
+        public int phrase;
 
         Item(String key, int label) {
             this.key = key;
@@ -37,7 +50,7 @@ public final class SelfCheck {
         }
 
         public String mark() {
-            return status == OK ? "✓" : status == FAIL ? "✗" : "—";
+            return status == OK ? "✓" : status == FAIL ? "✗" : status == WAITING ? "…" : "—";
         }
     }
 
@@ -72,6 +85,15 @@ public final class SelfCheck {
         return running;
     }
 
+    /** Phase 5: the clients already connected by MainActivity (full diagnostics, read only). */
+    public static VehicleClient vehicle() {
+        return vehicle;
+    }
+
+    static MediaClient media() {
+        return media;
+    }
+
     /** List of tests, in the order they appear on screen. */
     public static List<Item> items() {
         List<Item> l = new ArrayList<>();
@@ -101,6 +123,11 @@ public final class SelfCheck {
         l.add(new Item("wirelessCharge", R.string.chk_wireless));
         l.add(new Item("reverse", R.string.chk_reverse));
         l.add(new Item("powerOff", R.string.chk_power));
+        // phase 5 (upstream 0.5.4-0.7.0): start before unlock, black box, permissions, ADB debugging with MG4 ADB
+        l.add(new Item("unlockBoot", R.string.chk_unlock_boot));
+        l.add(new Item("blackBox", R.string.chk_black_box));
+        l.add(new Item("permissions", R.string.chk_permissions));
+        l.add(new Item("debugAdb", R.string.chk_debug_adb));
         return l;
     }
 
@@ -109,20 +136,50 @@ public final class SelfCheck {
      * Progress can be null (silent check after an update).
      */
     public static void run(Context ctx, boolean interactive, Progress p) {
+        run(ctx, interactive, p, null);
+    }
+
+    /** why: where the check starts from, for the log (null = from the settings / after the update). */
+    public static void run(Context ctx, boolean interactive, Progress p, String why) {
         if (running) return;
         running = true;
         Context c = ctx.getApplicationContext();
         List<Item> items = items();
         new Thread(() -> {
             try {
-                Diag.put("selfcheck.start", (interactive ? "from settings" : "automatic after update") + " · "
+                Diag.put("selfcheck.start", (why != null ? why : interactive ? "from settings" : "automatic after update") + " · "
                         + new java.text.SimpleDateFormat("dd/MM HH:mm:ss", java.util.Locale.ITALY).format(new java.util.Date()));
+                // phase 5: 120 s from the launcher start or from the last power-on (screen wake-up), the most recent
+                long deadline = Math.max(android.os.Process.getStartElapsedRealtime(), BootLog.powerOnAt()) + READY_WAIT_MS;
                 for (Item it : items) {
-                    try {
-                        check(c, it, interactive, p);
-                    } catch (Throwable e) {
-                        it.status = FAIL;
-                        it.detail = "error " + e.getClass().getSimpleName();
+                    long t0 = android.os.SystemClock.elapsedRealtime();
+                    boolean waited = false;
+                    while (true) {
+                        try {
+                            check(c, it, interactive, p);
+                        } catch (InterruptedException e) {
+                            throw e;
+                        } catch (Throwable e) {
+                            it.status = FAIL;
+                            it.detail = "error " + e.getClass().getSimpleName();
+                        }
+                        boolean canWait = it.status == FAIL && WAIT_KEYS.contains(it.key)
+                                && android.os.SystemClock.elapsedRealtime() + RETRY_MS < deadline;
+                        if (!canWait) break;
+                        waited = true;
+                        String last = it.detail;
+                        set(it, WAITING, "waiting (" + last + ")", "");
+                        if (p != null) main.post(() -> p.onItem(it));
+                        Thread.sleep(RETRY_MS);
+                    }
+                    long sec = (android.os.SystemClock.elapsedRealtime() - t0) / 1000;
+                    if (waited) it.detail += it.status == FAIL ? " · still so after " + sec + " s of waiting (120 s from the start)"
+                            : " · ready after " + sec + " s of waiting";
+                    // upstream 0.4.9: inside temperature and lights still unreadable after the wait: the car does not
+                    // expose them (or not here). "Not available", not an error: they do not count in the summary
+                    if (it.status == FAIL && SOFT_KEYS.contains(it.key)) {
+                        it.status = ABSENT;
+                        it.detail = "not available on this car · " + it.detail;
                     }
                     Diag.put("selfcheck." + it.key, it.mark() + " " + it.detail);
                     if (p != null) main.post(() -> p.onItem(it));
@@ -136,6 +193,8 @@ public final class SelfCheck {
                 Diag.put("selfcheck.summary", ok + " ok · " + fail + " errors · " + absent + " absent");
                 int o = ok, f = fail, a = absent;
                 if (p != null) main.post(() -> p.onDone(items, o, f, a));
+            } catch (InterruptedException e) {
+                Diag.put("selfcheck.summary", "interrupted");
             } finally {
                 running = false;
             }
@@ -243,6 +302,13 @@ public final class SelfCheck {
             }
             case "lights": {
                 // 1.0.4 (point B): the interactive test asks to turn on the position lights within 10 s
+                // phase 5 (upstream 0.4.9): the lights service may not be ready yet: re-read for 10 s before saying
+                // anything; still unreadable = FAIL (the common wait retries up to 120 s), then "not available"
+                for (int sec = 0; sec < 10 && VehicleClient.lights() < 0; sec++) {
+                    if (v != null) v.refreshLightsNow();
+                    if (VehicleClient.lights() >= 0) break;
+                    Thread.sleep(1000);
+                }
                 if (VehicleClient.lights() < 0) {
                     set(it, FAIL, "headlights unreadable · " + VehicleClient.lightsDescription(), "");
                     break;
@@ -260,7 +326,9 @@ public final class SelfCheck {
                     seenOn = VehicleClient.lights() == 1;
                 }
                 if (p != null) main.post(() -> p.onLightsCountdown(0));
-                set(it, seenOn ? OK : FAIL, (seenOn ? "switch-on seen" : "no switch-on seen in 10 s") + " · "
+                // phase 5 (upstream 0.4.8): lights not turned on within 10 s = test not done, not an error
+                if (!seenOn) it.phrase = R.string.chk_lights_not_tested;
+                set(it, seenOn ? OK : SKIPPED, (seenOn ? "switch-on seen" : "not tested (lights not turned on in 10 s)") + " · "
                         + VehicleClient.lightsDescription(), "");
                 break;
             }
@@ -301,7 +369,7 @@ public final class SelfCheck {
             }
             case "stations": {
                 if (m == null || !m.radioLinked()) {
-                    set(it, FAIL, "radio service not connected", "");
+                    set(it, FAIL, "radio service not connected yet", "");   // waited for (WAIT_KEYS) up to 120 s
                     break;
                 }
                 // 1.0.4 (point C2): the list may arrive after the check starts: wait up to 30 s
@@ -316,7 +384,8 @@ public final class SelfCheck {
                 int f = ms.favorites == null ? 0 : ms.favorites.size();
                 String listing = Diag.value("radio.list");
                 if (n > 0 || f > 0) set(it, OK, n + " stations · " + f + " favorites · " + listing, String.valueOf(Math.max(n, f)));
-                else set(it, FAIL, "no stations received (open the Radio and run a scan) · " + listing, "0");
+                // phase 5 (upstream 0.4.7): empty list = no saved station (or radio not fully started): never ✗
+                else set(it, SKIPPED, "no saved station (or list not arrived yet: open the Radio and run a scan) · " + listing, "0");
                 break;
             }
             case "wheelKeys": {
@@ -415,17 +484,96 @@ public final class SelfCheck {
             case "update":
             case "notices": {
                 String[] r = remote();
+                // phase 5 (upstream 0.4.9): without internet it is not a launcher fault → "—"; ✗ only with internet
+                boolean net = online(c);
                 if ("update".equals(it.key)) {
                     if (r[0] != null) set(it, OK, "latest.json read: version " + r[0], r[0]);
-                    else set(it, FAIL, "latest.json unreachable (no internet?)", "");
+                    else set(it, net ? FAIL : ABSENT, net ? "latest.json not read with internet available" : "no internet: latest.json not read", "");
                 } else {
                     if (r[1] != null) set(it, OK, "notices.json read: " + r[1] + " notices", r[1]);
-                    else set(it, FAIL, "notices.json not read (no internet?)", "");
+                    else set(it, net ? FAIL : ABSENT, net ? "notices.json not read with internet available" : "no internet: notices.json not read", "");
                 }
+                break;
+            }
+            case "unlockBoot": {
+                // phase 5 (upstream 0.5.4/0.6.0): no launcher crash before unlock (preferences read too early). Only
+                // crashes AFTER the installation of the current version count; lines with the clock not set (start of
+                // this boot) count only if this version was already installed before this Android start
+                long inst = installTime(c);
+                boolean before = inst > 0 && inst < CrashLog.bootWall();
+                int n = 0, old = 0;
+                boolean inLauncher = false;
+                for (CrashLog.Line ln : CrashLog.since(CrashLog.bootWall() - 60_000)) {
+                    boolean mine = ln.unsetClock() ? before : inst <= 0 || ln.at >= inst;
+                    if (ln.text.contains("FATAL EXCEPTION")) inLauncher = false;
+                    else if (ln.text.contains("Process: " + c.getPackageName() + ",")) inLauncher = true;
+                    else if (inLauncher && ln.text.contains("credential encrypted storage")) {
+                        if (mine) n++;
+                        else old++;
+                        inLauncher = false;
+                    }
+                }
+                String oldTxt = old > 0 ? " · " + old + " crashes of the previous version (not counted)" : "";
+                set(it, n == 0 ? OK : FAIL, (n == 0 ? "no crash before unlock with this version"
+                        : n + " crashes before unlock with this version (preferences read too early)") + oldTxt, String.valueOf(n));
+                break;
+            }
+            case "permissions": {
+                // phase 5 (upstream 0.5.4): same rule as the full diagnostics: missing app or optional permission is not an error
+                String miss = DeepCheck.missingRequired(c);
+                set(it, miss.isEmpty() ? OK : FAIL, miss.isEmpty() ? "all the needed ones granted (optional ones and those of missing apps do not count)"
+                        : "missing: " + miss, "");
+                break;
+            }
+            case "blackBox": {
+                String err = BlackBox.writeError();
+                String prev = "previous run: " + BlackBox.prevEnd() + (BlackBox.prevWhen().isEmpty() ? "" : " (" + BlackBox.prevWhen() + ")");
+                if (err != null) {
+                    set(it, FAIL, "cannot write: " + err + " · " + prev, "");
+                    break;
+                }
+                // upstream 0.6.1: hint rule (car moving yes, in P and stopped or data not valid no)
+                String rule = BlackBox.ruleCheck();
+                if (rule != null) {
+                    set(it, FAIL, "wrong hint rule: " + rule + " · " + prev, "");
+                    break;
+                }
+                prev += " · hint rule ok (in P and stopped or data not valid: no alarm)";
+                // upstream 0.6.8: also whether the causes saved by Android (DropBox, last_kmsg, pstore) are readable
+                set(it, OK, "writing (local only) · " + (BlackBox.size() / 1024) + " kB of 128 · " + prev
+                        + (BlackBox.END_CRASH.equals(BlackBox.prevEnd()) ? " ⚠" : "") + " · Android causes: " + AndroidCause.check(c),
+                        BlackBox.size() / 1024 + " kB");
+                break;
+            }
+            case "debugAdb": {
+                // phase 5 (upstream 0.7.0): read only, state() only, never usb/wifi; absent if MG4 ADB missing or item off
+                Object[] r = AdbClient.check(c, AdbClient.itemOn(c));
+                set(it, r[0] == null ? ABSENT : (Boolean) r[0] ? OK : FAIL, (String) r[1], "");
                 break;
             }
             default:
                 set(it, SKIPPED, "", "");
+        }
+    }
+
+    /** Phase 5: time of the installation or last update of the launcher (0 if unreadable). */
+    static long installTime(Context c) {
+        try {
+            return c.getPackageManager().getPackageInfo(c.getPackageName(), 0).lastUpdateTime;
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    /** Phase 5: network with internet validated by the system. */
+    static boolean online(Context c) {
+        try {
+            android.net.ConnectivityManager cm = (android.net.ConnectivityManager) c.getSystemService(Context.CONNECTIVITY_SERVICE);
+            android.net.Network n = cm == null ? null : cm.getActiveNetwork();
+            android.net.NetworkCapabilities nc = n == null ? null : cm.getNetworkCapabilities(n);
+            return nc != null && nc.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+        } catch (Throwable e) {
+            return true;   // when in doubt a real error is not hidden
         }
     }
 
@@ -435,7 +583,9 @@ public final class SelfCheck {
     /** latest.json and notices.json read once per check (read only). */
     private static synchronized String[] remote() {
         long now = android.os.SystemClock.uptimeMillis();
-        if (remoteCache == null || now - remoteAt > 30_000) {
+        // phase 5: a failed read is retried (the waiting loop calls this again every 3 s)
+        boolean failed = remoteCache != null && (remoteCache[0] == null || remoteCache[1] == null);
+        if (remoteCache == null || failed || now - remoteAt > 30_000) {
             remoteCache = Updater.probeRemote();
             remoteAt = now;
         }
