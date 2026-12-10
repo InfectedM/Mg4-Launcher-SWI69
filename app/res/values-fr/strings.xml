@@ -1249,5 +1249,5 @@ MG4 Radio réessaie seule dans quelques secondes.</string>
     <string name="nrg_sec_stats_sub" formatted="false">Exporter, supprimer</string>
     <string name="nrg_chk" formatted="false">Écran énergie</string>
     <string name="nrg_a11y_desc" formatted="false">Ouvre les écrans climat et énergie intégrés quand l\'appli climat ou l\'appli Énergie d\'origine s\'ouvre. Détecte l\'appli au premier plan et ferme le panneau que le système ouvre quand la climatisation s\'allume.</string>
-    <string name="guard_desc" formatted="false">Ouvre les écrans climat et énergie intégrés quand l\'appli climat ou l\'appli Énergie d\'origine s\'ouvre. Détecte l\'appli au premier plan et ferme le panneau que le système ouvre quand la climatisation s\'allume. Ouvre MG4 Radio quand l\'appli radio d\'origine s\'ouvre, seulement après une vérification réussie. Lit seulement l\'appli au premier plan.</string>
+    <string name="guard_desc" formatted="false">Ouvre les écrans intégrés de climatisation, d\'énergie et de radio quand l\'app d\'origine de climatisation, Énergie ou radio s\'ouvre (énergie et radio seulement après une vérification réussie). Ferme aussi le panneau que le système ouvre quand la climatisation s\'allume. Lit seulement quelle app est au premier plan, jamais le contenu de l\'écran.</string>
 </resources>

@@ -1249,5 +1249,5 @@ MG4 Radio birkaç saniye içinde kendisi yeniden dener.</string>
     <string name="nrg_sec_stats_sub" formatted="false">Dışa aktar, sil</string>
     <string name="nrg_chk" formatted="false">Enerji ekranı</string>
     <string name="nrg_a11y_desc" formatted="false">Orijinal klima veya Enerji uygulaması açıldığında yerleşik klima ve enerji ekranlarını açar. Ön plandaki uygulamayı okur ve klima açıldığında sistemin açtığı paneli kapatır.</string>
-    <string name="guard_desc" formatted="false">Orijinal klima veya Enerji uygulaması açıldığında yerleşik klima ve enerji ekranlarını açar. Ön plandaki uygulamayı okur ve klima açıldığında sistemin açtığı paneli kapatır. Orijinal radyo uygulaması açıldığında, yalnızca başarılı bir kontrolden sonra MG4 Radio\'yu açar. Yalnızca ön plandaki uygulamayı okur.</string>
+    <string name="guard_desc" formatted="false">Orijinal klima, Enerji veya radyo uygulaması açıldığında yerleşik klima, enerji ve radyo ekranlarını açar (enerji ve radyo yalnızca başarılı bir kontrolden sonra). Klima açıldığında sistemin açtığı paneli de kapatır. Yalnızca hangi uygulamanın ön planda olduğunu okur, ekran içeriğini asla okumaz.</string>
 </resources>

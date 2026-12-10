@@ -1249,5 +1249,5 @@ MG4 Radio versucht es in wenigen Sekunden erneut.</string>
     <string name="nrg_sec_stats_sub" formatted="false">Exportieren, löschen</string>
     <string name="nrg_chk" formatted="false">Energie-Bildschirm</string>
     <string name="nrg_a11y_desc" formatted="false">Öffnet die integrierten Klima- und Energie-Bildschirme, wenn die Original-Klima-App oder Energie-App geöffnet wird. Erkennt die App im Vordergrund und schließt das Feld, das das System beim Einschalten der Klimaanlage öffnet.</string>
-    <string name="guard_desc" formatted="false">Öffnet die integrierten Klima- und Energie-Bildschirme, wenn die Original-Klima-App oder Energie-App geöffnet wird. Erkennt die App im Vordergrund und schließt das Feld, das das System beim Einschalten der Klimaanlage öffnet. Öffnet MG4 Radio, wenn die Original-Radio-App geöffnet wird, erst nach erfolgreicher Prüfung. Liest nur, welche App im Vordergrund ist.</string>
+    <string name="guard_desc" formatted="false">Öffnet die integrierten Klima-, Energie- und Radiobildschirme, wenn die originale Klima-, Energie- oder Radio-App geöffnet wird (Energie und Radio erst nach einer erfolgreichen Prüfung). Schließt außerdem das Panel, das das System beim Einschalten der Klimaanlage öffnet. Liest nur, welche App im Vordergrund ist, nie den Bildschirminhalt.</string>
 </resources>

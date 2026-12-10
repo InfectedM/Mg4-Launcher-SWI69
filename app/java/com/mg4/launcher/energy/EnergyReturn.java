@@ -42,6 +42,9 @@ final class EnergyReturn {
         }
         String orig = EnergyGuard.ORIG_PKG;
         if (caller != null && caller.equals(orig)) caller = null;
+        // put in place of the original by ClimateGuard: the referrer is our own package (the service), not the app
+        // that was in front, so it must not send the closing back to the launcher home
+        if (fromOriginal) caller = null;
         // opened by a launcher button: the launcher is the caller (same package), back to the home task
         if (caller != null) {
             from = caller;

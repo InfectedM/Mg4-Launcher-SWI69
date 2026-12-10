@@ -1249,5 +1249,5 @@ MG4 Radio retries by itself in a few seconds.</string>
     <string name="nrg_sec_stats_sub" formatted="false">Export, delete</string>
     <string name="nrg_chk" formatted="false">Energy screen</string>
     <string name="nrg_a11y_desc" formatted="false">Opens the built-in climate and energy screens when the original climate or Energy app is opened. It reads which app is in the foreground and closes the panel the system opens when the climate turns on.</string>
-    <string name="guard_desc" formatted="false">Opens the built-in climate and energy screens when the original climate or Energy app is opened. It reads which app is in the foreground and closes the panel the system opens when the climate turns on. Opens MG4 Radio when the original radio app is opened, only after a successful check. It only reads which app is in the foreground.</string>
+    <string name="guard_desc" formatted="false">Opens the built-in climate, energy and radio screens when the original climate, Energy or radio app is opened (energy and radio only after a successful check). It also closes the panel the system opens when the climate turns on. It only reads which app is in the foreground, never the screen content.</string>
 </resources>

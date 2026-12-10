@@ -914,9 +914,17 @@ def main():
         S["nrg_" + k] = tuple(v[:BASE])
         PL["nrg_" + k] = v[BASE]
     # guard_desc = description of the single accessibility service (ClimateGuard) that replaces the original
-    # climate, Energy and radio apps: the energy text covers climate + energy, the radio text is appended
-    S["guard_desc"] = tuple(NRG["a11y_desc"][i] + " " + RD["a11y_desc"][i] for i in range(BASE))
-    PL["guard_desc"] = NRG["a11y_desc"][BASE] + " " + RD["a11y_desc"][BASE]
+    # climate, Energy and radio apps with the built-in screens
+    S["guard_desc"] = (
+        "Apre le schermate integrate di clima, energia e radio quando si apre l'app originale del clima, Energia o della radio (energia e radio solo dopo una verifica riuscita). Chiude anche il pannello che il sistema apre quando si accende il clima. Legge solo quale app è in primo piano, mai il contenuto dello schermo.",
+        "Opens the built-in climate, energy and radio screens when the original climate, Energy or radio app is opened (energy and radio only after a successful check). It also closes the panel the system opens when the climate turns on. It only reads which app is in the foreground, never the screen content.",
+        "Abre las pantallas integradas de clima, energía y radio cuando se abre la app original de clima, Energía o radio (energía y radio solo tras una comprobación correcta). También cierra el panel que el sistema abre al encenderse el clima. Solo lee qué app está en primer plano, nunca el contenido de la pantalla.",
+        "Öffnet die integrierten Klima-, Energie- und Radiobildschirme, wenn die originale Klima-, Energie- oder Radio-App geöffnet wird (Energie und Radio erst nach einer erfolgreichen Prüfung). Schließt außerdem das Panel, das das System beim Einschalten der Klimaanlage öffnet. Liest nur, welche App im Vordergrund ist, nie den Bildschirminhalt.",
+        "Abre os ecrãs integrados de clima, energia e rádio quando se abre a app original de climatização, Energia ou rádio (energia e rádio só depois de uma verificação bem-sucedida). Também fecha o painel que o sistema abre quando a climatização liga. Lê apenas qual app está em primeiro plano, nunca o conteúdo do ecrã.",
+        "Ouvre les écrans intégrés de climatisation, d'énergie et de radio quand l'app d'origine de climatisation, Énergie ou radio s'ouvre (énergie et radio seulement après une vérification réussie). Ferme aussi le panneau que le système ouvre quand la climatisation s'allume. Lit seulement quelle app est au premier plan, jamais le contenu de l'écran.",
+        "Orijinal klima, Enerji veya radyo uygulaması açıldığında yerleşik klima, enerji ve radyo ekranlarını açar (enerji ve radyo yalnızca başarılı bir kontrolden sonra). Klima açıldığında sistemin açtığı paneli de kapatır. Yalnızca hangi uygulamanın ön planda olduğunu okur, ekran içeriğini asla okumaz.",
+    )
+    PL["guard_desc"] = "Otwiera wbudowane ekrany klimatyzacji, energii i radia, gdy otwierana jest oryginalna aplikacja klimatyzacji, Energia lub radia (energia i radio dopiero po udanym sprawdzeniu). Zamyka też panel, który system otwiera po włączeniu klimatyzacji. Odczytuje tylko, która aplikacja jest na pierwszym planie, nigdy zawartości ekranu."
     missing = [k for k in S if k not in PL]
     if missing:
         print("Polish: %d entries fall back to English (%s)" % (len(missing), ", ".join(missing[:8])))

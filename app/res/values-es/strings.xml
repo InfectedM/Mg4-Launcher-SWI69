@@ -1249,5 +1249,5 @@ MG4 Radio lo reintenta sola en unos segundos.</string>
     <string name="nrg_sec_stats_sub" formatted="false">Exportar, borrar</string>
     <string name="nrg_chk" formatted="false">Pantalla de energía</string>
     <string name="nrg_a11y_desc" formatted="false">Abre las pantallas integradas de clima y energía cuando se abren la app de clima o la app Energía originales. Lee qué app está en primer plano y cierra el panel que el sistema abre al encender el clima.</string>
-    <string name="guard_desc" formatted="false">Abre las pantallas integradas de clima y energía cuando se abren la app de clima o la app Energía originales. Lee qué app está en primer plano y cierra el panel que el sistema abre al encender el clima. Abre MG4 Radio cuando se abre la app de radio original, solo tras una verificación correcta. Solo lee qué app está en primer plano.</string>
+    <string name="guard_desc" formatted="false">Abre las pantallas integradas de clima, energía y radio cuando se abre la app original de clima, Energía o radio (energía y radio solo tras una comprobación correcta). También cierra el panel que el sistema abre al encenderse el clima. Solo lee qué app está en primer plano, nunca el contenido de la pantalla.</string>
 </resources>

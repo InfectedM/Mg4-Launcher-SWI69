@@ -1249,5 +1249,5 @@ MG4 Radio spróbuje sama za kilka sekund.</string>
     <string name="nrg_sec_stats_sub" formatted="false">Eksport, usuwanie</string>
     <string name="nrg_chk" formatted="false">Ekran energii</string>
     <string name="nrg_a11y_desc" formatted="false">Otwiera wbudowane ekrany klimatyzacji i energii, gdy otwierana jest oryginalna aplikacja klimatyzacji lub Energia. Sprawdza, która aplikacja jest na pierwszym planie, i zamyka panel, który system otwiera po włączeniu klimatyzacji.</string>
-    <string name="guard_desc" formatted="false">Otwiera wbudowane ekrany klimatyzacji i energii, gdy otwierana jest oryginalna aplikacja klimatyzacji lub Energia. Sprawdza, która aplikacja jest na pierwszym planie, i zamyka panel, który system otwiera po włączeniu klimatyzacji. Otwiera MG4 Radio, gdy otwierana jest oryginalna aplikacja radia, tylko po udanym sprawdzeniu. Odczytuje tylko, która aplikacja jest na wierzchu.</string>
+    <string name="guard_desc" formatted="false">Otwiera wbudowane ekrany klimatyzacji, energii i radia, gdy otwierana jest oryginalna aplikacja klimatyzacji, Energia lub radia (energia i radio dopiero po udanym sprawdzeniu). Zamyka też panel, który system otwiera po włączeniu klimatyzacji. Odczytuje tylko, która aplikacja jest na pierwszym planie, nigdy zawartości ekranu.</string>
 </resources>

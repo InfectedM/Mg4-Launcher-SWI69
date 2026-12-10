@@ -202,7 +202,7 @@
             android:configChanges="uiMode|orientation|screenSize|screenLayout|keyboard|keyboardHidden|navigation|locale|layoutDirection|density|fontScale"
             android:exported="false" />
 
-        <!-- only to know when the original climate or radio app comes to the front (no screen content) and, with the
+        <!-- only to know when the original climate, Energy or radio app comes to the front (no screen content) and, with the
              climate screen in front, the steering wheel keys paired with the joystick commands -->
         <service
             android:name=".climate.ClimateGuard"
