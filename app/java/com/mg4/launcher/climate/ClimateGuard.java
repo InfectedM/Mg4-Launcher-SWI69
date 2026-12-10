@@ -300,6 +300,34 @@ public final class ClimateGuard extends AccessibilityService {
         super.onDestroy();
     }
 
+    /** Foreground events handled (phase 4: a later re-check of the panel app does not override a newer event). */
+    private volatile int fgEvents;
+
+    /**
+     * Phase 4: the window event of the app in the right panel was ignored. 0.8 s later, if that app is on the main
+     * display (stacks of display 0) and no other event came meanwhile, it counts as in front after all.
+     */
+    private void recheckEmbedded(String pkg) {
+        android.os.Handler b = bg;
+        if (b == null) return;
+        final int seen = fgEvents;
+        b.postDelayed(() -> {
+            String top = com.mg4.launcher.svc.StartGuard.topPackage(this);
+            if (!pkg.equals(top) || !com.mg4.launcher.svc.StartGuard.topIsMainDisplay()) return;
+            main.post(() -> {
+                if (seen != fgEvents || pkg.equals(fgPkg)) return;
+                fgEvents++;
+                fgClimate = false;
+                fgPkg = pkg;
+                OverlayPanel.onForeground(fgPkg);
+                if (!HVAC_PKG.equals(fgPkg)) lastOther = fgPkg;
+                ProjectionZone.onForeground(this, fgPkg);
+                if (cover != null && !HVAC_PKG.equals(fgPkg)) hideCover("in front " + fgPkg);
+                ClimateStore.event(this, "panel app " + pkg + " found on the main display: counted as in front");
+            });
+        }, 800);
+    }
+
     @Override
     public void onAccessibilityEvent(AccessibilityEvent e) {
         if (e == null || e.getEventType() != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return;
@@ -310,8 +338,13 @@ public final class ClimateGuard extends AccessibilityService {
         CharSequence pk = e.getPackageName(), cls = e.getClassName();
         if (pk == null) return;
         // an app in the launcher's right panel (Android Auto / CarPlay on a virtual display) is not in front: the
-        // floating climate button must not appear over the home
-        if (com.mg4.launcher.ui.NavWindow.embedded(pk.toString())) return;
+        // floating climate button must not appear over the home. Checked again shortly after, in case it really came
+        // to the main display (AllGo brought it full screen while the panel still held it)
+        if (com.mg4.launcher.ui.NavWindow.embedded(pk.toString())) {
+            recheckEmbedded(pk.toString());
+            return;
+        }
+        fgEvents++;
         // our windows that are not an activity (floating button, ready window, overlay panel, dialogs) do not count
         // as "in front"; the climate screen and the launcher's own activities do (same package)
         if (getPackageName().contentEquals(pk)) {

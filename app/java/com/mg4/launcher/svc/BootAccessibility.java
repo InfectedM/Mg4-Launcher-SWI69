@@ -275,9 +275,41 @@ public final class BootAccessibility extends AccessibilityService {
         if (e.getEventType() != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return;
         if ("android".equals(pkg)) onResolver(e);   // upstream 0.4.8: "Always / Just once" chooser
         if (StartGuard.otherDisplay(pkg)) return;   // upstream 0.4.6: projection on the cluster, not "in front"
-        // phase 4: an app running in the right panel (launcher virtual display) is not "in front" on the car screen
-        if (com.mg4.launcher.ui.NavWindow.embedded(pkg)) return;
-        AaConnect.onForeground(this, pkg);   // phase 4: Android Auto / CarPlay in the panel when the phone connects
+        // phase 4: Android Auto / CarPlay in the panel when the phone connects. Before the panel filter, as upstream:
+        // AaConnect itself reads which app is on the main display (AllGo may bring the panel's projection full screen)
+        AaConnect.onForeground(this, pkg);
+        // phase 4: an app running in the right panel (launcher virtual display) is not "in front" on the car screen;
+        // checked again shortly after, in case it really came to the main display
+        if (com.mg4.launcher.ui.NavWindow.embedded(pkg)) {
+            recheckEmbedded(pkg);
+            return;
+        }
+        foreground(pkg, e.getClassName() == null ? null : e.getClassName().toString());
+    }
+
+    /** Foreground events handled (phase 4: a later re-check of the panel app does not override a newer event). */
+    private volatile int fgEvents;
+
+    /**
+     * Phase 4: the window event of the app in the right panel was ignored. 0.8 s later, if that app is on the main
+     * display (stacks of display 0) and no other event came meanwhile, it is handled as in front after all.
+     */
+    private void recheckEmbedded(String pkg) {
+        final int seen = fgEvents;
+        h.postDelayed(() -> new Thread(() -> {
+            String top = StartGuard.topPackage(this);
+            if (!pkg.equals(top) || !StartGuard.topIsMainDisplay()) return;
+            h.post(() -> {
+                if (seen != fgEvents || !started) return;
+                Diag.put("panel.foreground", pkg + " found on the main display after an event ignored as panel app: handled as in front");
+                foreground(pkg, null);
+            });
+        }, "mg4-panel-recheck").start(), 800);
+    }
+
+    /** App in front on the main display (window state event, already filtered). */
+    private void foreground(String pkg, String cls) {
+        fgEvents++;
         guardAndroidSettings(pkg);   // 0.4.4 (issue #29): Android settings opened → MG home re-enabled in advance
         // 0.4.2 (point 6): reverse gear (cameras) and app to reopen afterwards; before StartGuard, which replaces the MG home
         try {
@@ -286,7 +318,7 @@ public final class BootAccessibility extends AccessibilityService {
         } catch (Throwable t) {
             Diag.error("reverse.return", t.toString());
         }
-        StartGuard.onForeground(this, pkg, e.getClassName() == null ? null : e.getClassName().toString(), true);
+        StartGuard.onForeground(this, pkg, cls, true);
         if (getPackageName().equals(pkg)) probeSystemButton();
         // our launcher must stay in the foreground for 5 s: recheck without waiting for another event
         if (getPackageName().equals(pkg) && StartGuard.windowOpen()) {
