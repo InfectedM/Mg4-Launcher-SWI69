@@ -770,6 +770,10 @@
     <string name="news_v0410_2" formatted="false">Günlük artık son uygulama çökmelerini gerçekten gösteriyor (önceden bölüm boş kalıyordu)</string>
     <string name="news_v0411_1" formatted="false">Kod temizlendi ve İngilizceye çevrildi, tanılama günlüğü İngilizce; günlük gönderimi tamamen kaldırıldı</string>
     <string name="news_v0411_2" formatted="false">Ayarlar yeni dahili adlara otomatik olarak aktarılır: hiçbir şey kaybolmaz</string>
+    <string name="news_v050_1" formatted="false">Orijinal başlatıcıdan 0.7.0’a kadar yenilikler: açılışta daha güvenilir radyo ve kaynaklar, “Çalan uygulama” kaynağı, hava durumu, kablosuz şarj</string>
+    <string name="news_v050_2" formatted="false">Araç paneli: anlık tüketim, farlar ve lastikler, sinyal kamerası, seçilebilir şarj düğmeleri, Aracı kapat (yalnızca P’de)</string>
+    <string name="news_v050_3" formatted="false">Sürüş profilleri, hızlı buğu çözme, panelde Android Auto/CarPlay (seçenek), geri viteste her zaman kamera, otomatik 360 tuşu</string>
+    <string name="news_v050_4" formatted="false">MG4 Radio ile ortak klasör, tünelde de güneşe göre tema, yeni simge, hızlı uygulamalar, yalnızca araçta kalan kara kutu (asla gönderilmez)</string>
     <string name="news_v0416_1" formatted="false">Çalıştırınca: klima her düğmeden sonra aracın onayını bekler, A/C en son ayarlanır ve 3 sn sonra yeniden kontrol edilir (A/C açık kalabiliyordu)</string>
     <string name="news_v0416_2" formatted="false">“Son uygulama” satırı yapılan adımları gösterir</string>
     <string name="news_v0415_1" formatted="false">Çubuktaki dişli başlatıcı ayarlarını açar; araç ayarları Uygulamalar sayfasındadır</string>

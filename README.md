@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-<a href="releases/MG4Launcher-SWI69-0.4.16.apk"><img alt="Transferir 0.4.16" src="https://img.shields.io/badge/Transferir-0.4.16-2ea44f?style=for-the-badge&logo=android&logoColor=white"></a>
+<a href="releases/MG4Launcher-SWI69-0.5.0.apk"><img alt="Transferir 0.5.0" src="https://img.shields.io/badge/Transferir-0.5.0-2ea44f?style=for-the-badge&logo=android&logoColor=white"></a>
 </p>
 
 <p align="center">
@@ -228,7 +228,7 @@ SWI69.
 
 Tens de conseguir abrir um gestor de ficheiros no infoentretenimento.
 
-1. Copia `MG4Launcher-SWI69-0.4.16.apk` para uma pen USB formatada em **FAT32** ou **exFAT**.
+1. Copia `MG4Launcher-SWI69-0.5.0.apk` para uma pen USB formatada em **FAT32** ou **exFAT**.
 2. Liga-a ao carro, abre o gestor de ficheiros e toca no APK.
 3. Se o Android disser que não pode instalar apps desta origem: toca em **Definições**, ativa
    **Permitir desta origem** para o gestor de ficheiros e volta atrás.
@@ -243,7 +243,7 @@ Precisas de um computador com o [adb](https://developer.android.com/tools/releas
 O firmware MG pode bloquear a instalação normal de apps; a opção `-f` permite-a.
 
 ```bash
-adb install -r -f MG4Launcher-SWI69-0.4.16.apk
+adb install -r -f MG4Launcher-SWI69-0.5.0.apk
 adb shell cmd package set-home-activity com.mg4.launcher/.MainActivity
 ```
 
@@ -305,11 +305,13 @@ ligada, em **`MG4Launcher/logs/`**. Abre um *issue* neste repositório com esse 
 
 Este repositório é um **fork independente** do [MG4 Launcher SWI69](https://github.com/ernestomicco2026-cell/Mg4-Launcher-SWI69)
 de **Ernesto Micco** ([ernestomicco2026-cell](https://github.com/ernestomicco2026-cell)), autor do launcher original.
-Desde a 0.4.11 já não recebe alterações do repositório original; as atualizações automáticas vêm deste fork.
+As atualizações automáticas vêm deste fork. Na 0.5.0 foram trazidas para cá (adaptadas e revistas) as novidades do
+launcher original da 0.4.5 à 0.7.0, exceto os gestos, o painel de cima e o menu rápido; o envio de registos do original
+não foi trazido.
 
 | Função | Onde fica | Baseada em |
 |---|---|---|
-| Launcher base | — | [**MG4 Launcher SWI69**](https://github.com/ernestomicco2026-cell/Mg4-Launcher-SWI69), de Ernesto Micco |
+| Launcher base e as novidades da 0.5.0 (multimédia, meteo, quadro do carro, AA no quadro, marcha-atrás, perfis de condução, caixa negra…) | — | [**MG4 Launcher SWI69**](https://github.com/ernestomicco2026-cell/Mg4-Launcher-SWI69) até à 0.7.0, de Ernesto Micco |
 | **Ecrã de clima** | Botão do clima, app de climatização original | [**MG4 Clima**](https://github.com/ernestomicco2026-cell/HVAC-Clima-MG4) 1.4.5, de Ernesto Micco |
 | **Vidros** (fecho automático) | Definições → Vidros | [**WinClose**](https://github.com/Skittle6938/winclose), de [Skittle6938](https://github.com/Skittle6938) |
 | **Vidros** no firmware sem a função antiga, **aquecimento da bateria**, **Ao ligar** (modo, regeneração, clima) e botões de modo/regeneração | Vidros; Ao ligar; barra → Condução | [**MG4Control**](https://github.com/SliDeeN/MG4Control), de [SliDeeN](https://github.com/SliDeeN) |
@@ -321,6 +323,33 @@ repositórios originais — o autor do launcher original aceita donativos em
 [PayPal](https://paypal.me/ErnestoMicco?locale.x=it_IT&country.x=IT).
 
 ## Versões
+
+#### 0.5.0 (fork InfectedM)
+Novidades do launcher original (0.4.5 → 0.7.0) trazidas para o fork, adaptadas e revistas; sem envio de registos.
+- **Multimédia**: a última fonte retoma uma vez por viagem e só com o carro ligado (a tecla Home, o tema ou acordar o
+  ecrã já não ligam o rádio nem mudam de estação); nunca por cima do CarPlay/Android Auto (espera até 90 s pelo
+  telemóvel); lista e pesquisa FM corrigidas; nomes RDS ilegíveis corrigidos; nova fonte **App a tocar** (Spotify…);
+  título e artista do Android Auto/CarPlay; teclas 299/300 do volante.
+- **Sistema**: sem crash antes do desbloqueio; barras certas durante chamadas; sem "Sempre / Só desta vez";
+  atualizações e pacotes logo com Wi-Fi e, com os dados do carro, só depois de perguntar (retomam onde pararam).
+- **Quadro do carro**: **meteo** ao lado da temperatura (Open-Meteo só com a posição arredondada; gelo e calor pelo
+  sensor do carro); ícone do **carregamento sem fios**; **consumo instantâneo**; **luzes, piscas e pneus** na figura;
+  quadro escondível (relógio, mapa, multimédia ou favoritos no lugar); **botões de carregamento** à escolha (até 5,
+  com ordem); animação de carregamento mais fiel e **Simular carregamento**; **Desligar o carro** (só em P e parado).
+- **Condução**: **câmara dos piscas** no quadro (MG4 Vista / MG4 360); aquecimento da bateria confirmado e a vermelho;
+  escolher os botões do grupo Condução; **perfis de condução** (até 5: modo incluindo Custom, regeneração, pedal, LKA,
+  ACC/TJA), à mão, ao ligar ou com um telemóvel associado (nesse caso o LKA e o ACC não mudam);
+  **desembaciamento rápido**.
+- **Android Auto / CarPlay no quadro da direita** (opção, desligada): o botão de navegação alterna entre Multimédia e
+  a projeção; navegador no quadro; app CarPlay/AA entre os navegadores.
+- **Marcha-atrás**: câmara original de reserva se nenhuma aparecer em 1,5 s, regresso ao CarPlay/AA depois; tecla
+  **360 automática** (prefere o MG4 Vista) que abre mesmo a app escolhida.
+- **Rádio e aspeto**: pasta comum com a **MG4 Radio** (logótipos, favoritos, lista DAB; validados ao ler); tecla
+  Rádio abre a MG4 Radio quando está ativa; cor do carro partilhada; tema pelo sol (também em túneis) seguido por
+  todo o sistema; **ícone novo**; **apps rápidas** (0 a 3).
+- **Diagnóstico**: **caixa negra só local** (entra no "Guardar registo"), diagnóstico completo automático uma vez por
+  versão, mais linhas na verificação de funções; **Debug ADB** (só com a app MG4 ADB verdadeira, desligado).
+- Janela **Novidades** da 0.5.0.
 
 #### 0.4.16 (fork InfectedM)
 - **Ao ligar**, clima corrigido: o A/C podia ficar ligado com "Desligado" escolhido e a recirculação dava a volta

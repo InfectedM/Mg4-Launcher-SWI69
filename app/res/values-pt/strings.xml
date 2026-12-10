@@ -770,6 +770,10 @@
     <string name="news_v0410_2" formatted="false">O registo passa a mostrar mesmo os crashes recentes das apps (antes a secção ficava sempre vazia)</string>
     <string name="news_v0411_1" formatted="false">Código limpo e traduzido para inglês, registo de diagnóstico em inglês; envio de registos removido por completo</string>
     <string name="news_v0411_2" formatted="false">As definições passam automaticamente para os novos nomes internos: não se perde nada</string>
+    <string name="news_v050_1" formatted="false">Novidades do launcher original até à 0.7.0: rádio e fontes mais fiáveis ao ligar, fonte «App a tocar», meteo, carregamento sem fios</string>
+    <string name="news_v050_2" formatted="false">Quadro do carro: consumo instantâneo, luzes e pneus, câmara dos piscas, botões de carregamento à escolha, Desligar o carro (só em P)</string>
+    <string name="news_v050_3" formatted="false">Perfis de condução, desembaciamento rápido, Android Auto/CarPlay no quadro (opção), marcha-atrás sempre com câmara, tecla 360 automática</string>
+    <string name="news_v050_4" formatted="false">Pasta comum com a MG4 Radio, tema pelo sol também em túneis, ícone novo, apps rápidas, caixa negra só no carro (nunca enviada)</string>
     <string name="news_v0416_1" formatted="false">Ao ligar: o clima espera que o carro confirme cada botão, acerta o A/C no fim e volta a verificar 3 s depois (o A/C podia ficar ligado)</string>
     <string name="news_v0416_2" formatted="false">A linha «Última aplicação» mostra os passos feitos</string>
     <string name="news_v0415_1" formatted="false">A roda dentada da barra abre as definições do launcher; as do carro estão no separador Apps</string>

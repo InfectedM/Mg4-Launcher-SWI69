@@ -1,6 +1,6 @@
 # MG4 Launcher (SWI69) — InfectedM fork
 
-Independent fork of Ernesto Micco's MG4 Launcher SWI69. Nothing is pulled from the original repository any more;
+Independent fork of Ernesto Micco's MG4 Launcher SWI69. Upstream 0.4.5–0.7.0 was ported in 0.5.0 (except gestures/top panel/quick menu, still pending); nothing is merged automatically;
 credits stay in the README ("Sobre este fork").
 
 ## How to reply

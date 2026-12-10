@@ -1,6 +1,6 @@
 {
-  "version": "0.4.16",
-  "apk": "releases/MG4Launcher-SWI69-0.4.16.apk",
-  "size": 1576882,
-  "notes": "Ao ligar: o clima espera que o carro confirme cada botão, acerta o A/C no fim e volta a verificar 3 s depois (o A/C podia ficar ligado). A linha Última aplicação mostra os passos feitos."
+  "version": "0.5.0",
+  "apk": "releases/MG4Launcher-SWI69-0.5.0.apk",
+  "size": 1880211,
+  "notes": "Novidades do launcher original até à 0.7.0 (sem os gestos): multimédia mais fiável ao ligar, App a tocar, meteo, carregamento sem fios, consumo, luzes e pneus, câmara dos piscas, Desligar o carro, perfis de condução, desembaciamento rápido, AA/CarPlay no quadro (opção), marcha-atrás com câmara, pasta comum com a MG4 Radio, caixa negra só no carro."
 }

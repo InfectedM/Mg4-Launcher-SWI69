@@ -770,6 +770,10 @@
     <string name="news_v0410_2" formatted="false">Log naprawdę pokazuje ostatnie awarie aplikacji (wcześniej sekcja była pusta)</string>
     <string name="news_v0411_1" formatted="false">Kod uporządkowany i przetłumaczony na angielski, dziennik diagnostyczny po angielsku; wysyłanie logów całkowicie usunięte</string>
     <string name="news_v0411_2" formatted="false">Ustawienia są automatycznie przenoszone na nowe nazwy wewnętrzne: nic nie ginie</string>
+    <string name="news_v050_1" formatted="false">Nowości z oryginalnego launchera do 0.7.0: pewniejsze radio i źródła przy uruchomieniu, źródło „Grająca aplikacja”, pogoda, ładowanie bezprzewodowe</string>
+    <string name="news_v050_2" formatted="false">Panel auta: chwilowe zużycie, światła i opony, kamera kierunkowskazów, wybierane przyciski ładowania, Wyłącz auto (tylko w P)</string>
+    <string name="news_v050_3" formatted="false">Profile jazdy, szybkie odmrażanie, Android Auto/CarPlay w panelu (opcja), cofanie zawsze z kamerą, automatyczny przycisk 360</string>
+    <string name="news_v050_4" formatted="false">Wspólny folder z MG4 Radio, motyw według słońca także w tunelu, nowa ikona, szybkie aplikacje, czarna skrzynka tylko w aucie (nigdy nie wysyłana)</string>
     <string name="news_v0416_1" formatted="false">Przy uruchomieniu: klimatyzacja czeka na potwierdzenie auta po każdym przycisku, A/C ustawia na końcu i sprawdza ponownie po 3 s (A/C mogła zostać włączona)</string>
     <string name="news_v0416_2" formatted="false">Wiersz „Ostatnio zastosowano” pokazuje wykonane kroki</string>
     <string name="news_v0415_1" formatted="false">Koło zębate na pasku otwiera ustawienia launchera; ustawienia auta są na stronie Aplikacje</string>
