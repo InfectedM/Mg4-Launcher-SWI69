@@ -510,6 +510,8 @@
     <string name="chk_ready" formatted="false">READY lido</string>
     <string name="sec_windows" formatted="false">Vidros</string>
     <string name="sec_windows_sub" formatted="false">Fecho automático, modo por vidro</string>
+    <string name="cam360_auto" formatted="false">Automática</string>
+    <string name="chk_reverse" formatted="false">Câmara em marcha-atrás</string>
     <string name="set_weather" formatted="false">Meteorologia junto à temperatura</string>
     <string name="set_weather_sub" formatted="false">Ícone e uma palavra antes da temperatura exterior. Com internet; gelo e calor também sem</string>
     <string name="wx_clear" formatted="false">limpo</string>
@@ -577,6 +579,27 @@
     <string name="heat_refused" formatted="false">O carro não aceitou o comando: podes mudá-lo na app original</string>
     <string name="set_drive_items" formatted="false">Itens do grupo Condução</string>
     <string name="set_drive_items_sub" formatted="false">O que aparece no grupo Condução da barra inferior. O que o carro não tem nunca aparece</string>
+    <string name="set_aa_panel" formatted="false">Android Auto / CarPlay no painel</string>
+    <string name="set_aa_panel_sub" formatted="false">Desligado: o botão de navegação abre o Android Auto / CarPlay em ecrã inteiro. Ligado: mostra-o no painel direito em vez de Multimédia (o botão volta a Multimédia). Nunca durante uma chamada nem em marcha-atrás.</string>
+    <string name="aa_panel_launcher" formatted="false">Do launcher</string>
+    <string name="set_aa_connect" formatted="false">Ao ligar o telemóvel</string>
+    <string name="set_aa_connect_sub" formatted="false">Onde abre o Android Auto / CarPlay quando ligas o telemóvel</string>
+    <string name="aa_connect_full" formatted="false">Ecrã inteiro</string>
+    <string name="aa_connect_tile" formatted="false">No painel</string>
+    <string name="set_proj_bar" formatted="false">No painel mostrar só o mapa (sem a barra do CarPlay)</string>
+    <string name="set_proj_bar_sub" formatted="false">Tira a coluna de atalhos à esquerda só no painel; em ecrã inteiro fica. Vale a partir da próxima ligação</string>
+    <string name="set_nav_panel" formatted="false">Navegador no painel</string>
+    <string name="set_nav_panel_sub" formatted="false">A app de navegação escolhida, se se redimensionar, no painel direito em vez de Multimédia (pelo botão de navegação)</string>
+    <string name="pip_touch" formatted="false">Toque no painel</string>
+    <string name="pip_touch_sub" formatted="false">Controlar a app: os toques vão para a app no painel e o botão no canto abre-a em ecrã inteiro. Abrir em ecrã inteiro: um toque abre-a.</string>
+    <string name="pip_touch_control" formatted="false">Controlar a app</string>
+    <string name="pip_touch_full" formatted="false">Abre em ecrã inteiro</string>
+    <string name="pip_full" formatted="false">Abrir em ecrã inteiro</string>
+    <string name="pip_jumped" formatted="false">Esta app não fica no painel neste carro: o painel volta a Multimédia</string>
+    <string name="pip_refused" formatted="false">O navegador no painel não é suportado neste carro: o painel volta a Multimédia</string>
+    <string name="nav_kind_projection" formatted="false">CarPlay / Android Auto</string>
+    <string name="nav_other_app_sub2" formatted="false">Navegadores e apps CarPlay / Android Auto instaladas no carro</string>
+    <string name="nav_full_screen" formatted="false">Esta app não se redimensiona: abre em ecrã inteiro</string>
     <string name="sec_start" formatted="false">Ao ligar</string>
     <string name="sec_start_sub" formatted="false">Modo de condução, regeneração, clima</string>
     <string name="start_enabled" formatted="false">Aplicar ao ligar</string>

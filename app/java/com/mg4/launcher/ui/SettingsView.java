@@ -825,6 +825,49 @@ public final class SettingsView extends FrameLayout {
             navRow.addView(ch, Ui.margins(new LinearLayout.LayoutParams(-2, tp(60)), i == 0 ? 0 : dp(8), 0, 0, 0));
         }
         card.addView(row(c, L.s(R.string.set_nav_default), L.s(R.string.set_nav_default_sub), navRow, false));
+        // phase 4: Android Auto / CarPlay or the navigator in the right panel (off by default: the navigation button
+        // opens them full screen). The home is rebuilt at every change.
+        boolean tileOk = com.mg4.launcher.ui.AaTile.available(c);
+        String aaMode = prefs.aaPanel();
+        boolean showTile = tileOk || Prefs.AA_PANEL_MG4LINK.equals(aaMode);
+        String[] aaVals = showTile ? new String[]{Prefs.AA_PANEL_OFF, Prefs.AA_PANEL_LAUNCHER, Prefs.AA_PANEL_MG4LINK}
+                : new String[]{Prefs.AA_PANEL_OFF, Prefs.AA_PANEL_LAUNCHER};
+        String[] aaNames = showTile ? new String[]{L.s(R.string.off), L.s(R.string.aa_panel_launcher), "MG4Link"}
+                : new String[]{L.s(R.string.off), L.s(R.string.aa_panel_launcher)};
+        card.addView(row(c, L.s(R.string.set_aa_panel), L.s(R.string.set_aa_panel_sub),
+                choices(c, aaNames, java.util.Arrays.asList(aaVals).indexOf(aaMode), i -> {
+                    prefs.setAaPanel(aaVals[i]);
+                    com.mg4.launcher.svc.Diag.put("settings.aaPanel", aaVals[i]);
+                    host.settingsChanged(true);
+                }), false));
+        if (prefs.aaWindow()) {
+            card.addView(row(c, L.s(R.string.set_aa_connect), L.s(R.string.set_aa_connect_sub),
+                    choices(c, new String[]{L.s(R.string.aa_connect_full), L.s(R.string.aa_connect_tile)}, prefs.aaConnectTile() ? 1 : 0, i -> {
+                        prefs.setAaConnectTile(i == 1);
+                        com.mg4.launcher.svc.Diag.put("settings.aaConnectPanel", i == 1 ? "panel" : "full screen");
+                        showSection(SEC_HOME);
+                    }), false));
+            card.addView(row(c, L.s(R.string.set_proj_bar), L.s(R.string.set_proj_bar_sub), toggle(c, prefs.projBarCrop(), on -> {
+                prefs.setProjBarCrop(on);
+                com.mg4.launcher.svc.Diag.put("settings.panelHideCarPlayBar", on);
+            }), false));
+        }
+        // the navigator in the panel only if the chosen navigation app can be resized (or the option is already on)
+        if (prefs.mapPanelWindow() || com.mg4.launcher.ui.NavWindow.available(c, prefs)) {
+            card.addView(row(c, L.s(R.string.set_nav_panel), L.s(R.string.set_nav_panel_sub), toggle(c, prefs.mapPanelWindow(), on -> {
+                prefs.setMapPanelWindow(on);
+                com.mg4.launcher.svc.Diag.put("settings.navInPanel", on);
+                host.settingsChanged(true);
+            }), false));
+        }
+        if (prefs.aaWindow() || prefs.mapPanelWindow()) {
+            card.addView(row(c, L.s(R.string.pip_touch), L.s(R.string.pip_touch_sub),
+                    choices(c, new String[]{L.s(R.string.pip_touch_control), L.s(R.string.pip_touch_full)}, prefs.pipTouchControl() ? 0 : 1, i -> {
+                        prefs.setPipTouchControl(i == 0);
+                        com.mg4.launcher.svc.Diag.put("settings.panelTouchControl", i == 0);
+                        host.settingsChanged(true);
+                    }), false));
+        }
         // 1.0.4 (issue #28): audio sources to show (at least one)
         // 0.4.4 (SWI69): "Online" only if the car really has the source (usually absent on the SWI69)
         boolean onl = com.mg4.launcher.svc.MediaClient.onlinePossible;
@@ -968,12 +1011,19 @@ public final class SettingsView extends FrameLayout {
             tileRow.addView(ch, Ui.margins(new LinearLayout.LayoutParams(-2, tp(60)), i == 0 ? 0 : dp(8), 0, 0, 0));
         }
         card.addView(row(c, L.s(R.string.set_tile), L.s(R.string.set_tile_sub), tileRow, false));
-        // 0.4.0 (point 8): what the 360 key opens
+        // 0.4.0 (point 8): what the 360 key opens. Upstream 0.6.8: Automatic / Original 360 / Another app… / Hidden, with
+        // the known 360 apps installed (and MG4 360) on a second row
         String cam = prefs.cam360();
-        boolean camApp = cam.startsWith(Prefs.CAM_APP);
-        String appLabel = camApp ? com.mg4.launcher.ui.Cam360.label(c, cam.substring(Prefs.CAM_APP.length())) : L.s(R.string.cam360_app);
-        String[] camNames = {L.s(R.string.cam360_original), L.s(R.string.cam360_mg4), appLabel, L.s(R.string.cam360_hidden)};
-        int camSel = Prefs.CAM_ORIGINAL.equals(cam) ? 0 : Prefs.CAM_MG4.equals(cam) ? 1 : camApp ? 2 : cam.isEmpty() ? 0 : 3;
+        java.util.List<String[]> known = Cam360.knownInstalled(c);
+        String camPkg = cam.startsWith(Prefs.CAM_APP) ? cam.substring(Prefs.CAM_APP.length())
+                : Prefs.CAM_MG4.equals(cam) ? Cam360.mg4Package(c) : null;
+        int knownSel = -1;
+        for (int i = 0; i < known.size(); i++) if (known.get(i)[0].equals(camPkg)) knownSel = i;
+        boolean camOther = knownSel < 0 && camPkg != null && !camPkg.isEmpty();
+        String appLabel = camOther ? Cam360.label(c, camPkg) : L.s(R.string.cam360_app);
+        String[] camNames = {L.s(R.string.cam360_auto), L.s(R.string.cam360_original), appLabel, L.s(R.string.cam360_hidden)};
+        int camSel = Prefs.CAM_AUTO.equals(cam) ? 0 : knownSel >= 0 ? -1 : camOther ? 2 : Prefs.CAM_HIDDEN.equals(cam) ? 3 : 1;
+        LinearLayout camBox = Ui.column(c);
         LinearLayout camRow = Ui.row(c);
         for (int i = 0; i < camNames.length; i++) {
             final int idx = i;
@@ -981,15 +1031,38 @@ public final class SettingsView extends FrameLayout {
             TextView ch = choice(c, camNames[i], on, v -> {
                 if (idx == 2) { pickCam360App(c); return; }   // always opens the list, even if already selected
                 if (idx == camSel) return;
-                prefs.setCam360(idx == 0 ? Prefs.CAM_ORIGINAL : idx == 1 ? Prefs.CAM_MG4 : Prefs.CAM_HIDDEN);
+                prefs.setCam360(idx == 0 ? Prefs.CAM_AUTO : idx == 1 ? Prefs.CAM_ORIGINAL : Prefs.CAM_HIDDEN);
                 host.settingsChanged(false);
                 showSection(SEC_BAR);
             });
             ch.setPadding(tp(20), 0, tp(20), 0);
             if (!on) ch.setBackground(Ui.pressable(c, t.panel, 16 * Ui.K, t));
+            if (i == 2) {   // long app names shortened with an ellipsis
+                ch.setMaxWidth(tp(340));
+                ch.setSingleLine(true);
+                ch.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            }
             camRow.addView(ch, Ui.margins(new LinearLayout.LayoutParams(-2, tp(60)), i == 0 ? 0 : dp(8), 0, 0, 0));
         }
-        card.addView(row(c, L.s(R.string.set_cam360), L.s(R.string.set_cam360_sub), camRow, false));
+        camBox.addView(camRow);
+        if (!known.isEmpty()) {
+            LinearLayout knownRow = Ui.row(c);
+            for (int i = 0; i < known.size(); i++) {
+                final String pkg = known.get(i)[0];
+                boolean on = i == knownSel;
+                TextView ch = choice(c, known.get(i)[1], on, v -> {
+                    if (on) return;
+                    prefs.setCam360(Prefs.CAM_APP + pkg);
+                    host.settingsChanged(false);
+                    showSection(SEC_BAR);
+                });
+                ch.setPadding(tp(20), 0, tp(20), 0);
+                if (!on) ch.setBackground(Ui.pressable(c, t.panel, 16 * Ui.K, t));
+                knownRow.addView(ch, Ui.margins(new LinearLayout.LayoutParams(-2, tp(60)), i == 0 ? 0 : dp(8), 0, 0, 0));
+            }
+            camBox.addView(knownRow, Ui.margins(new LinearLayout.LayoutParams(-2, -2), 0, dp(8), 0, 0));
+        }
+        card.addView(row(c, L.s(R.string.set_cam360), L.s(R.string.set_cam360_sub), camBox, false));
         // 0.4.2 (point 9): seat and wheel heating Automatic / Show / Hide
         String[] triVals = {Prefs.SHOW_AUTO, Prefs.SHOW_ON, Prefs.SHOW_OFF};
         String[] triNames = {L.s(R.string.fog_auto), L.s(R.string.fog_show), L.s(R.string.fog_hide)};
@@ -1189,7 +1262,19 @@ public final class SettingsView extends FrameLayout {
      * (Google Maps, Waze, ABRP, OsmAnd...): those that open a "geo:" or "google.navigation:" address plus the known ones.
      */
     private void pickNavApp(Context c) {
-        java.util.List<com.mg4.launcher.apps.AppCatalog.App> apps = host.navCandidateApps();
+        // phase 4: the navigators as before PLUS the known CarPlay / Android Auto projection apps (e.g. MG4CPlay, which
+        // is not an Android navigator), marked as such
+        java.util.List<com.mg4.launcher.apps.AppCatalog.App> apps = new java.util.ArrayList<>();
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (com.mg4.launcher.apps.AppCatalog.App a : host.navCandidateApps())
+            if (a.packageName != null && seen.add(a.packageName)) apps.add(a);
+        int navCount = apps.size();
+        java.util.List<com.mg4.launcher.apps.AppCatalog.App> proj = new java.util.ArrayList<>();
+        for (com.mg4.launcher.apps.AppCatalog.App a : host.allLaunchableApps())
+            if (a.packageName != null && !a.packageName.startsWith("com.allgo.")
+                    && com.mg4.launcher.apps.AppCatalog.isProjection(a.packageName, a.label) && seen.add(a.packageName)) proj.add(a);
+        java.util.Collections.sort(proj, (x, y) -> x.label.compareToIgnoreCase(y.label));
+        apps.addAll(proj);
         if (apps.isEmpty()) {
             android.widget.Toast.makeText(c, L.s(R.string.nav_no_apps), android.widget.Toast.LENGTH_LONG).show();
             return;
@@ -1197,12 +1282,17 @@ public final class SettingsView extends FrameLayout {
         String[] names = new String[apps.size()];
         int sel = -1;
         for (int i = 0; i < apps.size(); i++) {
-            names[i] = apps.get(i).label;
+            names[i] = apps.get(i).label + (i >= navCount ? " · " + L.s(R.string.nav_kind_projection) : "");
             if (apps.get(i).packageName.equals(prefs.navApp())) sel = i;
         }
-        Confirm.pick(this, t, L.s(R.string.nav_other_app), L.s(R.string.nav_other_app_sub), names, sel, L.s(R.string.btn_cancel), i -> {
-            prefs.setNavApp(apps.get(i).packageName);
-            com.mg4.launcher.svc.Diag.put("nav.chosenApp", apps.get(i).packageName + " (from settings)");
+        Confirm.pick(this, t, L.s(R.string.nav_other_app), L.s(proj.isEmpty() ? R.string.nav_other_app_sub : R.string.nav_other_app_sub2),
+                names, sel, L.s(R.string.btn_cancel), i -> {
+            String pkg = apps.get(i).packageName;
+            prefs.setNavApp(pkg);
+            com.mg4.launcher.svc.Diag.put("nav.chosenApp", pkg + (i >= navCount ? " (projection app)" : "") + " (from settings)");
+            // with the navigator in the panel on, an app that cannot be resized opens full screen: said right away
+            if (prefs.mapPanelWindow() && !com.mg4.launcher.svc.EmbedCheck.resizeable(c, pkg))
+                android.widget.Toast.makeText(c, L.s(R.string.nav_full_screen), android.widget.Toast.LENGTH_LONG).show();
             host.settingsChanged(false);
             showSection(SEC_HOME);
         });

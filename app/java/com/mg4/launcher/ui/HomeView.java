@@ -54,7 +54,7 @@ public final class HomeView extends LinearLayout {
         boolean canOpenCamera();
     }
 
-    private static final int TAB_MEDIA = 1, TAB_PHONE = 2;
+    private static final int TAB_MAP = 0, TAB_MEDIA = 1, TAB_PHONE = 2;
 
     private final Theme t;
     private final Prefs prefs;
@@ -238,6 +238,7 @@ public final class HomeView extends LinearLayout {
         addView(top, Ui.lpWeight(LayoutParams.MATCH_PARENT, 0, 1f));
         // upstream 0.5.3: turn-signal camera over the car panel (only with the option on and a 360 app with the preview)
         View carPanel = IndicatorCam.wrap(c, buildCarPanel(c), prefs, dp(24));
+        navTarget = prefs.mapPanelWindow() ? NavWindow.target(c, prefs) : null;   // phase 4
         right = buildRightPanel(c);
         if (!rhd) {
             top.addView(carPanel, new LayoutParams(dp(720), LayoutParams.MATCH_PARENT));
@@ -273,6 +274,18 @@ public final class HomeView extends LinearLayout {
     }
 
     public void refreshNav() {
+        // phase 4: the navigator choice may have changed: app to put in the right panel
+        String before = navTarget;
+        navTarget = mapFrame != null && prefs.mapPanelWindow() ? NavWindow.target(getContext(), prefs) : null;
+        if (before != null && !before.equals(navTarget)) {
+            NavWindow w = mapWin;
+            mapWin = null;
+            if (w != null) {
+                w.release("navigator changed");
+                if (w.getParent() != null) ((ViewGroup) w.getParent()).removeView(w);
+            }
+        }
+        updatePanel(media.last());
         updateNavButton();
     }
 
@@ -502,6 +515,7 @@ public final class HomeView extends LinearLayout {
         if (figure) com.mg4.launcher.svc.LampEvents.add(getContext(), lampListener);
         weather.attach();
         wireless.attach();
+        if (mapFrame != null) com.mg4.launcher.svc.AaConnect.homeRetry = aaRetry;   // phase 4
     }
 
     /** Charging button: small title + value; tap to change. */
@@ -683,7 +697,10 @@ public final class HomeView extends LinearLayout {
             statusIcon.setColorFilter(t.sub);
             return;
         }
+        boolean revBefore = lastVehicle.gear == VehicleClient.GEAR_REVERSE;
         lastVehicle = s;
+        // phase 4: in reverse the panel releases Android Auto / CarPlay and takes it back afterwards
+        if (revBefore != (s.gear == VehicleClient.GEAR_REVERSE)) updatePanel(media.last());
         // 0.4.0: the range always arrives in km; in miles it is converted (before, only the label changed)
         boolean mi = Units.miles(prefs, s.distUnit);
         String km = s.rangeKm > 0 && s.rangeKm < 2000 ? String.valueOf(Units.range(s.rangeKm, mi)) : "—";
@@ -856,6 +873,7 @@ public final class HomeView extends LinearLayout {
         phonePanel = buildPhonePanel(c);
         f.addView(mediaPanel, new FrameLayout.LayoutParams(-1, -1));
         f.addView(phonePanel, new FrameLayout.LayoutParams(-1, -1));
+        buildPanelFace(c, f);   // phase 4: Android Auto / CarPlay or the navigator in the panel (option, off by default)
 
         LinearLayout tabs = Ui.row(c);
         tabs.setBackground(Ui.round(t.overlay, dp(16)));
@@ -926,6 +944,24 @@ public final class HomeView extends LinearLayout {
         tl.setMargins(dp(28) + inset, 0, 0, tabsBottom());
         f.addView(tabs, tl);
         tabsBox = tabs;
+        if (mapFrame != null) {
+            // phase 4: with an app in the panel the navigation row hides after 3 s and leaves a small handle on the
+            // edge: a tap shows it again (otherwise it would cover the bottom left of Android Auto / CarPlay)
+            TextView handle = Ui.text(c, "\u203A", 26, t.text, Ui.MEDIUM);
+            handle.setGravity(Gravity.CENTER);
+            handle.setBackground(Ui.pressable(c, t.overlay, 16, t));
+            handle.setClickable(true);
+            handle.setContentDescription(L.s(R.string.tab_media));
+            handle.setOnClickListener(v -> {
+                showTabsNow();
+                updateTabsAutoHide();
+            });
+            handle.setVisibility(GONE);
+            FrameLayout.LayoutParams hl = new FrameLayout.LayoutParams(dp(30), dp(40), Gravity.BOTTOM | Gravity.START);
+            hl.setMargins(inset, 0, 0, dp(2));
+            f.addView(handle, hl);
+            tabsHandle = handle;
+        }
         // the favorites start right after Map/Media
         tabs.addOnLayoutChangeListener((v, l, tp, r, b, ol, ot, or, ob) -> {
             if (r - l != or - ol) fitFavorites();
@@ -961,11 +997,21 @@ public final class HomeView extends LinearLayout {
     }
 
     private void selectTab(int which, boolean byUser) {
+        if (which == TAB_MAP && mapFrame == null) which = TAB_MEDIA;
+        boolean changed = which != tab;
         tab = which;
         if (byUser) userPickedTab = true;
         mediaPanel.setVisibility(which == TAB_MEDIA ? VISIBLE : GONE);
         phonePanel.setVisibility(which == TAB_PHONE ? VISIBLE : GONE);
         styleTab(tabPhone, which == TAB_PHONE);
+        if (mapFrame != null) {
+            mapFrame.setVisibility(which == TAB_MAP ? VISIBLE : GONE);
+            // the Bluetooth / Wi-Fi row in the top right would cover the app in the panel
+            if (topRightBox != null) topRightBox.setVisibility(which == TAB_MAP ? GONE : VISIBLE);
+            if (changed) com.mg4.launcher.svc.Diag.put("home.panelFace", (which == TAB_MAP ? "panel" : "media") + (byUser ? " (user)" : " (automatic)"));
+            updatePanel(media.last());
+            updateNavButton();
+        }
     }
 
     private void styleTab(TextView tv, boolean on) {
@@ -1018,6 +1064,16 @@ public final class HomeView extends LinearLayout {
     private void onNavButton() {
         MediaClient.State m = media.last();
         NavClient.State n = lastNav;
+        // phase 4: with the embedded panel the button switches between Media and the panel (full screen from the
+        // corner button of the panel)
+        if (tab == TAB_MAP) {
+            selectTab(TAB_MEDIA, true);
+            return;
+        }
+        if (panelContent(m) != PANEL_NONE) {
+            selectTab(TAB_MAP, true);
+            return;
+        }
         if (m.deviceType != 0 && m.tbtActive) {
             media.openProjection();
             media.openRemoteNavigation();
@@ -1036,8 +1092,13 @@ public final class HomeView extends LinearLayout {
         boolean phone = m.deviceType != 0, remote = phone && m.tbtActive, local = n != null && n.navigating;
         String name = m.deviceType == MediaClient.DEV_AAUTO ? "Android Auto" : "CarPlay";
         String text;
-        int icon;   // -1 = icon of the CarPlay/Android Auto app, otherwise a drawable
-        if (remote) {
+        int icon;   // -1 = icon of the CarPlay/Android Auto app, -2 = icon of the navigator in the panel, otherwise a drawable
+        int content = panelContent(m);
+        if (tab == TAB_MAP) {
+            // phase 4: the panel shows Android Auto / CarPlay or the navigator: the button goes back to Media
+            icon = R.drawable.ic_music;
+            text = L.s(R.string.tab_media);
+        } else if (remote) {
             icon = R.drawable.ic_turn;
             text = join(m.tbtDistance, m.tbtRoad, name);
         } else if (local) {
@@ -1054,6 +1115,9 @@ public final class HomeView extends LinearLayout {
         } else if (phone) {
             icon = -1;
             text = name;
+        } else if (content == PANEL_APP) {
+            icon = -2;
+            text = Cam360.label(getContext(), navTarget);
         } else {
             icon = 0;
             text = "";
@@ -1061,7 +1125,8 @@ public final class HomeView extends LinearLayout {
         if (side != null) side.onNav(remote || local, text, "");
         boolean show = icon != 0;
         navBtn.setVisibility(show ? VISIBLE : GONE);
-        if (tabsBox != null) tabsBox.setVisibility(show || tabPhone.getVisibility() == VISIBLE ? VISIBLE : GONE);
+        // phase 4: while the row is hidden over an app in the panel it stays hidden (the handle shows it again)
+        if (tabsBox != null && !tabsHidden) tabsBox.setVisibility(show || tabPhone.getVisibility() == VISIBLE ? VISIBLE : GONE);
         fitFavorites();
         if (!show) {
             logNavButton("hidden (no phone, not navigating)");
@@ -1069,12 +1134,12 @@ public final class HomeView extends LinearLayout {
         }
         navBtnText.setText(text);
         navBtn.setContentDescription(text);
-        int type = icon == -1 ? m.deviceType : 1000 + icon;
+        int type = icon == -1 ? m.deviceType : icon == -2 ? 2000 + (navTarget == null ? 0 : navTarget.hashCode() & 0xffff) : 1000 + icon;
         if (type != navBtnIconType) {
             navBtnIconType = type;
             android.graphics.drawable.Drawable d = null;
-            if (icon == -1) {
-                String pkg = m.deviceType == MediaClient.DEV_AAUTO ? "com.allgo.app.androidauto" : "com.allgo.carplay.service";
+            if (icon == -1 || icon == -2) {
+                String pkg = icon == -2 ? navTarget : m.deviceType == MediaClient.DEV_AAUTO ? "com.allgo.app.androidauto" : "com.allgo.carplay.service";
                 try {
                     d = getContext().getPackageManager().getApplicationIcon(pkg);
                 } catch (Exception ignored) {
@@ -1088,7 +1153,8 @@ public final class HomeView extends LinearLayout {
                 navBtnIcon.setColorFilter(t.text, android.graphics.PorterDuff.Mode.SRC_IN);
             }
         }
-        logNavButton(remote ? "phone navigation" : local ? "car navigation" : name);
+        logNavButton(tab == TAB_MAP ? "back to Media (panel shown)" : (remote ? "phone navigation" : local ? "car navigation"
+                : phone ? name : "navigator in the panel") + (content != PANEL_NONE ? " · opens the panel" : ""));
     }
 
     private void logNavButton(String what) {
@@ -1119,6 +1185,290 @@ public final class HomeView extends LinearLayout {
 
     private String km(int meters) {
         return Units.distance(meters, Units.miles(prefs, lastVehicle.distUnit));
+    }
+
+    // =========================================================================================
+    // Phase 4: embedded panel (ported from the original launcher, option off by default). The right panel can show
+    // Android Auto / CarPlay (virtual display of the launcher, or MG4Link's tile) or the chosen navigation app. The
+    // navigation button switches between Media and the panel; the corner button of the panel opens it full screen.
+    // Never during a call or in reverse (released, and taken back afterwards).
+    // =========================================================================================
+
+    private static final int PANEL_NONE = 0, PANEL_PROJECTION = 1, PANEL_TILE = 2, PANEL_APP = 3;
+    private FrameLayout mapFrame;
+    private TextView mapLabel;
+    private NavWindow aaWin, mapWin;
+    private AaTile aaTile;
+    /** Navigation app to put in the panel (resizable, option on), null if none. */
+    private String navTarget;
+    private View tabsHandle;
+    private boolean tabsHidden;
+    private static final long TABS_HIDE_MS = 3000;
+    private final Runnable hideTabs = this::hideTabsNow;
+    /**
+     * Consecutive errors of Android Auto / CarPlay in the panel (index 0 AA, 1 CarPlay). After 3 the panel is suspended
+     * for that type until the launcher restarts; after an error it is retried not before 30 s (static: they last as
+     * long as the process).
+     */
+    private static final int[] aaFails = new int[2];
+    private static final boolean[] aaSuspended = new boolean[2];
+    private static final long[] aaRetryAt = new long[2];
+
+    private void buildPanelFace(Context c, FrameLayout f) {
+        boolean tile = prefs.aaMap() && AaTile.available(c);
+        if (!prefs.aaWindow() && !tile && !prefs.mapPanelWindow()) return;
+        mapFrame = new FrameLayout(c);
+        mapFrame.setBackgroundColor(t.map);
+        mapLabel = Ui.text(c, "", 24, t.sub, Ui.MEDIUM);
+        mapLabel.setGravity(Gravity.CENTER);
+        mapFrame.addView(mapLabel, new FrameLayout.LayoutParams(-1, -1));
+        if (tile) {
+            aaTile = new AaTile(c, t, () -> media.openProjection());
+            mapFrame.addView(aaTile, new FrameLayout.LayoutParams(-1, -1));
+        }
+        mapFrame.setVisibility(GONE);
+        f.addView(mapFrame, new FrameLayout.LayoutParams(-1, -1));
+        com.mg4.launcher.svc.Diag.put("home.panel", "Android Auto / CarPlay " + prefs.aaPanel() + (prefs.aaMap() && !tile ? " (MG4Link tile service missing)" : "")
+                + " · on connection " + (prefs.aaConnectTile() ? "panel" : "full screen") + " · navigator "
+                + (prefs.mapPanelWindow() ? navTarget == null ? "on, no resizable app" : navTarget : "off")
+                + " · touch " + (prefs.pipTouchControl() ? "controls the app" : "opens full screen"));
+    }
+
+    private static int projType(MediaClient.State m) {
+        return m == null ? -1 : m.deviceType == MediaClient.DEV_AAUTO ? 0 : m.deviceType == MediaClient.DEV_CARPLAY ? 1 : -1;
+    }
+
+    /** What the panel can show now. */
+    private int panelContent(MediaClient.State m) {
+        if (mapFrame == null || m == null) return PANEL_NONE;
+        int type = projType(m);
+        if (prefs.aaWindow() && type >= 0 && !aaSuspended[type] && SystemClock.uptimeMillis() >= aaRetryAt[type]) return PANEL_PROJECTION;
+        if (aaTile != null && m.deviceType == MediaClient.DEV_AAUTO) return PANEL_TILE;
+        if (navTarget != null) return PANEL_APP;
+        return PANEL_NONE;
+    }
+
+    /** Panel face really on screen. */
+    private boolean mapShown() {
+        return mapFrame != null && tab == TAB_MAP && mapFrame.isShown();
+    }
+
+    private boolean reverse() {
+        return lastVehicle != null && lastVehicle.gear == VehicleClient.GEAR_REVERSE;
+    }
+
+    private boolean inCall() {
+        try {
+            android.media.AudioManager am = (android.media.AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE);
+            int mo = am == null ? 0 : am.getMode();
+            return mo == android.media.AudioManager.MODE_IN_CALL || mo == android.media.AudioManager.MODE_IN_COMMUNICATION
+                    || mo == android.media.AudioManager.MODE_RINGTONE;
+        } catch (Throwable e) {
+            return false;
+        }
+    }
+
+    /** Puts in the panel what it can show now (or releases it), following the phone, reverse, calls and visibility. */
+    private void updatePanel(MediaClient.State m) {
+        if (mapFrame == null || m == null) return;
+        int content = panelContent(m);
+        if (tab == TAB_MAP && content == PANEL_NONE) {
+            selectTab(TAB_MEDIA, false);   // nothing left to show (phone disconnected, errors): back to Media
+            return;
+        }
+        boolean reverse = reverse(), call = inCall();
+        boolean visible = mapShown() && !reverse && !call && getWindowVisibility() == VISIBLE;
+        String why = reverse ? "reverse" : call ? "call" : tab != TAB_MAP ? "Media shown" : getWindowVisibility() != VISIBLE ? "home not visible" : "nothing to show";
+        // Android Auto / CarPlay from the launcher
+        boolean wantAa = visible && content == PANEL_PROJECTION;
+        if (wantAa && aaWin == null) startAaWindow(m);
+        else if (!wantAa && aaWin != null) {
+            NavWindow w = aaWin;
+            aaWin = null;
+            w.release(content != PANEL_PROJECTION ? "phone disconnected or option off" : why);
+            if (w.getParent() != null) ((ViewGroup) w.getParent()).removeView(w);
+        }
+        // MG4Link tile
+        if (aaTile != null) aaTile.shown(visible && content == PANEL_TILE);
+        // navigation app
+        boolean wantApp = visible && content == PANEL_APP;
+        if (wantApp && mapWin == null) startAppWindow();
+        else if (!wantApp && mapWin != null) {
+            NavWindow w = mapWin;
+            mapWin = null;
+            w.release(content != PANEL_APP ? "Android Auto / CarPlay takes the panel" : why);
+            if (w.getParent() != null) ((ViewGroup) w.getParent()).removeView(w);
+        }
+        if (mapLabel != null) {
+            String label = content == PANEL_APP && navTarget != null ? Cam360.label(getContext(), navTarget)
+                    : m.deviceType == MediaClient.DEV_AAUTO ? "Android Auto" : m.deviceType == MediaClient.DEV_CARPLAY ? "CarPlay" : "";
+            if (!label.contentEquals(mapLabel.getText())) mapLabel.setText(label);
+        }
+        updateTabsAutoHide();
+    }
+
+    private void removePanelWindow(NavWindow w) {
+        if (w.getParent() != null) ((ViewGroup) w.getParent()).removeView(w);
+        if (aaWin == w) aaWin = null;
+        if (mapWin == w) mapWin = null;
+        updateTabsAutoHide();
+    }
+
+    private void startAaWindow(MediaClient.State m) {
+        final int ty = projType(m);
+        final android.content.ComponentName cn = MediaClient.projectionComponent(m.deviceType);
+        NavWindow[] w = new NavWindow[1];
+        w[0] = new NavWindow(getContext(), t, prefs, new NavWindow.Listener() {
+            @Override
+            public void refused() {
+                com.mg4.launcher.svc.AaConnect.tileFailed("not started or error");
+                post(() -> {
+                    removePanelWindow(w[0]);
+                    aaRetryAt[ty] = SystemClock.uptimeMillis() + 30_000;
+                    if (++aaFails[ty] >= 3 && !aaSuspended[ty]) {
+                        aaSuspended[ty] = true;
+                        com.mg4.launcher.svc.Diag.put("panel.projection", (ty == 0 ? "Android Auto" : "CarPlay")
+                                + ": 3 errors in a row, suspended until the launcher restarts");
+                    }
+                    updatePanel(media.last());
+                    updateNavButton();
+                });
+            }
+
+            @Override
+            public void started() {
+                aaFails[ty] = 0;
+                com.mg4.launcher.svc.AaConnect.tileStarted();
+            }
+
+            @Override
+            public void openFull() {
+                removePanelWindow(w[0]);
+                selectTab(TAB_MEDIA, false);
+                media.openProjection();
+            }
+
+            /** The projection was moved to the main display: after 1.5 s check it is really in front, otherwise open it. */
+            @Override
+            public void movedToMain() {
+                removePanelWindow(w[0]);
+                selectTab(TAB_MEDIA, false);
+                com.mg4.launcher.svc.AaConnect.userOpened();
+                String wantPkg = cn.getPackageName();
+                postDelayed(() -> android.os.AsyncTask.THREAD_POOL_EXECUTOR.execute(() -> {
+                    String top = com.mg4.launcher.svc.StartGuard.topPackage(getContext());
+                    if (wantPkg.equals(top)) {
+                        com.mg4.launcher.svc.Diag.put("panel.projection", "full screen: " + wantPkg + " in front");
+                        return;
+                    }
+                    com.mg4.launcher.svc.Diag.put("panel.projection", "full screen: after 1.5 s " + top + " is in front instead of "
+                            + wantPkg + ": opened full screen as before");
+                    post(() -> media.openProjection());
+                }), 1500);
+            }
+        }, cn);
+        aaWin = w[0];
+        mapFrame.addView(aaWin, new FrameLayout.LayoutParams(-1, -1));
+    }
+
+    private void startAppWindow() {
+        NavWindow[] w = new NavWindow[1];
+        w[0] = new NavWindow(getContext(), t, prefs, new NavWindow.Listener() {
+            @Override
+            public void refused() {
+                post(() -> {
+                    removePanelWindow(w[0]);
+                    navTarget = prefs.mapPanelWindow() ? NavWindow.target(getContext(), prefs) : null;
+                    android.widget.Toast.makeText(getContext(), L.s(R.string.pip_refused), android.widget.Toast.LENGTH_LONG).show();
+                    updatePanel(media.last());
+                    updateNavButton();
+                });
+            }
+
+            @Override
+            public void openFull() {
+                String p = w[0].pkg();
+                removePanelWindow(w[0]);
+                selectTab(TAB_MEDIA, false);
+                host.launchNavigator(p == null ? prefs.navApp() : p);
+            }
+        }, null);
+        mapWin = w[0];
+        mapFrame.addView(mapWin, new FrameLayout.LayoutParams(-1, -1));
+    }
+
+    /** An app is running in the visible panel: the navigation row hides after 3 s. */
+    private boolean appInMap() {
+        return mapShown() && (aaWin != null || mapWin != null || aaTile != null && aaTile.wanted());
+    }
+
+    private void updateTabsAutoHide() {
+        if (tabsBox == null || tabsHandle == null) return;
+        removeCallbacks(hideTabs);
+        if (appInMap()) {
+            if (!tabsHidden) postDelayed(hideTabs, TABS_HIDE_MS);
+        } else if (tabsHidden) {
+            showTabsNow();
+        }
+    }
+
+    private void hideTabsNow() {
+        if (!appInMap() || tabsBox == null || tabsHandle == null) return;
+        tabsHidden = true;
+        tabsBox.animate().cancel();
+        tabsBox.animate().alpha(0f).setDuration(200).withEndAction(() -> {
+            if (tabsHidden) tabsBox.setVisibility(INVISIBLE);
+        }).start();
+        tabsHandle.setVisibility(VISIBLE);
+    }
+
+    private void showTabsNow() {
+        tabsHidden = false;
+        if (tabsBox != null) {
+            tabsBox.animate().cancel();
+            tabsBox.setAlpha(1f);
+            if (navBtn != null && (navBtn.getVisibility() == VISIBLE || tabPhone.getVisibility() == VISIBLE)) tabsBox.setVisibility(VISIBLE);
+        }
+        if (tabsHandle != null) tabsHandle.setVisibility(GONE);
+    }
+
+    /** On phone connection AaConnect asks the home to recompute the panel; null = shown, otherwise the reason. */
+    private final java.util.concurrent.Callable<String> aaRetry = () -> {
+        MediaClient.State m = HomeView.this.media == null ? null : HomeView.this.media.last();
+        if (m != null && tab != TAB_MAP && panelContent(m) == PANEL_PROJECTION && com.mg4.launcher.svc.AaConnect.pending())
+            selectTab(TAB_MAP, false);
+        updatePanel(m);
+        return aaWin != null ? null : aaBlock(m);
+    };
+
+    /** Why Android Auto / CarPlay is not in the panel now (null = it can be). */
+    private String aaBlock(MediaClient.State m) {
+        if (mapFrame == null) return "panel not built";
+        if (m == null) return "media state not read yet";
+        int type = projType(m);
+        if (!prefs.aaWindow()) return "panel from the launcher not chosen";
+        if (type < 0) return "phone not read yet by the home";
+        if (aaSuspended[type]) return "suspended after 3 errors";
+        if (SystemClock.uptimeMillis() < aaRetryAt[type]) return "waiting 30 s after an error";
+        if (!mapShown()) return "panel not visible";
+        if (reverse()) return "reverse";
+        if (inCall()) return "call";
+        if (getWindowVisibility() != VISIBLE) return "home not visible";
+        return null;
+    }
+
+    /** Back to the home (after full screen, reverse, a call) the panel takes the app back. */
+    @Override
+    protected void onWindowVisibilityChanged(int visibility) {
+        super.onWindowVisibilityChanged(visibility);
+        if (mapFrame != null && media != null) post(() -> updatePanel(media.last()));
+    }
+
+    /** A touch on the home postpones the keep-alive of the app in the panel (the focus is not stolen while in use). */
+    @Override
+    public boolean dispatchTouchEvent(android.view.MotionEvent ev) {
+        if (mapFrame != null && ev.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) NavWindow.launcherTouched();
+        return super.dispatchTouchEvent(ev);
     }
 
     // ---- media -------------------------------------------------------------------------------
@@ -1814,6 +2164,7 @@ public final class HomeView extends LinearLayout {
 
         // CarPlay / Android Auto: the tab appears only with the phone connected
         boolean phone = m.deviceType != 0;
+        updatePanel(m);   // phase 4
         updateNavButton();
         if (topMode == 0) tabPhone.setVisibility(phone ? VISIBLE : GONE);
         if (projBtn != null) {
@@ -2263,6 +2614,7 @@ public final class HomeView extends LinearLayout {
         // the original stays hidden if the car configuration says there are no cameras.
         Cam360.Target cam = Cam360.resolve(c, prefs);
         camKind = cam.kind;
+        camTarget = cam;
         cameraBtn = shortcut(c, 0, cam.label.isEmpty() ? L.s(R.string.app_camera) : cam.label, cam.pkg, cam.cls);
         if (camKind == Cam360.HIDDEN
                 || (camKind == Cam360.ORIGINAL && Boolean.FALSE.equals(VehicleClient.cameraPresent(vehicle.last().cameraConfig))))
@@ -2561,7 +2913,7 @@ public final class HomeView extends LinearLayout {
     private View shortcut(Context c, int icon, String desc, String pkg, String cls) {
         int size = bs(64, BIG_SHORTCUT);
         boolean camera = icon == 0;
-        View.OnClickListener l = camera ? v -> host.openCamera() : v -> host.launch(pkg, cls);
+        View.OnClickListener l = camera ? v -> open360(c) : v -> host.launch(pkg, cls);
         View f;
         if (icon == 0) {
             TextView tv = Ui.text(c, "360°", bt(25, 34), t.text, Ui.BOLD);   // 0.4.2 (point 8c): large, readable label
@@ -2576,12 +2928,89 @@ public final class HomeView extends LinearLayout {
             f = barIcon(c, icon, t.text, 0, size, bs(30, BIG_ICON - 2), big ? 22 : 18 * Ui.K, desc, l);
         }
         f.setLayoutParams(Ui.margins(Ui.lp(scWidth(size), size), roomy ? scHalf : dp(6), 0, scHalf, 0));
-        if (camera ? !host.canOpenCamera() : !host.canLaunch(pkg, cls)) {
+        if (camera ? !canOpen360() : !host.canLaunch(pkg, cls)) {
             f.setAlpha(0.35f);
             f.setClickable(false);
             f.setOnClickListener(null);
         }
         return f;
+    }
+
+    /** What the 360 key opens (resolved when the bar is built). */
+    private Cam360.Target camTarget;
+
+    /** The 360 choice changed in the settings (the bar is not rebuilt): what the key opens. */
+    public void refresh360() {
+        if (cameraBtn == null) return;
+        camTarget = Cam360.resolve(getContext(), prefs);
+        camKind = camTarget.kind;
+        boolean ok = canOpen360();
+        cameraBtn.setAlpha(ok ? 1f : 0.35f);
+        cameraBtn.setClickable(ok);
+        cameraBtn.setOnClickListener(ok ? v -> open360(getContext()) : null);
+        // visibility: the next onVehicle (called right after by MainActivity.settingsChanged)
+    }
+
+    private boolean canOpen360() {
+        Cam360.Target cam = camTarget;
+        if (cam == null || cam.kind == Cam360.ORIGINAL || cam.pkg == null) return host.canOpenCamera();
+        return host.canLaunch(cam.pkg, cam.cls);
+    }
+
+    /**
+     * 360 key. Before, the key always opened the original cameras, whatever the choice. Upstream 1.0.9/0.6.8: with the
+     * original, first check that it is really on (turned back on if another app had turned it off and no substitute 360
+     * app is installed); with another app, if after 3 s it is not in front, the original is opened. One log line per
+     * press (bar.button360).
+     */
+    private void open360(Context c) {
+        Cam360.Target cam = camTarget;
+        if (cam == null || cam.kind == Cam360.HIDDEN) return;
+        Context app = c.getApplicationContext();
+        boolean orig = cam.kind == Cam360.ORIGINAL || cam.pkg == null;
+        new Thread(() -> {
+            String state;
+            try {
+                state = orig ? com.mg4.launcher.svc.OrigCamera.ensure(app, "360 key").text()
+                        : com.mg4.launcher.svc.OrigCamera.read(app).text();
+            } catch (Throwable e) {
+                state = "not read (" + e.getClass().getSimpleName() + ")";
+            }
+            final String st = state;
+            post(() -> {
+                String what = orig ? "original 360" : cam.kind == Cam360.MG4 ? "MG4 360 " + cam.pkg : "app " + cam.pkg;
+                String res;
+                if (orig) res = host.openCamera() ? "opened" : "NOT opened";
+                else {
+                    IndicatorCam.releaseActive("360 key");   // the turn-signal camera uses the same cameras
+                    try {
+                        boolean can = host.canLaunch(cam.pkg, cam.cls);
+                        host.launch(cam.pkg, cam.cls);
+                        res = can ? "opened" : "NOT openable (activity not found or off)";
+                    } catch (Throwable e) {
+                        res = "not opened: " + e.getClass().getSimpleName();
+                    }
+                }
+                Diag.put("bar.button360", "pressed → " + what + " · " + res + " · original " + st);
+                if (orig) return;
+                // upstream 0.6.8: safety net for any app replacing the original
+                postDelayed(() -> new Thread(() -> {
+                    String top = com.mg4.launcher.svc.StartGuard.topPackage(app);
+                    if (cam.pkg.equals(top)) return;
+                    // meanwhile the rear camera started (or another camera is in front): nothing is opened over it
+                    if (com.mg4.launcher.svc.OrigCamera.isAnyCamera(app, top)) return;
+                    VehicleClient.State v = lastVehicle;
+                    if (v != null && v.gear == VehicleClient.GEAR_REVERSE) return;
+                    boolean installed = com.mg4.launcher.svc.OrigCamera.read(app).installed;
+                    post(() -> {
+                        if (!isAttachedToWindow()) return;
+                        String r2 = !installed ? "original missing" : host.canOpenCamera() && host.openCamera() ? "original 360 opened"
+                                : "original 360 NOT opened";
+                        Diag.put("bar.button360", what + " not in front after 3 s (in front " + top + ") → " + r2);
+                    });
+                }, "mg4-key360").start(), 3000);
+            });
+        }, "mg4-key360").start();
     }
 
     // =========================================================================================
@@ -2766,6 +3195,7 @@ public final class HomeView extends LinearLayout {
 
     @Override
     protected void onDetachedFromWindow() {
+        if (com.mg4.launcher.svc.AaConnect.homeRetry == aaRetry) com.mg4.launcher.svc.AaConnect.homeRetry = null;
         super.onDetachedFromWindow();
         weather.detach();
         wireless.detach();

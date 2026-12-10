@@ -334,6 +334,11 @@ public final class StartGuard {
     private static volatile boolean stacksFailed;
     private static volatile String topHow = "";
 
+    /** Phase 4: topPackage reads only the main display (false: task-list fallback that may also see the panel's virtual display). */
+    public static boolean topIsMainDisplay() {
+        return !stacksFailed;
+    }
+
     /**
      * App in the foreground on the central screen (display 0). Upstream 0.4.6 (issue #43): the projection on the
      * cluster (com.saicmotor.hmi.clusterprojection, display 1) counted as "in front" and the start resume stopped.

@@ -1900,6 +1900,14 @@ public final class VehicleClient {
         }
     }
 
+    /**
+     * Upstream 0.6.9: gear read now from the car state service (1 P, 2 R, 3 N), also with the launcher in the
+     * background (RetroNet). Binder call: never on the main thread. MIN_VALUE if not readable.
+     */
+    public int gearState() {
+        return readGearNow();
+    }
+
     /** Gear read now from the car state service (1 = P); MIN_VALUE if not readable. */
     private int readGearNow() {
         try {

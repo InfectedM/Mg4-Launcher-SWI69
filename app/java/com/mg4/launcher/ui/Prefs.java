@@ -522,6 +522,8 @@ public final class Prefs {
 
     /** 360 key of the bar: "" default, "orig", "mg4", "app:<package>", "hidden". */
     public static final String CAM_ORIGINAL = "orig", CAM_MG4 = "mg4", CAM_APP = "app:", CAM_HIDDEN = "hidden";
+    /** Upstream 0.6.8: "Automatic" = the installed substitute 360 app (MG4 Vista if more than one), otherwise the original. */
+    public static final String CAM_AUTO = "auto";
 
     public String cam360() {
         return sp.getString("cam360", "");
@@ -740,6 +742,88 @@ public final class Prefs {
 
     public void setChargeBar(java.util.List<String> ids) {
         sp.edit().putString("chargeBarButtons", android.text.TextUtils.join(",", ids)).apply();
+    }
+
+    // ---- phase 4: embedded panel (Android Auto / CarPlay or a navigator inside the right panel) -------------------
+
+    /**
+     * Android Auto / CarPlay in the right panel: off (default: the navigation button opens it full screen), launcher
+     * (virtual display of the launcher) or MG4Link (surface lent to MG4Link's tile service). A single choice, so the
+     * two sources are never active together.
+     */
+    public static final String AA_PANEL_OFF = "off", AA_PANEL_LAUNCHER = "launcher", AA_PANEL_MG4LINK = "mg4link";
+
+    public String aaPanel() {
+        String v = sp.getString("aaPanel", AA_PANEL_OFF);
+        return AA_PANEL_LAUNCHER.equals(v) || AA_PANEL_MG4LINK.equals(v) ? v : AA_PANEL_OFF;
+    }
+
+    public void setAaPanel(String v) {
+        sp.edit().putString("aaPanel", v).apply();
+    }
+
+    /** Android Auto / CarPlay in the panel from the launcher (virtual display). */
+    public boolean aaWindow() {
+        return AA_PANEL_LAUNCHER.equals(aaPanel());
+    }
+
+    /** Android Auto map drawn by MG4Link in the panel (tile). */
+    public boolean aaMap() {
+        return AA_PANEL_MG4LINK.equals(aaPanel());
+    }
+
+    /** When the phone connects, Android Auto / CarPlay goes into the panel instead of full screen. Off by default. */
+    public boolean aaConnectTile() {
+        return sp.getBoolean("aaConnectPanel", false);
+    }
+
+    public void setAaConnectTile(boolean b) {
+        sp.edit().putBoolean("aaConnectPanel", b).apply();
+    }
+
+    /** The chosen navigation app (if resizable) in the right panel. Off by default. */
+    public boolean mapPanelWindow() {
+        return sp.getBoolean("navInPanel", false);
+    }
+
+    public void setMapPanelWindow(boolean b) {
+        sp.edit().putBoolean("navInPanel", b).apply();
+    }
+
+    /** Touch in the panel: true = controls the app (default), false = opens it full screen. */
+    public boolean pipTouchControl() {
+        return sp.getBoolean("panelTouchControl", true);
+    }
+
+    public void setPipTouchControl(boolean b) {
+        sp.edit().putBoolean("panelTouchControl", b).apply();
+    }
+
+    /** Only the map in the panel (CarPlay shortcut column cut off). Off by default. */
+    public boolean projBarCrop() {
+        return sp.getBoolean("panelHideCarPlayBar", false);
+    }
+
+    public void setProjBarCrop(boolean b) {
+        sp.edit().putBoolean("panelHideCarPlayBar", b).apply();
+    }
+
+    /** Android refused this app in the panel (or it jumped to full screen twice): it is not offered any more. */
+    public boolean pipRefused(String pkg) {
+        return pkg != null && sp.getBoolean("panelRefused:" + pkg, false);
+    }
+
+    public void setPipRefused(String pkg) {
+        sp.edit().putBoolean("panelRefused:" + pkg, true).apply();
+    }
+
+    /** Width of the CarPlay shortcut column last measured for a projection app (virtual display px), 0 if none. */
+    public int projBarWidth(String pkg) {
+        return sp.getInt("panelBarWidth:" + pkg, 0);
+    }
+
+    public void setProjBarWidth(String pkg, int w) {
+        sp.edit().putInt("panelBarWidth:" + pkg, w).apply();
     }
 
     public SharedPreferences raw() {
