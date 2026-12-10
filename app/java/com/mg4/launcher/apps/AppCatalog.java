@@ -354,6 +354,15 @@ public final class AppCatalog {
      */
     static Intent climateOverride(String pkg) {
         Context c = sctx;
+        // built-in energy screen (from MG4 Energia): the Energy tile opens it while the replacement is on
+        if (MgApps.ENERGY_PKG.equals(pkg) && c != null) {
+            try {
+                if (!com.mg4.launcher.energy.EnergyStore.replace(c)) return null;
+                return com.mg4.launcher.energy.EnergyActivity.intent(c, null);
+            } catch (Exception e) {
+                return null;
+            }
+        }
         if (!MgApps.HVAC_PKG.equals(pkg) || c == null) return null;
         try {
             if (!com.mg4.launcher.climate.ClimateStore.replace(c)) return null;

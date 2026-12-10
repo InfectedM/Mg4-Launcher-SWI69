@@ -899,17 +899,25 @@ def main():
             sys.exit("duplicate climate key: cl_" + k)
         S["cl_" + k] = tuple(v[:BASE])
         PL["cl_" + k] = v[BASE]
-    # builtin radio: radio screen (from MG4 Radio), 8 languages, "rd_" prefix; rd_guard_desc = description of the
-    # single accessibility service that replaces both the original climate and radio apps
+    # builtin radio: radio screen (from MG4 Radio), 8 languages, "rd_" prefix
     from i18n_radio import RD
     for k, v in RD.items():
         if "rd_" + k in S:
             sys.exit("duplicate radio key: rd_" + k)
         S["rd_" + k] = tuple(v[:BASE])
         PL["rd_" + k] = v[BASE]
-    S["rd_guard_desc"] = tuple(CL["a11y_desc"][i] + " " + RD["a11y_desc"][i] for i in range(BASE))
-    PL["rd_guard_desc"] = CL["a11y_desc"][BASE] + " " + RD["a11y_desc"][BASE]
-    missing =[k for k in S if k not in PL]
+    # builtin energy: built-in energy screen (from MG4 Energia): 8 languages, "nrg_" prefix
+    from i18n_energy import NRG
+    for k, v in NRG.items():
+        if "nrg_" + k in S:
+            sys.exit("duplicate energy key: nrg_" + k)
+        S["nrg_" + k] = tuple(v[:BASE])
+        PL["nrg_" + k] = v[BASE]
+    # guard_desc = description of the single accessibility service (ClimateGuard) that replaces the original
+    # climate, Energy and radio apps: the energy text covers climate + energy, the radio text is appended
+    S["guard_desc"] = tuple(NRG["a11y_desc"][i] + " " + RD["a11y_desc"][i] for i in range(BASE))
+    PL["guard_desc"] = NRG["a11y_desc"][BASE] + " " + RD["a11y_desc"][BASE]
+    missing = [k for k in S if k not in PL]
     if missing:
         print("Polish: %d entries fall back to English (%s)" % (len(missing), ", ".join(missing[:8])))
     for i, lang in enumerate(LANGS):

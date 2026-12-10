@@ -202,11 +202,10 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
         com.mg4.launcher.svc.HomeMode.diag(getApplicationContext());
         new Thread(() -> {
             com.mg4.launcher.svc.BootAccessibility.ensureEnabled(getApplicationContext());
-            // built-in climate screen: its accessibility service, and the separate MG4 Clima app is removed (not needed)
+            // built-in climate, energy and radio screens: their single accessibility service (ClimateGuard), and the
+            // separate MG4 Clima / MG4 Radio / MG4 Energia apps are removed (each would cover its original app too)
             com.mg4.launcher.climate.ClimateGuard.ensureEnabled(getApplicationContext());
-            com.mg4.launcher.climate.OldClimateApp.removeIfInstalled(getApplicationContext());
-            // built-in radio screen: the separate MG4 Radio app is removed too (it would cover the original radio twice)
-            com.mg4.launcher.radio.OldRadioApp.removeIfInstalled(getApplicationContext());
+            com.mg4.launcher.svc.OldApps.removeAll(getApplicationContext());
             com.mg4.launcher.svc.HomeLock.apply(getApplicationContext(), "launcher start");
             com.mg4.launcher.svc.StartGuard.resolvedHome(getApplicationContext());
             com.mg4.launcher.svc.StartGuard.reportKeyApps(getApplicationContext());
@@ -933,13 +932,13 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
         catalog.launchComponent(pkg, cls);
     }
 
-    /** SWI69 Energy app (charging, V2L discharge, consumption): no tabs openable from outside, the main one is opened. */
+    /** Energy buttons (charging, V2L discharge): the built-in energy screen opens on the matching tab. */
     @Override
     public void openEnergy(String module) {
-        Intent i = catalog.resolveLaunch(com.mg4.launcher.apps.MgApps.ENERGY_PKG, com.mg4.launcher.apps.MgApps.ENERGY_CLS);
-        if (i == null) return;
+        // built-in energy screen (from MG4 Energia): the tab follows the module of the original app
+        String tab = "DischargeManagementFragment".equals(module) ? "v2l" : "charge";
         try {
-            startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            startActivity(com.mg4.launcher.energy.EnergyActivity.intent(this, tab));
         } catch (Exception e) {
             com.mg4.launcher.svc.Diag.error("energy " + module, e.toString());
         }
