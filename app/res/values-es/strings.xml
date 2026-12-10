@@ -549,6 +549,46 @@
     <string name="adb_open" formatted="false">Abrir MG4 ADB</string>
     <string name="adb_open_btn" formatted="false">Abrir</string>
     <string name="adb_working" formatted="false">MG4 ADB está trabajando, unos segundos…</string>
+    <string name="prf_title" formatted="false">Perfiles de conducción</string>
+    <string name="prf_custom_items" formatted="false">Ajustes Personalizado (potencia, dirección)</string>
+    <string name="prf_power" formatted="false">Potencia</string>
+    <string name="prf_steer" formatted="false">Dirección</string>
+    <string name="prf_assist" formatted="false">Asistencia</string>
+    <string name="prf_default_name">Perfil %d</string>
+    <string name="prf_pick_msg" formatted="false">Se aplica al momento, solo con el coche parado</string>
+    <string name="prf_applying" formatted="false">Aplicando el perfil…</string>
+    <string name="prf_applied" formatted="false">Perfil aplicado</string>
+    <string name="prf_stopped" formatted="false">El perfil solo se aplica con el coche parado: detenido</string>
+    <string name="prf_busy" formatted="false">Ya se está aplicando un perfil</string>
+    <string name="prf_partial" formatted="false">Algunos ajustes no han cambiado: el coche no los ha aceptado</string>
+    <string name="prf_apply" formatted="false">Aplicar</string>
+    <string name="prf_edit" formatted="false">Editar</string>
+    <string name="prf_new" formatted="false">Nuevo perfil</string>
+    <string name="prf_new_sub">Hasta %d perfiles, por ejemplo Ciudad, Autopista, Invierno o uno por conductor</string>
+    <string name="prf_add" formatted="false">Añadir</string>
+    <string name="prf_none" formatted="false">Ninguno</string>
+    <string name="prf_empty" formatted="false">No cambia nada</string>
+    <string name="prf_is_start" formatted="false">Al arrancar</string>
+    <string name="prf_has_phone" formatted="false">vinculado a un teléfono</string>
+    <string name="prf_hint" formatted="false">A mano (aquí o desde el grupo Conducción de la barra) un perfil solo se aplica con el coche parado. Solo (al arrancar o al conectarse un teléfono vinculado) únicamente si los ajustes al arrancar de arriba están activos, y solo en P. Orden: a mano, teléfono, arranque: uno automático nunca tapa uno elegido más arriba en el mismo arranque.</string>
+    <string name="prf_start" formatted="false">Perfil al arrancar</string>
+    <string name="prf_start_sub" formatted="false">El modo y la regeneración del perfil ganan a los de arriba. Un teléfono vinculado a un perfil, conectado al arrancar, tiene prioridad.</string>
+    <string name="prf_back" formatted="false">Atrás</string>
+    <string name="prf_back_sub" formatted="false">Los cambios ya están guardados</string>
+    <string name="prf_name" formatted="false">Nombre</string>
+    <string name="prf_rename" formatted="false">Renombrar</string>
+    <string name="prf_phone" formatted="false">Teléfono</string>
+    <string name="prf_phone_linked_now">Vinculado a %s, conectado ahora</string>
+    <string name="prf_phone_linked" formatted="false">Vinculado a un teléfono: se aplica al conectarse</string>
+    <string name="prf_phone_can_link">Conectado ahora: %s</string>
+    <string name="prf_phone_none" formatted="false">Ningún teléfono conectado ahora: conéctalo para vincularlo al perfil</string>
+    <string name="prf_phone_link" formatted="false">Vincular</string>
+    <string name="prf_phone_unlink" formatted="false">Quitar</string>
+    <string name="prf_delete" formatted="false">Eliminar perfil</string>
+    <string name="prf_editor_hint" formatted="false">Potencia y dirección solo valen con el modo Personalizado. Cada ajuste se vuelve a leer tras la orden: el registro dice qué cambió.</string>
+    <string name="qd_title" formatted="false">Desempañado rápido</string>
+    <string name="qd_left">Activo · %d min</string>
+    <string name="qd_busy" formatted="false">Un momento: el desempañado rápido aún está enviando órdenes</string>
     <string name="cam360_auto" formatted="false">Automática</string>
     <string name="chk_reverse" formatted="false">Cámara en marcha atrás</string>
     <string name="set_weather" formatted="false">Tiempo junto a la temperatura</string>

@@ -549,6 +549,46 @@
     <string name="adb_open" formatted="false">MG4 ADB\'yi aç</string>
     <string name="adb_open_btn" formatted="false">Aç</string>
     <string name="adb_working" formatted="false">MG4 ADB çalışıyor, birkaç saniye…</string>
+    <string name="prf_title" formatted="false">Sürüş profilleri</string>
+    <string name="prf_custom_items" formatted="false">Özel öğeler (güç, direksiyon)</string>
+    <string name="prf_power" formatted="false">Güç</string>
+    <string name="prf_steer" formatted="false">Direksiyon</string>
+    <string name="prf_assist" formatted="false">Yardım</string>
+    <string name="prf_default_name">Profil %d</string>
+    <string name="prf_pick_msg" formatted="false">Hemen uygulanır, yalnızca araç dururken</string>
+    <string name="prf_applying" formatted="false">Profil uygulanıyor…</string>
+    <string name="prf_applied" formatted="false">Profil uygulandı</string>
+    <string name="prf_stopped" formatted="false">Profil yalnızca araç dururken uygulanır: durduruldu</string>
+    <string name="prf_busy" formatted="false">Bir profil zaten uygulanıyor</string>
+    <string name="prf_partial" formatted="false">Bazı ayarlar değişmedi: araç kabul etmedi</string>
+    <string name="prf_apply" formatted="false">Uygula</string>
+    <string name="prf_edit" formatted="false">Düzenle</string>
+    <string name="prf_new" formatted="false">Yeni profil</string>
+    <string name="prf_new_sub">En fazla %d profil, örneğin Şehir, Otoyol, Kış veya her sürücü için bir tane</string>
+    <string name="prf_add" formatted="false">Ekle</string>
+    <string name="prf_none" formatted="false">Hiçbiri</string>
+    <string name="prf_empty" formatted="false">Hiçbir şeyi değiştirmez</string>
+    <string name="prf_is_start" formatted="false">Başlangıçta</string>
+    <string name="prf_has_phone" formatted="false">bir telefona bağlı</string>
+    <string name="prf_hint" formatted="false">Elle (burada veya çubuktaki Sürüş grubundan) bir profil yalnızca araç dururken uygulanır. Kendiliğinden (başlangıçta veya bağlı bir telefon bağlandığında) yalnızca yukarıdaki başlangıç ayarları açıksa ve yalnızca P\'de. Sıra: elle, telefon, başlangıç: otomatik olan aynı başlangıçta daha üstte seçileni asla örtmez.</string>
+    <string name="prf_start" formatted="false">Başlangıç profili</string>
+    <string name="prf_start_sub" formatted="false">Profilin sürüş modu ve rejenerasyonu yukarıdakilerin önüne geçer. Başlangıçta bağlı, bir profile bağlı telefon önceliklidir.</string>
+    <string name="prf_back" formatted="false">Geri</string>
+    <string name="prf_back_sub" formatted="false">Değişiklikler zaten kaydedildi</string>
+    <string name="prf_name" formatted="false">Ad</string>
+    <string name="prf_rename" formatted="false">Yeniden adlandır</string>
+    <string name="prf_phone" formatted="false">Telefon</string>
+    <string name="prf_phone_linked_now">%s cihazına bağlı, şu anda bağlı</string>
+    <string name="prf_phone_linked" formatted="false">Bir telefona bağlı: bağlandığında uygulanır</string>
+    <string name="prf_phone_can_link">Şu anda bağlı: %s</string>
+    <string name="prf_phone_none" formatted="false">Şu anda bağlı telefon yok: profile bağlamak için bağlayın</string>
+    <string name="prf_phone_link" formatted="false">Bağla</string>
+    <string name="prf_phone_unlink" formatted="false">Kaldır</string>
+    <string name="prf_delete" formatted="false">Profili sil</string>
+    <string name="prf_editor_hint" formatted="false">Güç ve direksiyon yalnızca Özel modda geçerlidir. Her öğe komuttan sonra yeniden okunur: günlük neyin değiştiğini söyler.</string>
+    <string name="qd_title" formatted="false">Hızlı buz çözme</string>
+    <string name="qd_left">Açık · %d dk</string>
+    <string name="qd_busy" formatted="false">Bir dakika: hızlı buz çözme hâlâ komut gönderiyor</string>
     <string name="cam360_auto" formatted="false">Otomatik</string>
     <string name="chk_reverse" formatted="false">Geri viteste kamera</string>
     <string name="set_weather" formatted="false">Sıcaklığın yanında hava durumu</string>

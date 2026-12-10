@@ -32,6 +32,9 @@ public final class DriveItems {
             case Prefs.DRV_MODE: return s.driveMode >= 0;
             case Prefs.DRV_REGEN: return s.regen >= 0;
             case Prefs.DRV_BAT_HEAT: return s.batHeat >= 0;
+            // phase 5: Custom items only while the car is in Custom; profiles once at least one is saved
+            case Prefs.DRV_CUSTOM: return s.driveMode == VehicleClient.MODE_CUSTOM && (s.powertrain >= 0 || s.steering >= 0);
+            case Prefs.DRV_PROFILES: return com.mg4.launcher.svc.DriveProfiles.count() > 0;
             default: return false;
         }
     }
@@ -69,6 +72,8 @@ public final class DriveItems {
             case Prefs.DRV_PEDAL: return L.s(R.string.tile_pedal);
             case Prefs.DRV_MODE: return L.s(R.string.tile_drive_mode);
             case Prefs.DRV_REGEN: return L.s(R.string.tile_regen);
+            case Prefs.DRV_CUSTOM: return L.s(R.string.prf_custom_items);
+            case Prefs.DRV_PROFILES: return L.s(R.string.prf_title);
             default: return L.s(R.string.tile_bat_heat);
         }
     }

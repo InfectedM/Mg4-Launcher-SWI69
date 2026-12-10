@@ -549,6 +549,46 @@
     <string name="adb_open" formatted="false">Open MG4 ADB</string>
     <string name="adb_open_btn" formatted="false">Open</string>
     <string name="adb_working" formatted="false">MG4 ADB is working, a few seconds…</string>
+    <string name="prf_title" formatted="false">Drive profiles</string>
+    <string name="prf_custom_items" formatted="false">Custom items (power, steering)</string>
+    <string name="prf_power" formatted="false">Power</string>
+    <string name="prf_steer" formatted="false">Steering</string>
+    <string name="prf_assist" formatted="false">Assistance</string>
+    <string name="prf_default_name">Profile %d</string>
+    <string name="prf_pick_msg" formatted="false">Applied right away, only with the car stopped</string>
+    <string name="prf_applying" formatted="false">Applying the profile…</string>
+    <string name="prf_applied" formatted="false">Profile applied</string>
+    <string name="prf_stopped" formatted="false">Profiles only apply with the car stopped: stopped</string>
+    <string name="prf_busy" formatted="false">A profile is already being applied</string>
+    <string name="prf_partial" formatted="false">Some items did not change: the car did not accept them</string>
+    <string name="prf_apply" formatted="false">Apply</string>
+    <string name="prf_edit" formatted="false">Edit</string>
+    <string name="prf_new" formatted="false">New profile</string>
+    <string name="prf_new_sub">Up to %d profiles, for example City, Motorway, Winter or one per driver</string>
+    <string name="prf_add" formatted="false">Add</string>
+    <string name="prf_none" formatted="false">None</string>
+    <string name="prf_empty" formatted="false">Changes nothing</string>
+    <string name="prf_is_start" formatted="false">At the start</string>
+    <string name="prf_has_phone" formatted="false">linked to a phone</string>
+    <string name="prf_hint" formatted="false">By hand (here or from the Driving group of the bar) a profile is applied only with the car stopped. On its own (at the start or when a linked phone connects) only if the start settings above are on, and only in P. Order: by hand, phone, start: an automatic one never covers one chosen higher up in the same start.</string>
+    <string name="prf_start" formatted="false">Profile at the start</string>
+    <string name="prf_start_sub" formatted="false">The profile\'s drive mode and regeneration win over the ones above. A phone linked to a profile, connected at the start, takes priority.</string>
+    <string name="prf_back" formatted="false">Back</string>
+    <string name="prf_back_sub" formatted="false">Changes are already saved</string>
+    <string name="prf_name" formatted="false">Name</string>
+    <string name="prf_rename" formatted="false">Rename</string>
+    <string name="prf_phone" formatted="false">Phone</string>
+    <string name="prf_phone_linked_now">Linked to %s, connected now</string>
+    <string name="prf_phone_linked" formatted="false">Linked to a phone: applied when it connects</string>
+    <string name="prf_phone_can_link">Connected now: %s</string>
+    <string name="prf_phone_none" formatted="false">No phone connected now: connect it to link it to the profile</string>
+    <string name="prf_phone_link" formatted="false">Link</string>
+    <string name="prf_phone_unlink" formatted="false">Unlink</string>
+    <string name="prf_delete" formatted="false">Delete profile</string>
+    <string name="prf_editor_hint" formatted="false">Power and steering only count with the Custom drive mode. Every item is read back after the command: the log says what changed.</string>
+    <string name="qd_title" formatted="false">Quick defrost</string>
+    <string name="qd_left">On · %d min</string>
+    <string name="qd_busy" formatted="false">One moment: quick defrost is still sending its commands</string>
     <string name="cam360_auto" formatted="false">Automatic</string>
     <string name="chk_reverse" formatted="false">Camera in reverse gear</string>
     <string name="set_weather" formatted="false">Weather next to the temperature</string>

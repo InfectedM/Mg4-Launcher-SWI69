@@ -310,8 +310,10 @@ public final class SettingsView extends FrameLayout {
     private int curKey = -1;
 
     private void showSection(int s) {
+        if (s != SEC_START) editProfile = -1;   // phase 5: the profile editor belongs to the start section
         Context c = getContext();
-        int key = s + (diagOpen ? 100 : 0);
+        // phase 5: the profile editor is its own page for the scroll position (it opens at the top)
+        int key = s + (diagOpen ? 100 : 0) + (s == SEC_START && editProfile >= 0 ? 200 : 0);
         int keep = 0;
         if (curScroll != null && curKey == key) keep = curScroll.getScrollY();
         else if (curScroll == null && keptSection == key && SystemClock.uptimeMillis() - keptAt < 5000) keep = keptY;
@@ -550,6 +552,10 @@ public final class SettingsView extends FrameLayout {
     // ---- 0.4.14: settings applied when the car starts (StartProfile) ---------------------------
 
     private void buildStart(Context c, LinearLayout col) {
+        if (editProfile >= 0) {
+            buildProfileEditor(c, col);
+            return;
+        }
         LinearLayout main = card(c);
         main.addView(row(c, L.s(R.string.start_enabled), L.s(R.string.start_enabled_sub), toggle(c, prefs.startEnabled(), on -> {
             prefs.setStartEnabled(on);
@@ -584,6 +590,8 @@ public final class SettingsView extends FrameLayout {
                 new String[]{keep, L.s(R.string.regen_low), L.s(R.string.regen_medium), L.s(R.string.regen_high), L.s(R.string.regen_adaptive), "One Pedal"},
                 new int[]{Prefs.KEEP, 0, 1, 2, 3, 6});
 
+        buildProfiles(c, col);
+
         col.addView(label(c, L.s(R.string.start_climate)), top(30));
         String on = L.s(R.string.start_on), off = L.s(R.string.start_off);
         startChoices(c, col, L.s(R.string.start_power), com.mg4.launcher.svc.StartProfile.POWER,
@@ -603,6 +611,182 @@ public final class SettingsView extends FrameLayout {
         startChoices(c, col, "ECO", com.mg4.launcher.svc.StartProfile.ECO, new String[]{keep, on, off}, new int[]{Prefs.KEEP, 1, 0});
         startChoices(c, col, L.s(R.string.tile_recirc), com.mg4.launcher.svc.StartProfile.RECIRC,
                 new String[]{keep, L.s(R.string.recirc_in), L.s(R.string.recirc_out), "Auto"}, new int[]{Prefs.KEEP, 0, 1, 2});
+    }
+
+    // ---- phase 5 (upstream 0.5.0): drive profiles ---------------------------------------------------
+
+    /** Profile open in the editor (index), -1 = the section itself. */
+    private int editProfile = -1;
+
+    private static String profileName(com.mg4.launcher.svc.DriveProfiles.Profile p, int i) {
+        return com.mg4.launcher.svc.DriveProfiles.title(p, L.f(R.string.prf_default_name, i + 1));
+    }
+
+    /** One line with what a profile changes. */
+    private static String profileSummary(com.mg4.launcher.svc.DriveProfiles.Profile p) {
+        java.util.List<String> parts = new java.util.ArrayList<>();
+        if (p.mode != Prefs.KEEP) parts.add(HomeView.modeName(p.mode));
+        if (p.regen != Prefs.KEEP) parts.add(L.s(R.string.tile_regen) + " " + HomeView.regenLabel(p.regen));
+        if (p.mode == com.mg4.launcher.svc.VehicleClient.MODE_CUSTOM && p.power != Prefs.KEEP)
+            parts.add(L.s(R.string.prf_power) + " " + HomeView.powerName(p.power));
+        if (p.mode == com.mg4.launcher.svc.VehicleClient.MODE_CUSTOM && p.steer != Prefs.KEEP)
+            parts.add(L.s(R.string.prf_steer) + " " + HomeView.steerName(p.steer));
+        if (p.pedal != Prefs.KEEP) parts.add(L.s(R.string.tile_pedal) + " " + HomeView.pedalName(p.pedal));
+        if (p.lka != Prefs.KEEP) parts.add("LKA " + L.s(p.lka == 1 ? R.string.start_on : R.string.start_off));
+        if (p.acc != Prefs.KEEP) parts.add(p.acc == 4 ? "ACC/TJA " + L.s(R.string.start_off) : HomeView.accName(p.acc));
+        return parts.isEmpty() ? L.s(R.string.prf_empty) : android.text.TextUtils.join(" · ", parts);
+    }
+
+    /** List of the profiles (apply / edit), new profile, profile at the start. */
+    private void buildProfiles(Context c, LinearLayout col) {
+        col.addView(label(c, L.s(R.string.prf_title)), top(30));
+        LinearLayout pc = card(c);
+        java.util.List<com.mg4.launcher.svc.DriveProfiles.Profile> list = com.mg4.launcher.svc.DriveProfiles.load(c);
+        int startIdx = com.mg4.launcher.svc.DriveProfiles.startIndex(c);
+        for (int i = 0; i < list.size(); i++) {
+            final int idx = i;
+            com.mg4.launcher.svc.DriveProfiles.Profile p = list.get(i);
+            String sum = profileSummary(p);
+            if (i == startIdx) sum = L.s(R.string.prf_is_start) + " · " + sum;
+            if (!p.phone.isEmpty()) sum += " · " + L.s(R.string.prf_has_phone);
+            LinearLayout btns = Ui.row(c);
+            btns.addView(button(c, L.s(R.string.prf_apply), b -> HomeView.profileApply(c, idx)));
+            TextView edit = button(c, L.s(R.string.prf_edit), b -> {
+                editProfile = idx;
+                showSection(SEC_START);
+            });
+            btns.addView(edit);
+            ((LinearLayout.LayoutParams) edit.getLayoutParams()).leftMargin = dp(8);
+            pc.addView(row(c, profileName(p, i), sum, btns, false));
+        }
+        if (list.size() < com.mg4.launcher.svc.DriveProfiles.MAX) {
+            pc.addView(row(c, L.s(R.string.prf_new), L.f(R.string.prf_new_sub, com.mg4.launcher.svc.DriveProfiles.MAX),
+                    button(c, L.s(R.string.prf_add), b -> {
+                        java.util.List<com.mg4.launcher.svc.DriveProfiles.Profile> l = com.mg4.launcher.svc.DriveProfiles.load(c);
+                        if (l.size() >= com.mg4.launcher.svc.DriveProfiles.MAX) return;
+                        l.add(new com.mg4.launcher.svc.DriveProfiles.Profile());
+                        com.mg4.launcher.svc.DriveProfiles.save(c, l);
+                        com.mg4.launcher.svc.Diag.put("driveProfile.saved", "new profile " + l.size());
+                        editProfile = l.size() - 1;
+                        host.settingsChanged(false);
+                        showSection(SEC_START);
+                    }), true));
+        }
+        col.addView(pc, topFull(14));
+        col.addView(Ui.text(c, L.s(R.string.prf_hint), 17, t.sub, Ui.REGULAR), top(14));
+        if (list.isEmpty()) return;
+        col.addView(Ui.text(c, L.s(R.string.prf_start), 18, t.text, Ui.REGULAR), top(20));
+        Flow f = new Flow(c);
+        for (int i = -1; i < list.size(); i++) {
+            final int v = i;
+            f.addView(choice(c, i < 0 ? L.s(R.string.prf_none) : profileName(list.get(i), i), i == startIdx, x -> {
+                if (v == startIdx) return;
+                com.mg4.launcher.svc.DriveProfiles.setStartIndex(c, v);
+                com.mg4.launcher.svc.Diag.put("driveProfile.saved", "profile at the start: " + (v < 0 ? "none" : "profile " + (v + 1)));
+                showSection(SEC_START);
+            }));
+        }
+        col.addView(f, topFull(10));
+        col.addView(Ui.text(c, L.s(R.string.prf_start_sub), 16, t.sub, Ui.REGULAR), top(8));
+    }
+
+    private interface ProfileEdit {
+        void edit(com.mg4.launcher.svc.DriveProfiles.Profile p);
+    }
+
+    /** Changes the open profile, saves it and redraws the page. */
+    private void editOpenProfile(ProfileEdit e) {
+        java.util.List<com.mg4.launcher.svc.DriveProfiles.Profile> l = com.mg4.launcher.svc.DriveProfiles.load(getContext());
+        if (editProfile < 0 || editProfile >= l.size()) return;
+        e.edit(l.get(editProfile));
+        com.mg4.launcher.svc.DriveProfiles.save(getContext(), l);
+        showSection(SEC_START);
+    }
+
+    /** "Leave as is" + values, outside the cards (as the start items). */
+    private void profileChoices(Context c, LinearLayout col, String title, String[] names, int[] values, int cur, OnNumber l) {
+        col.addView(Ui.text(c, title, 18, t.text, Ui.REGULAR), top(20));
+        Flow f = new Flow(c);
+        for (int i = -1; i < names.length; i++) {
+            final int v = i < 0 ? Prefs.KEEP : values[i];
+            f.addView(choice(c, i < 0 ? L.s(R.string.start_keep) : names[i], v == cur, x -> {
+                if (v != cur) l.chosen(v);
+            }));
+        }
+        col.addView(f, topFull(10));
+    }
+
+    private void buildProfileEditor(Context c, LinearLayout col) {
+        java.util.List<com.mg4.launcher.svc.DriveProfiles.Profile> l = com.mg4.launcher.svc.DriveProfiles.load(c);
+        if (editProfile < 0 || editProfile >= l.size()) {
+            editProfile = -1;
+            post(() -> showSection(SEC_START));
+            return;
+        }
+        final int idx = editProfile;
+        com.mg4.launcher.svc.DriveProfiles.Profile p = l.get(idx);
+        LinearLayout nc = card(c);
+        nc.addView(row(c, profileName(p, idx), L.s(R.string.prf_back_sub), button(c, L.s(R.string.prf_back), b -> {
+            editProfile = -1;
+            host.settingsChanged(false);
+            showSection(SEC_START);
+        }), false));
+        nc.addView(row(c, L.s(R.string.prf_name), profileName(p, idx), button(c, L.s(R.string.prf_rename),
+                b -> Confirm.input(this, t, L.s(R.string.prf_name), "", p.name, L.f(R.string.prf_default_name, idx + 1),
+                        L.s(R.string.btn_cancel), L.s(R.string.btn_save), txt -> editOpenProfile(x -> {
+                            String n = txt.trim();
+                            x.name = n.length() > 30 ? n.substring(0, 30) : n;
+                        }))), false));
+        // linked phone: recognised by Bluetooth; its name is only shown here, never logged
+        String[] ph = com.mg4.launcher.svc.DriveProfiles.connectedPhone();
+        boolean linkedNow = ph != null && !p.phone.isEmpty() && com.mg4.launcher.svc.DriveProfiles.phoneKey(ph[0]).equals(p.phone);
+        String phoneSub = !p.phone.isEmpty() ? (linkedNow ? L.f(R.string.prf_phone_linked_now, ph[1]) : L.s(R.string.prf_phone_linked))
+                : ph != null ? L.f(R.string.prf_phone_can_link, ph[1]) : L.s(R.string.prf_phone_none);
+        View phBtn = !p.phone.isEmpty() ? button(c, L.s(R.string.prf_phone_unlink), b -> editOpenProfile(x -> x.phone = ""))
+                : ph != null ? button(c, L.s(R.string.prf_phone_link), b -> {
+                    String key = com.mg4.launcher.svc.DriveProfiles.phoneKey(ph[0]);
+                    java.util.List<com.mg4.launcher.svc.DriveProfiles.Profile> all = com.mg4.launcher.svc.DriveProfiles.load(c);
+                    for (int i = 0; i < all.size(); i++) if (i != idx && key.equals(all.get(i).phone)) all.get(i).phone = "";   // one phone, one profile
+                    if (idx < all.size()) all.get(idx).phone = key;
+                    com.mg4.launcher.svc.DriveProfiles.save(c, all);
+                    com.mg4.launcher.svc.Diag.put("driveProfile.saved", "profile " + (idx + 1) + " linked to the connected phone");
+                    showSection(SEC_START);
+                }) : spacer0(c);
+        nc.addView(row(c, L.s(R.string.prf_phone), phoneSub, phBtn, false));
+        nc.addView(row(c, L.s(R.string.prf_delete), "", button(c, L.s(R.string.prf_delete), b -> Confirm.show(this, t, L.s(R.string.prf_delete),
+                profileName(p, idx), L.s(R.string.btn_cancel), L.s(R.string.prf_delete), () -> {
+                    java.util.List<com.mg4.launcher.svc.DriveProfiles.Profile> all = com.mg4.launcher.svc.DriveProfiles.load(c);
+                    if (idx < all.size()) all.remove(idx);
+                    int d = com.mg4.launcher.svc.DriveProfiles.startIndex(c);
+                    if (d == idx) com.mg4.launcher.svc.DriveProfiles.setStartIndex(c, -1);
+                    else if (d > idx) com.mg4.launcher.svc.DriveProfiles.setStartIndex(c, d - 1);
+                    com.mg4.launcher.svc.DriveProfiles.save(c, all);
+                    com.mg4.launcher.svc.Diag.put("driveProfile.saved", "profile " + (idx + 1) + " removed");
+                    editProfile = -1;
+                    host.settingsChanged(false);
+                    showSection(SEC_START);
+                })), true));
+        col.addView(nc, topFull(0));
+
+        String on = L.s(R.string.start_on), off = L.s(R.string.start_off);
+        col.addView(label(c, L.s(R.string.start_driving)), top(30));
+        profileChoices(c, col, L.s(R.string.start_mode), new String[]{"Eco", "Normal", "Sport", L.s(R.string.start_mode_snow), L.s(R.string.mode_custom)},
+                new int[]{2, 3, 4, 6, com.mg4.launcher.svc.VehicleClient.MODE_CUSTOM}, p.mode, v -> editOpenProfile(x -> x.mode = v));
+        profileChoices(c, col, L.s(R.string.start_regen),
+                new String[]{L.s(R.string.regen_low), L.s(R.string.regen_medium), L.s(R.string.regen_high), L.s(R.string.regen_adaptive), "One Pedal"},
+                new int[]{0, 1, 2, 3, 6}, p.regen, v -> editOpenProfile(x -> x.regen = v));
+        if (p.mode == com.mg4.launcher.svc.VehicleClient.MODE_CUSTOM) {
+            profileChoices(c, col, L.s(R.string.prf_power), new String[]{"Eco", "Normal", "Sport"}, new int[]{2, 3, 4}, p.power,
+                    v -> editOpenProfile(x -> x.power = v));
+            profileChoices(c, col, L.s(R.string.prf_steer), new String[]{"Comfort", "Normal", "Sport"}, new int[]{1, 2, 3}, p.steer,
+                    v -> editOpenProfile(x -> x.steer = v));
+        }
+        profileChoices(c, col, L.s(R.string.tile_pedal), new String[]{"Comfort", "Medium", "Sport"}, new int[]{1, 0, 2}, p.pedal,
+                v -> editOpenProfile(x -> x.pedal = v));
+        col.addView(label(c, L.s(R.string.prf_assist)), top(30));
+        profileChoices(c, col, "LKA", new String[]{on, off}, new int[]{1, 0}, p.lka, v -> editOpenProfile(x -> x.lka = v));
+        profileChoices(c, col, L.s(R.string.tile_acc), new String[]{"ACC", "TJA", off}, new int[]{1, 2, 4}, p.acc, v -> editOpenProfile(x -> x.acc = v));
+        col.addView(Ui.text(c, L.s(R.string.prf_editor_hint), 16, t.sub, Ui.REGULAR), top(20));
     }
 
     /** Title + buttons outside the cards (like the Windows numbers): the first is always "leave as it is". */

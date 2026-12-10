@@ -92,6 +92,7 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
         com.mg4.launcher.svc.WirelessCharge.start(vehicle);
         // upstream 0.4.8/0.6.9/0.7.0: original camera kept available, reverse gear safety net (always a camera in R)
         com.mg4.launcher.svc.RetroNet.start(this, vehicle);
+        com.mg4.launcher.svc.DriveProfiles.start(this, vehicle);   // phase 5: drive profiles (phone link)
         com.mg4.launcher.svc.OrigCamera.ensureAsync(this, "launcher start");
         // upstream 0.6.x: car colour for the other MG4 apps (Settings.Global mg4_car_color), only if different
         com.mg4.launcher.svc.CarColorShare.publish(this, Prefs.CAR_COLORS[prefs.carColorIndex()]);
