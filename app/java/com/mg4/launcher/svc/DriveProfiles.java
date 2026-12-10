@@ -254,6 +254,11 @@ public final class DriveProfiles {
         phoneDone = false;
     }
 
+    /** True if a profile of higher precedence than why was already applied in this start (applySync would skip it). */
+    static boolean outranked(int why) {
+        return why < startLevel;
+    }
+
     /** The phone profile was already taken in this start (a Bluetooth reconnection does not apply it again). */
     private static boolean phoneDone;
 

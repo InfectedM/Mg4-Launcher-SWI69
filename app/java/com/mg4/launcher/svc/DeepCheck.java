@@ -276,7 +276,7 @@ public final class DeepCheck {
         } catch (Throwable ignored) {
         }
         String ph = com.mg4.launcher.ui.ChargeAnimView.phaseTxt;
-        if (!ph.startsWith("phase idle") && !ph.startsWith("phase ferma")) return "charging animation running";
+        if (!ph.startsWith("phase idle")) return "charging animation running";
         return null;
     }
 

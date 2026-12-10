@@ -110,6 +110,13 @@ public final class StartProfile {
         }
         java.util.List<DriveProfiles.Profile> list = DriveProfiles.load(c);
         if (prf >= list.size()) prf = -1;
+        // a profile chosen by hand (or the phone's) already applied in this start wins: its drive mode / regeneration
+        // are not overwritten here (applySync would skip the profile's other items anyway)
+        if (prf >= 0 && DriveProfiles.outranked(why)) {
+            log.append(log.length() > 0 ? " · " : "").append("profile ").append(prf + 1)
+                    .append(" skipped: a profile of higher precedence was already applied in this start");
+            prf = -1;
+        }
         if (prf >= 0) {
             DriveProfiles.Profile dp = list.get(prf);
             if (dp.mode != Prefs.KEEP) mode = dp.mode;
