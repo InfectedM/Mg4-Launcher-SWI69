@@ -72,7 +72,9 @@ final class RadioView extends View {
     private int setSec;
     // dialog and message at the bottom
     private String dlgTitle, dlgText;
-    private Runnable dlgOk;
+    private Runnable dlgOk, dlgCancel;
+    /** Button labels of the dialog (null = Cancel / Confirm). */
+    private String dlgOkLabel, dlgCancelLabel;
     private String banner;
     private long bannerUntil;
     // touches
@@ -129,9 +131,7 @@ final class RadioView extends View {
     /** Back: closes the dialog, then the settings. True if it closed something. */
     boolean closeOverlay() {
         if (dlgTitle != null) {
-            dlgTitle = null;
-            dlgOk = null;
-            invalidate();
+            dialogCancelled();
             return true;
         }
         if (settingsOpen) {
@@ -661,7 +661,9 @@ final class RadioView extends View {
         LogoPacks lg = LogoPacks.get(ctx);
         float top = group(122, R.string.rd_g_logos, 1, 96);
         StringBuilder have = new StringBuilder();
-        for (String cc : lg.installed().keySet()) have.append(have.length() == 0 ? "" : ", ").append(cc);
+        // with the pack version, so "Check" shows at once whether the pack was updated (e.g. "PT v3")
+        for (LogoPacks.Pack p : lg.installed().values())
+            have.append(have.length() == 0 ? "" : ", ").append(p.cc).append(p.version > 0 ? " v" + p.version : "");
         line2(top, 96, L.f(R.string.rd_s_logos_country, String.join(", ", lg.chosen())),
                 have.length() == 0 ? L.s(R.string.rd_s_logos_none) : L.f(R.string.rd_s_logos_have, have.toString()), 1000);
         rowButton(top, 96, L.s(lg.isBusy() ? R.string.rd_s_logos_busy : R.string.rd_s_logos_check), Z_LOGOS, !lg.isBusy());
@@ -695,8 +697,8 @@ final class RadioView extends View {
             ui.panel(470, 150, 1450, 580);
             float y = ui.wrap(dlgTitle, 520, 220, 34, 880, 44, ui.text, Painter.MED);
             if (dlgText != null) ui.wrap(dlgText, 520, y + 10, 24, 880, 34, ui.sub, Painter.REG);
-            ui.button(L.s(R.string.rd_d_cancel), 560, 476, 380, 72, false, true);
-            ui.button(L.s(R.string.rd_d_confirm), 980, 476, 380, 72, true, true);
+            ui.button(dlgCancelLabel != null ? dlgCancelLabel : L.s(R.string.rd_d_cancel), 560, 476, 380, 72, false, true);
+            ui.button(dlgOkLabel != null ? dlgOkLabel : L.s(R.string.rd_d_confirm), 980, 476, 380, 72, true, true);
             zones.add(new Zone(560, 476, 940, 548, Z_DLG_CANCEL, 0));
             zones.add(new Zone(980, 476, 1360, 548, Z_DLG_OK, 0));
         }
@@ -717,10 +719,37 @@ final class RadioView extends View {
     }
 
     private void confirm(String title, String text, Runnable ok) {
+        confirm(title, text, null, null, ok, null);
+    }
+
+    private void confirm(String title, String text, String cancelLabel, String okLabel, Runnable ok, Runnable cancel) {
+        if (dlgTitle != null) dialogCancelled();   // a question already open is answered "cancel", never lost
         dlgTitle = title;
         dlgText = text;
+        dlgCancelLabel = cancelLabel;
+        dlgOkLabel = okLabel;
         dlgOk = ok;
+        dlgCancel = cancel;
         invalidate();
+    }
+
+    private void dialogCancelled() {
+        Runnable c = dlgCancel;
+        dlgTitle = null;
+        dlgOk = null;
+        dlgCancel = null;
+        invalidate();
+        if (c != null) c.run();
+    }
+
+    /**
+     * NetGate question on the car's mobile data ("Download now / Wait for Wi-Fi"), asked here while the radio screen is
+     * in front: the launcher home is paused then and cannot ask, so "Check" for the logo packs waited silently.
+     */
+    void askDownload(String what, long bytes, boolean important, Runnable now, Runnable waitWifi) {
+        String size = com.mg4.launcher.svc.NetGate.size(bytes);
+        confirm(L.s(R.string.net_ask_title), important ? L.f(R.string.net_ask_important, size) : L.f(R.string.net_ask_pack, what, size),
+                L.s(R.string.net_wait), L.s(R.string.net_now), now, waitWifi);
     }
 
     // ---- touches ------------------------------------------------------------------------------------------------------
@@ -905,14 +934,13 @@ final class RadioView extends View {
                 postDelayed(this::invalidate, 1500);
                 break;
             case Z_DLG_CANCEL:
-                dlgTitle = null;
-                dlgOk = null;
-                invalidate();
+                dialogCancelled();
                 break;
             case Z_DLG_OK: {
                 Runnable ok = dlgOk;
                 dlgTitle = null;
                 dlgOk = null;
+                dlgCancel = null;
                 if (ok != null) ok.run();
                 invalidate();
                 break;

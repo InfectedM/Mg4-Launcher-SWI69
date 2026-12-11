@@ -1,6 +1,6 @@
 {
-  "version": "0.5.3",
-  "apk": "releases/MG4Launcher-SWI69-0.5.3.apk",
-  "size": 2135785,
-  "notes": "Rádio: as estações FM sem nome RDS podem receber um nome (toque no quadrado ou toque longo na lista) para mostrar o logótipo. Logótipos de Portugal: Rádio Maria e nomes RDS abreviados."
+  "version": "0.5.4",
+  "apk": "releases/MG4Launcher-SWI69-0.5.4.apk",
+  "size": 2139881,
+  "notes": "Rádio: com os dados do carro, «Verificar» dos logótipos no ecrã de rádio agora pergunta se quer transferir já (antes esperava pelo Wi-Fi sem avisar). As definições dos logótipos mostram a versão do pacote (ex.: PT v3)."
 }

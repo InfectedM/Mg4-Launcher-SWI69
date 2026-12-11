@@ -772,6 +772,8 @@
     <string name="news_v0411_2" formatted="false">Ayarlar yeni dahili adlara otomatik olarak aktarılır: hiçbir şey kaybolmaz</string>
     <string name="news_v053_1" formatted="false">Radyo: RDS adı olmayan FM istasyonlarına ad verilebilir (görsele dokun veya listede uzun bas), böylece logoları görünür</string>
     <string name="news_v053_2" formatted="false">PT logoları: Rádio Maria ve kısa RDS adları (RENASCEN, COMERCIA, OBSERVAD…)</string>
+    <string name="news_v054_1" formatted="false">Radyo: aracın mobil verisinde radyo ekranındaki logo \"Kontrol et\" artık hemen indirilip indirilmeyeceğini soruyor (önceden sessizce Wi-Fi bekliyordu)</string>
+    <string name="news_v054_2" formatted="false">Radyo: logo ayarları paket sürümünü gösteriyor (ör. PT v3)</string>
     <string name="news_v052_1" formatted="false">Radyo ekranı başlatıcı tarzında yeniden tasarlandı: istasyon renginde ışıklı büyük logo, FM ölçeği, daha net liste</string>
     <string name="news_v052_2" formatted="false">FM: “FM 100.40” artık istasyon adı olmuyor; RDS adı alıcıdan okunuyor; PT logoları düzeltildi (Antena 1/2/3)</string>
     <string name="news_v051_1" formatted="false">Dahili Enerji ekranı (MG4 Energia’dan): şarj, programlama, tüketim, V2L, istatistikler; komutlar onay ister</string>

@@ -803,6 +803,8 @@ PL = {
     'news_v0411_2': 'Ustawienia są automatycznie przenoszone na nowe nazwy wewnętrzne: nic nie ginie',
     'news_v053_1': 'Radio: stacjom FM bez nazwy RDS można nadać nazwę (dotknij obrazka lub przytrzymaj na liście), aby pokazać ich logo',
     'news_v053_2': 'Logo PT: Rádio Maria i skrócone nazwy RDS (RENASCEN, COMERCIA, OBSERVAD…)',
+    'news_v054_1': 'Radio: na danych samochodu „Sprawdź" logo na ekranie radia pyta teraz, czy pobrać od razu (wcześniej po cichu czekało na Wi-Fi)',
+    'news_v054_2': 'Radio: ustawienia logo pokazują wersję pakietu (np. PT v3)',
     'news_v052_1': 'Ekran Radia przeprojektowany w stylu launchera: duże logo ze światłem w kolorze stacji, skala FM, czytelniejsza lista',
     'news_v052_2': 'FM: „FM 100.40” nie staje się już nazwą stacji; nazwa RDS czytana z tunera; poprawione logo PT (Antena 1/2/3)',
     'news_v051_1': 'Wbudowany ekran Energii (z MG4 Energia): ładowanie, harmonogram, zużycie, V2L, statystyki; polecenia proszą o potwierdzenie',

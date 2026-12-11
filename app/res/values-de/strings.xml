@@ -772,6 +772,8 @@
     <string name="news_v0411_2" formatted="false">Einstellungen werden automatisch auf die neuen internen Namen übertragen: nichts geht verloren</string>
     <string name="news_v053_1" formatted="false">Radio: UKW-Sender ohne RDS-Namen können benannt werden (Bild antippen oder lange in der Liste drücken), um ihr Logo zu zeigen</string>
     <string name="news_v053_2" formatted="false">PT-Logos: Rádio Maria und kurze RDS-Namen (RENASCEN, COMERCIA, OBSERVAD…)</string>
+    <string name="news_v054_1" formatted="false">Radio: mit den Daten des Autos fragt „Prüfen\" der Logos im Radiobildschirm jetzt, ob sofort geladen werden soll (vorher wartete es still auf WLAN)</string>
+    <string name="news_v054_2" formatted="false">Radio: die Logo-Einstellungen zeigen die Paketversion (z. B. PT v3)</string>
     <string name="news_v052_1" formatted="false">Radio-Bildschirm im Stil des Launchers neu gestaltet: großes Logo mit Licht in der Senderfarbe, UKW-Skala, übersichtlichere Liste</string>
     <string name="news_v052_2" formatted="false">UKW: „FM 100.40“ wird nicht mehr zum Sendernamen; RDS-Name vom Tuner gelesen; PT-Logos korrigiert (Antena 1/2/3)</string>
     <string name="news_v051_1" formatted="false">Integrierter Energie-Bildschirm (aus MG4 Energia): Laden, Zeitplan, Verbrauch, V2L, Statistik; Befehle fragen nach Bestätigung</string>

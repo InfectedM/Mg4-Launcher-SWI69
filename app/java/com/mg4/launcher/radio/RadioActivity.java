@@ -99,6 +99,11 @@ public final class RadioActivity extends Activity implements RadioView.Host {
     protected void onResume() {
         super.onResume();
         resumed = true;
+        // logo packs on mobile data: the home is paused behind this screen, so the question is asked here
+        com.mg4.launcher.svc.NetGate.setAsker((what, bytes, important, now, waitWifi) -> {
+            if (isFinishing()) waitWifi.run();
+            else view.askDownload(what, bytes, important, now, waitWifi);
+        });
         if (L.init(this, new Prefs(this).language())) view.invalidate();
         getWindow().getDecorView().setSystemUiVisibility(IMMERSIVE);
         view.setDay(day());
@@ -125,6 +130,7 @@ public final class RadioActivity extends Activity implements RadioView.Host {
     @Override
     protected void onPause() {
         resumed = false;
+        com.mg4.launcher.svc.NetGate.setAsker(null);
         if (media != null) media.setScreen(null);
         media = null;
         work.removeCallbacks(movingCheck);
