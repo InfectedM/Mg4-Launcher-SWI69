@@ -926,11 +926,11 @@
     "pl": "Portugalia"
    },
    "file": "PT.zip",
-   "version": 2,
-   "size": 624958,
-   "sha256": "130314020939e5727a958c0331ccda8e68ce50aa60778cbbc074c509ffb47ef8",
-   "logos": 131,
-   "aliases": 20
+   "version": 3,
+   "size": 631145,
+   "sha256": "46b20e1a2809f06fbd43fa9b40043794373500ae14bf60fb22faaa457fa577b7",
+   "logos": 132,
+   "aliases": 35
   },
   {
    "code": "PY",

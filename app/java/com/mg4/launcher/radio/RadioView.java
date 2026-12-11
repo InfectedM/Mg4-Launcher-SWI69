@@ -42,7 +42,7 @@ final class RadioView extends View {
     private static final int Z_BAND = 1, Z_PREV = 2, Z_PLAY = 3, Z_NEXT = 4, Z_STAR = 5, Z_FILTER = 6, Z_GEAR = 7, Z_CLOSE = 8,
             Z_ROW = 9, Z_ROW_STAR = 10, Z_REFRESH = 11, Z_RETRY = 12, Z_ORIGINAL = 13, Z_LIST = 14, Z_STRIP = 15,
             Z_SEC = 20, Z_SET_CLOSE = 21, Z_REPLACE = 23, Z_VERIFY = 24, Z_LOGOS = 25,
-            Z_DLG_OK = 40, Z_DLG_CANCEL = 41, Z_BLOCK = 42;
+            Z_DLG_OK = 40, Z_DLG_CANCEL = 41, Z_BLOCK = 42, Z_ART = 43;
 
     private static final class Zone {
         final RectF r;
@@ -78,7 +78,15 @@ final class RadioView extends View {
     // touches
     private Zone down;
     private float downX, downY, downScroll, downStrip;
-    private boolean dragging;
+    private boolean dragging, longDone;
+    private final Runnable longPress = () -> {
+        if (down == null || dragging) return;
+        Station s = stationAt(down);
+        if (s == null || Stations.dab(s)) return;
+        longDone = true;
+        performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+        nameDialog(s.khz);
+    };
 
     RadioView(Context c, Host host, boolean day) {
         super(c);
@@ -290,6 +298,7 @@ final class RadioView extends View {
             ui.wrap(L.s(R.string.rd_r_none_text), x, 292, 24, maxW, 34, ui.sub, Painter.REG);
         } else {
             artwork(cur, logo, acc, ax, ay, an);
+            if (!Stations.dab(cur)) zones.add(new Zone(ax, ay, PR - 40, 280, Z_ART, cur.khz));
             String cap = Stations.dab(cur) ? detail(cur) : "FM · " + Stations.freq(cur) + " MHz";
             int g = Stations.genre(st.radioPty);
             if (g != Stations.G_NONE) cap += " · " + genreName(g);
@@ -297,6 +306,7 @@ final class RadioView extends View {
             ui.textFit(label(cur), x, 262, 72, maxW, ui.text, Painter.MED);
             float y = 300;
             String text = st.subtitle == null ? "" : st.subtitle.trim();
+            if (text.isEmpty() && !Stations.dab(cur) && cur.name.isEmpty()) text = L.s(R.string.rd_n_hint_tap);
             if (!text.isEmpty()) {
                 ui.c.save();
                 ui.c.clipRect(x, y - 4, PR - 32, y + 42);
@@ -726,16 +736,25 @@ final class RadioView extends View {
                 downScroll = scroll;
                 downStrip = stripScroll;
                 dragging = false;
+                longDone = false;
+                removeCallbacks(longPress);
+                if (down != null && (down.id == Z_ROW || down.id == Z_STRIP || down.id == Z_ART)) postDelayed(longPress, 650);
                 return true;
             case MotionEvent.ACTION_MOVE:
                 if (down != null && down.id == Z_STRIP) {   // strip at the bottom: horizontal scroll
-                    if (!dragging && Math.abs(x - downX) > 18) dragging = true;
+                    if (!dragging && Math.abs(x - downX) > 18) {
+                        dragging = true;
+                        removeCallbacks(longPress);
+                    }
                     if (dragging) {
                         stripScroll = downStrip - (x - downX);
                         invalidate();
                     }
                 } else if (down != null && (down.id == Z_ROW || down.id == Z_ROW_STAR || down.id == Z_LIST)) {
-                    if (!dragging && Math.abs(y - downY) > 18) dragging = true;
+                    if (!dragging && Math.abs(y - downY) > 18) {
+                        dragging = true;
+                        removeCallbacks(longPress);
+                    }
                     if (dragging) {
                         scroll = downScroll - (y - downY);
                         invalidate();
@@ -743,7 +762,8 @@ final class RadioView extends View {
                 }
                 return true;
             case MotionEvent.ACTION_UP:
-                if (!dragging) {
+                removeCallbacks(longPress);
+                if (!dragging && !longDone) {
                     Zone z = find(x, y);
                     if (z != null && down != null && z.id == down.id && z.arg == down.arg) click(z);
                 }
@@ -751,6 +771,7 @@ final class RadioView extends View {
                 dragging = false;
                 return true;
             case MotionEvent.ACTION_CANCEL:
+                removeCallbacks(longPress);
                 down = null;
                 dragging = false;
                 return true;
@@ -795,6 +816,9 @@ final class RadioView extends View {
                     m.radioPlayPause();
                     invalidate();
                 }
+                break;
+            case Z_ART:
+                if (ready() && cur() != null && cur().name.isEmpty()) nameDialog(z.arg);
                 break;
             case Z_STAR:
                 if (ready() && cur() != null) favorite(cur());
@@ -896,6 +920,58 @@ final class RadioView extends View {
             default:
                 break;
         }
+    }
+
+    /** Station under a touch zone (list row, strip tile or the artwork of the station on air). */
+    private Station stationAt(Zone z) {
+        if (z.id == Z_ROW && z.arg >= 0 && z.arg < rows.size()) return rows.get(z.arg);
+        if (z.id == Z_STRIP && z.arg >= 0 && z.arg < strip.size()) return strip.get(z.arg);
+        if (z.id == Z_ART) return cur();
+        return null;
+    }
+
+    /**
+     * Name for an FM frequency without RDS (system keyboard): the logo is then looked up with that name. An empty
+     * name removes it.
+     */
+    private void nameDialog(int khz) {
+        MediaClient m = media();
+        if (m == null || khz <= 0) return;
+        if (host.moving()) {
+            showBanner(L.s(R.string.rd_b_moving_settings));
+            return;
+        }
+        final android.widget.EditText in = new android.widget.EditText(ctx);
+        in.setSingleLine(true);
+        in.setText(m.fmUserName(khz));
+        in.setSelection(in.getText().length());
+        in.setHint(R.string.rd_n_hint);
+        in.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+        android.widget.FrameLayout box = new android.widget.FrameLayout(ctx);
+        int pad = Math.round(24 * getResources().getDisplayMetrics().density);
+        box.setPadding(pad, pad / 2, pad, 0);
+        box.addView(in);
+        String freq = String.format(L.locale(), "%.1f", khz / 1000f);
+        android.app.AlertDialog d = new android.app.AlertDialog.Builder(ctx,
+                ui.day ? android.R.style.Theme_DeviceDefault_Light_Dialog_Alert : android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(L.f(R.string.rd_n_title, freq))
+                .setMessage(L.s(R.string.rd_n_text))
+                .setView(box)
+                .setPositiveButton(L.s(R.string.rd_n_save), (dd, w) -> {
+                    String n = in.getText().toString().trim();
+                    m.setFmUserName(khz, n);
+                    RadioStore.event(ctx, "FM name " + freq + " MHz → " + (n.isEmpty() ? "removed" : n));
+                    showBanner(L.s(n.isEmpty() ? R.string.rd_b_name_removed : R.string.rd_b_name_saved));
+                })
+                .setNegativeButton(L.s(R.string.rd_d_cancel), null)
+                .create();
+        d.setOnShowListener(x -> {
+            in.requestFocus();
+            android.view.inputmethod.InputMethodManager im =
+                    (android.view.inputmethod.InputMethodManager) ctx.getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (im != null) im.showSoftInput(in, 0);
+        });
+        d.show();
     }
 
     private void favorite(Station s) {

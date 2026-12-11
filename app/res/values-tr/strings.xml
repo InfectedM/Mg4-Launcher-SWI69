@@ -770,6 +770,8 @@
     <string name="news_v0410_2" formatted="false">Günlük artık son uygulama çökmelerini gerçekten gösteriyor (önceden bölüm boş kalıyordu)</string>
     <string name="news_v0411_1" formatted="false">Kod temizlendi ve İngilizceye çevrildi, tanılama günlüğü İngilizce; günlük gönderimi tamamen kaldırıldı</string>
     <string name="news_v0411_2" formatted="false">Ayarlar yeni dahili adlara otomatik olarak aktarılır: hiçbir şey kaybolmaz</string>
+    <string name="news_v053_1" formatted="false">Radyo: RDS adı olmayan FM istasyonlarına ad verilebilir (görsele dokun veya listede uzun bas), böylece logoları görünür</string>
+    <string name="news_v053_2" formatted="false">PT logoları: Rádio Maria ve kısa RDS adları (RENASCEN, COMERCIA, OBSERVAD…)</string>
     <string name="news_v052_1" formatted="false">Radyo ekranı başlatıcı tarzında yeniden tasarlandı: istasyon renginde ışıklı büyük logo, FM ölçeği, daha net liste</string>
     <string name="news_v052_2" formatted="false">FM: “FM 100.40” artık istasyon adı olmuyor; RDS adı alıcıdan okunuyor; PT logoları düzeltildi (Antena 1/2/3)</string>
     <string name="news_v051_1" formatted="false">Dahili Enerji ekranı (MG4 Energia’dan): şarj, programlama, tüketim, V2L, istatistikler; komutlar onay ister</string>
@@ -982,6 +984,13 @@ Araç hareket ederse veya bu ekrandan çıkarsan kendiliğinden durur. Test sır
     <string name="rd_r_off_text" formatted="false">Aracın radyo hizmeti başlıyor: başlatıcı birkaç saniye içinde kendisi yeniden dener.</string>
     <string name="rd_r_off_title" formatted="false">Radyo henüz yanıt vermiyor</string>
     <string name="rd_r_original" formatted="false">Orijinal radyo</string>
+    <string name="rd_n_title">İstasyon adı %s MHz</string>
+    <string name="rd_n_text" formatted="false">Bu istasyon ad (RDS) göndermiyor. Logosunu görmek için yaz: bu frekans için saklanır. Boş = kaldır.</string>
+    <string name="rd_n_hint" formatted="false">Örn. Antena 3</string>
+    <string name="rd_n_hint_tap" formatted="false">RDS adı yok: istasyona ad vermek için görsele dokun</string>
+    <string name="rd_n_save" formatted="false">Kaydet</string>
+    <string name="rd_b_name_saved" formatted="false">Ad kaydedildi</string>
+    <string name="rd_b_name_removed" formatted="false">Ad kaldırıldı</string>
     <string name="rd_r_live" formatted="false">Yayında</string>
     <string name="rd_r_paused" formatted="false">Duraklatıldı</string>
     <string name="rd_r_retry" formatted="false">Yeniden dene</string>

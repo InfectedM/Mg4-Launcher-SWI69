@@ -770,6 +770,8 @@
     <string name="news_v0410_2" formatted="false">The log now really shows recent app crashes (the section used to stay empty)</string>
     <string name="news_v0411_1" formatted="false">Code cleaned up and translated to English, diagnostic log in English; log upload removed entirely</string>
     <string name="news_v0411_2" formatted="false">Settings are moved automatically to the new internal names: nothing is lost</string>
+    <string name="news_v053_1" formatted="false">Radio: FM stations without an RDS name can be named (tap the artwork or long-press in the list) to show their logo</string>
+    <string name="news_v053_2" formatted="false">PT logos: Rádio Maria and short RDS names (RENASCEN, COMERCIA, OBSERVAD…)</string>
     <string name="news_v052_1" formatted="false">Radio screen redesigned in the launcher\'s style: big logo with a light in the station\'s colour, FM scale, clearer list</string>
     <string name="news_v052_2" formatted="false">FM: \"FM 100.40\" no longer becomes the station name; RDS name read from the tuner; fixed PT logos (Antena 1/2/3)</string>
     <string name="news_v051_1" formatted="false">Built-in Energy screen (from MG4 Energia): charging, schedule, consumption, V2L, statistics; commands ask for confirmation</string>
@@ -982,6 +984,13 @@ It stops by itself if the car moves or you leave this screen. Don\'t touch the c
     <string name="rd_r_off_text" formatted="false">The car\'s radio service is starting: the launcher retries by itself in a few seconds.</string>
     <string name="rd_r_off_title" formatted="false">The radio is not answering yet</string>
     <string name="rd_r_original" formatted="false">Original radio</string>
+    <string name="rd_n_title">Station name %s MHz</string>
+    <string name="rd_n_text" formatted="false">This station sends no name (RDS). Type it to show its logo: it is kept for this frequency. Empty = remove it.</string>
+    <string name="rd_n_hint" formatted="false">E.g. Antena 3</string>
+    <string name="rd_n_hint_tap" formatted="false">No RDS name: tap the artwork to name this station</string>
+    <string name="rd_n_save" formatted="false">Save</string>
+    <string name="rd_b_name_saved" formatted="false">Name saved</string>
+    <string name="rd_b_name_removed" formatted="false">Name removed</string>
     <string name="rd_r_live" formatted="false">On air</string>
     <string name="rd_r_paused" formatted="false">Paused</string>
     <string name="rd_r_retry" formatted="false">Retry</string>

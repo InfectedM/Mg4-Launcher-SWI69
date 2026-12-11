@@ -770,6 +770,8 @@
     <string name="news_v0410_2" formatted="false">Log naprawdę pokazuje ostatnie awarie aplikacji (wcześniej sekcja była pusta)</string>
     <string name="news_v0411_1" formatted="false">Kod uporządkowany i przetłumaczony na angielski, dziennik diagnostyczny po angielsku; wysyłanie logów całkowicie usunięte</string>
     <string name="news_v0411_2" formatted="false">Ustawienia są automatycznie przenoszone na nowe nazwy wewnętrzne: nic nie ginie</string>
+    <string name="news_v053_1" formatted="false">Radio: stacjom FM bez nazwy RDS można nadać nazwę (dotknij obrazka lub przytrzymaj na liście), aby pokazać ich logo</string>
+    <string name="news_v053_2" formatted="false">Logo PT: Rádio Maria i skrócone nazwy RDS (RENASCEN, COMERCIA, OBSERVAD…)</string>
     <string name="news_v052_1" formatted="false">Ekran Radia przeprojektowany w stylu launchera: duże logo ze światłem w kolorze stacji, skala FM, czytelniejsza lista</string>
     <string name="news_v052_2" formatted="false">FM: „FM 100.40” nie staje się już nazwą stacji; nazwa RDS czytana z tunera; poprawione logo PT (Antena 1/2/3)</string>
     <string name="news_v051_1" formatted="false">Wbudowany ekran Energii (z MG4 Energia): ładowanie, harmonogram, zużycie, V2L, statystyki; polecenia proszą o potwierdzenie</string>
@@ -982,6 +984,13 @@ Zatrzymuje się sam, gdy samochód ruszy lub opuścisz ten ekran. Nie dotykaj kl
     <string name="rd_r_off_text" formatted="false">Usługa radia w aucie się uruchamia: launcher spróbuje sam za kilka sekund.</string>
     <string name="rd_r_off_title" formatted="false">Radio jeszcze nie odpowiada</string>
     <string name="rd_r_original" formatted="false">Oryginalne radio</string>
+    <string name="rd_n_title">Nazwa stacji %s MHz</string>
+    <string name="rd_n_text" formatted="false">Ta stacja nie wysyła nazwy (RDS). Wpisz ją, aby zobaczyć logo: zostanie zapisana dla tej częstotliwości. Puste = usuń.</string>
+    <string name="rd_n_hint" formatted="false">Np. Antena 3</string>
+    <string name="rd_n_hint_tap" formatted="false">Brak nazwy RDS: dotknij obrazka, aby nazwać stację</string>
+    <string name="rd_n_save" formatted="false">Zapisz</string>
+    <string name="rd_b_name_saved" formatted="false">Nazwa zapisana</string>
+    <string name="rd_b_name_removed" formatted="false">Nazwa usunięta</string>
     <string name="rd_r_live" formatted="false">Na antenie</string>
     <string name="rd_r_paused" formatted="false">Wstrzymane</string>
     <string name="rd_r_retry" formatted="false">Ponów</string>

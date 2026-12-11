@@ -1,6 +1,6 @@
 {
-  "version": "0.5.2",
-  "apk": "releases/MG4Launcher-SWI69-0.5.2.apk",
-  "size": 2127593,
-  "notes": "Ecrã de rádio redesenhado ao estilo do launcher (logótipo grande com luz na cor da estação, escala FM, lista mais clara). FM: «FM 100.40» deixa de ficar como nome das estações e o nome RDS vem do sintonizador. Logótipos de Portugal corrigidos (Antena 1/2/3)."
+  "version": "0.5.3",
+  "apk": "releases/MG4Launcher-SWI69-0.5.3.apk",
+  "size": 2135785,
+  "notes": "Rádio: as estações FM sem nome RDS podem receber um nome (toque no quadrado ou toque longo na lista) para mostrar o logótipo. Logótipos de Portugal: Rádio Maria e nomes RDS abreviados."
 }

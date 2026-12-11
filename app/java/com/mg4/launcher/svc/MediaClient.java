@@ -1288,6 +1288,7 @@ public final class MediaClient {
             // the session title can still be the previous station's for a moment after tuning: the RDS name read from
             // the tuner (programService) of this very frequency comes first
             String name = f != null && !f.name.isEmpty() ? f.name : title;
+            if (freqLike(name) || name.isEmpty()) name = khz > 0 ? fmUserName(khz) : "";   // no RDS: the name the user gave
             if (band == BAND_AM) {
                 s.radioFreq = khz > 0 ? String.valueOf(khz) : "";
                 s.radioUnit = "kHz";
@@ -2869,6 +2870,7 @@ public final class MediaClient {
             if (replace && old == null) {
                 for (Station prev : fmList) if (prev.khz == st.khz && st.name.isEmpty()) st.name = prev.name;
             }
+            if (st.name.isEmpty()) st.name = fmUserName(st.khz);
             st.band = BAND_FM;
             st.key = StationLogos.key(BAND_FM, 0, st.khz, st.name);
             byKhz.put(st.khz, st);
@@ -3113,6 +3115,64 @@ public final class MediaClient {
         Diag.put("radio.search", line + (warn ? " · \"Search failed\" notice" : ""));
         radioListLog = "";   // the radio.list line is rewritten at the next round
         post(this::poll);
+    }
+
+    // ---- names given by the user to FM stations that send no RDS name (e.g. Antena 3 on some transmitters) --------
+
+    private org.json.JSONObject fmNames;
+
+    private synchronized org.json.JSONObject fmNames() {
+        if (fmNames == null) {
+            try {
+                fmNames = new org.json.JSONObject(sp.getString("radioFmNames", "{}"));
+            } catch (Exception e) {
+                fmNames = new org.json.JSONObject();
+            }
+        }
+        return fmNames;
+    }
+
+    /** Name the user gave to this FM frequency ("" if none). */
+    public String fmUserName(int khz) {
+        return fmNames().optString(String.valueOf(khz), "");
+    }
+
+    /**
+     * Gives a name to an FM frequency without RDS (empty = remove it): the logo is looked up with that name. The lists
+     * and favourites of that frequency are updated in the background thread.
+     */
+    public void setFmUserName(int khz, String name) {
+        String n = name == null ? "" : name.replaceAll("\\s+", " ").trim();
+        if (n.length() > 40) n = n.substring(0, 40);
+        final String fn = freqLike(n) ? "" : n;
+        synchronized (this) {
+            org.json.JSONObject o = fmNames();
+            try {
+                if (fn.isEmpty()) o.remove(String.valueOf(khz));
+                else o.put(String.valueOf(khz), fn);
+            } catch (Exception ignored) {
+            }
+            sp.edit().putString("radioFmNames", o.toString()).apply();
+        }
+        Diag.put("radio.fm.userName", (khz / 1000f) + " MHz → " + (fn.isEmpty() ? "removed" : fn));
+        post(() -> {
+            for (Station st : fmList) {
+                if (st.band == BAND_DAB || st.khz != khz) continue;
+                st.name = fn;
+                st.key = StationLogos.key(BAND_FM, 0, khz, fn);
+                st.logo = null;
+            }
+            saveList("radioFmList", fmList);
+            List<Station> fav = new ArrayList<>(favorites);
+            for (Station st : fav) {
+                if (st.band == BAND_DAB || st.khz != khz) continue;
+                st.name = fn;
+                st.key = StationLogos.key(BAND_FM, 0, khz, fn);
+                st.logo = null;
+            }
+            saveFavorites(fav);
+            poll();
+        });
     }
 
     /** Adds or removes a list station from the favorites. @return true if it is now among the favorites */

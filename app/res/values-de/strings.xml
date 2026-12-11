@@ -770,6 +770,8 @@
     <string name="news_v0410_2" formatted="false">Das Log zeigt jetzt wirklich die letzten App-Abstürze (vorher blieb der Abschnitt leer)</string>
     <string name="news_v0411_1" formatted="false">Code bereinigt und ins Englische übersetzt, Diagnoseprotokoll auf Englisch; Log-Upload vollständig entfernt</string>
     <string name="news_v0411_2" formatted="false">Einstellungen werden automatisch auf die neuen internen Namen übertragen: nichts geht verloren</string>
+    <string name="news_v053_1" formatted="false">Radio: UKW-Sender ohne RDS-Namen können benannt werden (Bild antippen oder lange in der Liste drücken), um ihr Logo zu zeigen</string>
+    <string name="news_v053_2" formatted="false">PT-Logos: Rádio Maria und kurze RDS-Namen (RENASCEN, COMERCIA, OBSERVAD…)</string>
     <string name="news_v052_1" formatted="false">Radio-Bildschirm im Stil des Launchers neu gestaltet: großes Logo mit Licht in der Senderfarbe, UKW-Skala, übersichtlichere Liste</string>
     <string name="news_v052_2" formatted="false">UKW: „FM 100.40“ wird nicht mehr zum Sendernamen; RDS-Name vom Tuner gelesen; PT-Logos korrigiert (Antena 1/2/3)</string>
     <string name="news_v051_1" formatted="false">Integrierter Energie-Bildschirm (aus MG4 Energia): Laden, Zeitplan, Verbrauch, V2L, Statistik; Befehle fragen nach Bestätigung</string>
@@ -982,6 +984,13 @@ Stoppt von selbst, wenn das Auto fährt oder du diesen Bildschirm verlässt. Wä
     <string name="rd_r_off_text" formatted="false">Der Radiodienst des Autos startet gerade: der Launcher versucht es in wenigen Sekunden erneut.</string>
     <string name="rd_r_off_title" formatted="false">Das Radio antwortet noch nicht</string>
     <string name="rd_r_original" formatted="false">Original-Radio</string>
+    <string name="rd_n_title">Sendername %s MHz</string>
+    <string name="rd_n_text" formatted="false">Dieser Sender sendet keinen Namen (RDS). Gib ihn ein, um das Logo zu sehen: er bleibt für diese Frequenz gespeichert. Leer = entfernen.</string>
+    <string name="rd_n_hint" formatted="false">z. B. Antena 3</string>
+    <string name="rd_n_hint_tap" formatted="false">Kein RDS-Name: tippe auf das Bild, um den Sender zu benennen</string>
+    <string name="rd_n_save" formatted="false">Speichern</string>
+    <string name="rd_b_name_saved" formatted="false">Name gespeichert</string>
+    <string name="rd_b_name_removed" formatted="false">Name entfernt</string>
     <string name="rd_r_live" formatted="false">Live</string>
     <string name="rd_r_paused" formatted="false">Pausiert</string>
     <string name="rd_r_retry" formatted="false">Erneut</string>

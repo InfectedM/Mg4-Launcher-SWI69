@@ -770,6 +770,8 @@
     <string name="news_v0410_2" formatted="false">El registro muestra de verdad los fallos recientes de las apps (antes la sección quedaba vacía)</string>
     <string name="news_v0411_1" formatted="false">Código limpiado y traducido al inglés, registro de diagnóstico en inglés; envío de registros eliminado por completo</string>
     <string name="news_v0411_2" formatted="false">Los ajustes se trasladan automáticamente a los nuevos nombres internos: no se pierde nada</string>
+    <string name="news_v053_1" formatted="false">Radio: a las emisoras FM sin nombre RDS se les puede dar un nombre (toque en el recuadro o toque largo en la lista) para ver su logo</string>
+    <string name="news_v053_2" formatted="false">Logos PT: Rádio Maria y nombres RDS abreviados (RENASCEN, COMERCIA, OBSERVAD…)</string>
     <string name="news_v052_1" formatted="false">Pantalla de Radio rediseñada al estilo del launcher: logo grande con luz del color de la emisora, escala FM, lista más clara</string>
     <string name="news_v052_2" formatted="false">FM: «FM 100.40» ya no se convierte en el nombre de las emisoras; nombre RDS leído del sintonizador; logos PT corregidos (Antena 1/2/3)</string>
     <string name="news_v051_1" formatted="false">Pantalla de Energía integrada (de MG4 Energia): carga, programación, consumo, V2L, estadísticas; los comandos piden confirmación</string>
@@ -982,6 +984,13 @@ Se detiene solo si el coche se mueve o si sales de esta pantalla. No toques el c
     <string name="rd_r_off_text" formatted="false">El servicio de radio del coche se está iniciando: el launcher lo reintenta solo en unos segundos.</string>
     <string name="rd_r_off_title" formatted="false">La radio aún no responde</string>
     <string name="rd_r_original" formatted="false">Radio original</string>
+    <string name="rd_n_title">Nombre de la emisora %s MHz</string>
+    <string name="rd_n_text" formatted="false">Esta emisora no envía el nombre (RDS). Escríbelo para ver su logo: se guarda para esta frecuencia. Vacío = quitarlo.</string>
+    <string name="rd_n_hint" formatted="false">Ej. Antena 3</string>
+    <string name="rd_n_hint_tap" formatted="false">Sin nombre RDS: toca el logo para dar nombre a la emisora</string>
+    <string name="rd_n_save" formatted="false">Guardar</string>
+    <string name="rd_b_name_saved" formatted="false">Nombre guardado</string>
+    <string name="rd_b_name_removed" formatted="false">Nombre quitado</string>
     <string name="rd_r_live" formatted="false">En directo</string>
     <string name="rd_r_paused" formatted="false">En pausa</string>
     <string name="rd_r_retry" formatted="false">Reintentar</string>
