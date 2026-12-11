@@ -108,15 +108,15 @@ def load(data):
     return im.convert("RGBA")
 
 
-def ahash(im, size=12):
-    """Image fingerprint (average over 12x12, colors and transparency): same fingerprint = same logo."""
+def ahash(im, size=24):
+    """Image fingerprint: 24x24 colour thumbnail on white, 3 bits per channel. Same fingerprint = same logo.
+
+    The old one (12x12 grey, above/below average) matched unrelated logos with a similar shape, so e.g. "Antena 3"
+    became an alias of "Beat FM" in the PT pack: this one keeps the colours and much more detail."""
     bg = Image.new("RGBA", im.size, (255, 255, 255, 255))
     bg.alpha_composite(im)
-    small = bg.convert("L").resize((size, size), Image.BILINEAR)
-    px = list(small.tobytes())
-    avg = sum(px) / len(px)
-    bits = "".join("1" if p > avg else "0" for p in px)
-    return "%036x" % int(bits, 2)
+    small = bg.convert("RGB").resize((size, size), Image.BILINEAR)
+    return hashlib.sha1(bytes(b >> 5 for b in small.tobytes())).hexdigest()
 
 
 def shrink(im):

@@ -770,6 +770,8 @@
     <string name="news_v0410_2" formatted="false">Das Log zeigt jetzt wirklich die letzten App-Abstürze (vorher blieb der Abschnitt leer)</string>
     <string name="news_v0411_1" formatted="false">Code bereinigt und ins Englische übersetzt, Diagnoseprotokoll auf Englisch; Log-Upload vollständig entfernt</string>
     <string name="news_v0411_2" formatted="false">Einstellungen werden automatisch auf die neuen internen Namen übertragen: nichts geht verloren</string>
+    <string name="news_v052_1" formatted="false">Radio-Bildschirm im Stil des Launchers neu gestaltet: großes Logo mit Licht in der Senderfarbe, UKW-Skala, übersichtlichere Liste</string>
+    <string name="news_v052_2" formatted="false">UKW: „FM 100.40“ wird nicht mehr zum Sendernamen; RDS-Name vom Tuner gelesen; PT-Logos korrigiert (Antena 1/2/3)</string>
     <string name="news_v051_1" formatted="false">Integrierter Energie-Bildschirm (aus MG4 Energia): Laden, Zeitplan, Verbrauch, V2L, Statistik; Befehle fragen nach Bestätigung</string>
     <string name="news_v051_2" formatted="false">Integrierter Radio-Bildschirm (aus MG4 Radio): FM/DAB, Logos, Favoriten, Liste mit Filtern, FM-Suche</string>
     <string name="news_v051_3" formatted="false">Sie ersetzen die originalen Energie- und Radio-Apps; die separaten Apps MG4 Clima, Radio und Energia werden deinstalliert</string>
@@ -977,11 +979,11 @@ Stoppt von selbst, wenn das Auto fährt oder du diesen Bildschirm verlässt. Wä
     <string name="rd_r_none_text" formatted="false">Wähle rechts einen Sender oder tippe auf FM oder DAB.</string>
     <string name="rd_r_none_title" formatted="false">Kein Sender aktiv</string>
     <string name="rd_r_off_absent" formatted="false">Radiodienst nicht gefunden</string>
-    <string name="rd_r_off_text" formatted="false">Der Radiodienst des Autos startet gerade:
-MG4 Radio versucht es in wenigen Sekunden erneut.</string>
+    <string name="rd_r_off_text" formatted="false">Der Radiodienst des Autos startet gerade: der Launcher versucht es in wenigen Sekunden erneut.</string>
     <string name="rd_r_off_title" formatted="false">Das Radio antwortet noch nicht</string>
     <string name="rd_r_original" formatted="false">Original-Radio</string>
-    <string name="rd_r_paused" formatted="false">pausiert</string>
+    <string name="rd_r_live" formatted="false">Live</string>
+    <string name="rd_r_paused" formatted="false">Pausiert</string>
     <string name="rd_r_retry" formatted="false">Erneut</string>
     <string name="rd_s_absent" formatted="false">nicht vorhanden</string>
     <string name="rd_s_lists">%1$d Favoriten · %2$d FM · %3$d DAB</string>
@@ -992,7 +994,7 @@ MG4 Radio versucht es in wenigen Sekunden erneut.</string>
     <string name="rd_s_logos_none" formatted="false">Noch kein Paket: im WLAN lädt es sich selbst</string>
     <string name="rd_s_open" formatted="false">Öffnen</string>
     <string name="rd_s_orig_app" formatted="false">Original-Radio-App</string>
-    <string name="rd_s_replace" formatted="false">MG4 Radio statt des Originals öffnen</string>
+    <string name="rd_s_replace" formatted="false">Radio des Launchers statt des Originals öffnen</string>
     <string name="rd_s_replace_ok" formatted="false">Aktiv: Die Prüfung an diesem Radio ist bestanden</string>
     <string name="rd_s_replace_unknown" formatted="false">Radioversion noch unbekannt: Das Original bleibt</string>
     <string name="rd_s_replace_wait" formatted="false">Startet nach der automatischen Prüfung bei stehendem Auto</string>

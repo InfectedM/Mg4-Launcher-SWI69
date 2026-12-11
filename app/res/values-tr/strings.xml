@@ -770,6 +770,8 @@
     <string name="news_v0410_2" formatted="false">Günlük artık son uygulama çökmelerini gerçekten gösteriyor (önceden bölüm boş kalıyordu)</string>
     <string name="news_v0411_1" formatted="false">Kod temizlendi ve İngilizceye çevrildi, tanılama günlüğü İngilizce; günlük gönderimi tamamen kaldırıldı</string>
     <string name="news_v0411_2" formatted="false">Ayarlar yeni dahili adlara otomatik olarak aktarılır: hiçbir şey kaybolmaz</string>
+    <string name="news_v052_1" formatted="false">Radyo ekranı başlatıcı tarzında yeniden tasarlandı: istasyon renginde ışıklı büyük logo, FM ölçeği, daha net liste</string>
+    <string name="news_v052_2" formatted="false">FM: “FM 100.40” artık istasyon adı olmuyor; RDS adı alıcıdan okunuyor; PT logoları düzeltildi (Antena 1/2/3)</string>
     <string name="news_v051_1" formatted="false">Dahili Enerji ekranı (MG4 Energia’dan): şarj, programlama, tüketim, V2L, istatistikler; komutlar onay ister</string>
     <string name="news_v051_2" formatted="false">Dahili Radyo ekranı (MG4 Radio’dan): FM/DAB, logolar, favoriler, filtreli liste, FM arama</string>
     <string name="news_v051_3" formatted="false">Orijinal Enerji ve radyo uygulamalarının yerini alır; ayrı MG4 Clima, Radio ve Energia uygulamaları kaldırılır</string>
@@ -977,11 +979,11 @@ Araç hareket ederse veya bu ekrandan çıkarsan kendiliğinden durur. Test sır
     <string name="rd_r_none_text" formatted="false">Sağdaki listeden bir istasyon seç ya da FM veya DAB\'a dokun.</string>
     <string name="rd_r_none_title" formatted="false">Çalan istasyon yok</string>
     <string name="rd_r_off_absent" formatted="false">Radyo hizmeti bulunamadı</string>
-    <string name="rd_r_off_text" formatted="false">Aracın radyo hizmeti başlıyor:
-MG4 Radio birkaç saniye içinde kendisi yeniden dener.</string>
+    <string name="rd_r_off_text" formatted="false">Aracın radyo hizmeti başlıyor: başlatıcı birkaç saniye içinde kendisi yeniden dener.</string>
     <string name="rd_r_off_title" formatted="false">Radyo henüz yanıt vermiyor</string>
     <string name="rd_r_original" formatted="false">Orijinal radyo</string>
-    <string name="rd_r_paused" formatted="false">duraklatıldı</string>
+    <string name="rd_r_live" formatted="false">Yayında</string>
+    <string name="rd_r_paused" formatted="false">Duraklatıldı</string>
     <string name="rd_r_retry" formatted="false">Yeniden dene</string>
     <string name="rd_s_absent" formatted="false">yok</string>
     <string name="rd_s_lists">%1$d favori · %2$d FM · %3$d DAB</string>
@@ -992,7 +994,7 @@ MG4 Radio birkaç saniye içinde kendisi yeniden dener.</string>
     <string name="rd_s_logos_none" formatted="false">Henüz paket yok: Wi-Fi\'da kendiliğinden iner</string>
     <string name="rd_s_open" formatted="false">Aç</string>
     <string name="rd_s_orig_app" formatted="false">Orijinal radyo uygulaması</string>
-    <string name="rd_s_replace" formatted="false">Orijinal yerine MG4 Radio\'yu aç</string>
+    <string name="rd_s_replace" formatted="false">Orijinal yerine başlatıcının radyosunu aç</string>
     <string name="rd_s_replace_ok" formatted="false">Etkin: bu radyodaki kontrol başarılı</string>
     <string name="rd_s_replace_unknown" formatted="false">Radyo sürümü henüz bilinmiyor: orijinal kalır</string>
     <string name="rd_s_replace_wait" formatted="false">Araç dururken otomatik kontrolden sonra başlar</string>

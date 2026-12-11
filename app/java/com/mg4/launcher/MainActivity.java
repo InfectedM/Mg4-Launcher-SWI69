@@ -536,6 +536,8 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
     /** What's new in each version (texts in all languages in strings.xml). */
     private static int[] newsFor(String ver) {
         switch (ver) {
+            case "0.5.2":  // fork InfectedM: radio screen redesign, FM names, PT logos
+                return new int[]{R.string.news_v052_1, R.string.news_v052_2};
             case "0.5.1":  // fork InfectedM: built-in MG4 Energia and MG4 Radio
                 return new int[]{R.string.news_v051_1, R.string.news_v051_2, R.string.news_v051_3};
             case "0.5.0":  // fork InfectedM: upstream 0.4.5–0.7.0 port

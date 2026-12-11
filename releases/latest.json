@@ -1,6 +1,6 @@
 {
-  "version": "0.5.1",
-  "apk": "releases/MG4Launcher-SWI69-0.5.1.apk",
-  "size": 2123426,
-  "notes": "MG4 Energia e MG4 Radio incluídas no launcher: ecrã de energia (carregamento, programação, consumos, V2L, estatísticas; comandos com confirmação) e ecrã de rádio FM/DAB (logótipos, favoritos, lista com filtros, pesquisa FM). Substituem as apps Energia e rádio originais; as apps MG4 separadas são desinstaladas."
+  "version": "0.5.2",
+  "apk": "releases/MG4Launcher-SWI69-0.5.2.apk",
+  "size": 2127593,
+  "notes": "Ecrã de rádio redesenhado ao estilo do launcher (logótipo grande com luz na cor da estação, escala FM, lista mais clara). FM: «FM 100.40» deixa de ficar como nome das estações e o nome RDS vem do sintonizador. Logótipos de Portugal corrigidos (Antena 1/2/3)."
 }

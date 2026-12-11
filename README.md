@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-<a href="releases/MG4Launcher-SWI69-0.5.1.apk"><img alt="Transferir 0.5.1" src="https://img.shields.io/badge/Transferir-0.5.1-2ea44f?style=for-the-badge&logo=android&logoColor=white"></a>
+<a href="releases/MG4Launcher-SWI69-0.5.2.apk"><img alt="Transferir 0.5.2" src="https://img.shields.io/badge/Transferir-0.5.2-2ea44f?style=for-the-badge&logo=android&logoColor=white"></a>
 </p>
 
 <p align="center">
@@ -228,7 +228,7 @@ SWI69.
 
 Tens de conseguir abrir um gestor de ficheiros no infoentretenimento.
 
-1. Copia `MG4Launcher-SWI69-0.5.1.apk` para uma pen USB formatada em **FAT32** ou **exFAT**.
+1. Copia `MG4Launcher-SWI69-0.5.2.apk` para uma pen USB formatada em **FAT32** ou **exFAT**.
 2. Liga-a ao carro, abre o gestor de ficheiros e toca no APK.
 3. Se o Android disser que não pode instalar apps desta origem: toca em **Definições**, ativa
    **Permitir desta origem** para o gestor de ficheiros e volta atrás.
@@ -243,7 +243,7 @@ Precisas de um computador com o [adb](https://developer.android.com/tools/releas
 O firmware MG pode bloquear a instalação normal de apps; a opção `-f` permite-a.
 
 ```bash
-adb install -r -f MG4Launcher-SWI69-0.5.1.apk
+adb install -r -f MG4Launcher-SWI69-0.5.2.apk
 adb shell cmd package set-home-activity com.mg4.launcher/.MainActivity
 ```
 
@@ -325,6 +325,16 @@ repositórios originais — o autor do launcher original aceita donativos em
 [PayPal](https://paypal.me/ErnestoMicco?locale.x=it_IT&country.x=IT).
 
 ## Versões
+
+#### 0.5.2 (fork InfectedM)
+- **Ecrã de rádio redesenhado** ao estilo do launcher: logótipo grande num cartão com luz suave na cor da estação,
+  frequência em vez de iniciais quando não há logótipo, nome e texto RDS, controlos redondos, indicador No ar / Em
+  pausa, escala da banda FM com a estação marcada, lista com logótipos e a estação a tocar destacada.
+- **Nomes FM**: o texto «FM 100.40» (sem RDS) deixa de ser gravado como nome e de passar para outras frequências; o
+  nome RDS do sintonizador tem prioridade; um nome só é gravado depois de 3 s estável; listas antigas limpas ao arrancar.
+- **Logótipos de Portugal** (pacote 2): Antena 1, 2 e 3, Antena 1 Fado, RDP Internacional e Estação Diária corrigidos
+  (apontavam para a Beat FM); a ferramenta dos pacotes deixa de juntar logótipos diferentes.
+- Janela **Novidades** da 0.5.2.
 
 #### 0.5.1 (fork InfectedM)
 **MG4 Energia** e **MG4 Radio**, de Ernesto Micco, passam a estar incluídas no launcher (como o MG4 Clima na 0.4.12);

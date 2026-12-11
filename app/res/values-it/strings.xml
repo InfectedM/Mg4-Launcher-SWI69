@@ -770,6 +770,8 @@
     <string name="news_v0410_2" formatted="false">Il log mostra davvero i crash recenti delle app (prima la sezione restava vuota)</string>
     <string name="news_v0411_1" formatted="false">Codice ripulito e tradotto in inglese, registro diagnostico in inglese; invio dei log rimosso del tutto</string>
     <string name="news_v0411_2" formatted="false">Le impostazioni vengono trasferite automaticamente ai nuovi nomi interni: non si perde nulla</string>
+    <string name="news_v052_1" formatted="false">Schermata Radio ridisegnata nello stile del launcher: logo grande con luce del colore della stazione, scala FM, elenco più chiaro</string>
+    <string name="news_v052_2" formatted="false">FM: «FM 100.40» non diventa più il nome delle stazioni; nome RDS letto dal sintonizzatore; logo PT corretti (Antena 1/2/3)</string>
     <string name="news_v051_1" formatted="false">Schermata Energia integrata (da MG4 Energia): ricarica, programmazione, consumi, V2L, statistiche; i comandi chiedono conferma</string>
     <string name="news_v051_2" formatted="false">Schermata Radio integrata (da MG4 Radio): FM/DAB, loghi, preferiti, elenco con filtri, ricerca FM</string>
     <string name="news_v051_3" formatted="false">Sostituiscono le app Energia e radio originali; le app MG4 Clima, Radio ed Energia separate vengono disinstallate</string>
@@ -977,11 +979,11 @@ Si ferma da solo se l\'auto si muove o se esci da questa schermata. Non toccare 
     <string name="rd_r_none_text" formatted="false">Scegli una stazione dall\'elenco a destra oppure tocca FM o DAB.</string>
     <string name="rd_r_none_title" formatted="false">Nessuna stazione in onda</string>
     <string name="rd_r_off_absent" formatted="false">Servizio radio non trovato</string>
-    <string name="rd_r_off_text" formatted="false">Il servizio radio dell\'auto si sta avviando:
-MG4 Radio riprova da sola fra pochi secondi.</string>
+    <string name="rd_r_off_text" formatted="false">Il servizio radio dell\'auto si sta avviando: il launcher riprova da solo fra pochi secondi.</string>
     <string name="rd_r_off_title" formatted="false">La radio non risponde ancora</string>
     <string name="rd_r_original" formatted="false">Radio originale</string>
-    <string name="rd_r_paused" formatted="false">in pausa</string>
+    <string name="rd_r_live" formatted="false">In onda</string>
+    <string name="rd_r_paused" formatted="false">In pausa</string>
     <string name="rd_r_retry" formatted="false">Riprova</string>
     <string name="rd_s_absent" formatted="false">non presente</string>
     <string name="rd_s_lists">%1$d preferiti · %2$d FM · %3$d DAB</string>
@@ -992,7 +994,7 @@ MG4 Radio riprova da sola fra pochi secondi.</string>
     <string name="rd_s_logos_none" formatted="false">Nessun pacchetto ancora: in Wi-Fi si scarica da solo</string>
     <string name="rd_s_open" formatted="false">Apri</string>
     <string name="rd_s_orig_app" formatted="false">App radio originale</string>
-    <string name="rd_s_replace" formatted="false">Apri MG4 Radio al posto dell\'originale</string>
+    <string name="rd_s_replace" formatted="false">Apri la radio del launcher al posto dell\'originale</string>
     <string name="rd_s_replace_ok" formatted="false">Attiva: la verifica su questa radio è riuscita</string>
     <string name="rd_s_replace_unknown" formatted="false">Versione della radio non ancora conosciuta: resta l\'originale</string>
     <string name="rd_s_replace_wait" formatted="false">Parte dopo la verifica automatica ad auto ferma</string>

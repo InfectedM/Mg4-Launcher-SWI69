@@ -55,6 +55,29 @@ final class Painter {
         c.drawRoundRect(r, 28, 28, f);
     }
 
+    /** Soft round light (radial gradient from color to transparent): the glow behind the station artwork. */
+    void glow(float cx, float cy, float rad, int color) {
+        f.setStyle(Paint.Style.FILL);
+        f.setShader(new android.graphics.RadialGradient(cx, cy, rad, color, color & 0x00FFFFFF, android.graphics.Shader.TileMode.CLAMP));
+        c.drawCircle(cx, cy, rad, f);
+        f.setShader(null);
+    }
+
+    /** Rounded outline. */
+    void stroke(float l, float tp, float rt, float b, float rad, float w, int color) {
+        f.setStyle(Paint.Style.STROKE);
+        f.setStrokeWidth(w);
+        f.setColor(color);
+        r.set(l + w / 2, tp + w / 2, rt - w / 2, b - w / 2);
+        c.drawRoundRect(r, rad, rad, f);
+        f.setStyle(Paint.Style.FILL);
+    }
+
+    /** Color with a new alpha (0–255). */
+    static int alpha(int color, int a) {
+        return (color & 0x00FFFFFF) | (Math.max(0, Math.min(255, a)) << 24);
+    }
+
     void rect(float l, float tp, float rt, float b, float rad, int color) {
         f.setStyle(Paint.Style.FILL);
         f.setColor(color);
@@ -224,6 +247,7 @@ final class Painter {
             case "close": id = R.drawable.ic_close; break;
             case "check": id = R.drawable.ic_check; break;
             case "info": id = R.drawable.ic_info; break;
+            case "eq": id = R.drawable.radio_eq; break;
             default: return null;
         }
         try {

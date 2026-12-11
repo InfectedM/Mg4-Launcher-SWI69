@@ -801,6 +801,8 @@ PL = {
     'news_v0410_2': 'Log naprawdę pokazuje ostatnie awarie aplikacji (wcześniej sekcja była pusta)',
     'news_v0411_1': 'Kod uporządkowany i przetłumaczony na angielski, dziennik diagnostyczny po angielsku; wysyłanie logów całkowicie usunięte',
     'news_v0411_2': 'Ustawienia są automatycznie przenoszone na nowe nazwy wewnętrzne: nic nie ginie',
+    'news_v052_1': 'Ekran Radia przeprojektowany w stylu launchera: duże logo ze światłem w kolorze stacji, skala FM, czytelniejsza lista',
+    'news_v052_2': 'FM: „FM 100.40” nie staje się już nazwą stacji; nazwa RDS czytana z tunera; poprawione logo PT (Antena 1/2/3)',
     'news_v051_1': 'Wbudowany ekran Energii (z MG4 Energia): ładowanie, harmonogram, zużycie, V2L, statystyki; polecenia proszą o potwierdzenie',
     'news_v051_2': 'Wbudowany ekran Radia (z MG4 Radio): FM/DAB, logo, ulubione, lista z filtrami, wyszukiwanie FM',
     'news_v051_3': 'Zastępują oryginalne aplikacje Energia i radio; osobne aplikacje MG4 Clima, Radio i Energia są odinstalowywane',

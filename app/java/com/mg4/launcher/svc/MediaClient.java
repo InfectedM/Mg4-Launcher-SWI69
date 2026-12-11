@@ -576,7 +576,7 @@ public final class MediaClient {
             Station f = new Station();
             f.band = rs.radioBand;
             f.khz = rs.radioKhz;
-            f.name = rs.title.equals(rs.radioFreq + " " + rs.radioUnit) ? "" : rs.title;
+            f.name = freqLike(rs.title) || rs.title.equals(rs.radioFreq + " " + rs.radioUnit) ? "" : rs.title;
             f.key = rs.stationKey;
             out.radioStation = f;
         }
@@ -1238,6 +1238,7 @@ public final class MediaClient {
         String author = m == null ? "" : nz(m.getString(MediaMetadata.METADATA_KEY_AUTHOR));
         // upstream 0.4.8: unreadable RDS name -> empty (the frequency is shown)
         String title = m == null ? "" : rdsName(nz(m.getString(MediaMetadata.METADATA_KEY_TITLE)));
+        if (freqLike(title)) title = "";   // "FM 100.40": the session's placeholder without RDS, not a name
         String artist = m == null ? "" : nz(m.getString(MediaMetadata.METADATA_KEY_ARTIST));
         Bitmap art = m == null ? null : m.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART);
         s.playing = ps != null && ps.getState() == PlaybackState.STATE_PLAYING;
@@ -1284,7 +1285,9 @@ public final class MediaClient {
         } else {
             Station f = fmCurrent;
             int khz = f != null ? f.khz : 0;
-            String name = !title.isEmpty() ? title : f != null ? f.name : "";
+            // the session title can still be the previous station's for a moment after tuning: the RDS name read from
+            // the tuner (programService) of this very frequency comes first
+            String name = f != null && !f.name.isEmpty() ? f.name : title;
             if (band == BAND_AM) {
                 s.radioFreq = khz > 0 ? String.valueOf(khz) : "";
                 s.radioUnit = "kHz";
@@ -1293,12 +1296,12 @@ public final class MediaClient {
                 s.radioUnit = "MHz";
             }
             // for FM the session uses the RDS name as the title; if it is just the frequency it is not a name
-            s.title = name.matches("[0-9.,\\s]*(MHz|kHz)?") ? "" : name;
+            s.title = freqLike(name) ? "" : name;
             s.subtitle = artist;
             s.stationKey = StationLogos.key(band, 0, khz, s.title);
             s.logo = logos.get(s.stationKey, s.title);
             s.radioKhz = khz;
-            if (band == BAND_FM && khz > 0) rememberFm(khz, s.title);
+            if (band == BAND_FM && khz > 0) rememberFm(khz, stableName(khz, s.title));
         }
         // list of the stations of the band on air. 0.4.3 (point 6): if it is empty the band's favorites are shown
         List<Station> list = band == BAND_DAB ? dabList : fmList;
@@ -2657,6 +2660,33 @@ public final class MediaClient {
     // ---- station list ------------------------------------------------------------------------
 
     /**
+     * A "name" that is only a frequency ("FM 100.40", "100,4 MHz", "87.5"): the radio session's placeholder when the
+     * station sends no RDS name. It must not be saved as the station name, nor used to look up a logo.
+     */
+    public static boolean freqLike(String n) {
+        return n != null && n.trim().matches("(?i)((FM|AM|MW|LW|UKW)\\s*)?[0-9]{2,5}([.,][0-9]{1,3})?\\s*(MHz|kHz)?");
+    }
+
+    private int nameKhz;
+    private String nameSeen = "";
+    private long nameSince;
+
+    /**
+     * Name to remember for a frequency: only after it has been the same for 3 s on that frequency, so a title left
+     * over from the previous station while tuning never becomes the name of the new one.
+     */
+    private String stableName(int khz, String name) {
+        long now = SystemClock.uptimeMillis();
+        if (khz != nameKhz || !name.equals(nameSeen)) {
+            nameKhz = khz;
+            nameSeen = name;
+            nameSince = now;
+            return "";
+        }
+        return now - nameSince >= 3000 ? name : "";
+    }
+
+    /**
      * upstream 0.4.8 (point 18): unreadable RDS names like "〱‶䵋䱅": the radio service read the RDS bytes as UTF-16. The
      * bytes are rebuilt (low byte first, then high: "〱‶䵋䱅" → "106 KMEL") and read as Latin-1. If the result is not
      * readable text the name is left empty: the frequency is shown and no logo is looked up with that name.
@@ -2693,6 +2723,7 @@ public final class MediaClient {
             JSONArray a = new JSONArray(sp.getString(key, "[]"));
             for (int i = 0; i < a.length(); i++) {
                 Station st = Station.fromJson(a.getJSONObject(i));
+                if (st.band != BAND_DAB && freqLike(st.name)) st.name = "";   // saved by 0.5.1 and older ("FM 100.40")
                 st.key = StationLogos.key(st.band, st.sid, st.khz, st.name);
                 out.add(st);
             }
@@ -2775,6 +2806,7 @@ public final class MediaClient {
             JSONObject o = a.optJSONObject(i);
             if (o == null) continue;
             Station st = Station.fromJson(o);
+            if (st.band != BAND_DAB && freqLike(st.name)) st.name = "";
             st.key = StationLogos.key(st.band, st.sid, st.khz, st.name);
             out.add(st);
         }
@@ -3133,6 +3165,7 @@ public final class MediaClient {
             JSONArray a = new JSONArray(sp.getString("radioFavorites", "[]"));
             for (int i = 0; i < a.length(); i++) {
                 Station st = Station.fromJson(a.getJSONObject(i));
+                if (st.band != BAND_DAB && freqLike(st.name)) st.name = "";   // saved by 0.5.1 and older ("FM 100.40")
                 st.key = StationLogos.key(st.band, st.sid, st.khz, st.name);
                 out.add(st);
             }
@@ -3190,7 +3223,7 @@ public final class MediaClient {
             st = new Station();
             st.band = f.band;
             st.khz = f.khz;
-            st.name = s.title.equals(s.radioFreq + " " + s.radioUnit) ? "" : s.title;
+            st.name = freqLike(s.title) || s.title.equals(s.radioFreq + " " + s.radioUnit) ? "" : s.title;
         }
         st.key = s.stationKey;
         st.logo = null;   // fork: the following poll loads the thumbnail (the full logo / DAB art is not kept around)
