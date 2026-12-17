@@ -289,7 +289,7 @@
     <string name="opd_desc" formatted="false">One Pedal Drive (OPD)</string>
     <string name="opd_blocked" formatted="false">Das Auto erlaubt gerade keine Änderung von One Pedal Drive (Laden oder Bedingungen nicht erfüllt).</string>
     <string name="set_grouped" formatted="false">Gruppierte Tasten</string>
-    <string name="set_grouped_sub" formatted="false">A/C, AUTO und Umluft in \"Klima\", Sitze und Lenkrad in \"Komfort\": ein Tippen öffnet die großen Felder</string>
+    <string name="set_grouped_sub" formatted="false">Ausschalten, um Sitz- und Lenkradheizung auch in der unteren Leiste anzuzeigen.</string>
     <string name="set_assist" formatted="false">Tasten LKA und OPD</string>
     <string name="set_assist_sub" formatted="false">Spurhalten und One Pedal Drive, nur manuell: das Auto schaltet sie bei jedem Start wieder ein</string>
     <string name="set_projection_card" formatted="false">CarPlay und Android Auto</string>

@@ -289,7 +289,7 @@
     <string name="opd_desc" formatted="false">One Pedal Drive (OPD)</string>
     <string name="opd_blocked" formatted="false">Araç şu anda One Pedal Drive değişikliğine izin vermiyor (şarjda veya koşullar uygun değil).</string>
     <string name="set_grouped" formatted="false">Gruplanmış düğmeler</string>
-    <string name="set_grouped_sub" formatted="false">A/C, AUTO ve iç hava \"Klima\"da, koltuklar ve direksiyon \"Konfor\"da: bir dokunuş büyük kutuları açar</string>
+    <string name="set_grouped_sub" formatted="false">Koltuk ve direksiyon ısıtma kontrollerini alt çubukta da göstermek için kapatın.</string>
     <string name="set_assist" formatted="false">LKA ve OPD düğmeleri</string>
     <string name="set_assist_sub" formatted="false">Şerit takibi ve One Pedal Drive, yalnızca elle: araç her çalıştırmada yeniden açar</string>
     <string name="set_projection_card" formatted="false">CarPlay ve Android Auto</string>

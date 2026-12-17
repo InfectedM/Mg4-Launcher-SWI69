@@ -22,7 +22,7 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
 
-/** Tesla-style home (MG4, SWI69 Color Radio): car + energy on the left, Map/Media/CarPlay panel on the right, bar at the bottom. */
+/** SWI69 cockpit with driver-side shortcuts, vehicle instruments and a media workspace. */
 public final class HomeView extends LinearLayout {
 
     /** Actions the home asks the activity to perform. */
@@ -65,8 +65,7 @@ public final class HomeView extends LinearLayout {
 
     // car panel
     private TextView clockTv, dateTv;
-    private FrameLayout acBtn, autoBtn;
-    private FrameLayout frontFogBtn, rearFogBtn, recircBtn;
+    private FrameLayout frontFogBtn, rearFogBtn;
     private TextView rangeTv, rangeUnitTv, socTv, statusTv;
     private ImageView statusIcon;
     // charging buttons (option)
@@ -78,6 +77,7 @@ public final class HomeView extends LinearLayout {
     private Bars.Progress battery;
     private CarView car;
     private ChargeAnimView chargeAnim;
+    private VehicleLighting lighting;
     // upstream 0.4.6-0.6.5: instant consumption, car picture, hideable car panel, charging bar choice
     private LinearLayout batRowView, powerRow;
     private Bars.Power powerBar;
@@ -197,12 +197,10 @@ public final class HomeView extends LinearLayout {
     private FrameLayout seatLeftBtn, seatRightBtn, wheelBtn;
     // 0.8.2: Climate / Comfort, LKA and OPD groups
     private boolean grouped;
-    private FrameLayout climateGroup, comfortGroup;
-    private LinearLayout climateDots, comfortDots;
+    private TextView comfortKey;
     /** Drive group (0.9.5): LKA, One Pedal, ACC/TJA assistant and brake pedal in a single button. */
     private FrameLayout driveGroup, projBtn;
     private LinearLayout driveDots;
-    private int recircIcon;
     private View barView;
     private GroupPopup popup;
     private ImageView outIcon;
@@ -216,15 +214,15 @@ public final class HomeView extends LinearLayout {
 
     public HomeView(Context c, Theme t, Prefs prefs, Host host, VehicleClient vehicle, MediaClient media, NavClient nav) {
         super(c);
-        this.t = t;
+        this.t = Theme.cockpit(t.day);
         this.prefs = prefs;
         this.host = host;
         this.vehicle = vehicle;
         this.media = media;
         this.nav = nav;
         setOrientation(VERTICAL);
-        setBackgroundColor(t.bg);
-        int pad = dp(20);
+        setBackgroundColor(this.t.bg);
+        int pad = dp(8);
         setPadding(pad, pad, pad, pad);
 
         // right-hand drive: from the setting, or as the car says
@@ -240,19 +238,24 @@ public final class HomeView extends LinearLayout {
         top.setGravity(Gravity.FILL_VERTICAL);
         addView(top, Ui.lpWeight(LayoutParams.MATCH_PARENT, 0, 1f));
         // upstream 0.5.3: turn-signal camera over the car panel (only with the option on and a 360 app with the preview)
-        View carPanel = IndicatorCam.wrap(c, buildCarPanel(c), prefs, dp(24));
-        navTarget = prefs.mapPanelWindow() ? NavWindow.target(c, prefs) : null;   // phase 4
+        LinearLayout console = buildDriverConsole(c);
+        View instruments = IndicatorCam.wrap(c, buildCarPanel(c), prefs, dp(12));
+        navTarget = prefs.mapPanelWindow() ? NavWindow.target(c, prefs) : null;
         right = buildRightPanel(c);
+        int carWidth = dp(Ui.K > 1.2f ? 608 : 668);
         if (!rhd) {
-            top.addView(carPanel, new LayoutParams(dp(720), LayoutParams.MATCH_PARENT));
-            top.addView(right, Ui.margins(Ui.lpWeight(0, LayoutParams.MATCH_PARENT, 1f), dp(16), 0, 0, 0));
+            top.addView(console, Ui.lp(dp(240), -1));
+            top.addView(instruments, Ui.lp(carWidth, -1));
+            top.addView(right, Ui.lpWeight(0, -1, 1));
         } else {
-            // car and climate on the driver's side
-            top.addView(right, Ui.lpWeight(0, LayoutParams.MATCH_PARENT, 1f));
-            top.addView(carPanel, Ui.margins(new LayoutParams(dp(720), LayoutParams.MATCH_PARENT), dp(16), 0, 0, 0));
+            top.addView(right, Ui.lpWeight(0, -1, 1));
+            top.addView(instruments, Ui.lp(carWidth, -1));
+            top.addView(console, Ui.lp(dp(240), -1));
         }
-        addView(buildBottomBar(c), Ui.margins(new LayoutParams(LayoutParams.MATCH_PARENT, big ? dp(BIG_BAR) : tp(100)), 0, dp(14), 0, 0));
+        addView(buildCommandHeader(c), 0, new LayoutParams(-1, dp(84)));
+        addView(buildBottomBar(c), Ui.margins(Ui.lp(-1, big ? dp(BIG_BAR) : tp(100)), 0, dp(8), 0, 0));
 
+        styleDrive(new VehicleClient.State());
         applyCarLook();
         selectTab(TAB_MEDIA, false);
     }
@@ -300,11 +303,82 @@ public final class HomeView extends LinearLayout {
     // Car panel
     // =========================================================================================
 
+    private int projectionType;
+    private TextView modeKey, regenKey, assistKey, projectionKey;
+
+    private LinearLayout buildDriverConsole(Context c) {
+        LinearLayout column = Ui.column(c);
+        column.setGravity(Gravity.CENTER);
+        column.setPadding(dp(10), 0, dp(12), 0);
+        modeKey = consoleAction(c, column, R.drawable.ic_steering, R.string.tile_drive_mode,
+                v -> vehicle.cycleDriveMode());
+        regenKey = consoleAction(c, column, R.drawable.ic_bolt, R.string.tile_regen,
+                v -> vehicle.cycleRegen());
+        assistKey = consoleAction(c, column, R.drawable.ic_lanes, R.string.prf_assist,
+                v -> openGroup(DRIVE));
+        projectionKey = consoleAction(c, column, R.drawable.ic_projection, R.string.chk_projection, v -> {
+            if (media.last().deviceType != 0) media.openProjection();
+            else android.widget.Toast.makeText(c, L.s(R.string.nav_waiting), android.widget.Toast.LENGTH_SHORT).show();
+        });
+        projectionKey.setText("Android Auto");
+        comfortKey = consoleAction(c, column, R.drawable.climate_seat_heat, R.string.group_comfort,
+                v -> openGroup(COMFORT));
+        comfortKey.setOnLongClickListener(v -> {
+            VehicleClient.State state = vehicle.last();
+            if (!state.connected || (rhd ? state.seatRight : state.seatLeft) < 0) return false;
+            if (rhd) vehicle.pressSeatRight();
+            else vehicle.pressSeatLeft();
+            return true;
+        });
+        updateComfort(new VehicleClient.State());
+        return column;
+    }
+
+    private TextView consoleAction(Context c, LinearLayout parent, int icon, int label, OnClickListener action) {
+        TextView key = Ui.text(c, L.s(label), 19, t.text, Ui.MEDIUM);
+        key.setGravity(Gravity.CENTER_VERTICAL);
+        key.setMaxLines(2);
+        key.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        key.setPadding(dp(14), 0, dp(6), 0);
+        android.graphics.drawable.Drawable glyph = c.getDrawable(icon).mutate();
+        glyph.setTint(t.accent);
+        glyph.setBounds(0, 0, dp(30), dp(30));
+        key.setCompoundDrawables(glyph, null, null, null);
+        key.setCompoundDrawablePadding(dp(12));
+        key.setBackground(Ui.pressable(c, t.panel, 16, t));
+        key.setOnClickListener(action);
+        parent.addView(key, Ui.margins(Ui.lpWeight(-1, 0, 1), 0, dp(5), 0, dp(5)));
+        return key;
+    }
+
+    private View buildCommandHeader(Context c) {
+        LinearLayout header = Ui.row(c);
+        header.setPadding(dp(sysIndicator ? SYSTEM_LIGHT_INSET + 12 : 16), 0, dp(14), 0);
+        LinearLayout commands = Ui.row(c);
+        clockTv = Ui.text(c, "", 46, t.text, Ui.LIGHT);
+        commands.addView(clockTv);
+        dateTv = Ui.oneLine(Ui.text(c, "", 19, t.sub, Ui.REGULAR));
+        dateTv.setVisibility(prefs.showDate() ? VISIBLE : GONE);
+        commands.addView(dateTv, Ui.margins(Ui.lp(-2, -2), dp(12), 0, 0, 0));
+        if (!rhd) header.addView(commands);
+        android.widget.HorizontalScrollView sources = new android.widget.HorizontalScrollView(c);
+        sources.setHorizontalScrollBarEnabled(false);
+        sources.setFillViewport(true);
+        srcRow.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+        sources.addView(srcRow, new FrameLayout.LayoutParams(-2, -1));
+        header.addView(sources, Ui.lpWeight(0, tp(SRC_H), 1));
+        header.addView(topRightBox, Ui.margins(Ui.lp(-2, tp(SRC_H)), dp(10), 0, 0, 0));
+        if (rhd) header.addView(commands);
+        updateClock();
+        return header;
+    }
+
     private View buildCarPanel(Context c) {
         LinearLayout p = Ui.column(c);
-        p.setBackground(Ui.pressable(c, t.panel, 24, t));
-        p.setPadding(dp(32), dp(28), dp(32), dp(24));
+        p.setForeground(Ui.pressable(c, 0, 20, t));
+        p.setPadding(dp(8), 0, dp(16), 0);
         p.setClickable(true);
+        p.setContentDescription(L.s(R.string.app_energy));
         p.setOnClickListener(v -> host.openEnergy("ChargeManagementFragment"));
         p.setOnLongClickListener(v -> {
             host.openSettings();
@@ -313,23 +387,17 @@ public final class HomeView extends LinearLayout {
 
         LinearLayout head = Ui.row(c);
         head.setGravity(Gravity.BOTTOM);
-        rangeTv = Ui.text(c, "—", 76, t.text, Ui.LIGHT);
+        rangeTv = Ui.text(c, "—", 72, t.text, Ui.MEDIUM);
         rangeTv.setLetterSpacing(-0.03f);
         head.addView(rangeTv);
         rangeUnitTv = Ui.text(c, prefs.socBig() ? "%" : "km", 26, t.sub, Ui.REGULAR);
         head.addView(rangeUnitTv, Ui.margins(Ui.lp(-2, -2), dp(14), 0, 0, dp(8)));
-        head.addView(Ui.spacer(c));
-        // date (option) between range and time, aligned to the baseline of the numbers
-        dateTv = Ui.oneLine(Ui.text(c, "", 26, t.sub, Ui.REGULAR));
-        dateTv.setVisibility(prefs.showDate() ? VISIBLE : GONE);
-        head.addView(dateTv, Ui.margins(Ui.lp(-2, -2), dp(12), 0, dp(22), dp(8)));
-        // clock, as large as the range
-        clockTv = Ui.text(c, "", 76, t.text, Ui.LIGHT);
-        clockTv.setLetterSpacing(-0.03f);
-        head.addView(clockTv);
-        // system lights indicator in the top left: the range starts further right
-        if (sysIndicator && !rhd) head.setPadding(dp(SYSTEM_LIGHT_INSET), 0, 0, 0);
-        p.addView(head);
+        LinearLayout readings = Ui.row(c);
+        readings.setPadding(dp(16), 0, dp(16), 0);
+        readings.addView(head, Ui.lp(-2, -2));
+        LinearLayout gauges = Ui.column(c);
+        readings.addView(gauges, Ui.margins(Ui.lpWeight(0, -2, 1), dp(22), 0, 0, 0));
+        p.addView(readings);
 
         LinearLayout batRow = Ui.row(c);
         batRow.setGravity(Gravity.CENTER_VERTICAL);
@@ -338,7 +406,7 @@ public final class HomeView extends LinearLayout {
         batRow.addView(battery, Ui.lpWeight(0, dp(8), 1));
         socTv = Ui.text(c, "—", 32, t.text, Ui.MEDIUM);   // 0.3.3: larger (was 24)
         batRow.addView(socTv, Ui.margins(Ui.lp(-2, -2), dp(16), 0, 0, 0));
-        p.addView(batRow, Ui.margins(new LayoutParams(-1, -2), 0, dp(10), 0, 0));
+        gauges.addView(batRow, Ui.margins(new LayoutParams(-1, -2), 0, dp(10), 0, 0));
         batRowView = batRow;
         // upstream 0.4.7: instant consumption (option "Next to the battery"): bar with the zero at a quarter, kW on the right
         powerRow = Ui.row(c);
@@ -349,7 +417,7 @@ public final class HomeView extends LinearLayout {
         powerTv = Ui.oneLine(Ui.text(c, "—", 32, t.text, Ui.MEDIUM));
         powerRow.addView(powerTv, Ui.margins(Ui.lp(-2, -2), dp(16), 0, 0, 0));
         powerRow.setVisibility(GONE);
-        p.addView(powerRow, Ui.margins(new LayoutParams(-1, -2), 0, dp(10), 0, 0));
+        gauges.addView(powerRow, Ui.margins(new LayoutParams(-1, -2), 0, dp(10), 0, 0));
         besideMode = prefs.besideBattery();
         updateClock();
 
@@ -385,9 +453,15 @@ public final class HomeView extends LinearLayout {
         if (carShown) {
             // 1.0.4 (point F): the charging animation sits above the car, in the same box
             FrameLayout carFrame = new FrameLayout(c);
-            carFrame.addView(car, new FrameLayout.LayoutParams(-1, -1));
+            carFrame.addView(new OrbitalSurface(c, t.day), new FrameLayout.LayoutParams(-1, -1));
+            FrameLayout.LayoutParams carBounds = new FrameLayout.LayoutParams(-1, -1);
+            carBounds.topMargin = dp(34);
+            carFrame.addView(car, carBounds);
             chargeAnim = new ChargeAnimView(c);
             carFrame.addView(chargeAnim, new FrameLayout.LayoutParams(-1, -1));
+            lighting = new VehicleLighting(c, t.day);
+            lighting.setPadding(0, carBounds.topMargin, 0, 0);
+            carFrame.addView(lighting, new FrameLayout.LayoutParams(-1, -1));
             carFrame.setClipChildren(true);
             // "Simulation" label at the top centre during "Simulate charging"
             simLabel = Ui.text(c, L.s(R.string.anim_sim_label), ts(16), t.text, Ui.MEDIUM);
@@ -395,7 +469,9 @@ public final class HomeView extends LinearLayout {
             simLabel.setPadding(dp(16), dp(6), dp(16), dp(6));
             simLabel.setVisibility(GONE);
             carFrame.addView(simLabel, new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL));
-            p.addView(carFrame, Ui.margins(Ui.lpWeight(-1, 0, 1), 0, dp(4), 0, dp(4)));
+            carFrame.setBackground(Ui.round(t.bg, dp(22)));
+            carFrame.setClipToOutline(true);
+            p.addView(carFrame, Ui.lpWeight(-1, 0, 1));
         } else {
             // upstream 0.4.6: car panel hidden, the chosen widget in its place (no charging animation)
             side = new SidePanel(c, t, prefs, media, new SidePanel.Actions() {
@@ -688,12 +764,15 @@ public final class HomeView extends LinearLayout {
 
     public void onVehicle(VehicleClient.State s) {
         IndicatorCam.onGear(s.gear);
+        updateComfort(s);
         if (cameraBtn != null) {
             int vis = camKind == Cam360.HIDDEN ? GONE
                     : camKind == Cam360.ORIGINAL && Boolean.FALSE.equals(VehicleClient.cameraPresent(s.cameraConfig)) ? GONE : VISIBLE;
             if (cameraBtn.getVisibility() != vis) cameraBtn.setVisibility(vis);
         }
         if (!s.connected) {
+            styleDrive(s);
+            if (lighting != null) lighting.update(s, false, false, false);
             boolean early = System.currentTimeMillis() - createdAt < 12000;
             statusTv.setText(L.s(early ? R.string.connecting_vehicle : R.string.vehicle_unavailable));
             statusIcon.setImageResource(R.drawable.ic_info);
@@ -776,19 +855,14 @@ public final class HomeView extends LinearLayout {
         }
         fanMin = s.fanMin;
         fanMax = s.fanMax;
-        styleClimate(acBtn, s.acOn < 0 ? 3 : s.acOn == 1 ? 1 : 0);
-        styleClimate(autoBtn, s.autoOn < 0 ? 3 : s.autoOn == 1 ? 1 : 0);
-        styleHeat(seatLeftBtn, s.seatLeft);
-        styleHeat(seatRightBtn, s.seatRight);
-        styleClimate(wheelBtn, s.wheelHeat < 0 ? 3 : s.wheelHeat == 1 ? 2 : 0);
+        if (!grouped) {
+            styleHeat(seatLeftBtn, s.seatLeft);
+            styleHeat(seatRightBtn, s.seatRight);
+            styleClimate(wheelBtn, s.wheelHeat < 0 ? 3 : s.wheelHeat == 1 ? 2 : 0);
+        }
         frontFogBtn.setVisibility(s.hasFrontFog ? VISIBLE : GONE);
-        // recirculation: hidden if the car does not support it (reading -1); real state (inside/automatic = on)
-        recircBtn.setVisibility(s.loopMode >= 0 ? VISIBLE : GONE);
-        styleClimate(recircBtn, s.loopMode < 0 ? 3 : ClimateIcon.recircOnIcon(s.loopMode) ? 1 : 0);
-        setRecircIcon(s.loopMode);
         styleToggle(frontFogBtn, s.frontFog, t.fogFront);
         styleToggle(rearFogBtn, s.rearFog, t.warn);
-        if (grouped) styleGroups(s);
         styleDrive(s);
         if (popup != null) popup.refresh(s);
     }
@@ -945,9 +1019,8 @@ public final class HomeView extends LinearLayout {
         connRow.addView(connBars, Ui.margins(new LayoutParams(dp(22), dp(18)), dp(5), 0, 0, dp(2)));
         connRow.setVisibility(GONE);
         topRight.addView(connRow, new LayoutParams(-2, tp(SRC_H)));
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.END);
-        lp.setMargins(0, dp(20), dp(20), 0);
-        f.addView(topRight, lp);
+
+
         // 1.0.4 (point E2): Map/Media moves down to the bottom left, on the favorites row and before them. It sits above
         // all boxes (Map and Media), always in the same spot: centered on the favorites row (FAV_H tall).
         // The top order from 1.0.3 is no longer needed (only the sources stay at the top) and the option was removed.
@@ -1009,6 +1082,7 @@ public final class HomeView extends LinearLayout {
         tab = which;
         if (byUser) userPickedTab = true;
         mediaPanel.setVisibility(which == TAB_MEDIA ? VISIBLE : GONE);
+        srcRow.setVisibility(which == TAB_MEDIA ? VISIBLE : GONE);
         phonePanel.setVisibility(which == TAB_PHONE ? VISIBLE : GONE);
         styleTab(tabPhone, which == TAB_PHONE);
         if (mapFrame != null) {
@@ -1182,6 +1256,7 @@ public final class HomeView extends LinearLayout {
     /** The favorites start right after the navigation row, or at the edge when the row is hidden. */
     private void fitFavorites() {
         if (favBottom == null || favScroll == null || tabsBox == null) return;
+        favBottom.setVisibility(tabsBox.getVisibility() == VISIBLE || favScroll.getVisibility() == VISIBLE ? VISIBLE : GONE);
         android.view.ViewGroup.MarginLayoutParams fl = (android.view.ViewGroup.MarginLayoutParams) favScroll.getLayoutParams();
         int want = tabsBox.getVisibility() == VISIBLE && tabsBox.getWidth() > 0 ? favInset + tabsBox.getWidth() + dp(16) : favInset;
         if (fl.leftMargin != want) {
@@ -1488,18 +1563,14 @@ public final class HomeView extends LinearLayout {
         // sources: one button each (Radio, USB, Bluetooth, Online, + CarPlay/Android Auto if connected)
         // 1.0.4 (point E4): larger buttons (+15%), each with its own background and a light border; no shared box
         srcRow = Ui.row(c);
-        // right-hand drive with the lights indicator: the sources row starts further right (current space, SYSTEM_LIGHT_INSET)
-        col.addView(srcRow, Ui.margins(new LayoutParams(-2, tp(SRC_H)), rhd && sysIndicator ? dp(SYSTEM_LIGHT_INSET) : 0, 0, 0, 0));
+
         srcRow.addOnLayoutChangeListener((v, l, tp, r, b, ol, ot, or, ob) -> {
-            alignBand();
             if (r - l != or - ol) fitSources();
         });
 
-        // source sub-options (currently FM/DAB of the Radio), below the Radio button and aligned to its left
-        // edge. 1.0.4: removed the "L" line that linked the button to the bands. Visible only with the Radio active.
+        // The band selector stays in the media pane when radio is selected.
         bandBox = Ui.row(c);
         bandBox.setGravity(Gravity.CENTER_VERTICAL);
-        // 1.0.4 (point E1): FM/DAB goes back below the Radio button (as in 1.0.2), with the size from 1.0.3
         bandBox.setVisibility(GONE);
 
         // body: on the left cover + controls + favorites, on the right (radio only) the list of stations found
@@ -1514,15 +1585,24 @@ public final class HomeView extends LinearLayout {
 
         LinearLayout main = Ui.row(c);
         main.setGravity(Gravity.CENTER_VERTICAL);
-        left.addView(main, Ui.margins(Ui.lpWeight(-1, 0, 1), dp(8), dp(Ui.K > 1.2f ? 0 : 4), 0, 0));
+        android.graphics.drawable.GradientDrawable sleeve = new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.BL_TR,
+                t.day ? new int[]{0xFF274958, 0xFF1F364F, 0xFF292E4B}
+                      : new int[]{0xFF111D33, 0xFF1E3047, 0xFF28263E});
+        sleeve.setCornerRadius(dp(18));
+        main.setBackground(sleeve);
+        main.setPadding(dp(18), 0, dp(12), 0);
+        left.addView(main, Ui.margins(Ui.lpWeight(-1, 0, 1), 0, dp(6), 0, 0));
 
         FrameLayout art = new FrameLayout(c);
-        art.setBackground(Ui.pressable(c, t.chip, 26, t));
+        art.setBackground(Ui.round(t.bg, dp(22)));
+        art.setForeground(Ui.pressable(c, 0, 22, t));
+
         art.setClipToOutline(true);
         art.setClickable(true);
         art.setContentDescription(L.s(R.string.open_source_app));
         art.setOnClickListener(v -> openCurrentSourceApp());
-        artIcon = Ui.icon(c, R.drawable.ic_music, t.sub, 84);
+        artIcon = Ui.icon(c, R.drawable.ic_music, 0xFFB8DBED, 84);
         art.addView(artIcon, new FrameLayout.LayoutParams(dp(84), dp(84), Gravity.CENTER));
         artLogo = new ImageView(c);
         artLogo.setScaleType(ImageView.ScaleType.FIT_CENTER);
@@ -1530,12 +1610,12 @@ public final class HomeView extends LinearLayout {
         art.addView(artLogo, new FrameLayout.LayoutParams(-1, -1));
         artRadio = Ui.column(c);
         artRadio.setGravity(Gravity.CENTER);
-        artBand = Ui.text(c, "FM", 20, t.sub, Ui.MEDIUM);
+        artBand = Ui.text(c, "FM", 20, 0xFFA8DFED, Ui.MEDIUM);
         artBand.setLetterSpacing(0.12f);
         artBand.setGravity(Gravity.CENTER);
-        artFreq = Ui.oneLine(Ui.text(c, "", 54, t.text, Ui.LIGHT));
+        artFreq = Ui.oneLine(Ui.text(c, "", 54, 0xFFF2F7FC, Ui.LIGHT));
         artFreq.setGravity(Gravity.CENTER);
-        artUnit = Ui.oneLine(Ui.text(c, "MHz", 19, t.sub, Ui.REGULAR));
+        artUnit = Ui.oneLine(Ui.text(c, "MHz", 19, 0xFFA8DFED, Ui.REGULAR));
         artUnit.setGravity(Gravity.CENTER);
         artRadio.addView(artBand, new LayoutParams(-1, -2));
         artRadio.addView(artFreq, Ui.margins(new LayoutParams(-1, -2), 0, dp(2), 0, dp(2)));
@@ -1543,34 +1623,34 @@ public final class HomeView extends LinearLayout {
         artRadio.setPadding(dp(12), 0, dp(12), 0);
         art.addView(artRadio, new FrameLayout.LayoutParams(-1, -1));
         // with larger controls the cover shrinks a bit to leave room for the buttons
-        int artSize = dp(Ui.K > 1.2f ? 160 : Math.round(208 - 110 * (Ui.K - 1)));   // 1.0.4: 160 in "Molto grande", fits without clipping
+        int artSize = dp(Ui.K > 1.2f ? 142 : 174);
         main.addView(art, new LayoutParams(artSize, artSize));
 
         LinearLayout info = Ui.column(c);
-        main.addView(info, Ui.margins(Ui.lpWeight(0, -2, 1), dp(28), 0, 0, 0));
+        main.addView(info, Ui.margins(Ui.lpWeight(0, -2, 1), dp(18), 0, 0, 0));
 
-        mMeta = Ui.oneLine(Ui.text(c, "", 17, t.sub, Ui.MEDIUM));
+        mMeta = Ui.oneLine(Ui.text(c, "", 17, 0xFF9DDAE9, Ui.MEDIUM));
         mMeta.setLetterSpacing(0.06f);
         info.addView(mMeta, new LayoutParams(-1, -2));
-        mTitle = Ui.oneLine(Ui.text(c, "", 40 * Math.min(Ui.K, 1.15f), t.text, Ui.MEDIUM));   // 1.0.4: grows with the size (up to "Grande": beyond that the play button would not fit)
+        mTitle = Ui.oneLine(Ui.text(c, "", big || Ui.K > 1.2f ? 38 : 46, 0xFFF2F7FC, Ui.MEDIUM));
         info.addView(mTitle, Ui.margins(new LayoutParams(-1, -2), 0, dp(4), 0, 0));
-        mSub = Ui.oneLine(Ui.text(c, "", 21, t.sub, Ui.REGULAR));
+        mSub = Ui.oneLine(Ui.text(c, "", 21, 0xFFC1D3E5, Ui.REGULAR));
         info.addView(mSub, Ui.margins(new LayoutParams(-1, -2), 0, dp(4), 0, 0));
 
         progressRow = Ui.column(c);
         mProgress = new Bars.Progress(c);
-        mProgress.setColors(t.track, t.text);
+        mProgress.setColors(0xFF647990, 0xFF91E5F0);
         progressRow.addView(mProgress, new LayoutParams(-1, dp(6)));
         LinearLayout times = Ui.row(c);
-        mPos = Ui.text(c, "", 16, t.sub, Ui.REGULAR);
-        mDur = Ui.text(c, "", 16, t.sub, Ui.REGULAR);
+        mPos = Ui.text(c, "", 16, 0xFFC1D3E5, Ui.REGULAR);
+        mDur = Ui.text(c, "", 16, 0xFFC1D3E5, Ui.REGULAR);
         times.addView(mPos);
         times.addView(Ui.spacer(c));
         times.addView(mDur);
         progressRow.addView(times, Ui.margins(new LayoutParams(-1, -2), 0, dp(8), 0, 0));
         info.addView(progressRow, Ui.margins(new LayoutParams(-1, -2), 0, dp(16), 0, 0));
 
-        // large controls (0.4.4: the FM/DAB band is back below the Radio button, as in SWI68 1.0.4)
+        // Transport controls
         LinearLayout ctr = Ui.row(c);
         ctr.setGravity(Gravity.CENTER_VERTICAL);
         // 1.0.4: in "Molto grande" these keys stay as large as in "Grande": there is no vertical room for more
@@ -1578,7 +1658,7 @@ public final class HomeView extends LinearLayout {
         float cf = Math.min(Ui.K, 1.15f) / Ui.K;
         int prevSz = Math.round(64 * cf), playSz = Math.round(84 * cf);
         ctr.addView(Ui.iconButton(c, t, R.drawable.ic_prev, t.text, t.chip, prevSz, Math.round(28 * cf), 32 * cf, L.s(R.string.previous), v -> media.skip(false)));
-        FrameLayout play = Ui.iconButton(c, t, R.drawable.ic_pause, t.panel, t.text, playSz, Math.round(36 * cf), 42 * cf, L.s(R.string.play_pause), v -> media.playPause());
+        FrameLayout play = Ui.iconButton(c, t, R.drawable.ic_pause, 0xFF12263C, 0xFF99E4EF, playSz, Math.round(36 * cf), 42 * cf, L.s(R.string.play_pause), v -> media.playPause());
         playIcon = (ImageView) play.getChildAt(0);
         int gap = dp(Ui.K > 1 ? 14 : 20);
         ctr.addView(play, Ui.margins(Ui.lp(tp(playSz), tp(playSz)), gap, 0, gap, 0));
@@ -1607,7 +1687,7 @@ public final class HomeView extends LinearLayout {
             bandChips[i] = b;
         }
         bandBox.addView(bandRow, Ui.lp(-2, tp(BAND_H)));
-        info.addView(ctr, Ui.margins(new LayoutParams(-1, -2), 0, dp(20), 0, 0));
+        info.addView(ctr, Ui.margins(new LayoutParams(-1, -2), 0, dp(big || Ui.K > 1.2f ? 8 : 20), 0, 0));
 
         // radio favorites with logos (FM and DAB)
         android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(c);
@@ -1627,7 +1707,7 @@ public final class HomeView extends LinearLayout {
 
         // list of stations found by the radio (current band)
         stationPanel = Ui.column(c);
-        stationPanel.setBackground(Ui.round(t.overlay, dp(20)));
+        stationPanel.setBackground(Ui.round(t.chip, dp(12)));
         stationPanel.setPadding(dp(8), dp(14), dp(8), dp(8));
         LinearLayout sh = Ui.row(c);
         sh.setGravity(Gravity.CENTER_VERTICAL);
@@ -1704,7 +1784,7 @@ public final class HomeView extends LinearLayout {
         stationEmpty.addView(eb, Ui.margins(new LayoutParams(-2, tp(52)), 0, dp(16), 0, 0));
         stationPanel.addView(stationEmpty, Ui.lpWeight(-1, 0, 1));
         // 1.0.4: the column grows with the chosen size (same factor as the text), so the center does not stay empty
-        body.addView(stationPanel, Ui.margins(new LayoutParams(dp(STATION_W * Ui.K), -1), dp(18), 0, 0, 0));
+        body.addView(stationPanel, Ui.margins(new LayoutParams(dp(STATION_W), -1), dp(18), 0, 0, 0));
         return col;
     }
 
@@ -1786,12 +1866,15 @@ public final class HomeView extends LinearLayout {
      */
     private void fitSources() {
         if (srcRow == null || topRightBox == null || srcRow.getWidth() == 0 || srcFit >= 3) return;
-        int[] a = new int[2], b = new int[2];
-        srcRow.getLocationOnScreen(a);
-        topRightBox.getLocationOnScreen(b);
-        boolean overlap = topRightBox.getVisibility() == VISIBLE && a[0] + srcRow.getWidth() > b[0] - dp(12)
-                && mediaPanel.getVisibility() == VISIBLE;
-        if (!overlap) return;
+        ViewGroup slot = (ViewGroup) srcRow.getParent();
+        if (slot == null || slot.getWidth() == 0 || mediaPanel.getVisibility() != VISIBLE) return;
+        int content = 0;
+        for (int i = 0; i < srcRow.getChildCount(); i++) {
+            View button = srcRow.getChildAt(i);
+            LayoutParams params = (LayoutParams) button.getLayoutParams();
+            content += button.getMeasuredWidth() + params.leftMargin + params.rightMargin;
+        }
+        if (content < slot.getWidth()) return;
         // 1.0.4: labels stay; first the margins and spacing between buttons are tightened (two steps), icons only if
         // it really is not enough (with 4 sources and "Molto grande" it does not happen)
         srcFit++;
@@ -1818,38 +1901,19 @@ public final class HomeView extends LinearLayout {
         }
     }
 
-    /** Aligns FM/DAB to the left edge of the Radio button. */
-    private void alignBand() {
-        if (bandBox == null || srcRow == null) return;
-        bandBox.post(() -> {
-            View radioBtn = null;
-            for (int i = 0; i < srcRow.getChildCount(); i++) {
-                View v = srcRow.getChildAt(i);
-                if (Integer.valueOf(MediaClient.SRC_RADIO).equals(v.getTag())) radioBtn = v;
-            }
-            int x = radioBtn == null ? 0 : radioBtn.getLeft();
-            int left = ((LayoutParams) srcRow.getLayoutParams()).leftMargin + x;
-            LayoutParams lp = (LayoutParams) bandBox.getLayoutParams();
-            if (lp.leftMargin != left) {
-                lp.leftMargin = left;
-                bandBox.setLayoutParams(lp);
-            }
-        });
-    }
-
     private void styleSources(int selected) {
         for (int i = 0; i < srcRow.getChildCount(); i++) {
             TextView b = (TextView) srcRow.getChildAt(i);
             int src = (Integer) b.getTag();
             boolean on = src == selected;
             // 1.0.4: each button has its own background (chip) and a light border (track); the selected one stays filled as before
-            b.setBackground(on ? Ui.round(t.text, dp(14)) : sourceBg());
-            b.setTextColor(on ? t.panel : t.text);
+            b.setBackground(on ? Ui.round(t.accent, dp(14)) : sourceBg());
+            b.setTextColor(on ? t.onAccent : t.text);
             boolean compact = srcCompact;
             b.setText(compact && !on ? "" : sourceLabel(src));
             b.setCompoundDrawablePadding(compact && !on ? 0 : dp(srcFit == 0 ? 11 : 7));
             android.graphics.drawable.Drawable d = getContext().getDrawable(sourceIcon(src)).mutate();
-            d.setTint(on ? t.panel : t.text);
+            d.setTint(on ? t.onAccent : t.text);
             d.setBounds(0, 0, tp(25), tp(25));
             b.setCompoundDrawables(d, null, null, null);
         }
@@ -2087,6 +2151,11 @@ public final class HomeView extends LinearLayout {
     }
 
     public void onMedia(MediaClient.State m) {
+        if (projectionType != m.deviceType) {
+            projectionType = m.deviceType;
+            projectionKey.setText(projectionType == MediaClient.DEV_CARPLAY ? "CarPlay" : "Android Auto");
+            projectionKey.setBackground(Ui.pressable(getContext(), projectionType != 0 ? t.chip : t.panel, 16, t));
+        }
         boolean radio = m.source == MediaClient.SRC_RADIO;
         appLabel = m.appLabel;
         if (side != null) side.onMedia(m, sourceLabel(m.source), sourceIcon(m.source));
@@ -2115,15 +2184,16 @@ public final class HomeView extends LinearLayout {
                 artShown = m.art;
             }
         }
-        artRadio.setVisibility(radio && !logo ? VISIBLE : GONE);
-        artIcon.setVisibility(radio || cover ? GONE : VISIBLE);
+        boolean dial = radio && !logo && (m.radioBand == MediaClient.BAND_DAB || !m.radioFreq.isEmpty());
+        artRadio.setVisibility(dial ? VISIBLE : GONE);
+        artIcon.setVisibility(dial || logo || cover ? GONE : VISIBLE);
         artIcon.setImageResource(sourceIcon(m.source));
         if (radio) {
             boolean dab = m.radioBand == MediaClient.BAND_DAB;
             String band = dab ? "DAB+" : m.radioBand == MediaClient.BAND_AM ? "AM" : "FM";
             artBand.setText(band);
             artFreq.setText(dab ? m.title : m.radioFreq);
-            artFreq.setTextSize(dab ? 30 : 56);
+            artFreq.setTextSize(dab ? 28 : Ui.K > 1.2f ? 36 : 44);
             artUnit.setText(m.radioUnit);
             mMeta.setText(dab ? band + (m.radioUnit.isEmpty() ? "" : " · " + m.radioUnit)
                     : band + (m.radioFreq.isEmpty() ? "" : " · " + m.radioFreq + " " + m.radioUnit));
@@ -2132,12 +2202,11 @@ public final class HomeView extends LinearLayout {
         } else {
             mMeta.setText(sourceLabel(m.source).toUpperCase(L.locale()));
         }
-        // 1.0.4: FM/DAB band below the Radio button, only for the Radio
+        // FM/DAB is available only in the radio workspace.
         if ((bandBox.getVisibility() == VISIBLE) != radio) {
             bandBox.setVisibility(radio ? VISIBLE : GONE);
             ((LayoutParams) mediaBody.getLayoutParams()).topMargin = dp(radio ? 2 : 12);
             mediaBody.requestLayout();
-            alignBand();
         }
         // with little vertical space (large controls or large bar) the "FM · 101,5 MHz" row makes room for the band
         mMeta.setVisibility(radio && (big || Ui.K > 1.05f) ? GONE : VISIBLE);
@@ -2202,6 +2271,7 @@ public final class HomeView extends LinearLayout {
 
     /** Screen off or launcher in the background: animation stopped and decoders released. */
     public void pauseChargeAnim() {
+        if (lighting != null) lighting.setPaused(true);
         if (chargeAnim != null) chargeAnim.pause();
     }
 
@@ -2350,8 +2420,10 @@ public final class HomeView extends LinearLayout {
         Context c = getContext();
         // upstream 0.4.8: the green flow only if current really flows (above about 1.4 kW)
         boolean flowing = simStart >= 0 || chargeFlowing(s);
+        lighting.update(s, plugged && prefs.chargeAnim(), flowing, done);
         if (simStart < 0) noteFlow(s, realP, realD);
-        chargeAnim.update((day, phase) -> com.mg4.launcher.svc.ChargePack.clip(c, color, day, phase), t.day, plugged, done, flowing, why);
+        // The cockpit has a dark background in both themes. Use the matching video backdrop.
+        chargeAnim.update((day, phase) -> com.mg4.launcher.svc.ChargePack.clip(c, color, day, phase), false, plugged, done, flowing, why);
         if (simStart >= 0) {
             simWhy = why;
             if (simLabel != null) simLabel.setText(why.isEmpty() ? L.s(R.string.anim_sim_label) : L.s(R.string.anim_sim_label) + " · " + why);
@@ -2375,6 +2447,7 @@ public final class HomeView extends LinearLayout {
 
     /** Screen back on: if the cable is already plugged in, the animation starts from the loop. */
     public void onScreenOn() {
+        if (lighting != null) lighting.setPaused(false);
         if (chargeAnim != null) chargeAnim.markFresh();
     }
 
@@ -2518,11 +2591,14 @@ public final class HomeView extends LinearLayout {
         tempBox.setBackground(Ui.round(t.chip, dp(big ? 24 : 20)));
         // upstream 0.4.8: coloured arrows like MG4 Clima (option, on by default): lower = cold, raise = warm
         boolean tint = prefs.tempArrowsColored();
-        int cold = t.day ? 0xFF0B6BCB : 0xFF4FB3FF;
+        int cold = 0xFF69C5FF;
         tempBox.addView(barIcon(c, R.drawable.ic_chev_left, tint ? cold : t.text, 0, arrow, arrowIcon, rad, L.s(R.string.temp_down), v -> changeTemp(-1)));
+        grouped = prefs.groupedButtons();
         tempTv = Ui.text(c, "—", bt(40, 54), t.text, Ui.REGULAR);
         tempTv.setGravity(Gravity.CENTER);
-        tempBox.addView(tempTv, new LayoutParams(bs(112, 136), -2));
+        tempTv.setBackground(Ui.pressable(c, 0, 14, t));
+        tempTv.setOnClickListener(v -> host.launch(com.mg4.launcher.apps.MgApps.HVAC_PKG, com.mg4.launcher.apps.MgApps.HVAC_CLS));
+        tempBox.addView(tempTv, new LayoutParams(bs(112, 136), btn));
         tempBox.addView(barIcon(c, R.drawable.ic_chev_right, tint ? t.heat : t.text, 0, arrow, arrowIcon, rad, L.s(R.string.temp_up), v -> changeTemp(1)));
         bar.addView(tempBox, new LayoutParams(-2, btn));
 
@@ -2551,26 +2627,10 @@ public final class HomeView extends LinearLayout {
         fanGroup.addView(barIcon(c, R.drawable.ic_chev_right, t.text, 0, arrow, arrowIcon, rad, L.s(R.string.fan_up), v -> changeFan(1)));
         bar.addView(fanGroup, Ui.margins(new LayoutParams(-2, btn), dp(10), 0, 0, 0));
 
-        // A/C, AUTO and recirculation (defrost has the physical key); heating: left seat, steering wheel, right seat
-        acBtn = climateBtn(c, R.drawable.climate_ac, L.s(R.string.ac_desc), v -> vehicle.toggleAc());
-        autoBtn = climateBtn(c, R.drawable.climate_auto, L.s(R.string.auto_desc), v -> vehicle.toggleAuto());
-        recircBtn = climateBtn(c, R.drawable.climate_recirc_inside, L.s(R.string.recirc_desc), v -> vehicle.toggleRecirc());
-        recircBtn.setVisibility(GONE);   // appears when the car says it supports it
-        seatLeftBtn = heatButton(c, R.drawable.climate_seat_heat, false, L.s(R.string.seat_left), v -> vehicle.pressSeatLeft());
-        wheelBtn = climateBtn(c, R.drawable.climate_wheel_heat, L.s(R.string.wheel_heat), v -> vehicle.toggleWheelHeat());
-        seatRightBtn = heatButton(c, R.drawable.climate_seat_heat, true, L.s(R.string.seat_right), v -> vehicle.pressSeatRight());
-        grouped = prefs.groupedButtons();
-        if (grouped) {
-            // one button per group: a tap opens the box above the bar, a long press runs the main command
-            climateGroup = groupButton(c, true);
-            bar.addView(climateGroup, Ui.margins(new LayoutParams(groupWidth(), btn), dp(10), 0, 0, 0));
-            comfortGroup = groupButton(c, false);
-            comfortGroup.setVisibility(GONE);   // appears when the car says it has at least one control
-            bar.addView(comfortGroup, Ui.margins(new LayoutParams(groupWidth(), btn), dp(8), 0, 0, 0));
-        } else {
-            bar.addView(acBtn, Ui.margins(new LayoutParams(btn, btn), dp(10), 0, 0, 0));
-            bar.addView(autoBtn, Ui.margins(new LayoutParams(btn, btn), dp(8), 0, 0, 0));
-            bar.addView(recircBtn, Ui.margins(new LayoutParams(btn, btn), dp(8), 0, 0, 0));
+        if (!grouped) {
+            seatLeftBtn = heatButton(c, R.drawable.climate_seat_heat, false, L.s(R.string.seat_left), v -> vehicle.pressSeatLeft());
+            wheelBtn = climateBtn(c, R.drawable.climate_wheel_heat, L.s(R.string.wheel_heat), v -> vehicle.toggleWheelHeat());
+            seatRightBtn = heatButton(c, R.drawable.climate_seat_heat, true, L.s(R.string.seat_right), v -> vehicle.pressSeatRight());
             // in a single group, so with right-hand drive the left seat stays on the left
             LinearLayout heat = Ui.row(c);
             heat.addView(seatLeftBtn, new LayoutParams(btn, btn));
@@ -3021,97 +3081,21 @@ public final class HomeView extends LinearLayout {
     }
 
     // =========================================================================================
-    // Climate / Comfort groups (0.8.2): look like the approved examples (esempio-barra, -clima-aperto, -comfort-aperto)
-    // =========================================================================================
-
-    private static final int CLIMATE = 0, COMFORT = 1, DRIVE = 2;
+    // Driver console and bottom-bar controls
+    private static final int COMFORT = 1, DRIVE = 2;
 
     private int groupWidth() {
         return bs(76, BIG_BTN);
     }
 
-    /**
-     * Group button, as large as AUTO: Climate = "A/C" + recirculation icon, Comfort = seat + steering wheel (orange when
-     * on). Below, one dot for each control that is on (white for Climate, orange for Comfort).
-     */
-    private FrameLayout groupButton(Context c, boolean climate) {
-        FrameLayout f = new FrameLayout(c);
-        f.setBackground(Ui.pressable(c, t.chip, big ? 24 : 20 * Ui.K, t));
-        f.setContentDescription(L.s(climate ? R.string.group_climate : R.string.group_comfort));
-        f.setClickable(true);
-        LinearLayout content = Ui.row(c);
-        content.setGravity(Gravity.CENTER);
-        int ic = bs(22, 32);
-        if (climate) {
-            content.addView(Ui.text(c, "A/C", bt(15, 21), t.text, Ui.MEDIUM));
-            content.addView(Ui.icon(c, R.drawable.climate_recirc_inside, t.text, 22), Ui.margins(new LayoutParams(ic, ic), bs(5, 7), 0, 0, 0));
-        } else {
-            content.addView(Ui.icon(c, R.drawable.climate_seat_heat, t.text, 22), new LayoutParams(ic, ic));
-            content.addView(Ui.icon(c, R.drawable.climate_wheel_heat, t.text, 22), Ui.margins(new LayoutParams(ic, ic), bs(10, 14), 0, 0, 0));
-        }
-        FrameLayout.LayoutParams cl = new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER);
-        cl.bottomMargin = bs(8, 12);
-        f.addView(content, cl);
-        LinearLayout dots = Ui.row(c);
-        dots.setGravity(Gravity.CENTER);
-        for (int i = 0; i < 3; i++) {
-            View d = new View(c);
-            d.setBackground(Ui.round(climate ? t.text : t.heat, dp(3)));
-            d.setVisibility(GONE);
-            dots.addView(d, Ui.margins(new LayoutParams(bs(6, 9), bs(6, 9)), i == 0 ? 0 : bs(4, 6), 0, 0, 0));
-        }
-        FrameLayout.LayoutParams dl = new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM);
-        dl.bottomMargin = bs(9, 14);
-        f.addView(dots, dl);
-        if (climate) climateDots = dots;
-        else comfortDots = dots;
-        f.setOnClickListener(v -> openGroup(climate ? CLIMATE : COMFORT));
-        f.setOnLongClickListener(v -> {
-            if (climate) vehicle.toggleAc();
-            else if (rhd) vehicle.pressSeatRight();   // long press: driver's seat
-            else vehicle.pressSeatLeft();
-            return true;
-        });
-        return f;
-    }
-
-    private static void showDots(LinearLayout dots, int on) {
-        for (int i = 0; i < dots.getChildCount(); i++) dots.getChildAt(i).setVisibility(i < on ? VISIBLE : GONE);
-    }
-
-    private void styleGroups(VehicleClient.State s) {
-        int recirc = s.loopMode < 0 ? -1 : s.loopMode == 0 ? 1 : 0;
-        showDots(climateDots, (s.acOn == 1 ? 1 : 0) + (s.autoOn == 1 ? 1 : 0) + (recirc == 1 ? 1 : 0));
-        climateGroup.setAlpha(s.acOn < 0 && s.autoOn < 0 ? 0.45f : 1f);
-        boolean seatOn = s.seatLeft > 0 || s.seatRight > 0;
-        showDots(comfortDots, (s.seatLeft > 0 ? 1 : 0) + (s.wheelHeat > 0 ? 1 : 0) + (s.seatRight > 0 ? 1 : 0));
-        LinearLayout icons = (LinearLayout) comfortGroup.getChildAt(0);
-        ((ImageView) icons.getChildAt(0)).setColorFilter(seatOn ? t.heat : t.text);
-        ((ImageView) icons.getChildAt(1)).setColorFilter(s.wheelHeat > 0 ? t.heat : t.text);
-        icons.getChildAt(0).setVisibility(s.seatLeft >= 0 || s.seatRight >= 0 ? VISIBLE : GONE);
-        icons.getChildAt(1).setVisibility(s.wheelHeat >= 0 ? VISIBLE : GONE);
-        boolean any = s.seatLeft >= 0 || s.seatRight >= 0 || s.wheelHeat >= 0;
-        comfortGroup.setVisibility(any ? VISIBLE : GONE);
-    }
-
-    /** Recirculation icon like the original climate app: inside, outside air or automatic. */
-    static int recircRes(int loopMode) {
-        return ClimateIcon.recircIcon(loopMode);
-    }
-
-    private void setRecircIcon(int loopMode) {
-        int res = recircRes(loopMode);
-        if (res == recircIcon) return;
-        recircIcon = res;
-        ((ImageView) recircBtn.getChildAt(0)).setImageResource(res);
-        if (climateGroup != null) {
-            LinearLayout content = (LinearLayout) climateGroup.getChildAt(0);
-            if (content.getChildCount() > 1) ((ImageView) content.getChildAt(1)).setImageResource(res);
-        }
-    }
-
-    static String recircName(int loopMode) {
-        return loopMode == 0 ? L.s(R.string.recirc_in) : loopMode == 1 ? L.s(R.string.recirc_out) : loopMode == 2 ? "Auto" : "—";
+    private void updateComfort(VehicleClient.State s) {
+        boolean available = s.connected && (s.seatLeft >= 0 || s.seatRight >= 0 || s.wheelHeat >= 0);
+        comfortKey.setEnabled(available);
+        comfortKey.setAlpha(available ? 1f : .65f);
+        boolean heating = available && (s.seatLeft > 0 || s.seatRight > 0 || s.wheelHeat > 0);
+        comfortKey.setTextColor(heating ? t.heat : t.text);
+        comfortKey.getCompoundDrawables()[0].setTint(heating ? t.heat : t.accent);
+        if (!available && popup != null && !popup.drive) popup.close();
     }
 
     /** Drive group button: road icon with lanes (the steering wheel gets confused with heating), one dot for each aid that is on (LKA, OPD, ACC/TJA). */
@@ -3141,8 +3125,21 @@ public final class HomeView extends LinearLayout {
 
     private void styleDrive(VehicleClient.State s) {
         // upstream 0.6.0: only the items chosen in the settings; none left = no Driving button
-        driveGroup.setVisibility(prefs.showAssist() && DriveItems.anyShown(prefs, s) ? VISIBLE : GONE);
+        driveGroup.setVisibility(s.connected && prefs.showAssist() && DriveItems.anyShown(prefs, s) ? VISIBLE : GONE);
         DriveItems.styleDots(driveDots, prefs, s);
+        updateDriveKey(modeKey, Prefs.DRV_MODE, s.connected ? s.driveMode : -1, modeName(s.driveMode));
+        updateDriveKey(regenKey, Prefs.DRV_REGEN, s.connected ? s.regen : -1, regenLabel(s.regen));
+        assistKey.setVisibility(prefs.showAssist() ? VISIBLE : GONE);
+        assistKey.setEnabled(driveGroup.getVisibility() == VISIBLE);
+        assistKey.setAlpha(assistKey.isEnabled() ? 1f : .65f);
+    }
+
+    private void updateDriveKey(TextView key, String id, int value, String state) {
+        key.setVisibility(prefs.showAssist() && prefs.driveItemShown(id) ? VISIBLE : GONE);
+        key.setEnabled(value >= 0);
+        key.setAlpha(key.isEnabled() ? 1f : .65f);
+        String caption = DriveItems.name(id) + "\n" + (value >= 0 ? state : "—");
+        if (!caption.contentEquals(key.getText())) key.setText(caption);
     }
 
     /** 0.4.14: drive mode ticks: Eco 1, Normal 2, Sport 3 (others 0). */
@@ -3374,7 +3371,7 @@ public final class HomeView extends LinearLayout {
         return sp > 0 && sp < n.length() - 1 ? n.substring(0, sp) : n;
     }
 
-    /** 0.4.0: closes the Climate/Comfort/Drive box, if open (Home key). True if there was one. */
+    /** 0.4.0: closes the Comfort/Drive box, if open (Home key). True if there was one. */
     public boolean closePopup() {
         if (popup == null) return false;
         popup.close();
@@ -3445,8 +3442,7 @@ public final class HomeView extends LinearLayout {
      */
     private final class GroupPopup {
         private static final long AUTO_CLOSE_MS = 6000;
-        /** climate: white tiles when on (Climate and Drive); otherwise orange (Comfort). */
-        final boolean climate, drive;
+        final boolean drive;
         final Dimmer catcher;
         final LinearLayout card, tiles;
         /** Phase 5: row the next tile goes into (the second row holds drive profiles and the Custom items). */
@@ -3456,11 +3452,10 @@ public final class HomeView extends LinearLayout {
         final java.util.List<FrameLayout> tileViews = new java.util.ArrayList<>();
 
         GroupPopup(int kind) {
-            this.climate = kind != COMFORT;
             this.drive = kind == DRIVE;
             Context c = getContext();
             catcher = new Dimmer(c);
-            catcher.ring = climate ? t.text : t.heat;
+            catcher.ring = drive ? t.text : t.heat;
             catcher.radius = dp(big ? 24 : 20 * Ui.K);
             catcher.setClickable(true);
             catcher.setOnClickListener(v -> close());
@@ -3474,7 +3469,7 @@ public final class HomeView extends LinearLayout {
             card.setPadding(dp(32), dp(24), dp(32), dp(30));
             LinearLayout head = Ui.row(c);
             head.setGravity(Gravity.CENTER_VERTICAL);
-            TextView title = Ui.text(c, L.s(drive ? R.string.group_drive : climate ? R.string.group_climate : R.string.group_comfort).toUpperCase(L.locale()), 16, t.sub, Ui.MEDIUM);
+            TextView title = Ui.text(c, L.s(drive ? R.string.group_drive : R.string.group_comfort).toUpperCase(L.locale()), 16, t.sub, Ui.MEDIUM);
             title.setLetterSpacing(0.12f);
             head.addView(title, Ui.lpWeight(0, -2, 1));
             head.addView(Ui.text(c, L.s(R.string.tap_outside_close), 15, t.sub, Ui.REGULAR), Ui.margins(new LayoutParams(-2, -2), dp(40), 0, 0, 0));
@@ -3540,19 +3535,9 @@ public final class HomeView extends LinearLayout {
                             v -> customTap(VehicleClient.ITEM_STEER));
                     target = tiles;
                 }
-            } else if (climate) {
-                addTile(c, "ac", "A/C", 0, L.s(R.string.ac_desc), v -> vehicle.toggleAc());
-                addTile(c, "auto", "AUTO", 0, L.s(R.string.tile_auto), v -> vehicle.toggleAuto());
-                if (s.loopMode >= 0) addTile(c, "recirc", null, recircRes(s.loopMode), L.s(R.string.tile_recirc), v -> vehicle.toggleRecirc());
-                // phase 5 (upstream 1.3.0 point 5): quick defrost, also while driving (ordinary climate commands)
-                if (s.defrostOn >= 0) addTile(c, "quick", null, R.drawable.climate_defrost_front, L.s(R.string.qd_title), v -> {
-                    if (!com.mg4.launcher.svc.QuickDefrost.toggle(getContext()))
-                        android.widget.Toast.makeText(getContext(), L.s(R.string.qd_busy), android.widget.Toast.LENGTH_SHORT).show();
-                });
             } else {
                 // 0.9.6: tiles in the physical order of the seats (left, wheel, right). With right-hand drive the driver
                 // is on the right seat: the labels change, not the commands (each tile controls the seat in front of it).
-                // Same command as the single buttons: 3 → 2 → 1 → off (before, the box's "off" did not stick).
                 if (s.seatLeft >= 0) addTile(c, "seatL", null, R.drawable.climate_seat_heat,
                         L.s(rhd ? R.string.tile_seat_passenger : R.string.tile_seat_driver), v -> vehicle.pressSeatLeft());
                 if (s.wheelHeat >= 0) addTile(c, "wheel", null, R.drawable.climate_wheel_heat, L.s(R.string.tile_wheel), v -> vehicle.toggleWheelHeat());
@@ -3593,7 +3578,7 @@ public final class HomeView extends LinearLayout {
             st.setGravity(Gravity.CENTER);
             col.addView(st, Ui.margins(new LayoutParams(w - dp(10), -2), 0, dp(4), 0, 0));
             LinearLayout notches = Ui.row(c);
-            if (!climate || id.equals("pedal") || id.equals("mode") || id.equals("regen") || id.equals("power") || id.equals("steer")) {
+            if (!drive || id.equals("pedal") || id.equals("mode") || id.equals("regen") || id.equals("power") || id.equals("steer")) {
                 int n = id.equals("wheel") ? 1 : 3;
                 for (int i = 0; i < n; i++) {
                     View d = new View(c);
@@ -3614,9 +3599,6 @@ public final class HomeView extends LinearLayout {
                 String id = (String) tag[0];
                 int state, level = -1;
                 switch (id) {
-                    case "ac": state = s.acOn; break;
-                    case "auto": state = s.autoOn; break;
-                    case "recirc": state = s.loopMode < 0 ? -1 : s.loopMode == 0 ? 1 : 0; break;
                     case "lka": state = s.lka; break;
                     case "opd": state = s.opd; break;
                     case "acc": state = s.accTja < 0 ? -1 : s.accTja == 4 ? 0 : 1; break;
@@ -3627,7 +3609,6 @@ public final class HomeView extends LinearLayout {
                     case "power": state = s.powertrain < 0 ? -1 : 0; level = s.powertrain - 1; break;   // 2 Eco 1 tick … 4 Sport 3
                     case "steer": state = s.steering < 0 ? -1 : 0; level = s.steering; break;            // 1 Comfort … 3 Sport
                     case "profile": state = 0; break;
-                    case "quick": state = com.mg4.launcher.svc.QuickDefrost.active() ? 1 : 0; break;
                     case "wheel": state = s.wheelHeat; level = s.wheelHeat > 0 ? 1 : 0; break;
                     default:
                         level = id.equals("seatL") ? s.seatLeft : s.seatRight;
@@ -3638,11 +3619,7 @@ public final class HomeView extends LinearLayout {
                 float rad = dp(big ? 24 : 20 * Ui.K);
                 TextView nm = (TextView) tag[2], st = (TextView) tag[3];
                 String stateText = state < 0 ? "—" : (id.equals("seatL") || id.equals("seatR")) && on ? L.f(R.string.tile_level, level)
-                        : id.equals("ac") ? L.s(on ? R.string.tile_on_f : R.string.tile_off_f) : L.s(on ? R.string.tile_on_m : R.string.tile_off_m);
-                if (state >= 0 && id.equals("recirc")) {
-                    stateText = recircName(s.loopMode);
-                    ((ImageView) tag[1]).setImageResource(recircRes(s.loopMode));
-                }
+                        : L.s(on ? R.string.tile_on_m : R.string.tile_off_m);
                 if (state >= 0 && id.equals("acc")) {
                     stateText = s.accTja == 4 ? L.s(R.string.tile_off_m) : accName(s.accTja);
                     ((TextView) tag[1]).setText(accName(s.accTja));
@@ -3653,11 +3630,10 @@ public final class HomeView extends LinearLayout {
                 if (state >= 0 && id.equals("power")) stateText = powerName(s.powertrain);
                 if (state >= 0 && id.equals("steer")) stateText = steerName(s.steering);
                 if (id.equals("profile")) stateText = com.mg4.launcher.svc.DriveProfiles.lastAppliedName();
-                if (id.equals("quick") && on) stateText = L.f(R.string.qd_left, com.mg4.launcher.svc.QuickDefrost.minutesLeft());
                 st.setText(stateText);
                 android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
                 g.setCornerRadius(rad);
-                if (climate) {
+                if (drive) {
                     // on = white tile with dark text, like the A/C button; upstream 0.5.3: battery heating on = all red
                     boolean warmOn = on && id.equals("bheat");
                     g.setColor(warmOn ? DriveItems.HEAT_RED : on ? t.text : t.chip);
@@ -3672,11 +3648,11 @@ public final class HomeView extends LinearLayout {
                     }
                 } else {
                     // on = warm background, orange border, orange icon and state, level ticks
-                    g.setColor(on ? (t.day ? 0xFFFFF1EA : 0xFF2E241F) : t.chip);
+                    g.setColor(on ? 0xFF352820 : t.chip);
                     if (on) g.setStroke(dp(2), t.heat);
                     ((ImageView) tag[1]).setColorFilter(on ? t.heat : t.text);
                     nm.setTextColor(t.text);
-                    st.setTextColor(on ? (t.day ? t.text : t.heat) : t.sub);   // fork: readable text by day
+                    st.setTextColor(on ? t.heat : t.sub);   // fork: readable text by day
                     LinearLayout notches = (LinearLayout) tag[4];
                     for (int i = 0; i < notches.getChildCount(); i++) {
                         notches.getChildAt(i).setBackground(Ui.round(i < level ? t.heat : t.track, dp(3)));
@@ -3689,7 +3665,7 @@ public final class HomeView extends LinearLayout {
 
         /** Box centered above the group button (inside the screen), pointing at the button, hole in the dimming. */
         private void place() {
-            View anchor = drive ? driveGroup : climate ? climateGroup : comfortGroup;
+            View anchor = drive ? driveGroup : comfortKey;
             if (anchor == null || barView == null || card.getWidth() == 0) return;
             int[] a = new int[2], root = new int[2], bar = new int[2];
             anchor.getLocationOnScreen(a);
@@ -3700,12 +3676,16 @@ public final class HomeView extends LinearLayout {
             float cx = ax + anchor.getWidth() / 2f;
             float x = Math.max(dp(20), Math.min(catcher.getWidth() - card.getWidth() - dp(20), cx - card.getWidth() / 2f));
             float y = bar[1] - root[1] - card.getHeight() - dp(20);
+            if (!drive) {
+                x = rhd ? ax - card.getWidth() - dp(18) : ax + anchor.getWidth() + dp(18);
+                y = Math.max(dp(16), Math.min(y, ay + (anchor.getHeight() - card.getHeight()) / 2f));
+            }
             card.setX(x);
             card.setY(y);
             arrow.setX(cx - arrow.getWidth() / 2f);
             arrow.setY(y + card.getHeight() - 1);
             card.setVisibility(VISIBLE);
-            arrow.setVisibility(VISIBLE);
+            arrow.setVisibility(drive ? VISIBLE : GONE);
             catcher.invalidate();
         }
 

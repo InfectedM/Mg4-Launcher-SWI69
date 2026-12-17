@@ -1688,10 +1688,9 @@ public final class VehicleClient {
                 Diag.putQuiet("comfort.reading", "failed: " + e.getClass().getSimpleName());
             }
         }
-        if (seatOn) {
-            s.seatLeft = held(K_SEAT_L, rl >= 0 && rl <= 3 ? rl : 0, now);
-            s.seatRight = held(K_SEAT_R, rr >= 0 && rr <= 3 ? rr : 0, now);
-        }
+        // A seat press advances the HVAC controller's own cycle. Only display reported levels.
+        if (seatOn && rl >= 0 && rl <= 3) s.seatLeft = rl;
+        if (seatOn && rr >= 0 && rr <= 3) s.seatRight = rr;
         if (wheelOn) s.wheelHeat = held(AC_GET_WHEEL_HEAT, rw == 3 ? 1 : 0, now);
         Diag.putQuiet("comfort.heating", "presence: seats config " + q(seatCfg) + (seatAuto ? " (yes)" : " (no)")
                 + ", wheel config " + q(wheelCfg) + " model " + q(carModel) + (wheelAuto ? " (yes)" : " (no)")
@@ -1705,9 +1704,9 @@ public final class VehicleClient {
         return v == Integer.MIN_VALUE ? "?" : String.valueOf(v);
     }
 
-    private static final int K_SEAT_L = 90031, K_SEAT_R = 90032;
+    private final Runnable refreshSeats = this::poll;
 
-    /** Left seat (car side 1): one tap = next level (0 → 1 → 2 → 3 → 0), like the original app. */
+    /** HVAC uses physical sides (1 left, 2 right) and accepts one press at a time. */
     public void pressSeatLeft() {
         seatCommand(1);
     }
@@ -1724,23 +1723,24 @@ public final class VehicleClient {
 
     private void seatCommand(int side) {
         if (bg == null) return;
-        int key = side == 1 ? K_SEAT_L : K_SEAT_R;
-        int cur = predicted(key, side == 1 ? last.seatLeft : last.seatRight);
-        if (cur < 0) return;
-        int next = (cur + 1) % 4;
-        hold(key, next);
+        int before = side == 1 ? last.seatLeft : last.seatRight;
+        if (before < 0) return;
         bg.post(() -> {
+            String command = "seat " + (side == 1 ? "L" : "R") + " from " + before;
             try {
                 IBinder a = sub(BIND_HVAC);
                 if (a == null) throw new RemoteException("climate service not connected");
                 Rpc.call(a, AC, AC_SWITCH_SEAT_HEAT, p -> p.writeInt(side));
-                heatCmd = "seat " + (side == 1 ? "L" : "R") + " " + cur + " → " + next + " sent";
+                heatCmd = command + " press sent";
             } catch (Exception e) {
-                heatCmd = "seat " + (side == 1 ? "L" : "R") + " not sent: " + e.getClass().getSimpleName();
+                heatCmd = command + " not sent: " + e.getClass().getSimpleName();
                 forget(BIND_HVAC);
             }
-            // re-read after ~1 s: if the car has not changed, the button returns to the real state
-            bg.postDelayed(() -> verifyHeat(key, side, cur), 1100);
+            Diag.put("comfort.lastCommand", heatCmd);
+            // Each poll reads both seats. Coalesce only the reads after rapid presses.
+            bg.removeCallbacks(refreshSeats);
+            bg.postDelayed(refreshSeats, 300);
+            bg.postDelayed(refreshSeats, 1100);
         });
     }
 
@@ -1759,28 +1759,24 @@ public final class VehicleClient {
                 heatCmd = "wheel not sent: " + e.getClass().getSimpleName();
                 forget(BIND_HVAC);
             }
-            bg.postDelayed(() -> verifyHeat(AC_GET_WHEEL_HEAT, 0, cur), 1100);
+            bg.postDelayed(() -> verifyWheelHeat(cur), 1100);
         });
     }
 
-    /** side 1/2 = seat, 0 = steering wheel; before = value before the command. */
-    private void verifyHeat(int key, int side, int before) {
+    private void verifyWheelHeat(int before) {
         int now = -1;
         try {
             IBinder a = sub(BIND_HVAC);
-            if (a != null) {
-                if (side == 0) now = Rpc.callInt(a, AC, AC_GET_WHEEL_HEAT) == 3 ? 1 : 0;
-                else now = Rpc.call(a, AC, AC_GET_SEAT_HEAT, p -> p.writeInt(side), android.os.Parcel::readInt);
-            }
+            if (a != null) now = Rpc.callInt(a, AC, AC_GET_WHEEL_HEAT) == 3 ? 1 : 0;
         } catch (Exception ignored) {
         }
         boolean changed = now >= 0 && now != before;
         if (!changed) {
             synchronized (holds) {
-                holds.remove(key);   // the button returns to the real state right away
+                holds.remove(AC_GET_WHEEL_HEAT);   // the button returns to the real state right away
             }
         }
-        heatCmd += " · re-read " + now + (changed ? " (confirmed)" : " (NOT changed: back to the real state)");
+        heatCmd = "wheel from " + before + " · re-read " + now + (changed ? " (confirmed)" : " (NOT changed: back to the real state)");
         Diag.put("comfort.lastCommand", heatCmd);
         poll();
     }

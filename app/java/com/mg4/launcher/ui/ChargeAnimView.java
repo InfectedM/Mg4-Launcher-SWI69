@@ -30,8 +30,7 @@ import java.io.File;
  * frames ({@link ChargeFrames}); a thread decodes them at 30 per second into three alternating bitmaps and this
  * plain view draws them. The final frame of a phase equals the first of the next one, so the transition is invisible.
  * <p>
- * Position: the clip (1312×400) is twice the car box in the charging layout (about 656×200); the wheel
- * centers of the clip (x 358 and 973, y 288) align with those of the photo drawn by CarView.
+ * The cockpit fits the whole clip and extends its edge colour into the surrounding area.
  */
 public final class ChargeAnimView extends View {
     public static final int IDLE = 0, PLUG_IN = 1, LOOP = 2, DONE = 3, UNPLUG = 4;
@@ -41,7 +40,7 @@ public final class ChargeAnimView extends View {
      */
     public static final int WAIT = 5;
     private static final String[] NAMES = {"idle", "plugin", "loop", "done", "unplug"};
-    private static final float CLIP_W = 1312, CLIP_H = 400, CLIP_WHEEL_X1 = 358, CLIP_WHEEL_X2 = 973, CLIP_WHEEL_Y = 288;
+    private static final float CLIP_W = 1312, CLIP_H = 400;
     private static final long FRAME_MS = 1000 / 30;
 
     /** Where to take the clips from: pack of the chosen colour or test folder (USB stick). */
@@ -116,6 +115,7 @@ public final class ChargeAnimView extends View {
 
     /** Built-in energy screen: the clip fills the height of the view, aligned to the right (no car photo below). */
     private boolean fitRight;
+    private int backdrop;
 
     public void setFitRight(boolean on) {
         fitRight = on;
@@ -167,19 +167,20 @@ public final class ChargeAnimView extends View {
             int cw = Math.round(CLIP_W * k), ch = Math.round(CLIP_H * k);
             dst.set(w - cw, (h - ch) / 2, w, (h - ch) / 2 + ch);
         } else if (w > 0 && h > 0) {
-            float s = CarView.photoScale(w, h);
-            float[] wc = CarView.wheelCenter(w, h);   // front wheel center of the photo, in view px
-            float k = s * CarView.wheelDistance() / (CLIP_WHEEL_X2 - CLIP_WHEEL_X1);
-            int cw = Math.round(CLIP_W * k), ch = Math.round(CLIP_H * k);
-            int cx = Math.round(wc[0] - CLIP_WHEEL_X1 * k), cy = Math.round(wc[1] - CLIP_WHEEL_Y * k);
-            dst.set(cx, cy, cx + cw, cy + ch);
+            // Keep the entire cable within the cockpit, including the end at the right edge.
+            float scale = Math.min(w / CLIP_W, h / CLIP_H);
+            int cw = Math.round(CLIP_W * scale), ch = Math.round(CLIP_H * scale);
+            int x = (w - cw) / 2, y = (h - ch) / 2;
+            dst.set(x, y, x + cw, y + ch);
         }
     }
 
     @Override
     protected void onDraw(Canvas c) {
         Bitmap b = front;
-        if (b != null && !b.isRecycled()) c.drawBitmap(b, null, dst, paint);
+        if (b == null || b.isRecycled()) return;
+        if (!fitRight) c.drawColor(backdrop);
+        c.drawBitmap(b, null, dst, paint);
     }
 
     // ---- phase logic ---------------------------------------------------------------------------
@@ -412,6 +413,7 @@ public final class ChargeAnimView extends View {
                 if (SystemClock.uptimeMillis() > t0 + ticks * FRAME_MS + FRAME_MS) statLate++;
                 main.post(() -> {
                     if (g != gen) return;
+                    if (!fitRight && !shown) backdrop = edgeOf(b);
                     front = b;
                     invalidate();
                     if (!shown && fromPhoto) {

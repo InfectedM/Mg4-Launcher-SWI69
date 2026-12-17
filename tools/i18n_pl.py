@@ -293,7 +293,7 @@ PL = {
     'opd_desc': 'One Pedal Drive (OPD)',
     'opd_blocked': 'Samochód nie pozwala teraz zmienić One Pedal Drive (ładowanie lub nieodpowiednie warunki).',
     'set_grouped': 'Zgrupowane przyciski',
-    'set_grouped_sub': 'A/C, AUTO i obieg wewnętrzny w "Klimatyzacja", fotele i kierownica w "Komfort": dotknięcie otwiera duże pola',
+    'set_grouped_sub': 'Wyłącz, aby pokazać sterowanie ogrzewaniem foteli i kierownicy również na dolnym pasku.',
     'set_assist': 'Przyciski LKA i OPD',
     'set_assist_sub': 'Utrzymanie pasa i One Pedal Drive, tylko ręcznie: samochód włącza je ponownie przy każdym uruchomieniu',
     'set_projection_card': 'CarPlay i Android Auto',

@@ -208,24 +208,18 @@ public final class CarView extends View {
         super.onDetachedFromWindow();
     }
 
-    // ---- geometry: also used by the charging animation (same box, same wheel centers) --
+    // ---- Geometry shared with the lighting overlay ----
 
     /** Box scale in a w×h view (same formula as onDraw). */
     public static float photoScale(int w, int h) {
         return Math.min(w / PHOTO_W, (h * 0.9f) / PHOTO_H);
     }
 
-    /** Center of the front wheel (on the left) in px of the w×h view. */
-    public static float[] wheelCenter(int w, int h) {
-        float s = photoScale(w, h);
-        float dw = PHOTO_W * s, dh = PHOTO_H * s;
-        float left = (w - dw) / 2f, top = (h - dh) / 2f - h * 0.02f;
-        return new float[]{left + WHEEL_CENTERS[0][0] * s, top + WHEEL_CENTERS[0][1] * s};
-    }
-
-    /** Distance between the wheel centers (image px). */
-    public static float wheelDistance() {
-        return WHEEL_CENTERS[1][0] - WHEEL_CENTERS[0][0];
+    static void drawWheelHighlights(Canvas canvas, Paint paint, float angle) {
+        for (float[] center : WHEEL_CENTERS) {
+            canvas.drawArc(center[0] - RIM_R, center[1] - RIM_R, center[0] + RIM_R, center[1] + RIM_R,
+                    angle, 95, false, paint);
+        }
     }
 
     @Override

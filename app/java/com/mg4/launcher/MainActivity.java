@@ -703,6 +703,7 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
     protected void onResume() {
         super.onResume();
         inFront = true;
+        if (home != null) home.onScreenOn();
         // upstream 0.6.2: "Download now / Wait for Wi-Fi" question on the car's mobile data, only with the launcher in front
         com.mg4.launcher.svc.NetGate.setAsker(this::askDataDownload);
         if (wrongFirmware) {

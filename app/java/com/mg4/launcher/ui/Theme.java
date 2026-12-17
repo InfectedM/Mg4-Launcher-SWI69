@@ -2,7 +2,7 @@ package com.mg4.launcher.ui;
 
 import android.content.Context;
 
-/** Launcher colors (same values as the approved mockup). */
+/** Shared cockpit palette for daylight and night driving. */
 public final class Theme {
     public final boolean day;
     public final int bg, panel, text, sub, track, chip, battery, accent, onAccent, overlay, map, road, roadMinor, glow, shadow;
@@ -14,22 +14,47 @@ public final class Theme {
      */
     public final int warn, warnBg, heat, fogFront;
 
+    static Theme cockpit(boolean day) {
+        return new Theme(day, true);
+    }
+
     private Theme(boolean day) {
+        this(day, false);
+    }
+
+    private Theme(boolean day, boolean cockpit) {
         this.day = day;
-        if (day) {
-            bg = 0xFFE6E8EB; panel = 0xFFFFFFFF; text = 0xFF111318; sub = 0xFF555C66; track = 0xFFE1E4E8;
-            chip = 0xFFF1F3F5; battery = 0xFF1E9E5A; overlay = 0xEBFFFFFF; map = 0xFFEEF0F2; road = 0xFFFFFFFF;
+        if (cockpit) {
+            bg = 0xFF091220;
+            panel = day ? 0xFF112137 : 0xFF0D1929;
+            text = day ? 0xFFF6FAFF : 0xFFC9D8EA;
+            sub = day ? 0xFFB2C7DF : 0xFF93AAC1;
+            track = 0xFF344A62;
+            chip = day ? 0xFF20344C : 0xFF182A3E;
+            battery = 0xFF69E6BE;
+            overlay = 0xF5112137;
+            map = panel;
+            road = track;
+            roadMinor = chip;
+            glow = 0xFF667FA1;
+            shadow = 0x80000000;
+            warn = 0xFFFFB74C;
+            warnBg = 0xFF423225;
+            heat = 0xFFFF8B57;
+            fogFront = battery;
+        } else if (day) {
+            bg = 0xFFD7DFEB; panel = 0xFFFFFFFF; text = 0xFF142239; sub = 0xFF41536E; track = 0xFFBBCBDD;
+            chip = 0xFFE4EBF4; battery = 0xFF1E9E5A; overlay = 0xEBFFFFFF; map = 0xFFEEF0F2; road = 0xFFFFFFFF;
             roadMinor = 0xFFE2E5E9; glow = 0xFFC9D3E0; shadow = 0x1A000000;
             warn = 0xFFB45309; warnBg = 0xFFFFF4DC; heat = 0xFFE1621F; fogFront = 0xFF15803D;
         } else {
-            bg = 0xFF0A0B0D; panel = 0xFF15171B; text = 0xFFF2F3F5; sub = 0xFF9BA1A9; track = 0xFF262A30;
-            chip = 0xFF1E2126; battery = 0xFF34C77B; overlay = 0xEB15171B; map = 0xFF1A1D22; road = 0xFF2A2E35;
+            bg = 0xFF070E19; panel = 0xFF142034; text = 0xFFE2EBF6; sub = 0xFFA0B3C9; track = 0xFF314159;
+            chip = 0xFF223248; battery = 0xFF34C77B; overlay = 0xEB142034; map = 0xFF1A1D22; road = 0xFF2A2E35;
             roadMinor = 0xFF22252B; glow = 0xFF1F2A3A; shadow = 0x8C000000;
             warn = 0xFFFFB020; warnBg = 0xFF2E2A1F; heat = 0xFFFF7A3D; fogFront = 0xFF34C77B;
         }
-        // no accent color: buttons and icons use the same color as the text
-        accent = text;
-        onAccent = luminance(accent) > 0.6 ? 0xFF111318 : 0xFFFFFFFF;
+        accent = cockpit ? (day ? 0xFF86F2EA : 0xFF72C9C4) : text;
+        onAccent = luminance(accent) > 0.6 ? 0xFF142239 : 0xFFFFFFFF;
     }
 
     /**

@@ -289,7 +289,7 @@
     <string name="opd_desc" formatted="false">One Pedal Drive (OPD)</string>
     <string name="opd_blocked" formatted="false">La voiture ne permet pas de modifier One Pedal Drive pour le moment (en charge ou conditions non remplies).</string>
     <string name="set_grouped" formatted="false">Boutons groupés</string>
-    <string name="set_grouped_sub" formatted="false">A/C, AUTO et recyclage dans « Climatisation », sièges et volant dans « Confort » : une touche ouvre les grandes cases</string>
+    <string name="set_grouped_sub" formatted="false">Désactivez pour afficher aussi le chauffage des sièges et du volant dans la barre inférieure.</string>
     <string name="set_assist" formatted="false">Boutons LKA et OPD</string>
     <string name="set_assist_sub" formatted="false">Maintien de voie et One Pedal Drive, uniquement manuel : la voiture les réactive à chaque démarrage</string>
     <string name="set_projection_card" formatted="false">CarPlay et Android Auto</string>
