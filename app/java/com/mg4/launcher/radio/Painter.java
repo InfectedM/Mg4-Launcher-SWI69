@@ -10,6 +10,7 @@ import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 
 import com.mg4.launcher.R;
+import com.mg4.launcher.ui.Theme;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -20,17 +21,29 @@ import java.util.Map;
  */
 final class Painter {
     final boolean day;
-    final int bg, panel, chip, track, text, sub, shadow, warm, overlay, battery;
+    final int bg, panel, chip, track, text, sub, shadow, warm, overlay, accent;
+    private final android.graphics.drawable.GradientDrawable player;
 
     Painter(boolean day) {
         this.day = day;
-        if (day) {
-            bg = 0xFFE6E8EB; panel = 0xFFFFFFFF; chip = 0xFFF1F3F5; track = 0xFFE1E4E8; text = 0xFF111318; sub = 0xFF555C66;
-            overlay = 0xEBFFFFFF; shadow = 0x1A000000; warm = 0xFFFF7A3D; battery = 0xFF1E9E5A;
-        } else {
-            bg = 0xFF0A0B0D; panel = 0xFF15171B; chip = 0xFF1E2126; track = 0xFF262A30; text = 0xFFF2F3F5; sub = 0xFF9BA1A9;
-            overlay = 0xEB15171B; shadow = 0x8C000000; warm = 0xFFFF7A3D; battery = 0xFF34C77B;
-        }
+        Theme theme = Theme.cockpit(day);
+        bg = theme.bg;
+        panel = theme.panel;
+        chip = theme.chip;
+        track = theme.track;
+        text = theme.text;
+        sub = theme.sub;
+        shadow = theme.shadow;
+        warm = theme.warn;
+        overlay = theme.overlay;
+        accent = theme.accent;
+        player = theme.mediaBackground();
+        player.setCornerRadius(24);
+    }
+
+    void player(int left, int top, int right, int bottom) {
+        player.setBounds(left, top, right, bottom);
+        player.draw(c);
     }
 
     static final Typeface REG = Typeface.create("sans-serif", Typeface.NORMAL);
@@ -142,21 +155,16 @@ final class Painter {
         return y;
     }
 
-    /** Big numbers and values (44 px and up) in light, as the launcher clock. */
-    private static Typeface face(float size, Typeface tf) {
-        return size >= 44 && tf != REG ? LIGHT : tf;
-    }
-
     private void prep(float size, int color, Typeface tf, Paint.Align a) {
         t.setTextSize(size);
         t.setColor(color);
-        t.setTypeface(face(size, tf));
+        t.setTypeface(tf);
         t.setTextAlign(a);
     }
 
     float width(String s, float size, Typeface tf) {
         t.setTextSize(size);
-        t.setTypeface(face(size, tf));
+        t.setTypeface(tf);
         return t.measureText(s);
     }
 
@@ -164,17 +172,17 @@ final class Painter {
         float size = 30;
         while (size > 20 && width(s, size, MED) > w - 32) size -= 1;
         if (filled) {
-            rect(l, tp, l + w, tp + h, h / 2, enabled ? text : track);
+            rect(l, tp, l + w, tp + h, 16, enabled ? accent : track);
             textC(s, l + w / 2, tp + h / 2 + size * 0.36f, size, enabled ? panel : sub, MED);
         } else {
-            rect(l, tp, l + w, tp + h, h / 2, chip);
+            rect(l, tp, l + w, tp + h, 16, chip);
             textC(s, l + w / 2, tp + h / 2 + size * 0.36f, size, enabled ? text : sub, MED);
         }
     }
 
     /** Choice button as in the launcher settings: chosen = filled dark (light at night), the others as the panel. */
     void choice(String s, float l, float tp, float w, float h, boolean sel, boolean enabled) {
-        rect(l, tp, l + w, tp + h, 14, sel ? (enabled ? text : sub) : panel);
+        rect(l, tp, l + w, tp + h, 14, sel ? (enabled ? accent : sub) : panel);
         int col = sel ? panel : enabled ? text : sub;
         float size = 24;
         while (size > 16 && width(s, size, REG) > w - 24) size -= 1;
@@ -182,7 +190,7 @@ final class Painter {
     }
 
     void toggle(float l, float tp, boolean on, boolean enabled) {
-        rect(l, tp, l + 88, tp + 48, 24, on ? (enabled ? text : sub) : track);
+        rect(l, tp, l + 88, tp + 48, 24, on ? (enabled ? accent : sub) : track);
         f.setColor(on ? panel : 0xFFFFFFFF);
         c.drawCircle(on ? l + 64 : l + 24, tp + 24, 19, f);
     }

@@ -101,7 +101,7 @@ public final class NavWindow extends FrameLayout implements TextureView.SurfaceT
         setBackgroundColor(t.map);
         setClickable(true);
         setOnClickListener(v -> openFullNow(projection != null ? "tap: projection full screen" : "tap: navigator full screen"));
-        if (prefs.pipTouchControl()) {
+        if (projection == null && prefs.pipTouchControl()) {
             // the touches go to the app: a small corner button opens it full screen (bottom right: the top right of
             // the panel has the Bluetooth/Wi-Fi row in the original layout)
             android.widget.ImageView full = new android.widget.ImageView(c);
@@ -137,7 +137,11 @@ public final class NavWindow extends FrameLayout implements TextureView.SurfaceT
         listener.refused();
     }
 
-    private void openFullNow(String why) {
+    boolean launchingProjection() {
+        return projection != null && startAt > 0 && SystemClock.uptimeMillis() - startAt < START_TIMEOUT_MS;
+    }
+
+    void openFullNow(String why) {
         // the projection is moved to the main display instead of being closed with the virtual display (closed and
         // reopened it could stay black). If the move fails: as before
         if (projection != null && vd != null && moveToMain()) {
@@ -475,6 +479,7 @@ public final class NavWindow extends FrameLayout implements TextureView.SurfaceT
                 vdDpi = density;
                 vd.resize(width, height, density);
             }
+            if (projection != null) st.setDefaultBufferSize(vdW, vdH);
             Surface old = surface;
             surface = new Surface(st);
             vd.setSurface(surface);
@@ -941,6 +946,11 @@ public final class NavWindow extends FrameLayout implements TextureView.SurfaceT
             vdW = full ? sc[0] : w;
             vdH = full ? sc[1] : h;
             vdDpi = full ? sc[2] : density;
+            // The producer renders a full display. Let TextureView scale the entire buffer
+            // rather than clipping the frame at the smaller panel dimensions.
+            SurfaceTexture texture = tv.getSurfaceTexture();
+            if (texture == null) return;
+            texture.setDefaultBufferSize(vdW, vdH);
             pkg = projection.getPackageName();
             vd = dm.createVirtualDisplay("mg4-panel-projection", vdW, vdH, vdDpi, surface,
                     DisplayManager.VIRTUAL_DISPLAY_FLAG_PUBLIC | DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY

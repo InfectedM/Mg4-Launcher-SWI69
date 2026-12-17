@@ -290,8 +290,8 @@
     <string name="opd_blocked" formatted="false">Araç şu anda One Pedal Drive değişikliğine izin vermiyor (şarjda veya koşullar uygun değil).</string>
     <string name="set_grouped" formatted="false">Gruplanmış düğmeler</string>
     <string name="set_grouped_sub" formatted="false">Koltuk ve direksiyon ısıtma kontrollerini alt çubukta da göstermek için kapatın.</string>
-    <string name="set_assist" formatted="false">LKA ve OPD düğmeleri</string>
-    <string name="set_assist_sub" formatted="false">Şerit takibi ve One Pedal Drive, yalnızca elle: araç her çalıştırmada yeniden açar</string>
+    <string name="set_assist" formatted="false">Sürüş kontrolleri</string>
+    <string name="set_assist_sub" formatted="false">Yan sütunda mod, rejenerasyon ve yardım</string>
     <string name="set_projection_card" formatted="false">CarPlay ve Android Auto</string>
     <string name="set_dongle" formatted="false">Bağlanmazsa dongle\'ı yeniden başlat</string>
     <string name="set_dongle_sub" formatted="false">Yalnızca tanınan kablosuz dongle ile, asla arama sırasında değil: her çalıştırmada en fazla 2 deneme</string>
@@ -639,6 +639,10 @@
     <string name="set_charge_pick_wait" formatted="false">Araç henüz bağlı değil, hangi düğmeleri desteklediği bilinmiyor. Kısa süre sonra tekrar dene.</string>
     <string name="set_charge_pick_sub2" formatted="false">Anahtar = göster veya gizle; sıralamak için ≡ sürükleyin. En fazla 5; hepsi gizlenirse satır kaybolur, araç yeri alır</string>
     <string name="cb_heat" formatted="false">Batarya ısıtma</string>
+    <string name="charge_time_left" formatted="false">Kalan süre</string>
+    <string name="bar_keys" formatted="false">Çubuk kısayolları</string>
+    <string name="bar_keys_hint" formatted="false">En fazla 5 seçin ve sıralamak için ≡ sürükleyin</string>
+    <string name="bar_key_size" formatted="false">Kısayol boyutu</string>
     <string name="order_drag" formatted="false">Sırayı değiştirmek için sürükleyin</string>
     <string name="order_max">En fazla %1$d öğe: önce başka birini kapatın</string>
     <string name="set_beside" formatted="false">Bataryanın yanında</string>
@@ -657,9 +661,9 @@
     <string name="ind_source_auto" formatted="false">Otomatik</string>
     <string name="heat_refused" formatted="false">Araç komutu kabul etmedi: orijinal uygulamadan değiştirebilirsin</string>
     <string name="set_drive_items" formatted="false">Sürüş grubu öğeleri</string>
-    <string name="set_drive_items_sub" formatted="false">Alt çubuktaki Sürüş grubunda görünenler. Aracın sahip olmadığı öğeler hiç görünmez</string>
+    <string name="set_drive_items_sub" formatted="false">Yan sütunda gösterilecek kontrolleri seçin</string>
     <string name="set_aa_panel" formatted="false">Panelde Android Auto / CarPlay</string>
-    <string name="set_aa_panel_sub" formatted="false">Kapalı: navigasyon düğmesi Android Auto / CarPlay\'i tam ekran açar. Açık: Medya yerine sağ panelde gösterir (düğme Medya\'ya döner). Arama sırasında veya geri viteste asla.</string>
+    <string name="set_aa_panel_sub" formatted="false">Yan düğmeyle yansıtma ve medya arasında geçiş yapın. Tam ekran için basılı tutun. Panel geri viteste ve aramalarda duraklar.</string>
     <string name="aa_panel_launcher" formatted="false">Launcher\'dan</string>
     <string name="set_aa_connect" formatted="false">Telefon bağlandığında</string>
     <string name="set_aa_connect_sub" formatted="false">Telefonu bağladığınızda Android Auto / CarPlay\'in açılacağı yer</string>
@@ -670,7 +674,7 @@
     <string name="set_nav_panel" formatted="false">Panelde navigasyon</string>
     <string name="set_nav_panel_sub" formatted="false">Seçilen navigasyon uygulaması, yeniden boyutlandırılabiliyorsa, Medya yerine sağ panelde (navigasyon düğmesinden)</string>
     <string name="pip_touch" formatted="false">Paneldeki dokunuş</string>
-    <string name="pip_touch_sub" formatted="false">Uygulamayı kontrol et: dokunuşlar paneldeki uygulamaya gider, köşedeki düğme tam ekran açar. Tam ekran aç: bir dokunuş açar.</string>
+    <string name="pip_touch_sub" formatted="false">Dokunarak uygulamayı panelde kontrol edin veya tam ekran açın.</string>
     <string name="pip_touch_control" formatted="false">Uygulamayı kontrol et</string>
     <string name="pip_touch_full" formatted="false">Tam ekran açar</string>
     <string name="pip_full" formatted="false">Tam ekran aç</string>
@@ -772,6 +776,9 @@
     <string name="news_v0411_2" formatted="false">Ayarlar yeni dahili adlara otomatik olarak aktarılır: hiçbir şey kaybolmaz</string>
     <string name="news_v053_1" formatted="false">Radyo: RDS adı olmayan FM istasyonlarına ad verilebilir (görsele dokun veya listede uzun bas), böylece logoları görünür</string>
     <string name="news_v053_2" formatted="false">PT logoları: Rádio Maria ve kısa RDS adları (RENASCEN, COMERCIA, OBSERVAD…)</string>
+    <string name="news_v055_1" formatted="false">Gündüz daha yüksek kontrastlı yeni kokpit. Radyo, uygulama, klima ve enerji ekranları yenilendi.</string>
+    <string name="news_v055_2" formatted="false">Kokpit sürüşe, park ve şarj durumuna uyum sağlar. Alt çubukta en fazla 5 kısayolu özelleştirin.</string>
+    <string name="news_v055_3" formatted="false">Yan panelde Android Auto ve CarPlay. Medyaya geçmek için yan düğmeye dokunun, tam ekran için basılı tutun.</string>
     <string name="news_v054_1" formatted="false">Radyo: aracın mobil verisinde radyo ekranındaki logo \"Kontrol et\" artık hemen indirilip indirilmeyeceğini soruyor (önceden sessizce Wi-Fi bekliyordu)</string>
     <string name="news_v054_2" formatted="false">Radyo: logo ayarları paket sürümünü gösteriyor (ör. PT v3)</string>
     <string name="news_v052_1" formatted="false">Radyo ekranı başlatıcı tarzında yeniden tasarlandı: istasyon renginde ışıklı büyük logo, FM ölçeği, daha net liste</string>

@@ -409,7 +409,31 @@ public final class Prefs {
         return FOG_SHOW.equals(m) || (FOG_AUTO.equals(m) && !systemIndicator);
     }
 
-    /** Large bottom bar (150 px, buttons 120 px); without mini player. */
+    /** Leave room for climate, lights and playback even with the large bar. */
+    static final int BAR_MAX = 5;
+
+    java.util.List<String> barShortcuts() {
+        String defaults = bigBar() ? "projection,phone,camera" : "projection,phone,radio,camera,settings";
+        java.util.List<String> ids = new java.util.ArrayList<>();
+        for (String id : sp.getString("barShortcuts", defaults).split(",")) {
+            if (!id.isEmpty() && !ids.contains(id)) ids.add(id);
+            if (ids.size() == BAR_MAX) break;
+        }
+        return ids;
+    }
+
+    void setBarShortcuts(java.util.List<String> ids) {
+        sp.edit().putString("barShortcuts", android.text.TextUtils.join(",", ids)).apply();
+    }
+
+    int barShortcutSize() {
+        return sp.getInt("barShortcutSize", 0);
+    }
+
+    void setBarShortcutSize(int size) {
+        sp.edit().putInt("barShortcutSize", size).apply();
+    }
+
     public boolean bigBar() {
         return sp.getBoolean("bigBar", false);
     }
@@ -783,14 +807,14 @@ public final class Prefs {
     // ---- phase 4: embedded panel (Android Auto / CarPlay or a navigator inside the right panel) -------------------
 
     /**
-     * Android Auto / CarPlay in the right panel: off (default: the navigation button opens it full screen), launcher
+     * Android Auto / CarPlay in the right panel: off (full screen only), launcher
      * (virtual display of the launcher) or MG4Link (surface lent to MG4Link's tile service). A single choice, so the
      * two sources are never active together.
      */
     public static final String AA_PANEL_OFF = "off", AA_PANEL_LAUNCHER = "launcher", AA_PANEL_MG4LINK = "mg4link";
 
     public String aaPanel() {
-        String v = sp.getString("aaPanel", AA_PANEL_OFF);
+        String v = sp.getString("aaPanel", AA_PANEL_LAUNCHER);
         return AA_PANEL_LAUNCHER.equals(v) || AA_PANEL_MG4LINK.equals(v) ? v : AA_PANEL_OFF;
     }
 

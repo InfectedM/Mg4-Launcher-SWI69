@@ -290,8 +290,8 @@
     <string name="opd_blocked" formatted="false">The car does not allow changing One Pedal Drive right now (charging or conditions not met).</string>
     <string name="set_grouped" formatted="false">Grouped buttons</string>
     <string name="set_grouped_sub" formatted="false">Turn off to also show seat and steering wheel heating controls in the bottom bar.</string>
-    <string name="set_assist" formatted="false">LKA and OPD buttons</string>
-    <string name="set_assist_sub" formatted="false">Lane keeping and One Pedal Drive, manual only: the car turns them back on at every start</string>
+    <string name="set_assist" formatted="false">Driving controls</string>
+    <string name="set_assist_sub" formatted="false">Mode, regeneration and assistance in the side column</string>
     <string name="set_projection_card" formatted="false">CarPlay and Android Auto</string>
     <string name="set_dongle" formatted="false">Restart the dongle if it doesn\'t connect</string>
     <string name="set_dongle_sub" formatted="false">Only with a recognised wireless dongle, never during a call: at most 2 attempts per start</string>
@@ -639,6 +639,10 @@
     <string name="set_charge_pick_wait" formatted="false">The car isn\'t connected yet, so it\'s not known which buttons it supports. Try again shortly.</string>
     <string name="set_charge_pick_sub2" formatted="false">Switch = show or hide; drag ≡ to reorder. At most 5; with all hidden the row disappears and the car takes the space</string>
     <string name="cb_heat" formatted="false">Battery heating</string>
+    <string name="charge_time_left" formatted="false">Time left</string>
+    <string name="bar_keys" formatted="false">Bar shortcuts</string>
+    <string name="bar_keys_hint" formatted="false">Choose up to 5 and drag ≡ to reorder</string>
+    <string name="bar_key_size" formatted="false">Shortcut size</string>
     <string name="order_drag" formatted="false">Drag to change the order</string>
     <string name="order_max">At most %1$d items: switch another one off first</string>
     <string name="set_beside" formatted="false">Next to the battery</string>
@@ -657,9 +661,9 @@
     <string name="ind_source_auto" formatted="false">Automatic</string>
     <string name="heat_refused" formatted="false">The car did not accept the command: you can change it in the original app</string>
     <string name="set_drive_items" formatted="false">Driving group items</string>
-    <string name="set_drive_items_sub" formatted="false">What appears in the Driving group of the bottom bar. Items the car does not have never appear</string>
+    <string name="set_drive_items_sub" formatted="false">Choose the controls shown in the side column</string>
     <string name="set_aa_panel" formatted="false">Android Auto / CarPlay in the panel</string>
-    <string name="set_aa_panel_sub" formatted="false">Off: the navigation button opens Android Auto / CarPlay full screen. On: it shows it in the right panel instead of Media (the button goes back to Media). Never during a call or in reverse.</string>
+    <string name="set_aa_panel_sub" formatted="false">Use the side button to switch between projection and media. Hold for full screen. The panel pauses in reverse and during calls.</string>
     <string name="aa_panel_launcher" formatted="false">Launcher</string>
     <string name="set_aa_connect" formatted="false">When the phone connects</string>
     <string name="set_aa_connect_sub" formatted="false">Where Android Auto / CarPlay opens when you connect the phone</string>
@@ -670,7 +674,7 @@
     <string name="set_nav_panel" formatted="false">Navigator in the panel</string>
     <string name="set_nav_panel_sub" formatted="false">The chosen navigation app, if it can be resized, in the right panel instead of Media (from the navigation button)</string>
     <string name="pip_touch" formatted="false">Tap in the panel</string>
-    <string name="pip_touch_sub" formatted="false">Control the app: taps go to the app in the panel and the corner button opens it full screen. Open full screen: a tap opens it.</string>
+    <string name="pip_touch_sub" formatted="false">Choose whether a tap controls the app in the panel or opens it full screen.</string>
     <string name="pip_touch_control" formatted="false">Control the app</string>
     <string name="pip_touch_full" formatted="false">Opens full screen</string>
     <string name="pip_full" formatted="false">Open full screen</string>
@@ -772,6 +776,9 @@
     <string name="news_v0411_2" formatted="false">Settings are moved automatically to the new internal names: nothing is lost</string>
     <string name="news_v053_1" formatted="false">Radio: FM stations without an RDS name can be named (tap the artwork or long-press in the list) to show their logo</string>
     <string name="news_v053_2" formatted="false">PT logos: Rádio Maria and short RDS names (RENASCEN, COMERCIA, OBSERVAD…)</string>
+    <string name="news_v055_1" formatted="false">New cockpit with higher daytime contrast and redesigned radio, apps, climate and energy screens.</string>
+    <string name="news_v055_2" formatted="false">The cockpit adapts to driving, parking and charging. Customize up to 5 shortcuts on the bottom bar.</string>
+    <string name="news_v055_3" formatted="false">Android Auto and CarPlay in the side panel. Tap the side button to switch to media or hold for full screen.</string>
     <string name="news_v054_1" formatted="false">Radio: on the car\'s data, the logo \"Check\" on the radio screen now asks whether to download now (before, it waited for Wi-Fi without saying so)</string>
     <string name="news_v054_2" formatted="false">Radio: the logo settings show the pack version (e.g. PT v3)</string>
     <string name="news_v052_1" formatted="false">Radio screen redesigned in the launcher\'s style: big logo with a light in the station\'s colour, FM scale, clearer list</string>

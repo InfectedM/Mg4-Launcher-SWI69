@@ -290,8 +290,8 @@
     <string name="opd_blocked" formatted="false">Das Auto erlaubt gerade keine Änderung von One Pedal Drive (Laden oder Bedingungen nicht erfüllt).</string>
     <string name="set_grouped" formatted="false">Gruppierte Tasten</string>
     <string name="set_grouped_sub" formatted="false">Ausschalten, um Sitz- und Lenkradheizung auch in der unteren Leiste anzuzeigen.</string>
-    <string name="set_assist" formatted="false">Tasten LKA und OPD</string>
-    <string name="set_assist_sub" formatted="false">Spurhalten und One Pedal Drive, nur manuell: das Auto schaltet sie bei jedem Start wieder ein</string>
+    <string name="set_assist" formatted="false">Fahrsteuerung</string>
+    <string name="set_assist_sub" formatted="false">Modus, Rekuperation und Assistenz in der Seitenleiste</string>
     <string name="set_projection_card" formatted="false">CarPlay und Android Auto</string>
     <string name="set_dongle" formatted="false">Dongle neu starten, wenn er sich nicht verbindet</string>
     <string name="set_dongle_sub" formatted="false">Nur mit erkanntem WLAN-Dongle, nie während eines Anrufs: höchstens 2 Versuche pro Start</string>
@@ -639,6 +639,10 @@
     <string name="set_charge_pick_wait" formatted="false">Das Auto ist noch nicht verbunden, daher ist unklar, welche Tasten es unterstützt. Versuche es gleich noch einmal.</string>
     <string name="set_charge_pick_sub2" formatted="false">Schalter = zeigen oder ausblenden; ≡ ziehen zum Sortieren. Höchstens 5; alle ausgeblendet: die Zeile verschwindet, das Auto nutzt den Platz</string>
     <string name="cb_heat" formatted="false">Batterieheizung</string>
+    <string name="charge_time_left" formatted="false">Restzeit</string>
+    <string name="bar_keys" formatted="false">Leistenkürzel</string>
+    <string name="bar_keys_hint" formatted="false">Bis zu 5 wählen und mit ≡ sortieren</string>
+    <string name="bar_key_size" formatted="false">Größe der Kürzel</string>
     <string name="order_drag" formatted="false">Ziehen, um die Reihenfolge zu ändern</string>
     <string name="order_max">Höchstens %1$d Einträge: zuerst einen anderen ausschalten</string>
     <string name="set_beside" formatted="false">Neben der Batterie</string>
@@ -657,9 +661,9 @@
     <string name="ind_source_auto" formatted="false">Automatisch</string>
     <string name="heat_refused" formatted="false">Das Auto hat den Befehl nicht angenommen: du kannst es in der Original-App ändern</string>
     <string name="set_drive_items" formatted="false">Einträge der Gruppe Fahren</string>
-    <string name="set_drive_items_sub" formatted="false">Was in der Gruppe Fahren der unteren Leiste erscheint. Was das Auto nicht hat, erscheint nie</string>
+    <string name="set_drive_items_sub" formatted="false">Bedienelemente der Seitenleiste auswählen</string>
     <string name="set_aa_panel" formatted="false">Android Auto / CarPlay im Bereich</string>
-    <string name="set_aa_panel_sub" formatted="false">Aus: die Navigationstaste öffnet Android Auto / CarPlay im Vollbild. An: es wird im rechten Bereich statt Medien gezeigt (die Taste führt zurück zu Medien). Nie während eines Anrufs oder im Rückwärtsgang.</string>
+    <string name="set_aa_panel_sub" formatted="false">Seitentaste zum Wechsel zwischen Projektion und Medien. Für Vollbild gedrückt halten. Bei Rückwärtsfahrt und Anrufen pausiert die Projektion im Fenster.</string>
     <string name="aa_panel_launcher" formatted="false">Vom Launcher</string>
     <string name="set_aa_connect" formatted="false">Beim Verbinden des Telefons</string>
     <string name="set_aa_connect_sub" formatted="false">Wo Android Auto / CarPlay beim Verbinden des Telefons öffnet</string>
@@ -670,7 +674,7 @@
     <string name="set_nav_panel" formatted="false">Navi im Bereich</string>
     <string name="set_nav_panel_sub" formatted="false">Die gewählte Navi-App, wenn sie sich verkleinern lässt, im rechten Bereich statt Medien (über die Navigationstaste)</string>
     <string name="pip_touch" formatted="false">Tippen im Bereich</string>
-    <string name="pip_touch_sub" formatted="false">App steuern: Tippen geht an die App im Bereich, die Taste in der Ecke öffnet sie im Vollbild. Im Vollbild öffnen: ein Tippen öffnet sie.</string>
+    <string name="pip_touch_sub" formatted="false">Antippen steuert die App im Fenster oder öffnet sie im Vollbild.</string>
     <string name="pip_touch_control" formatted="false">App steuern</string>
     <string name="pip_touch_full" formatted="false">Öffnet im Vollbild</string>
     <string name="pip_full" formatted="false">Im Vollbild öffnen</string>
@@ -772,6 +776,9 @@
     <string name="news_v0411_2" formatted="false">Einstellungen werden automatisch auf die neuen internen Namen übertragen: nichts geht verloren</string>
     <string name="news_v053_1" formatted="false">Radio: UKW-Sender ohne RDS-Namen können benannt werden (Bild antippen oder lange in der Liste drücken), um ihr Logo zu zeigen</string>
     <string name="news_v053_2" formatted="false">PT-Logos: Rádio Maria und kurze RDS-Namen (RENASCEN, COMERCIA, OBSERVAD…)</string>
+    <string name="news_v055_1" formatted="false">Neues Cockpit mit höherem Kontrast bei Tag und neuen Ansichten für Radio, Apps, Klima und Energie.</string>
+    <string name="news_v055_2" formatted="false">Das Cockpit passt sich an Fahrt, Parken und Laden an. Bis zu 5 Kurzbefehle in der unteren Leiste einrichten.</string>
+    <string name="news_v055_3" formatted="false">Android Auto und CarPlay im Seitenfenster. Seitentaste zum Wechsel zu Medien antippen oder für Vollbild gedrückt halten.</string>
     <string name="news_v054_1" formatted="false">Radio: mit den Daten des Autos fragt „Prüfen\" der Logos im Radiobildschirm jetzt, ob sofort geladen werden soll (vorher wartete es still auf WLAN)</string>
     <string name="news_v054_2" formatted="false">Radio: die Logo-Einstellungen zeigen die Paketversion (z. B. PT v3)</string>
     <string name="news_v052_1" formatted="false">Radio-Bildschirm im Stil des Launchers neu gestaltet: großes Logo mit Licht in der Senderfarbe, UKW-Skala, übersichtlichere Liste</string>

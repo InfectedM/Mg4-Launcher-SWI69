@@ -45,7 +45,7 @@ public final class ClimateView extends View {
     // colours: MG4 PALETTE, same as the launcher; no accent, active = text colour
     int BG, PANEL, CHIP, TRACK, TEXT, SUB;
     private int ONTEXT, HEAT, HEATBG, FLOW, FLOW2;
-    /** Active button: ACCENTBG = background (text colour), ACCENT = icon and label in contrast. COLD only for A/C. */
+    /** Active button: ACCENTBG = background, ACCENT = icon and label in contrast. COLD only for A/C. */
     int ACCENT, ACCENTBG, COLD;
     private int GLASS1, GLASS2, TOP1, TOP2, FACE1, FACE2, PILLAR, LINE, DARK, BEZEL, COLUMN, CONSOLE, CONSOLE_LINE;
 
@@ -250,7 +250,7 @@ public final class ClimateView extends View {
         // screens: only our indications
         rr(c, g.barX, g.barY, g.barW, 7, 3.5f, 0xFF34C77B, 0, 0);
         String time = new SimpleDateFormat("HH:mm", Locale.ITALY).format(new Date());
-        int scr = TEXT;
+        int scr = 0xFFF2F7FC;
         flatText(c, time, g.clockX, g.clockY, g.clockSize, scr, Paint.Align.CENTER);
         flatText(c, tempText(), g.tempX, g.tempY, g.tempSize, scr, Paint.Align.LEFT);
         if (!Float.isNaN(st.outTemp)) flatText(c, L.f(R.string.cl_v_out_short, Math.round(st.outTemp)), g.outX, g.outY, g.outSize, 0xFF9BA1A9, Paint.Align.LEFT);
@@ -306,38 +306,26 @@ public final class ClimateView extends View {
         invalidate();
     }
 
-    /**
-     * MG4 PALETTE (same values as the launcher's Theme). Day/night theme as the launcher decides it
-     * ({@link com.mg4.launcher.ui.Theme#wouldBeDay}). No accent colour: an active button has the text colour as
-     * background and icon/label in contrast (ONACCENT). Blue (COLD) stays only for A/C and cold air; warm is FF7A3D in
-     * both themes.
-     */
+    private android.graphics.drawable.GradientDrawable control;
+
     public void theme() {
-        // the realistic style is a dark photo: it always keeps the night palette
-        day = style != ClimateStore.STYLE_PHOTO && com.mg4.launcher.ui.Theme.wouldBeDay(getContext(), new com.mg4.launcher.ui.Prefs(getContext()));
-        if (day) {
-            BG = 0xFFE6E8EB; PANEL = 0xFFFFFFFF; CHIP = 0xFFF1F3F5; TRACK = 0xFFE1E4E8; TEXT = 0xFF111318; SUB = 0xFF555C66;
-            HEAT = 0xFFFF7A3D; HEATBG = 0xFFFFF1EA; COLD = 0xFF0B6BCB; FLOW = 0xFF7D8793; FLOW2 = 0xFFB9C0C8;
-            GLASS1 = 0xFFE9EEF4; GLASS2 = 0xFFD5DCE5; TOP1 = 0xFFD9DDE2; TOP2 = 0xFFC9CED4; FACE1 = 0xFFCDD2D8; FACE2 = 0xFFBFC5CC;
-            PILLAR = 0xFFB8BEC6; LINE = 0xFFB0B6BE; DARK = 0xFF2A2E35; BEZEL = 0xFF8C939C;
-            COLUMN = 0xFF8C939C; CONSOLE = 0xFFB4BAC1; CONSOLE_LINE = 0xFF9AA1A9;
-        } else {
-            BG = 0xFF0A0B0D; PANEL = 0xFF15171B; CHIP = 0xFF1E2126; TRACK = 0xFF262A30; TEXT = 0xFFF2F3F5; SUB = 0xFF9BA1A9;
-            HEAT = 0xFFFF7A3D; HEATBG = 0xFF2E241F; COLD = 0xFF4FB3FF; FLOW = 0xFFE0E0E0; FLOW2 = 0xFF999999;
-            // cabin: neutral greys between bg 0A0B0D and road 2A2E35
-            GLASS1 = 0xFF111316; GLASS2 = 0xFF1A1D21; TOP1 = 0xFF23262C; TOP2 = 0xFF191B20; FACE1 = 0xFF17191D; FACE2 = 0xFF111316;
-            PILLAR = 0xFF202328; LINE = 0xFF24282E; DARK = 0xFF0A0B0D; BEZEL = 0xFF2A2E35;
-            COLUMN = 0xFF16181C; CONSOLE = 0xFF101215; CONSOLE_LINE = 0xFF22252B;
-        }
-        // as the launcher's Theme: accent = text, on it 111318 if the text is light, FFFFFF if it is dark
-        ACCENTBG = TEXT;
-        ACCENT = luminance(TEXT) > 0.6 ? 0xFF111318 : 0xFFFFFFFF;
-        ONTEXT = ACCENT;
+        day = com.mg4.launcher.ui.Theme.wouldBeDay(getContext(), new com.mg4.launcher.ui.Prefs(getContext()));
+        com.mg4.launcher.ui.Theme t = com.mg4.launcher.ui.Theme.cockpit(day);
+        control = t.mediaBackground();
+        control.setCornerRadius(24);
+        BG = t.bg; PANEL = t.panel; CHIP = t.chip; TRACK = t.track; TEXT = t.text; SUB = t.sub;
+        HEAT = t.heat; HEATBG = t.warnBg; COLD = day ? 0xFF0057A3 : 0xFF69C5FF; FLOW = t.accent; FLOW2 = t.sub;
+        GLASS1 = t.chip; GLASS2 = t.track; TOP1 = t.track; TOP2 = t.chip; FACE1 = t.chip; FACE2 = t.panel;
+        PILLAR = t.chip; LINE = t.track; DARK = t.bg; BEZEL = t.track;
+        COLUMN = t.panel; CONSOLE = t.bg; CONSOLE_LINE = t.track;
+        ACCENTBG = t.accent;
+        ACCENT = ONTEXT = t.onAccent;
         invalidate();
     }
 
-    private static double luminance(int c) {
-        return (0.299 * ((c >> 16) & 0xFF) + 0.587 * ((c >> 8) & 0xFF) + 0.114 * (c & 0xFF)) / 255.0;
+    private void controlCard(Canvas c, float x, float y, int height) {
+        control.setBounds((int) x, (int) y, (int) x + 380, (int) y + height);
+        control.draw(c);
     }
 
     boolean isDayTheme() {
@@ -748,16 +736,16 @@ public final class ClimateView extends View {
                 : !usable ? L.s(R.string.cl_v_switch_on)
                 : Float.isNaN(st.outTemp) ? "" : L.f(R.string.cl_v_outside, Math.round(st.outTemp));
         // the dashboard starts at 450: long texts (other languages) shrink to fit
-        text(c, title, cx0 + 122, top + 48, fit(title, 30, 255, bold), TEXT, Paint.Align.LEFT, bold);
+        text(c, title, cx0 + 122, top + 48, fit(title, 30, 255, bold), on ? ACCENTBG : TEXT, Paint.Align.LEFT, bold);
         text(c, sub, cx0 + 122, top + 78, fit(sub, 18, 255, regular), SUB, Paint.Align.LEFT, regular);
         // temperature
         float y = top + 104 + 26;
         String tl = L.s(R.string.cl_v_temperature).toUpperCase(L.locale());
         text(c, tl, cx0, y + 14, 17, SUB, Paint.Align.LEFT, regular);
         y += 22;
-        tile(c, cx0, y, 380, 118, 24, CHIP);
-        icon(c, R.drawable.climate_left, cx0 + 26, y + 39, 40, 40, usable ? TEXT : SUB);
-        icon(c, R.drawable.climate_right, cx0 + 380 - 66, y + 39, 40, 40, usable ? TEXT : SUB);
+        controlCard(c, cx0, y, 118);
+        icon(c, R.drawable.climate_left, cx0 + 26, y + 39, 40, 40, usable ? COLD : SUB);
+        icon(c, R.drawable.climate_right, cx0 + 380 - 66, y + 39, 40, 40, usable ? HEAT : SUB);
         hit("temp-", cx0, y, 190, 118);
         hit("temp+", cx0 + 190, y, 190, 118);
         String t = st.temp < 0 ? "–" : st.temp <= st.tempMin ? "LO" : st.temp >= st.tempMax ? "HI" : String.valueOf(st.temp);
@@ -775,7 +763,7 @@ public final class ClimateView extends View {
         fanLabel = fanLabel.toUpperCase(L.locale());
         text(c, fanLabel, cx0, y + 14, fit(fanLabel, 17, 380, regular), SUB, Paint.Align.LEFT, regular);
         y += 22;
-        tile(c, cx0, y, 380, 100, 24, CHIP);
+        controlCard(c, cx0, y, 100);
         hit("fan-", cx0, y, 190, 100);
         hit("fan+", cx0 + 190, y, 190, 100);
         icon(c, R.drawable.climate_left, cx0 + 16, y + 30, 40, 40, usable ? TEXT : SUB);
@@ -788,7 +776,7 @@ public final class ClimateView extends View {
         float bx = cx0 + 176, bw = 380 - 176 - 70, gap = 4, sw = (bw - gap * (n - 1)) / n;
         for (int i = 0; i < n; i++) {
             float h = 14 + i * (36f / Math.max(1, n - 1));
-            rr(c, bx + i * (sw + gap), y + 74 - h, sw, h, 4, i < lv ? TEXT : TRACK, 0, 0);
+            rr(c, bx + i * (sw + gap), y + 74 - h, sw, h, 4, i < lv ? ACCENTBG : TRACK, 0, 0);
         }
     }
 
@@ -849,7 +837,7 @@ public final class ClimateView extends View {
                     ic = R.drawable.climate_seat_heat; label = L.s(R.string.cl_t_passenger);
                     break;
             }
-            // state at a glance: active as in the launcher (text-coloured background, icon and label in contrast),
+            // state at a glance: active as in the launcher (accent background, icon and label in contrast),
             // bigger icon; A/C on in COLD (icon and border), heating in warm; unavailable (climate not usable) = dimmed
             boolean na = !usable && !id.equals("quickDefrost");   // quick defrost also switches the climate on
             boolean cool = active && !hot && id.equals("ac");

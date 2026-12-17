@@ -240,8 +240,7 @@ public final class ClimateActivity extends Activity {
     private final Runnable clock = new Runnable() {
         @Override
         public void run() {
-            if (view.isDayTheme() != (ClimateStore.dashStyle(ClimateActivity.this) != ClimateStore.STYLE_PHOTO
-                    && com.mg4.launcher.ui.Theme.wouldBeDay(ClimateActivity.this, new Prefs(ClimateActivity.this)))) applyTheme();
+            if (view.isDayTheme() != com.mg4.launcher.ui.Theme.wouldBeDay(ClimateActivity.this, new Prefs(ClimateActivity.this))) applyTheme();
             view.invalidate();
             h.postDelayed(this, 20_000);
         }

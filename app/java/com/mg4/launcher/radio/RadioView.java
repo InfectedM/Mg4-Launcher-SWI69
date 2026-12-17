@@ -201,11 +201,6 @@ final class RadioView extends View {
         return Stations.freq(s) + " MHz";
     }
 
-    /** Accent when the station has no logo colour: a calm blue, a little deeper by day. */
-    private int defAccent() {
-        return ui.day ? 0xFF2F6FE0 : 0xFF4C8DFF;
-    }
-
     private static final java.util.WeakHashMap<Bitmap, Integer> TINTS = new java.util.WeakHashMap<>();
 
     /** Main colour of a logo (average of its saturated pixels), or 0 if it is grey/black/white. */
@@ -243,15 +238,15 @@ final class RadioView extends View {
 
     private int accentOf(Bitmap logo) {
         int t = tintOf(logo);
-        return t != 0 ? t : defAccent();
+        return t != 0 ? t : ui.accent;
     }
 
     // ---- left: station on air ---------------------------------------------------------------------------------------
 
-    private static final float PL = 24, PR = 1236, PT = 24, PB = 696;
+    private static final int PL = 24, PR = 1236, PT = 24, PB = 696;
 
     private void left() {
-        ui.panel(PL, PT, PR, PB);
+        ui.player(PL, PT, PR, ready() ? 464 : PB);
         if (!ready()) {
             notReady();
             return;
@@ -259,23 +254,20 @@ final class RadioView extends View {
         int band = band();
         Station cur = cur();
         Bitmap logo = cur == null ? null : st.logo != null ? st.logo : logoOf(cur);
-        int acc = accentOf(logo);
+        int acc = ui.accent;
 
-        // soft light of the station colour behind the artwork (clipped to the panel)
-        ui.c.save();
-        ui.c.clipRect(PL, PT, PR, PB);
-        ui.glow(206, 278, 520, Painter.alpha(acc, ui.day ? 0x30 : 0x48));
-        ui.c.restore();
+        // Keep logo colour local to the artwork so the controls retain cockpit contrast.
+        ui.glow(206, 286, 176, Painter.alpha(accentOf(logo), ui.day ? 0x58 : 0x38));
 
         // FM / DAB segmented control
         int[] bands = {MediaClient.BAND_FM, MediaClient.BAND_DAB};
         String[] names = {"FM", "DAB"};
-        float sx = 56, sy = 52, sw = 120, sh = 56;
-        ui.rect(sx, sy, sx + sw * 2 + 12, sy + sh + 12, (sh + 12) / 2, Painter.alpha(ui.chip, 0xE6));
+        float sx = 56, sy = 44, sw = 120, sh = 56;
+        ui.rect(sx, sy, sx + sw * 2 + 12, sy + sh + 12, 18, ui.bg);
         for (int i = 0; i < 2; i++) {
             float bx = sx + 6 + i * sw;
             boolean on = bands[i] == band;
-            if (on) ui.rect(bx, sy + 6, bx + sw, sy + 6 + sh, sh / 2, ui.text);
+            if (on) ui.rect(bx, sy + 6, bx + sw, sy + 6 + sh, 13, ui.accent);
             ui.textC(names[i], bx + sw / 2, sy + 6 + sh / 2 + 9, 24, on ? ui.panel : ui.sub, Painter.MED);
             zones.add(new Zone(bx, sy - 6, bx + sw, sy + sh + 18, Z_BAND, bands[i]));
         }
@@ -285,14 +277,14 @@ final class RadioView extends View {
             float lw = ui.width(live, 20, Painter.MED) + 64;
             float lx = PR - 32 - lw;
             ui.rect(lx, sy + 8, lx + lw, sy + 60, 26, Painter.alpha(ui.chip, 0xE6));
-            ui.circle(lx + 28, sy + 34, 7, st.playing ? 0xFFFF4D4F : ui.sub);
+            ui.circle(lx + 28, sy + 34, 7, st.playing ? ui.accent : ui.sub);
             ui.text(live, lx + 46, sy + 41, 20, st.playing ? ui.text : ui.sub, Painter.MED);
         }
 
         float ax = 56, ay = 136, an = 300;   // artwork
         float x = 400, maxW = PR - 40 - x;
         if (cur == null) {
-            ui.rect(ax, ay, ax + an, ay + an, 56, ui.chip);
+            ui.rect(ax, ay, ax + an, ay + an, 28, ui.bg);
             ui.icon("radio", ax + an / 2, ay + an / 2, 120, ui.sub);
             ui.textFit(L.s(R.string.rd_r_none_title), x, 236, 48, maxW, ui.text, Painter.MED);
             ui.wrap(L.s(R.string.rd_r_none_text), x, 292, 24, maxW, 34, ui.sub, Painter.REG);
@@ -316,45 +308,45 @@ final class RadioView extends View {
         }
 
         // controls: favourite · previous · play/pause · next · search
-        float cy = 406, small = 40, big = 52;
-        float c0 = x + small, c1 = c0 + 108, c2 = c1 + 120, c3 = c2 + 120, c4 = c3 + 108;
-        if (cur == null) cy = 420;
+        float cy = 394, small = 42, big = 54;
+        float c0 = x + small, c1 = c0 + 116, c2 = c1 + 128, c3 = c2 + 128, c4 = c3 + 116;
+        if (cur == null) cy = 400;
         MediaClient m = media();
         if (cur != null && m != null) {
             boolean fav = m.isFavorite(cur);
-            ghost(c0, cy, small, fav ? "starf" : "star", fav ? ui.warm : ui.text, Z_STAR, 0, 28);
+            ghost(c0, cy, small, fav ? "starf" : "star", fav ? ui.warm : ui.text, Z_STAR, 0, 32);
         }
-        ghost(c1, cy, small, "prev", ui.text, Z_PREV, 0, 26);
+        ghost(c1, cy, small, "prev", ui.text, Z_PREV, 0, 32);
         ui.glow(c2, cy + 6, big + 26, Painter.alpha(acc, ui.day ? 0x40 : 0x60));
-        ui.circle(c2, cy, big, ui.text);
+        ui.circle(c2, cy, big, ui.accent);
         ui.icon(st.playing ? "pause" : "play", c2, cy, 36, ui.panel);
         zones.add(new Zone(c2 - big - 8, cy - big - 8, c2 + big + 8, cy + big + 8, Z_PLAY, 0));
-        ghost(c3, cy, small, "next", ui.text, Z_NEXT, 0, 26);
+        ghost(c3, cy, small, "next", ui.text, Z_NEXT, 0, 32);
         if (st.scanning) ghost(c4, cy, small, "refresh", ui.sub, 0, 0, 26);
-        else ghost(c4, cy, small, "refresh", ui.text, Z_REFRESH, 1, 26);
+        else ghost(c4, cy, small, "refresh", ui.text, Z_REFRESH, 1, 30);
 
-        if (cur != null && !Stations.dab(cur)) dial(cur.khz, acc, 56, PR - 56, 476);
-        strip(cur, acc);
+        if (cur != null && !Stations.dab(cur)) dial(cur.khz, acc, 56, PR - 56, 490);
+        strip(cur);
     }
 
     /** Round button without fill, only a faint disc: the secondary controls. */
     private void ghost(float cx, float cy, float r, String icon, int color, int zone, int arg, float size) {
-        ui.circle(cx, cy, r, Painter.alpha(ui.chip, 0xF0));
+        ui.circle(cx, cy, r, Painter.alpha(ui.bg, 0xBB));
         ui.icon(icon, cx, cy, size, color);
         if (zone != 0) zones.add(new Zone(cx - r - 8, cy - r - 8, cx + r + 8, cy + r + 8, zone, arg));
     }
 
     /** Station artwork: the logo on a light card, or the frequency (FM) / initials (DAB) on the station colour. */
     private void artwork(Station cur, Bitmap logo, int acc, float x, float y, float n) {
-        float rad = n * .18f;
+        float rad = n * .10f;
         if (logo != null) {
-            ui.rect(x, y, x + n, y + n, rad, ui.day ? 0xFFFFFFFF : 0xFFF4F5F7);
+            ui.rect(x, y, x + n, y + n, rad, ui.day ? 0xFFFFFFFF : 0xFFCED8E2);
             float p = n * .09f;
             ui.bitmapRound(logo, x + p, y + p, n - 2 * p, n - 2 * p, rad * .6f);
             return;
         }
-        ui.rect(x, y, x + n, y + n, rad, Painter.alpha(acc, ui.day ? 0x26 : 0x33));
-        ui.stroke(x, y, x + n, y + n, rad, 2, Painter.alpha(acc, 0x80));
+        ui.rect(x, y, x + n, y + n, rad, ui.bg);
+        ui.stroke(x, y, x + n, y + n, rad, 2, ui.track);
         if (Stations.dab(cur)) {
             String in = initials(cur);
             if (in.isEmpty()) ui.icon("radio", x + n / 2, y + n / 2, n * .4f, ui.text);
@@ -384,11 +376,11 @@ final class RadioView extends View {
 
     // ---- strip at the bottom: favourites, or the most played when there are none -----------------------------------
 
-    private static final float SL = 40, SR = 1220, STEP = 128, ST = 552;
+    private static final float SL = 40, SR = 1220, STEP = 196, ST = 554;
     private final List<Station> strip = new ArrayList<>();
     private float stripScroll;
 
-    private void strip(Station cur, int acc) {
+    private void strip(Station cur) {
         strip.clear();
         boolean recent = st.favorites.isEmpty();
         strip.addAll(recent ? Listened.top(ctx, 12) : st.favorites);
@@ -408,12 +400,13 @@ final class RadioView extends View {
             float bx = 56 + i * STEP - stripScroll;
             if (bx + STEP < SL || bx > SR) continue;
             Station s = strip.get(i);
-            float n = 84, ty = ST + 20;
+            float ty = ST + 12;
             boolean on = cur != null && Stations.same(s, cur);
-            float tx = bx + (STEP - 16 - n) / 2;
-            if (on) ui.stroke(tx - 6, ty - 6, tx + n + 6, ty + n + 6, n * .22f + 6, 3, acc);
-            logoTile(s, logoOf(s), tx, ty, n);
-            ui.textC(cut(label(s), 16, STEP - 20), tx + n / 2, ty + n + 26, 16, on ? ui.text : ui.sub, Painter.MED);
+            float center = bx + (STEP - 12) / 2;
+            ui.rect(bx, ty, bx + STEP - 12, 690, 18, on ? ui.chip : ui.panel);
+            if (on) ui.stroke(bx, ty, bx + STEP - 12, 690, 18, 2, ui.accent);
+            logoTile(s, logoOf(s), center - 32, ty + 10, 64);
+            ui.textC(cut(label(s), 20, STEP - 30), center, ty + 105, 20, on ? ui.accent : ui.text, Painter.MED);
             zones.add(new Zone(Math.max(SL, bx), ST + 8, Math.min(SR, bx + STEP), 692, Z_STRIP, i));
         }
         ui.c.restore();
@@ -439,9 +432,9 @@ final class RadioView extends View {
     /** Radio not ready: why, Retry and Original radio. */
     private void notReady() {
         float cx = (PL + PR) / 2;
-        ui.glow(cx, 200, 260, Painter.alpha(defAccent(), ui.day ? 0x22 : 0x33));
+        ui.glow(cx, 200, 260, Painter.alpha(ui.accent, ui.day ? 0x22 : 0x33));
         ui.circle(cx, 200, 86, ui.chip);
-        ui.icon("radiooff", cx, 200, 92, ui.text);
+        ui.icon("radiooff", cx, 200, 92, ui.accent);
         ui.textC(L.s(why == NO_SERVICE ? R.string.rd_r_off_absent : R.string.rd_r_off_title), cx, 350, 40, ui.text, Painter.MED);
         if (why != NO_SERVICE) {
             float y = 400;
@@ -469,7 +462,7 @@ final class RadioView extends View {
     private void logoTile(Station s, Bitmap b, float x, float y, float n) {
         float rad = n * .22f;
         if (b != null) {
-            ui.rect(x, y, x + n, y + n, rad, ui.day ? 0xFFFFFFFF : 0xFFF4F5F7);
+            ui.rect(x, y, x + n, y + n, rad, ui.day ? 0xFFFFFFFF : 0xFFCED8E2);
             float p = n * .1f;
             ui.bitmapRound(b, x + p, y + p, n - 2 * p, n - 2 * p, rad * .6f);
             return;
@@ -519,11 +512,11 @@ final class RadioView extends View {
             w[i] = ui.width(L.s(names[i]), 22, Painter.MED) + 44;
             tot += w[i];
         }
-        ui.rect(x, y, x + tot, y + h + 12, (h + 12) / 2, ui.chip);
+        ui.rect(x, y, x + tot, y + h + 12, 18, ui.chip);
         float bx = x + 6;
         for (int i = 0; i < 3; i++) {
             boolean on = i == filter;
-            if (on) ui.rect(bx, y + 6, bx + w[i], y + 6 + h, h / 2, ui.text);
+            if (on) ui.rect(bx, y + 6, bx + w[i], y + 6 + h, 13, ui.accent);
             ui.textC(L.s(names[i]), bx + w[i] / 2, y + 6 + h / 2 + 8, 22, on ? ui.panel : ui.sub, Painter.MED);
             zones.add(new Zone(bx, y - 4, bx + w[i], y + h + 16, Z_FILTER, i));
             bx += w[i];
@@ -564,15 +557,15 @@ final class RadioView extends View {
             boolean on = ok && cur != null && Stations.same(s, cur);
             Bitmap lg = logoOf(s);
             if (on) {
-                int acc = accentOf(lg);
-                ui.rect(LL, ry, LR, ry + ROW - 8, 22, Painter.alpha(acc, ui.day ? 0x1F : 0x2E));
+                int acc = ui.accent;
+                ui.rect(LL, ry, LR, ry + ROW - 8, 14, Painter.alpha(acc, ui.day ? 0x28 : 0x20));
                 ui.rect(LL, ry + 18, LL + 4, ry + ROW - 26, 2, acc);
             }
             logoTile(s, lg, LL + 16, ry + 10, 60);
-            ui.textFit(label(s), LL + 92, ry + 40, 25, 400, ok ? ui.text : ui.sub, Painter.MED);
+            ui.textFit(label(s), LL + 92, ry + 40, 25, 400, on ? ui.accent : ok ? ui.text : ui.sub, Painter.MED);
             ui.textFit(detail(s), LL + 92, ry + 68, 18, 400, ui.sub, Painter.REG);
             float top = Math.max(LT, ry), bot = Math.min(LB, ry + ROW - 8);
-            if (on) ui.icon(st.playing ? "eq" : "pause", LR - 40, ry + 40, 28, accentOf(lg));
+            if (on) ui.icon(st.playing ? "eq" : "pause", LR - 40, ry + 40, 28, ui.accent);
             else if (ok) {
                 boolean fav = filter == F_FAV || m != null && m.isFavorite(s);
                 ui.icon(fav ? "starf" : "star", LR - 40, ry + 40, 26, fav ? ui.warm : Painter.alpha(ui.sub, 0xAA));
@@ -607,9 +600,9 @@ final class RadioView extends View {
             boolean on = i == setSec;
             if (on) {
                 ui.rect(44, top, 436, top + 86, 20, ui.chip);
-                ui.rect(40, top + 22, 44, top + 64, 2, ui.text);
+                ui.rect(40, top + 22, 44, top + 64, 2, ui.accent);
             }
-            ui.rect(64, top + 17, 116, top + 69, 14, on ? ui.text : ui.chip);
+            ui.rect(64, top + 17, 116, top + 69, 14, on ? ui.accent : ui.chip);
             ui.icon(SEC_ICONS[i], 90, top + 43, 30, on ? ui.panel : ui.text);
             ui.textFit(L.s(SEC_NAMES[i]), 134, top + 40, 26, 290, ui.text, Painter.REG);
             ui.textFit(L.s(SEC_SUBS[i]), 134, top + 68, 18, 290, ui.sub, Painter.REG);
@@ -981,7 +974,7 @@ final class RadioView extends View {
         box.addView(in);
         String freq = String.format(L.locale(), "%.1f", khz / 1000f);
         android.app.AlertDialog d = new android.app.AlertDialog.Builder(ctx,
-                ui.day ? android.R.style.Theme_DeviceDefault_Light_Dialog_Alert : android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle(L.f(R.string.rd_n_title, freq))
                 .setMessage(L.s(R.string.rd_n_text))
                 .setView(box)

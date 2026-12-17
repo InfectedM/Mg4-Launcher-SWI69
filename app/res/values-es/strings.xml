@@ -290,8 +290,8 @@
     <string name="opd_blocked" formatted="false">El coche no permite cambiar One Pedal Drive ahora (en carga o condiciones no adecuadas).</string>
     <string name="set_grouped" formatted="false">Botones agrupados</string>
     <string name="set_grouped_sub" formatted="false">Desactiva para mostrar también la calefacción de los asientos y del volante en la barra inferior.</string>
-    <string name="set_assist" formatted="false">Botones LKA y OPD</string>
-    <string name="set_assist_sub" formatted="false">Mantenimiento de carril y One Pedal Drive, solo manual: el coche los vuelve a activar en cada arranque</string>
+    <string name="set_assist" formatted="false">Controles de conducción</string>
+    <string name="set_assist_sub" formatted="false">Modo, regeneración y asistencia en la columna lateral</string>
     <string name="set_projection_card" formatted="false">CarPlay y Android Auto</string>
     <string name="set_dongle" formatted="false">Reiniciar el dongle si no se conecta</string>
     <string name="set_dongle_sub" formatted="false">Solo con un dongle inalámbrico reconocido, nunca durante una llamada: como máximo 2 intentos por arranque</string>
@@ -639,6 +639,10 @@
     <string name="set_charge_pick_wait" formatted="false">El coche aún no está conectado: no se sabe qué botones admite. Vuelve a intentarlo en breve.</string>
     <string name="set_charge_pick_sub2" formatted="false">Interruptor = mostrar u ocultar; arrastra ≡ para ordenar. Máximo 5; si se ocultan todos, la fila desaparece y el coche ocupa el espacio</string>
     <string name="cb_heat" formatted="false">Calefacción batería</string>
+    <string name="charge_time_left" formatted="false">Tiempo restante</string>
+    <string name="bar_keys" formatted="false">Atajos de la barra</string>
+    <string name="bar_keys_hint" formatted="false">Elige hasta 5 y arrastra ≡ para ordenar</string>
+    <string name="bar_key_size" formatted="false">Tamaño de los atajos</string>
     <string name="order_drag" formatted="false">Arrastra para cambiar el orden</string>
     <string name="order_max">Como máximo %1$d elementos: apaga antes otro</string>
     <string name="set_beside" formatted="false">Junto a la batería</string>
@@ -657,9 +661,9 @@
     <string name="ind_source_auto" formatted="false">Automática</string>
     <string name="heat_refused" formatted="false">El coche no aceptó la orden: puedes cambiarlo desde la app original</string>
     <string name="set_drive_items" formatted="false">Elementos del grupo Conducción</string>
-    <string name="set_drive_items_sub" formatted="false">Lo que aparece en el grupo Conducción de la barra inferior. Lo que el coche no tiene no aparece nunca</string>
+    <string name="set_drive_items_sub" formatted="false">Elige los controles de la columna lateral</string>
     <string name="set_aa_panel" formatted="false">Android Auto / CarPlay en el panel</string>
-    <string name="set_aa_panel_sub" formatted="false">Apagado: el botón de navegación abre Android Auto / CarPlay a pantalla completa. Encendido: lo muestra en el panel derecho en lugar de Multimedia (el botón vuelve a Multimedia). Nunca durante una llamada ni marcha atrás.</string>
+    <string name="set_aa_panel_sub" formatted="false">El botón lateral alterna entre proyección y multimedia. Mantén pulsado para pantalla completa. El panel se pausa en marcha atrás y durante las llamadas.</string>
     <string name="aa_panel_launcher" formatted="false">Del launcher</string>
     <string name="set_aa_connect" formatted="false">Al conectar el teléfono</string>
     <string name="set_aa_connect_sub" formatted="false">Dónde se abre Android Auto / CarPlay al conectar el teléfono</string>
@@ -670,7 +674,7 @@
     <string name="set_nav_panel" formatted="false">Navegador en el panel</string>
     <string name="set_nav_panel_sub" formatted="false">La app de navegación elegida, si se puede redimensionar, en el panel derecho en lugar de Multimedia (desde el botón de navegación)</string>
     <string name="pip_touch" formatted="false">Toque en el panel</string>
-    <string name="pip_touch_sub" formatted="false">Controlar la app: los toques van a la app del panel y el botón de la esquina la abre a pantalla completa. Abrir a pantalla completa: un toque la abre.</string>
+    <string name="pip_touch_sub" formatted="false">Elige si un toque controla la app en el panel o la abre a pantalla completa.</string>
     <string name="pip_touch_control" formatted="false">Controlar la app</string>
     <string name="pip_touch_full" formatted="false">Abre a pantalla completa</string>
     <string name="pip_full" formatted="false">Abrir a pantalla completa</string>
@@ -772,6 +776,9 @@
     <string name="news_v0411_2" formatted="false">Los ajustes se trasladan automáticamente a los nuevos nombres internos: no se pierde nada</string>
     <string name="news_v053_1" formatted="false">Radio: a las emisoras FM sin nombre RDS se les puede dar un nombre (toque en el recuadro o toque largo en la lista) para ver su logo</string>
     <string name="news_v053_2" formatted="false">Logos PT: Rádio Maria y nombres RDS abreviados (RENASCEN, COMERCIA, OBSERVAD…)</string>
+    <string name="news_v055_1" formatted="false">Nuevo puesto de conducción con más contraste de día y nuevas pantallas de radio, apps, climatización y energía.</string>
+    <string name="news_v055_2" formatted="false">El panel se adapta a la conducción, el aparcamiento y la carga. Personaliza hasta 5 atajos en la barra inferior.</string>
+    <string name="news_v055_3" formatted="false">Android Auto y CarPlay en el panel lateral. Pulsa el botón lateral para alternar con multimedia o mantenlo pulsado para pantalla completa.</string>
     <string name="news_v054_1" formatted="false">Radio: con los datos del coche, \"Comprobar\" de los logos en la pantalla de radio ahora pregunta si descargar ya (antes esperaba al Wi-Fi sin avisar)</string>
     <string name="news_v054_2" formatted="false">Radio: los ajustes de logos muestran la versión del paquete (p. ej. PT v3)</string>
     <string name="news_v052_1" formatted="false">Pantalla de Radio rediseñada al estilo del launcher: logo grande con luz del color de la emisora, escala FM, lista más clara</string>

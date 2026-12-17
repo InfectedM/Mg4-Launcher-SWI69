@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-<a href="releases/MG4Launcher-SWI69-0.5.4.apk"><img alt="Transferir 0.5.4" src="https://img.shields.io/badge/Transferir-0.5.4-2ea44f?style=for-the-badge&logo=android&logoColor=white"></a>
+<a href="releases/MG4Launcher-SWI69-0.5.5.apk"><img alt="Transferir 0.5.5" src="https://img.shields.io/badge/Transferir-0.5.5-2ea44f?style=for-the-badge&logo=android&logoColor=white"></a>
 </p>
 
 <p align="center">
@@ -228,7 +228,7 @@ SWI69.
 
 Tens de conseguir abrir um gestor de ficheiros no infoentretenimento.
 
-1. Copia `MG4Launcher-SWI69-0.5.4.apk` para uma pen USB formatada em **FAT32** ou **exFAT**.
+1. Copia `MG4Launcher-SWI69-0.5.5.apk` para uma pen USB formatada em **FAT32** ou **exFAT**.
 2. Liga-a ao carro, abre o gestor de ficheiros e toca no APK.
 3. Se o Android disser que não pode instalar apps desta origem: toca em **Definições**, ativa
    **Permitir desta origem** para o gestor de ficheiros e volta atrás.
@@ -243,7 +243,7 @@ Precisas de um computador com o [adb](https://developer.android.com/tools/releas
 O firmware MG pode bloquear a instalação normal de apps; a opção `-f` permite-a.
 
 ```bash
-adb install -r -f MG4Launcher-SWI69-0.5.4.apk
+adb install -r -f MG4Launcher-SWI69-0.5.5.apk
 adb shell cmd package set-home-activity com.mg4.launcher/.MainActivity
 ```
 
@@ -325,6 +325,13 @@ repositórios originais — o autor do launcher original aceita donativos em
 [PayPal](https://paypal.me/ErnestoMicco?locale.x=it_IT&country.x=IT).
 
 ## Versões
+
+#### 0.5.5 (fork InfectedM)
+- **Cockpit** com mais contraste de dia e informação adaptada à condução, ao estacionamento e ao carregamento.
+- **Condução e conforto** na coluna lateral, com acesso às assistências e ao aquecimento dos bancos e do volante.
+- **Barra inferior personalizável** com até cinco atalhos, ordenação por arrasto e três tamanhos em Definições → Barra e botões.
+- **Rádio, gaveta de aplicações, climatização e energia** com o novo desenho do cockpit.
+- **Android Auto e CarPlay** no painel em sistemas compatíveis. Um toque no botão lateral alterna com a multimédia. Mantém premido para abrir em ecrã inteiro. A indicação de navegação e a hora de chegada dependem dos dados enviados pelo telemóvel.
 
 #### 0.5.4 (fork InfectedM)
 - **Logótipos com os dados do carro**: «Verificar» nas definições do ecrã de rádio pergunta agora «Transferir agora /

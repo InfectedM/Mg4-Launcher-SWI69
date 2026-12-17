@@ -1127,7 +1127,55 @@ public final class SettingsView extends FrameLayout {
                 });
     }
 
+    private boolean shortcutsChanged;
+
+    public boolean shortcutsChanged() {
+        return shortcutsChanged;
+    }
+
+    private View shortcutList(Context c) {
+        java.util.Map<String, String> names = new java.util.LinkedHashMap<>();
+        names.put("projection", L.s(R.string.chk_projection));
+        names.put("phone", L.s(R.string.app_phone));
+        names.put("radio", L.s(R.string.src_radio));
+        names.put("camera", L.s(R.string.app_camera));
+        names.put("settings", L.s(R.string.settings_desc));
+        names.put("energy", L.s(R.string.app_energy));
+        names.put("apps", L.s(R.string.apps_title));
+        for (com.mg4.launcher.apps.AppCatalog.App app : host.allLaunchableApps())
+            if (app.packageName != null) names.put("app:" + app.packageName, app.label);
+        java.util.List<String> order = prefs.barShortcuts();
+        order.retainAll(names.keySet());
+        java.util.Set<String> selected = new java.util.HashSet<>(order);
+        for (String id : names.keySet()) if (!selected.contains(id)) order.add(id);
+        return OrderList.build(c, t, order, names, selected, Prefs.BAR_MAX, out -> {
+            prefs.setBarShortcuts(out);
+            shortcutsChanged = true;
+        });
+    }
+
     private void buildBar(Context c, LinearLayout col) {
+        col.addView(label(c, L.s(R.string.bar_keys)));
+        LinearLayout shortcuts = card(c);
+        String[] sizes = {L.s(R.string.ui_size_normal), L.s(R.string.ui_size_large), L.s(R.string.ui_size_xlarge)};
+        shortcuts.addView(row(c, L.s(R.string.bar_key_size), "", choices(c, sizes, prefs.barShortcutSize(), i -> {
+            prefs.setBarShortcutSize(i);
+            host.settingsChanged(true);
+        }), false));
+        LinearLayout editor = Ui.column(c);
+        editor.setVisibility(GONE);
+        TextView expand = Ui.text(c, "+", 34, t.accent, Ui.MEDIUM);
+        View edit = row(c, L.s(R.string.bar_keys), L.s(R.string.bar_keys_hint), expand, false);
+        edit.setOnClickListener(v -> {
+            boolean open = editor.getVisibility() != VISIBLE;
+            editor.removeAllViews();
+            if (open) editor.addView(shortcutList(c));
+            editor.setVisibility(open ? VISIBLE : GONE);
+            expand.setText(open ? "−" : "+");
+        });
+        shortcuts.addView(edit);
+        shortcuts.addView(editor);
+        col.addView(shortcuts, topFull(14));
         col.addView(label(c, L.s(R.string.set_bar_card)));
         LinearLayout card = card(c);
         card.addView(row(c, L.s(R.string.set_big_bar), L.s(R.string.set_big_bar_sub),

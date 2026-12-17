@@ -536,6 +536,8 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
     /** What's new in each version (texts in all languages in strings.xml). */
     private static int[] newsFor(String ver) {
         switch (ver) {
+            case "0.5.5":
+                return new int[]{R.string.news_v055_1, R.string.news_v055_2, R.string.news_v055_3};
             case "0.5.4":  // fork InfectedM: logo "Check" on mobile data asks on the radio screen
                 return new int[]{R.string.news_v054_1, R.string.news_v054_2};
             case "0.5.3":  // fork InfectedM: names for FM stations without RDS, PT logos v3
@@ -1149,8 +1151,11 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
     @Override
     public void closeSettings() {
         if (settings != null) {
+            boolean refresh = settings.shortcutsChanged();
             root.removeView(settings);
             settings = null;
+            // Keep the editor and its scroll position intact during successive changes.
+            if (refresh) build();
         }
     }
 

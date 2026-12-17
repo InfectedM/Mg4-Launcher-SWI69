@@ -1,6 +1,6 @@
 {
-  "version": "0.5.4",
-  "apk": "releases/MG4Launcher-SWI69-0.5.4.apk",
-  "size": 2139881,
-  "notes": "Rádio: com os dados do carro, «Verificar» dos logótipos no ecrã de rádio agora pergunta se quer transferir já (antes esperava pelo Wi-Fi sem avisar). As definições dos logótipos mostram a versão do pacote (ex.: PT v3)."
+  "version": "0.5.5",
+  "apk": "releases/MG4Launcher-SWI69-0.5.5.apk",
+  "size": 2148073,
+  "notes": "Novo cockpit com maior contraste diurno e informação adaptada à condução, ao estacionamento e à carga. Barra inferior com até cinco atalhos. Rádio, aplicações, climatização e energia renovados. Android Auto e CarPlay no painel em sistemas compatíveis."
 }

@@ -378,15 +378,15 @@ final class EnergyView extends FrameLayout {
             // as the sections of the launcher settings: icon in a rounded square, chosen = light box
             if (on) {
                 ui.rect(36, top, 216, top + box, 22, ui.chip);
-                ui.rect(32, top + box / 2 - 28, 36, top + box / 2 + 28, 2, ui.text);
+                ui.rect(32, top + box / 2 - 28, 36, top + box / 2 + 28, 2, ui.accent);
             }
             float ic = box >= 110 ? 14 : 8;
-            ui.rect(100, top + ic, 152, top + ic + 52, 14, on ? ui.text : ui.chip);
+            ui.rect(100, top + ic, 152, top + ic + 52, 14, on ? ui.accent : ui.chip);
             ui.icon(ICONS[i], 126, top + ic + 26, 30, on ? ui.panel : ui.text);
             String name = T.s(TAB_NAMES[i]);
             float size = 22;
             while (size > 16 && ui.width(name, size, EnergyUi.REG) > 176) size -= 1;
-            ui.textC(name, 126, top + box - 16, size, on ? ui.text : ui.sub, EnergyUi.REG);
+            ui.textC(name, 126, top + box - 16, size, on ? ui.accent : ui.sub, EnergyUi.REG);
             zones.add(new Zone(36, top, 216, top + box, Z_TAB, i));
             n++;
         }
@@ -411,7 +411,20 @@ final class EnergyView extends FrameLayout {
         boolean animShown = anim.getVisibility() == VISIBLE && anim.getAlpha() > 0.99f;
         Bitmap stillB = prefs.chargeAnim() && !graph ? stillBitmap() : null;
         int edge = stillB != null ? stillEdge : 0;
-        ui.panel(CL, CT, CR, 452, edge != 0 && !graph ? edge : ui.panel);
+        // Preserve the clip's edge colour when the car artwork is available.
+        if (edge != 0 && !graph) ui.panel(CL, CT, CR, 452, edge);
+        else ui.highlight(CL, CT, CR, 452);
+        if (!graph && !animShown && stillB == null && !Float.isNaN(st.soc)) {
+            // A segmented gauge also works offline, before the animation pack arrives.
+            ui.rect(902, 148, 1790, 318, 32, ui.bg);
+            ui.rect(1798, 201, 1818, 265, 8, ui.track);
+            for (int i = 0; i < 20; i++) {
+                float x = 920 + i * 43;
+                ui.rect(x, 166, x + 35, 300, 9, ui.track);
+                float fraction = Math.min(1, st.soc / 5 - i);
+                if (fraction > 0) ui.rect(x, 166, x + 35 * fraction, 300, 9, ui.battery);
+            }
+        }
         if (graph) liveCurve();
         else if (prefs.chargeAnim() && !animShown) {
             Bitmap b = stillB;
@@ -432,7 +445,7 @@ final class EnergyView extends FrameLayout {
         float sw = Math.max(210, ui.width(status, 26, EnergyUi.BOLD) + 48);
         boolean active = st.charging();
         ui.rect(292, 196, 292 + sw, 240, 22, active ? ui.battery : ui.chip);
-        ui.textC(status, 292 + sw / 2, 227, 26, active ? 0xFFFFFFFF : ui.text, EnergyUi.BOLD);
+        ui.textC(status, 292 + sw / 2, 227, 26, active ? ui.panel : ui.text, EnergyUi.BOLD);
         // row 2: power while charging, otherwise range
         float kw = st.powerKw();
         if (active && !Float.isNaN(kw)) {
@@ -555,7 +568,7 @@ final class EnergyView extends FrameLayout {
         boolean can = blocked() == 0;
         boolean on = st.resCtrl == 1 || st.resCtrl == 3;
         boolean cont = st.resCtrl == 3;
-        ui.panel(CL, CT, 1180, CB);
+        ui.highlight(CL, CT, 1180, CB);
         ui.textFit(T.s(R.string.nrg_p_title), 284, 84, 34, 740, ui.text, EnergyUi.BOLD);
         ui.textFit(T.s(R.string.nrg_p_sub), 284, 122, 24, 740, ui.sub, EnergyUi.REG);
         ui.toggle(1060, 54, on, can && st.resCtrl >= 0 && prof(Cmd.SCHEDULE) == 0);
@@ -604,7 +617,7 @@ final class EnergyView extends FrameLayout {
     // ---- 3. CONSUMPTION ----------------------------------------------------------------------------------------------
 
     private void consumption() {
-        ui.panel(CL, CT, CR, 300);
+        ui.highlight(CL, CT, CR, 300);
         ui.chip(T.s(R.string.nrg_c_since_start), 284, 52, 300, 56, sinceStart, true);
         ui.chip(T.s(R.string.nrg_c_since_charge), 596, 52, 320, 56, !sinceStart, true);
         zones.add(new Zone(284, 52, 584, 108, Z_SINCE, 1));
@@ -670,7 +683,7 @@ final class EnergyView extends FrameLayout {
         float[][] b = ChargeLog.buckets(all, statsWeeks, n, now);
         long[] starts = ChargeLog.bucketStarts(statsWeeks, n, now);
         // ---- bars: kWh AC (green) and DC (orange) per day or week
-        ui.panel(CL, CT, CR, 360);
+        ui.highlight(CL, CT, CR, 360);
         float lx = 284 + ui.text(T.s(R.string.nrg_t_energy), 284, 82, 30, ui.text, EnergyUi.BOLD) + 40;
         ui.rect(lx, 64, lx + 20, 84, 6, ui.battery);
         ui.text("AC", lx + 30, 82, 20, ui.sub, EnergyUi.REG);
@@ -738,7 +751,7 @@ final class EnergyView extends FrameLayout {
             float base = y + 40;
             ui.text(when.format(new java.util.Date(x.start)), 284, base, 22, ui.sub, EnergyUi.REG);
             ui.rect(470, y + 14, 540, y + 48, 17, x.dc ? ui.warm : ui.battery);
-            ui.textC(x.dc ? "DC" : "AC", 505, y + 39, 20, 0xFFFFFFFF, EnergyUi.BOLD);
+            ui.textC(x.dc ? "DC" : "AC", 505, y + 39, 20, ui.panel, EnergyUi.BOLD);
             ui.text(duration(x.minutes()), 570, base, 22, ui.text, EnergyUi.REG);
             ui.text(kwh(x.kwh) + " kWh", 760, base, 22, ui.text, EnergyUi.MED);
             ui.text(ChargeLog.pct(x.socFrom).replace(" %", "") + " → " + ChargeLog.pct(x.socTo), 960, base, 22, ui.text, EnergyUi.REG);
@@ -830,12 +843,12 @@ final class EnergyView extends FrameLayout {
 
     private void v2l() {
         boolean can = blocked() == 0;
-        ui.panel(CL, CT, 1040, CB);
+        ui.highlight(CL, CT, 1040, CB);
         String status = st.discharging() ? statusText(st.status) : T.s(R.string.nrg_st_v2l_unplugged);
         float sw = Math.max(290, ui.width(status, 26, EnergyUi.BOLD) + 48);
         boolean active = st.status == 13;
         ui.rect(284, 56, 284 + sw, 100, 22, active ? ui.battery : ui.chip);
-        ui.textC(status, 284 + sw / 2, 87, 26, active ? 0xFFFFFFFF : ui.text, EnergyUi.BOLD);
+        ui.textC(status, 284 + sw / 2, 87, 26, active ? ui.panel : ui.text, EnergyUi.BOLD);
         String soc = Float.isNaN(st.soc) ? "--" : String.valueOf(Math.round(st.soc));
         ui.text(soc, 284, 270, 150, ui.text, EnergyUi.BOLD);
         ui.text("%", 284 + ui.width(soc, 150, EnergyUi.BOLD) + 8, 270, 60, ui.text, EnergyUi.BOLD);
@@ -885,7 +898,7 @@ final class EnergyView extends FrameLayout {
                 ui.rect(44, top, 436, top + 86, 20, ui.chip);
                 ui.rect(40, top + 22, 44, top + 64, 2, ui.text);
             }
-            ui.rect(64, top + 17, 116, top + 69, 14, on ? ui.text : ui.chip);
+            ui.rect(64, top + 17, 116, top + 69, 14, on ? ui.accent : ui.chip);
             ui.icon(SEC_ICONS[i], 90, top + 43, 30, on ? ui.panel : ui.text);
             ui.textFit(T.s(SEC_NAMES[i]), 134, top + 40, 26, 290, ui.text, EnergyUi.REG);
             ui.textFit(T.s(SEC_SUBS[i]), 134, top + 68, 18, 290, ui.sub, EnergyUi.REG);

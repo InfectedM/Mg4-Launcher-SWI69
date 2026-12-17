@@ -27,7 +27,14 @@ final class EnergyUi {
     /** Red for the actions that delete (as Confirm.DANGER of the launcher). */
     static final int DANGER = 0xFFE5484D;
 
-    EnergyUi(Theme t) {
+    final int accent;
+    private final android.graphics.drawable.GradientDrawable gradient;
+
+    EnergyUi(Theme source) {
+        Theme t = Theme.cockpit(source.day);
+        gradient = t.mediaBackground();
+        gradient.setCornerRadius(28);
+        accent = t.accent;
         day = t.day;
         bg = t.bg;
         panel = t.panel;
@@ -40,7 +47,7 @@ final class EnergyUi {
         shadow = t.shadow;
         battery = t.battery;
         warm = t.heat;
-        warmBg = day ? 0xFFFFF1EA : 0xFF2E241F;
+        warmBg = t.warnBg;
     }
 
     static final Typeface REG = Typeface.create("sans-serif", Typeface.NORMAL);
@@ -53,6 +60,11 @@ final class EnergyUi {
     final Paint f = new Paint(Paint.ANTI_ALIAS_FLAG);
     final Paint t = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF r = new RectF();
+
+    void highlight(float l, float tp, float rt, float b) {
+        gradient.setBounds((int) l, (int) tp, (int) rt, (int) b);
+        gradient.draw(c);
+    }
 
     void panel(float l, float tp, float rt, float b) {
         panel(l, tp, rt, b, panel);
@@ -154,7 +166,7 @@ final class EnergyUi {
 
     /** Chip: selected = text background and panel-coloured label. enabled=false: dimmed label. */
     void chip(String s, float l, float tp, float w, float h, boolean sel, boolean enabled) {
-        rect(l, tp, l + w, tp + h, h / 2, sel ? (enabled ? text : sub) : chip);
+        rect(l, tp, l + w, tp + h, h / 2, sel ? (enabled ? accent : sub) : chip);
         int col = sel ? panel : enabled ? text : sub;
         float size = 28;
         while (size > 18 && width(s, size, MED) > w - 24) size -= 1;
@@ -173,7 +185,7 @@ final class EnergyUi {
         float size = 30;
         while (size > 20 && width(s, size, BOLD) > w - 32) size -= 1;
         if (filled) {
-            rect(l, tp, l + w, tp + h, h / 2, enabled ? text : track);
+            rect(l, tp, l + w, tp + h, h / 2, enabled ? accent : track);
             textC(s, l + w / 2, tp + h / 2 + size * 0.36f, size, enabled ? panel : sub, BOLD);
         } else {
             rect(l, tp, l + w, tp + h, h / 2, chip);
@@ -183,7 +195,7 @@ final class EnergyUi {
 
     /** Choice button as in the launcher settings; danger = filled red (Delete). */
     void choice(String s, float l, float tp, float w, float h, boolean sel, boolean enabled, boolean danger) {
-        rect(l, tp, l + w, tp + h, 14, sel ? (enabled ? text : sub) : panel);
+        rect(l, tp, l + w, tp + h, 14, sel ? (enabled ? accent : sub) : panel);
         if (danger && enabled && !sel) {
             rect(l, tp, l + w, tp + h, 14, DANGER);
             float sz = 24;
@@ -198,7 +210,7 @@ final class EnergyUi {
     }
 
     void toggle(float l, float tp, boolean on, boolean enabled) {
-        rect(l, tp, l + 88, tp + 48, 24, on ? (enabled ? text : sub) : track);
+        rect(l, tp, l + 88, tp + 48, 24, on ? (enabled ? accent : sub) : track);
         f.setColor(on ? panel : 0xFFFFFFFF);
         c.drawCircle(on ? l + 64 : l + 24, tp + 24, 19, f);
     }

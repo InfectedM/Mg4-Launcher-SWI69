@@ -290,8 +290,8 @@
     <string name="opd_blocked" formatted="false">La voiture ne permet pas de modifier One Pedal Drive pour le moment (en charge ou conditions non remplies).</string>
     <string name="set_grouped" formatted="false">Boutons groupés</string>
     <string name="set_grouped_sub" formatted="false">Désactivez pour afficher aussi le chauffage des sièges et du volant dans la barre inférieure.</string>
-    <string name="set_assist" formatted="false">Boutons LKA et OPD</string>
-    <string name="set_assist_sub" formatted="false">Maintien de voie et One Pedal Drive, uniquement manuel : la voiture les réactive à chaque démarrage</string>
+    <string name="set_assist" formatted="false">Commandes de conduite</string>
+    <string name="set_assist_sub" formatted="false">Mode, récupération et assistance dans la colonne latérale</string>
     <string name="set_projection_card" formatted="false">CarPlay et Android Auto</string>
     <string name="set_dongle" formatted="false">Redémarrer le dongle s\'il ne se connecte pas</string>
     <string name="set_dongle_sub" formatted="false">Uniquement avec un dongle sans fil reconnu, jamais pendant un appel : 2 essais maximum par démarrage</string>
@@ -639,6 +639,10 @@
     <string name="set_charge_pick_wait" formatted="false">La voiture n\'est pas encore connectée : on ne sait pas quels boutons elle prend en charge. Réessayez dans un instant.</string>
     <string name="set_charge_pick_sub2" formatted="false">Interrupteur = afficher ou masquer ; glissez ≡ pour l\'ordre. 5 au maximum ; tous masqués, la ligne disparaît et la voiture prend la place</string>
     <string name="cb_heat" formatted="false">Chauffage batterie</string>
+    <string name="charge_time_left" formatted="false">Temps restant</string>
+    <string name="bar_keys" formatted="false">Raccourcis de la barre</string>
+    <string name="bar_keys_hint" formatted="false">Choisissez jusqu’à 5 et faites glisser ≡ pour trier</string>
+    <string name="bar_key_size" formatted="false">Taille des raccourcis</string>
     <string name="order_drag" formatted="false">Glissez pour changer l\'ordre</string>
     <string name="order_max">%1$d éléments au maximum : désactivez-en d\'abord un autre</string>
     <string name="set_beside" formatted="false">À côté de la batterie</string>
@@ -657,9 +661,9 @@
     <string name="ind_source_auto" formatted="false">Automatique</string>
     <string name="heat_refused" formatted="false">La voiture n\'a pas accepté la commande : vous pouvez le modifier dans l\'appli d\'origine</string>
     <string name="set_drive_items" formatted="false">Éléments du groupe Conduite</string>
-    <string name="set_drive_items_sub" formatted="false">Ce qui apparaît dans le groupe Conduite de la barre du bas. Ce que la voiture n\'a pas n\'apparaît jamais</string>
+    <string name="set_drive_items_sub" formatted="false">Choisissez les commandes de la colonne latérale</string>
     <string name="set_aa_panel" formatted="false">Android Auto / CarPlay dans le panneau</string>
-    <string name="set_aa_panel_sub" formatted="false">Désactivé : le bouton de navigation ouvre Android Auto / CarPlay en plein écran. Activé : il l\'affiche dans le panneau de droite à la place des Médias (le bouton revient aux Médias). Jamais pendant un appel ni en marche arrière.</string>
+    <string name="set_aa_panel_sub" formatted="false">Le bouton latéral alterne entre projection et médias. Maintenez-le pour le plein écran. Le panneau se met en pause en marche arrière et pendant les appels.</string>
     <string name="aa_panel_launcher" formatted="false">Du launcher</string>
     <string name="set_aa_connect" formatted="false">À la connexion du téléphone</string>
     <string name="set_aa_connect_sub" formatted="false">Où s\'ouvre Android Auto / CarPlay quand vous connectez le téléphone</string>
@@ -670,7 +674,7 @@
     <string name="set_nav_panel" formatted="false">Navigateur dans le panneau</string>
     <string name="set_nav_panel_sub" formatted="false">L\'appli de navigation choisie, si elle se redimensionne, dans le panneau de droite à la place des Médias (depuis le bouton de navigation)</string>
     <string name="pip_touch" formatted="false">Appui dans le panneau</string>
-    <string name="pip_touch_sub" formatted="false">Commander l\'appli : les appuis vont à l\'appli du panneau et le bouton dans le coin l\'ouvre en plein écran. Ouvrir en plein écran : un appui l\'ouvre.</string>
+    <string name="pip_touch_sub" formatted="false">Choisissez si un appui contrôle l’appli dans le panneau ou l’ouvre en plein écran.</string>
     <string name="pip_touch_control" formatted="false">Commander l\'appli</string>
     <string name="pip_touch_full" formatted="false">Ouvre en plein écran</string>
     <string name="pip_full" formatted="false">Ouvrir en plein écran</string>
@@ -772,6 +776,9 @@
     <string name="news_v0411_2" formatted="false">Les réglages sont transférés automatiquement vers les nouveaux noms internes : rien n’est perdu</string>
     <string name="news_v053_1" formatted="false">Radio : les stations FM sans nom RDS peuvent être nommées (toucher le visuel ou appui long dans la liste) pour afficher leur logo</string>
     <string name="news_v053_2" formatted="false">Logos PT : Rádio Maria et noms RDS abrégés (RENASCEN, COMERCIA, OBSERVAD…)</string>
+    <string name="news_v055_1" formatted="false">Nouveau cockpit plus contrasté de jour. Radio, applications, climatisation et énergie repensées.</string>
+    <string name="news_v055_2" formatted="false">Le cockpit s’adapte à la conduite, au stationnement et à la recharge. Personnalisez jusqu’à 5 raccourcis dans la barre du bas.</string>
+    <string name="news_v055_3" formatted="false">Android Auto et CarPlay dans le panneau latéral. Appuyez sur le bouton latéral pour revenir aux médias ou maintenez-le pour le plein écran.</string>
     <string name="news_v054_1" formatted="false">Radio : avec les données de la voiture, « Vérifier » des logos dans l\'écran radio demande maintenant s\'il faut télécharger tout de suite (avant, il attendait le Wi-Fi sans rien dire)</string>
     <string name="news_v054_2" formatted="false">Radio : les réglages des logos affichent la version du pack (ex. PT v3)</string>
     <string name="news_v052_1" formatted="false">Écran Radio redessiné dans le style du launcher : grand logo avec une lumière à la couleur de la station, échelle FM, liste plus claire</string>

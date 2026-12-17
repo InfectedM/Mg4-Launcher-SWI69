@@ -290,8 +290,8 @@
     <string name="opd_blocked" formatted="false">L\'auto in questo momento non permette di cambiare One Pedal Drive (in carica o condizioni non adatte).</string>
     <string name="set_grouped" formatted="false">Pulsanti raggruppati</string>
     <string name="set_grouped_sub" formatted="false">Disattiva per mostrare anche i comandi dei sedili e del volante nella barra inferiore.</string>
-    <string name="set_assist" formatted="false">Pulsanti LKA e OPD</string>
-    <string name="set_assist_sub" formatted="false">Mantenimento corsia e One Pedal Drive, solo a mano: l\'auto li riaccende da sola a ogni avvio</string>
+    <string name="set_assist" formatted="false">Comandi di guida</string>
+    <string name="set_assist_sub" formatted="false">Modalità, recupero e assistenza nella colonna laterale</string>
     <string name="set_projection_card" formatted="false">CarPlay e Android Auto</string>
     <string name="set_dongle" formatted="false">Riavvia il dongle se non si collega</string>
     <string name="set_dongle_sub" formatted="false">Solo con un dongle wireless riconosciuto, mai durante una chiamata: al massimo 2 tentativi per accensione</string>
@@ -639,6 +639,10 @@
     <string name="set_charge_pick_wait" formatted="false">L\'auto non è ancora collegata: non si sa quali pulsanti supporta. Riprova tra poco.</string>
     <string name="set_charge_pick_sub2" formatted="false">Interruttore = mostra o nascondi; trascina ≡ per l\'ordine. Al massimo 5; nascosti tutti, la riga sparisce e l\'auto prende lo spazio</string>
     <string name="cb_heat" formatted="false">Riscald. batteria</string>
+    <string name="charge_time_left" formatted="false">Tempo residuo</string>
+    <string name="bar_keys" formatted="false">Scorciatoie della barra</string>
+    <string name="bar_keys_hint" formatted="false">Scegli fino a 5 e trascina ≡ per ordinare</string>
+    <string name="bar_key_size" formatted="false">Dimensione scorciatoie</string>
     <string name="order_drag" formatted="false">Trascina per cambiare l\'ordine</string>
     <string name="order_max">Al massimo %1$d voci: spegnine prima un\'altra</string>
     <string name="set_beside" formatted="false">Accanto alla batteria</string>
@@ -657,9 +661,9 @@
     <string name="ind_source_auto" formatted="false">Automatica</string>
     <string name="heat_refused" formatted="false">L\'auto non ha accettato il comando: puoi cambiarlo dall\'app originale</string>
     <string name="set_drive_items" formatted="false">Voci del gruppo Guida</string>
-    <string name="set_drive_items_sub" formatted="false">Cosa compare nel gruppo Guida della barra in basso. Quelle che l\'auto non ha non compaiono comunque</string>
+    <string name="set_drive_items_sub" formatted="false">Scegli i comandi disponibili nella colonna laterale</string>
     <string name="set_aa_panel" formatted="false">Android Auto / CarPlay nel pannello</string>
-    <string name="set_aa_panel_sub" formatted="false">Spento: il pulsante di navigazione apre Android Auto / CarPlay a tutto schermo. Acceso: lo mostra nel pannello di destra al posto di Media (il pulsante torna a Media). Mai durante una chiamata o in retromarcia.</string>
+    <string name="set_aa_panel_sub" formatted="false">Il pulsante laterale alterna proiezione e media. Tieni premuto per lo schermo intero. Il pannello si sospende in retromarcia e durante le chiamate.</string>
     <string name="aa_panel_launcher" formatted="false">Dal launcher</string>
     <string name="set_aa_connect" formatted="false">Al collegamento del telefono</string>
     <string name="set_aa_connect_sub" formatted="false">Dove si apre Android Auto / CarPlay quando colleghi il telefono</string>
@@ -670,7 +674,7 @@
     <string name="set_nav_panel" formatted="false">Navigatore nel pannello</string>
     <string name="set_nav_panel_sub" formatted="false">L\'app di navigazione scelta, se si ridimensiona, nel pannello di destra al posto di Media (dal pulsante di navigazione)</string>
     <string name="pip_touch" formatted="false">Tocco nel pannello</string>
-    <string name="pip_touch_sub" formatted="false">Comanda l\'app: i tocchi vanno all\'app nel pannello e il pulsante nell\'angolo la apre a tutto schermo. Apre a tutto schermo: un tocco la apre.</string>
+    <string name="pip_touch_sub" formatted="false">Tocca per controllare l’app nel pannello o per aprirla a tutto schermo.</string>
     <string name="pip_touch_control" formatted="false">Comanda l\'app</string>
     <string name="pip_touch_full" formatted="false">Apre a tutto schermo</string>
     <string name="pip_full" formatted="false">Apri a tutto schermo</string>
@@ -772,6 +776,9 @@
     <string name="news_v0411_2" formatted="false">Le impostazioni vengono trasferite automaticamente ai nuovi nomi interni: non si perde nulla</string>
     <string name="news_v053_1" formatted="false">Radio: alle stazioni FM senza nome RDS si può dare un nome (tocco sul riquadro o tocco lungo nell\'elenco) per vederne il logo</string>
     <string name="news_v053_2" formatted="false">Logo PT: Rádio Maria e nomi RDS abbreviati (RENASCEN, COMERCIA, OBSERVAD…)</string>
+    <string name="news_v055_1" formatted="false">Nuovo cockpit con maggiore contrasto di giorno. Rinnovati radio, app, clima ed energia.</string>
+    <string name="news_v055_2" formatted="false">Il cockpit si adatta alla guida, al parcheggio e alla ricarica. Configura fino a 5 scorciatoie nella barra inferiore.</string>
+    <string name="news_v055_3" formatted="false">Android Auto e CarPlay nel pannello laterale. Tocca il pulsante laterale per alternare con i media o tienilo premuto per lo schermo intero.</string>
     <string name="news_v054_1" formatted="false">Radio: con i dati dell\'auto, \"Verifica\" dei loghi nella schermata della radio ora chiede se scaricare subito (prima aspettava il Wi-Fi senza dire nulla)</string>
     <string name="news_v054_2" formatted="false">Radio: le impostazioni dei loghi mostrano la versione del pacchetto (es. PT v3)</string>
     <string name="news_v052_1" formatted="false">Schermata Radio ridisegnata nello stile del launcher: logo grande con luce del colore della stazione, scala FM, elenco più chiaro</string>

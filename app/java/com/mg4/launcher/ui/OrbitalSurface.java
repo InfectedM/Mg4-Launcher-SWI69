@@ -26,7 +26,8 @@ final class OrbitalSurface extends View {
     @Override protected void onSizeChanged(int w, int h, int oldW, int oldH) {
         if (w == 0 || h == 0) return;
         sky = new RadialGradient(w * .53f, h * .53f, w * .51f,
-                new int[]{0xFFFFAA82, 0xFF916593, 0xFF384569, 0xFF101A2D, 0xFF091220},
+                day ? new int[]{0xFFFFF1CF, 0xFFFADCC7, 0xFFBDD9EE, 0xFFD4E0EF, 0xFFD4E0EF}
+                        : new int[]{0xFFFFAA82, 0xFF916593, 0xFF384569, 0xFF101A2D, 0xFF091220},
                 new float[]{0, .28f, .52f, .85f, 1}, Shader.TileMode.CLAMP);
         sun = new LinearGradient(0, h * .09f, 0, h * .65f, 0xFFFFE6B7, 0xFFFF815F, Shader.TileMode.CLAMP);
     }
@@ -49,10 +50,11 @@ final class OrbitalSurface extends View {
             }
             ridge.lineTo(w, h);
             ridge.close();
-            paint.setColor(android.graphics.Color.rgb(92 - layer * 20, 72 - layer * 13, 118 - layer * 20));
+            paint.setColor(day ? android.graphics.Color.rgb(166 - layer * 14, 190 - layer * 12, 214 - layer * 8)
+                    : android.graphics.Color.rgb(92 - layer * 20, 72 - layer * 13, 118 - layer * 20));
             canvas.drawPath(ridge, paint);
         }
-        paint.setColor(0xFF091220);
+        paint.setColor(day ? 0xFFD4E0EF : 0xFF091220);
         canvas.drawRect(0, h * .94f, w, h, paint);
         if (!day) canvas.drawColor(0x77061124);
     }

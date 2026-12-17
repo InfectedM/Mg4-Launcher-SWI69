@@ -14,7 +14,14 @@ public final class Theme {
      */
     public final int warn, warnBg, heat, fogFront;
 
-    static Theme cockpit(boolean day) {
+    public android.graphics.drawable.GradientDrawable mediaBackground() {
+        return new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.BL_TR,
+                day ? new int[]{0xFFC6ECEB, 0xFFDCEBF6, 0xFFE1E5FA}
+                      : new int[]{0xFF111D33, 0xFF1E3047, 0xFF28263E});
+    }
+
+    public static Theme cockpit(boolean day) {
         return new Theme(day, true);
     }
 
@@ -24,13 +31,20 @@ public final class Theme {
 
     private Theme(boolean day, boolean cockpit) {
         this.day = day;
-        if (cockpit) {
+        if (cockpit && day) {
+            bg = 0xFFD4E0EF; panel = 0xFFFFFFFF; chip = 0xFFE2ECF6;
+            text = 0xFF091B31; sub = 0xFF324B64; track = 0xFFA3B8CD;
+            battery = 0xFF00674F; overlay = 0xF5FFFFFF;
+            map = panel; road = track; roadMinor = chip;
+            glow = 0xFF97C7DE; shadow = 0x240C2642;
+            warn = 0xFF884000; warnBg = 0xFFFFE6D6; heat = 0xFFA33308; fogFront = battery;
+        } else if (cockpit) {
             bg = 0xFF091220;
-            panel = day ? 0xFF112137 : 0xFF0D1929;
-            text = day ? 0xFFF6FAFF : 0xFFC9D8EA;
-            sub = day ? 0xFFB2C7DF : 0xFF93AAC1;
+            panel = 0xFF0D1929;
+            text = 0xFFC9D8EA;
+            sub = 0xFF93AAC1;
             track = 0xFF344A62;
-            chip = day ? 0xFF20344C : 0xFF182A3E;
+            chip = 0xFF182A3E;
             battery = 0xFF69E6BE;
             overlay = 0xF5112137;
             map = panel;
@@ -53,7 +67,7 @@ public final class Theme {
             roadMinor = 0xFF22252B; glow = 0xFF1F2A3A; shadow = 0x8C000000;
             warn = 0xFFFFB020; warnBg = 0xFF2E2A1F; heat = 0xFFFF7A3D; fogFront = 0xFF34C77B;
         }
-        accent = cockpit ? (day ? 0xFF86F2EA : 0xFF72C9C4) : text;
+        accent = cockpit ? (day ? 0xFF005E68 : 0xFF72C9C4) : text;
         onAccent = luminance(accent) > 0.6 ? 0xFF142239 : 0xFFFFFFFF;
     }
 

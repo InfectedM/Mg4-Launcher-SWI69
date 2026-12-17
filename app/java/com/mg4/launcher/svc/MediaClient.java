@@ -161,7 +161,7 @@ public final class MediaClient {
         public final List<Integer> sources = new ArrayList<>();
         // navigation directions from CarPlay/AA
         public boolean tbtActive;
-        public String tbtDistance = "", tbtRoad = "";
+        public String tbtDistance = "", tbtRoad = "", tbtArrival = "";
         // built-in radio screen (com.mg4.launcher.radio): both band lists with thumbnails, DAB service and PTY on air,
         // source actually playing (filled only in the snapshot for the radio screen)
         public List<Station> fm = new ArrayList<>(), dab = new ArrayList<>();
@@ -221,11 +221,13 @@ public final class MediaClient {
         private void dropController() {
             MediaController old = controller;
             controller = null;
+            if (this == remote) tbt = null;
             meta = null;
             metaAt = 0;
             if (old != null) {
                 try {
                     old.unregisterCallback(metaCb);
+                    old.unregisterCallback(callback != null ? callback : refresh);
                 } catch (Exception ignored) {
                 }
             }
@@ -253,6 +255,13 @@ public final class MediaClient {
                             meta = null;
                             metaAt = 0;
                             controller = c;
+                            if (Browser.this == remote) {
+                                try {
+                                    readDirections(c.getExtras());
+                                } catch (RuntimeException ignored) {
+                                    // Some sessions only supply navigation through subsequent callbacks.
+                                }
+                            }
                             Diag.put("media." + name, "connected");
                             post(MediaClient.this::poll);
                         } catch (Exception e) {
@@ -359,7 +368,51 @@ public final class MediaClient {
     private Listener listener;
     private volatile State last = new State();
     private volatile int chosen;               // source chosen by the user
-    private volatile Bundle tbt;
+    private volatile Directions tbt;
+
+    // Decode the remote session on its callback thread. Do not retain or log the phone's Bundle.
+    private static final class Directions {
+        final String road, distance, arrival;
+
+        Directions(Bundle b) {
+            road = field(b, "ROAD_AFTER_JUNCTION");
+            String value = field(b, "DIST_TO_NEXT_JUNCTION");
+            distance = value.isEmpty() || value.startsWith("-") ? ""
+                    : (value + " " + field(b, "DIST_TO_NEXT_JUNCTION_UNIT")).trim();
+            arrival = arrivalTime(b);
+        }
+
+        private static String field(Bundle b, String key) {
+            Object value = b.get(key);
+            return value instanceof CharSequence || value instanceof Number ? value.toString().trim() : "";
+        }
+
+        // Optional hints vary by phone. Never infer arrival from the distance to the next turn.
+        private static String arrivalTime(Bundle b) {
+            for (String key : new String[]{"ESTIMATED_TIME_OF_ARRIVAL", "ARRIVAL_TIME", "ETA"}) {
+                String time = field(b, key);
+                if (time.matches("([01]?[0-9]|2[0-3]):[0-5][0-9]")) return time;
+                if (time.matches("[0-9]{10}|[0-9]{13}")) {
+                    long ms = Long.parseLong(time) * (time.length() == 10 ? 1000L : 1L);
+                    long delta = ms - System.currentTimeMillis();
+                    if (delta >= -60_000 && delta < 86_400_000)
+                        return new java.text.SimpleDateFormat("HH:mm", com.mg4.launcher.L.locale()).format(new java.util.Date(ms));
+                }
+            }
+            return "";
+        }
+    }
+
+    private void readDirections(Bundle b) {
+        if (b == null) return;
+        try {
+            if (!b.containsKey("IS_TBT_ACTIVE")) return;
+            Object active = b.get("IS_TBT_ACTIVE");
+            tbt = Boolean.TRUE.equals(active) || Integer.valueOf(1).equals(active) ? new Directions(b) : null;
+        } catch (RuntimeException malformed) {
+            tbt = null;
+        }
+    }
     private final StationLogos logos;
     private volatile List<Station> favorites = new ArrayList<>();
     // radio: data from the IRadioManager callbacks
@@ -1095,12 +1148,13 @@ public final class MediaClient {
             Diag.error("media." + sourceName(ctx, shown), e.toString());
         }
 
-        Bundle t = tbt;
-        if (t != null && s.deviceType != 0) {
-            s.tbtActive = t.getBoolean("IS_TBT_ACTIVE", false);
-            s.tbtDistance = (nz(String.valueOf(t.get("DIST_TO_NEXT_JUNCTION"))) + " "
-                    + nz(String.valueOf(t.get("DIST_TO_NEXT_JUNCTION_UNIT")))).replace("null", "").trim();
-            s.tbtRoad = nz(t.getString("ROAD_AFTER_JUNCTION"));
+        if (last.deviceType != 0 && last.deviceType != s.deviceType) tbt = null;
+        Directions d = tbt;
+        if (d != null && s.deviceType != 0) {
+            s.tbtActive = true;
+            s.tbtDistance = d.distance;
+            s.tbtRoad = d.road;
+            s.tbtArrival = d.arrival;
         }
 
         last = s;
@@ -3474,15 +3528,12 @@ public final class MediaClient {
     private final MediaController.Callback remoteCallback = new MediaController.Callback() {
         @Override
         public void onSessionEvent(String event, Bundle extras) {
-            if ("ACTION_CARPLAY_NAVI_METADATA".equals(event) && extras != null) {
-                tbt = extras;
-                Diag.put("carplay.navigation", extras.toString());
-            }
+            readDirections(extras);
         }
 
         @Override
         public void onExtrasChanged(Bundle extras) {
-            if (extras != null && extras.containsKey("IS_TBT_ACTIVE")) tbt = extras;
+            readDirections(extras);
         }
 
         @Override
@@ -3497,6 +3548,7 @@ public final class MediaClient {
 
         @Override
         public void onSessionDestroyed() {
+            tbt = null;
             remote.retry(5000);
         }
     };

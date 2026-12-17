@@ -290,8 +290,8 @@
     <string name="opd_blocked" formatted="false">O carro não permite alterar o One Pedal Drive agora (a carregar ou condições não adequadas).</string>
     <string name="set_grouped" formatted="false">Botões agrupados</string>
     <string name="set_grouped_sub" formatted="false">Desativa para mostrar também os comandos de aquecimento dos bancos e do volante na barra inferior.</string>
-    <string name="set_assist" formatted="false">Botões LKA e OPD</string>
-    <string name="set_assist_sub" formatted="false">Manutenção de faixa e One Pedal Drive, só manual: o carro volta a ligá-los a cada arranque</string>
+    <string name="set_assist" formatted="false">Comandos de condução</string>
+    <string name="set_assist_sub" formatted="false">Modo, regeneração e assistência na coluna lateral</string>
     <string name="set_projection_card" formatted="false">CarPlay e Android Auto</string>
     <string name="set_dongle" formatted="false">Reiniciar o dongle se não ligar</string>
     <string name="set_dongle_sub" formatted="false">Só com um dongle sem fios reconhecido, nunca durante uma chamada: no máximo 2 tentativas por arranque</string>
@@ -639,6 +639,10 @@
     <string name="set_charge_pick_wait" formatted="false">O carro ainda não está ligado: não se sabe que botões suporta. Tenta novamente dentro de pouco.</string>
     <string name="set_charge_pick_sub2" formatted="false">Interruptor = mostrar ou ocultar; arrasta ≡ para ordenar. No máximo 5; ocultos todos, a linha desaparece e o carro ocupa o espaço</string>
     <string name="cb_heat" formatted="false">Aquec. bateria</string>
+    <string name="charge_time_left" formatted="false">Tempo restante</string>
+    <string name="bar_keys" formatted="false">Atalhos da barra</string>
+    <string name="bar_keys_hint" formatted="false">Escolhe até 5 e arrasta ≡ para ordenar</string>
+    <string name="bar_key_size" formatted="false">Tamanho dos atalhos</string>
     <string name="order_drag" formatted="false">Arrasta para mudar a ordem</string>
     <string name="order_max">No máximo %1$d itens: desliga primeiro outro</string>
     <string name="set_beside" formatted="false">Ao lado da bateria</string>
@@ -657,9 +661,9 @@
     <string name="ind_source_auto" formatted="false">Automática</string>
     <string name="heat_refused" formatted="false">O carro não aceitou o comando: podes mudá-lo na app original</string>
     <string name="set_drive_items" formatted="false">Itens do grupo Condução</string>
-    <string name="set_drive_items_sub" formatted="false">O que aparece no grupo Condução da barra inferior. O que o carro não tem nunca aparece</string>
+    <string name="set_drive_items_sub" formatted="false">Escolhe os comandos disponíveis na coluna lateral</string>
     <string name="set_aa_panel" formatted="false">Android Auto / CarPlay no painel</string>
-    <string name="set_aa_panel_sub" formatted="false">Desligado: o botão de navegação abre o Android Auto / CarPlay em ecrã inteiro. Ligado: mostra-o no painel direito em vez de Multimédia (o botão volta a Multimédia). Nunca durante uma chamada nem em marcha-atrás.</string>
+    <string name="set_aa_panel_sub" formatted="false">O botão lateral alterna entre projeção e multimédia. Mantém premido para abrir em ecrã inteiro. O painel pausa em marcha-atrás e durante chamadas.</string>
     <string name="aa_panel_launcher" formatted="false">Do launcher</string>
     <string name="set_aa_connect" formatted="false">Ao ligar o telemóvel</string>
     <string name="set_aa_connect_sub" formatted="false">Onde abre o Android Auto / CarPlay quando ligas o telemóvel</string>
@@ -670,7 +674,7 @@
     <string name="set_nav_panel" formatted="false">Navegador no painel</string>
     <string name="set_nav_panel_sub" formatted="false">A app de navegação escolhida, se se redimensionar, no painel direito em vez de Multimédia (pelo botão de navegação)</string>
     <string name="pip_touch" formatted="false">Toque no painel</string>
-    <string name="pip_touch_sub" formatted="false">Controlar a app: os toques vão para a app no painel e o botão no canto abre-a em ecrã inteiro. Abrir em ecrã inteiro: um toque abre-a.</string>
+    <string name="pip_touch_sub" formatted="false">Escolhe se o toque controla a app no painel ou a abre em ecrã inteiro.</string>
     <string name="pip_touch_control" formatted="false">Controlar a app</string>
     <string name="pip_touch_full" formatted="false">Abre em ecrã inteiro</string>
     <string name="pip_full" formatted="false">Abrir em ecrã inteiro</string>
@@ -772,6 +776,9 @@
     <string name="news_v0411_2" formatted="false">As definições passam automaticamente para os novos nomes internos: não se perde nada</string>
     <string name="news_v053_1" formatted="false">Rádio: as estações FM sem nome RDS podem receber um nome (toque no quadrado ou toque longo na lista) para mostrar o logótipo</string>
     <string name="news_v053_2" formatted="false">Logótipos PT: Rádio Maria e nomes RDS abreviados (RENASCEN, COMERCIA, OBSERVAD…)</string>
+    <string name="news_v055_1" formatted="false">Novo cockpit com mais contraste de dia. Renovados os ecrãs de rádio, aplicações, climatização e energia.</string>
+    <string name="news_v055_2" formatted="false">O cockpit adapta-se à condução, ao estacionamento e à carga. Podes escolher e ordenar até 5 atalhos na barra inferior.</string>
+    <string name="news_v055_3" formatted="false">Android Auto e CarPlay no painel. Toca no botão lateral para alternar com a multimédia ou mantém premido para abrir em ecrã inteiro.</string>
     <string name="news_v054_1" formatted="false">Rádio: com os dados do carro, \"Verificar\" dos logótipos no ecrã de rádio agora pergunta se quer transferir já (antes esperava pelo Wi-Fi sem avisar)</string>
     <string name="news_v054_2" formatted="false">Rádio: as definições dos logótipos mostram a versão do pacote (ex.: PT v3)</string>
     <string name="news_v052_1" formatted="false">Ecrã de rádio redesenhado ao estilo do launcher: logótipo grande com luz na cor da estação, escala FM, lista mais clara</string>

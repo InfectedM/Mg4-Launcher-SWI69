@@ -24,7 +24,7 @@ import java.util.Set;
 
 /** Grid of all apps: "Auto" section (drawn icons) and "Installate da te" section (icons redrawn automatically). */
 public final class AppsView extends LinearLayout {
-    private static final int COLUMNS = 9;
+    private final int columns;
 
     public interface Host {
         void closeApps();
@@ -47,22 +47,25 @@ public final class AppsView extends LinearLayout {
     private boolean editing;
     private final Handler main = new Handler(Looper.getMainLooper());
 
-    public AppsView(Context c, Theme t, AppCatalog catalog, Prefs prefs, Host host) {
+    public AppsView(Context c, Theme theme, AppCatalog catalog, Prefs prefs, Host host) {
         super(c);
-        this.t = t;
+        this.t = Theme.cockpit(theme.day);
         this.catalog = catalog;
         this.host = host;
         this.prefs = prefs;
         this.k = prefs.appsScaleFactor();
+        columns = 8 - prefs.appsScale();
         setOrientation(VERTICAL);
         setBackgroundColor(t.bg);
         int pad = dp(20);
         setPadding(pad, pad, pad, pad);
 
         LinearLayout head = Ui.row(c);
-        head.setPadding(dp(8), dp(4), dp(8), dp(4));
+        head.setPadding(dp(6), 0, dp(6), dp(6));
+        head.addView(Ui.iconButton(c, t, R.drawable.ic_chev_left, t.accent, t.chip, 60, 30, 16,
+                L.s(R.string.close), v -> host.closeApps()));
         // swipe right (or press the Home key) to go back to the home
-        head.addView(Ui.text(c, L.s(R.string.apps_title), 32, t.text, Ui.MEDIUM), Ui.margins(Ui.lp(-2, -2), dp(12), 0, 0, 0));
+        head.addView(Ui.text(c, L.s(R.string.apps_title), 36, t.text, Ui.MEDIUM), Ui.margins(Ui.lp(-2, -2), dp(20), 0, 0, 0));
         head.addView(Ui.spacer(c));
         editBtn = Ui.text(c, L.s(R.string.edit), 19, t.text, Ui.MEDIUM);
         editBtn.setGravity(Gravity.CENTER);
@@ -71,18 +74,16 @@ public final class AppsView extends LinearLayout {
         editBtn.setContentDescription(L.s(R.string.edit_desc));
         editBtn.setOnClickListener(v -> setEditing(!editing));
         head.addView(editBtn, Ui.margins(Ui.lp(-2, dp(60)), 0, 0, dp(12), 0));
-        head.addView(Ui.iconButton(c, t, R.drawable.ic_gear, t.text, t.panel, 60, 28, 18, L.s(R.string.settings_desc),
+        head.addView(Ui.iconButton(c, t, R.drawable.ic_gear, t.text, t.chip, 60, 28, 16, L.s(R.string.settings_desc),
                 v -> host.openSettings()));
         addView(head);
 
         ScrollView sv = new ScrollView(c);
-        sv.setBackground(Ui.round(t.panel, dp(24)));
-        sv.setClipToOutline(true);
-        sv.setVerticalScrollBarEnabled(false);
+        sv.setVerticalScrollBarEnabled(true);
         content = Ui.column(c);
-        content.setPadding(dp(32), dp(20), dp(32), dp(24));
+        content.setPadding(0, 0, 0, dp(8));
         sv.addView(content, new FrameLayout.LayoutParams(-1, -2));
-        addView(sv, Ui.margins(Ui.lpWeight(-1, 0, 1), 0, dp(16), 0, 0));
+        addView(sv, Ui.margins(Ui.lpWeight(-1, 0, 1), 0, dp(4), 0, 0));
         setEditing(false);
     }
 
@@ -90,7 +91,7 @@ public final class AppsView extends LinearLayout {
         editing = on;
         editBtn.setText(L.s(on ? R.string.done : R.string.edit));
         editBtn.setTextColor(on ? t.onAccent : t.text);
-        editBtn.setBackground(Ui.pressable(getContext(), on ? t.accent : t.panel, 30, t));
+        editBtn.setBackground(Ui.pressable(getContext(), on ? t.accent : t.chip, 16, t));
         reload();
     }
 
@@ -123,7 +124,7 @@ public final class AppsView extends LinearLayout {
         // fixed shortcut to the launcher settings (the same menu as a long press on the car), always first
         List<View> carTiles = new ArrayList<>();
         carTiles.add(settingsTile(c));
-        for (AppCatalog.App a : car) carTiles.add(tile(c, a, hidden));
+        for (AppCatalog.App a : car) carTiles.add(tile(c, a, hidden, true));
         content.addView(section(c, L.s(R.string.section_car), note));
         addGrid(c, carTiles);
         List<AppCatalog.App> all = catalog.userApps();
@@ -131,10 +132,10 @@ public final class AppsView extends LinearLayout {
         for (AppCatalog.App a : all) {
             if (editing || !hidden.contains(key(a))) mine.add(a);
         }
-        content.addView(section(c, L.s(R.string.section_mine), note), Ui.margins(new LayoutParams(-1, -2), dp(10), 0, 0, 0));
         if (!mine.isEmpty()) {
+            content.addView(section(c, L.s(R.string.section_mine), null));
             List<View> mineTiles = new ArrayList<>();
-            for (AppCatalog.App a : mine) mineTiles.add(tile(c, a, hidden));
+            for (AppCatalog.App a : mine) mineTiles.add(tile(c, a, hidden, false));
             addGrid(c, mineTiles);
         }
     }
@@ -142,34 +143,49 @@ public final class AppsView extends LinearLayout {
     private View section(Context c, String title, String note) {
         LinearLayout r = Ui.row(c);
         r.setGravity(Gravity.BOTTOM);
-        TextView tv = Ui.text(c, title, 15, t.sub, Ui.MEDIUM);
+        TextView tv = Ui.text(c, title, 17, t.accent, Ui.MEDIUM);
         tv.setLetterSpacing(0.07f);
         r.addView(tv);
-        if (note != null) r.addView(Ui.text(c, note, 14, t.sub, Ui.REGULAR), Ui.margins(Ui.lp(-2, -2), dp(12), 0, 0, 0));
-        r.setPadding(0, 0, 0, dp(6));
+        if (note != null) r.addView(Ui.text(c, note, 18, t.sub, Ui.REGULAR), Ui.margins(Ui.lp(-2, -2), dp(12), 0, 0, 0));
+        r.setPadding(dp(8), dp(12), dp(8), dp(6));
         return r;
     }
 
-    /** editable: list of hidden apps; in Edit mode every app (car or installed) can be hidden. */
     private void addGrid(Context c, List<View> tiles) {
-        LinearLayout row = null;
-        for (int i = 0; i < tiles.size(); i++) {
-            if (i % COLUMNS == 0) {
-                row = Ui.row(c);
-                content.addView(row, new LayoutParams(-1, dp(124 * k)));
+        int gap = dp(6);
+        for (int first = 0; first < tiles.size(); first += columns) {
+            LinearLayout row = Ui.row(c);
+            content.addView(row, new LayoutParams(-1, dp(148 * k)));
+            for (int index = first; index < first + columns; index++) {
+                View item = index < tiles.size() ? tiles.get(index) : new View(c);
+                row.addView(item, Ui.margins(Ui.lpWeight(0, -1, 1), gap, gap, gap, gap));
             }
-            row.addView(tiles.get(i), Ui.lpWeight(0, -1, 1));
         }
-        if (row != null) {
-            for (int k = tiles.size() % COLUMNS; k != 0 && k < COLUMNS; k++) row.addView(new View(c), Ui.lpWeight(0, -1, 1));
+    }
+
+    private LinearLayout tileBody(Context c, boolean car) {
+        LinearLayout col = Ui.column(c);
+        col.setGravity(Gravity.CENTER);
+        if (car) {
+            android.graphics.drawable.GradientDrawable surface = t.mediaBackground();
+            surface.setCornerRadius(dp(18));
+            col.setBackground(surface);
+            col.setForeground(Ui.pressable(c, 0, 18, t));
+        } else {
+            col.setBackground(Ui.pressable(c, t.panel, 18, t));
         }
+        return col;
+    }
+
+    private void addLabel(LinearLayout col, String name, int color) {
+        TextView label = Ui.oneLine(Ui.text(getContext(), name, 19 * k, color, Ui.MEDIUM));
+        label.setGravity(Gravity.CENTER);
+        col.addView(label, Ui.margins(new LayoutParams(-1, -2), dp(8), dp(8), dp(8), 0));
     }
 
     /** "Launcher settings" shortcut: opens the same menu as a long press on the car. Cannot be hidden in Edit mode. */
     private View settingsTile(Context c) {
-        LinearLayout col = Ui.column(c);
-        col.setGravity(Gravity.CENTER);
-        col.setBackground(Ui.pressable(c, 0, 20, t));
+        LinearLayout col = tileBody(c, true);
         String name = L.s(R.string.settings_desc);
         col.setContentDescription(name);
         if (editing) {
@@ -179,16 +195,14 @@ public final class AppsView extends LinearLayout {
             col.setOnClickListener(v -> host.openSettings());
         }
         FrameLayout box = new FrameLayout(c);
-        box.setBackground(Ui.round(t.chip, dp(22 * k)));
+        box.setBackground(Ui.round(t.bg, dp(18 * k)));
         ImageView iv = new ImageView(c);
         iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
         iv.setImageResource(R.drawable.ic_home);
-        iv.setColorFilter(t.text);
-        box.addView(iv, new FrameLayout.LayoutParams(dp(34 * k), dp(34 * k), Gravity.CENTER));
+        iv.setColorFilter(t.accent);
+        box.addView(iv, new FrameLayout.LayoutParams(dp(40 * k), dp(40 * k), Gravity.CENTER));
         col.addView(box, new LayoutParams(dp(72 * k), dp(72 * k)));
-        TextView label = Ui.oneLine(Ui.text(c, name, 16 * k, t.text, Ui.MEDIUM));
-        label.setGravity(Gravity.CENTER);
-        col.addView(label, Ui.margins(new LayoutParams(-1, -2), dp(4), dp(10), dp(4), 0));
+        addLabel(col, name, t.text);
         return col;
     }
 
@@ -211,10 +225,8 @@ public final class AppsView extends LinearLayout {
                 }));
     }
 
-    private View tile(Context c, AppCatalog.App app, Set<String> editable) {
-        LinearLayout col = Ui.column(c);
-        col.setGravity(Gravity.CENTER);
-        col.setBackground(Ui.pressable(c, 0, 20, t));
+    private View tile(Context c, AppCatalog.App app, Set<String> editable, boolean car) {
+        LinearLayout col = tileBody(c, car);
         col.setClickable(true);
         col.setContentDescription(app.label);
         boolean edit = editing && editable != null;
@@ -247,9 +259,8 @@ public final class AppsView extends LinearLayout {
         }
 
         FrameLayout box = new FrameLayout(c);
-        int boxBg = t.chip;
-        int fg = t.text;
-        box.setBackground(Ui.round(boxBg, dp(22 * k)));
+        int fg = car ? t.accent : t.text;
+        box.setBackground(Ui.round(car ? t.bg : t.chip, dp(18 * k)));
         ImageView iv = new ImageView(c);
         iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
         if (isCamera360(app)) {
@@ -260,21 +271,14 @@ public final class AppsView extends LinearLayout {
         } else if (app.iconRes != 0) {
             iv.setImageResource(app.iconRes);
             iv.setColorFilter(fg);
-            box.addView(iv, new FrameLayout.LayoutParams(dp(34 * k), dp(34 * k), Gravity.CENTER));
-        } else {
             box.addView(iv, new FrameLayout.LayoutParams(dp(40 * k), dp(40 * k), Gravity.CENTER));
-            // icon redrawn in the background (may take a few milliseconds per app)
+        } else {
+            box.setBackground(null);
+            box.addView(iv, new FrameLayout.LayoutParams(dp(64 * k), dp(64 * k), Gravity.CENTER));
             new Thread(() -> {
-                Drawable d = catalog.originalIcon(app);
-                Bitmap b = IconStyler.style(app.packageName + "/" + app.label, d, fg);
-                boolean glyph = IconStyler.isGlyph(b);
-                main.post(() -> {
-                    iv.setImageBitmap(b);
-                    if (!glyph) {
-                        box.setBackground(null);
-                        iv.setLayoutParams(new FrameLayout.LayoutParams(dp(72 * k), dp(72 * k), Gravity.CENTER));
-                    }
-                });
+                Drawable icon = catalog.originalIcon(app);
+                Bitmap image = IconStyler.style(key(app), icon);
+                main.post(() -> iv.setImageBitmap(image));
             }, "mg4-icon").start();
         }
         if (edit) {
@@ -292,9 +296,7 @@ public final class AppsView extends LinearLayout {
         } else {
             col.addView(box, new LayoutParams(dp(72 * k), dp(72 * k)));
         }
-        TextView label = Ui.oneLine(Ui.text(c, app.label, 16 * k, isHidden ? t.sub : t.text, Ui.MEDIUM));
-        label.setGravity(Gravity.CENTER);
-        col.addView(label, Ui.margins(new LayoutParams(-1, -2), dp(4), dp(10), dp(4), 0));
+        addLabel(col, app.label, isHidden ? t.sub : t.text);
         return col;
     }
 }

@@ -44,10 +44,13 @@ public final class DriveItems {
         return available(s, id) && prefs.driveItemShown(id);
     }
 
-    /** At least one item to show: otherwise the Driving button is hidden. */
-    public static boolean anyShown(Prefs prefs, VehicleClient.State s) {
+    /** Mode and regeneration have dedicated controls outside the driving panel. */
+    public static boolean hasPanelItems(Prefs prefs, VehicleClient.State s) {
         java.util.Set<String> hidden = prefs.driveItemsHidden();
-        for (String id : Prefs.DRV_ALL) if (available(s, id) && !hidden.contains(id)) return true;
+        for (String id : Prefs.DRV_ALL) {
+            if (Prefs.DRV_MODE.equals(id) || Prefs.DRV_REGEN.equals(id)) continue;
+            if (!hidden.contains(id) && available(s, id)) return true;
+        }
         return false;
     }
 
