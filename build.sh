@@ -8,9 +8,14 @@ T="$ROOT/tools"
 APP="$ROOT/app"
 OUT="$ROOT/build"
 ANDROID_JAR="$T/android.jar"
-KEYSTORE="${KEYSTORE:-$ROOT/keys/platform.p12}"
-KEY_PASS="${KEY_PASS:-android}"
-KEY_ALIAS="${KEY_ALIAS:-platform}"
+KEY_ALIAS=platform
+SIGNING_DIR="$HOME/.mg4-signing"
+KEYSTORE="$SIGNING_DIR/$KEY_ALIAS.p12"
+PASSWORD_FILE="$SIGNING_DIR/$KEY_ALIAS.pass"
+if [[ ! -r "$KEYSTORE" || ! -r "$PASSWORD_FILE" ]]; then
+  echo "Missing local signing files for $KEY_ALIAS in $SIGNING_DIR" >&2
+  exit 1
+fi
 
 source "$ROOT/version.properties"   # VERSION_CODE, VERSION_NAME
 OUT_NAME="MG4Launcher-$VERSION_NAME.apk"
@@ -123,8 +128,7 @@ cp "$OUT/base.apk" "$OUT/unsigned.apk"
 (cd "$OUT/dex" && zip -q -X "$OUT/unsigned.apk" classes*.dex)
 
 echo "==> signing"
-javac -nowarn -d "$OUT/tools" -cp "$SIGN_CP" "$T/src/Sign.java" 2>&1 | grep -v 'Picked up' || true
-java -cp "$OUT/tools:$SIGN_CP" Sign "$KEYSTORE" "$KEY_PASS" "$KEY_ALIAS" \
-  "$OUT/unsigned.apk" "$OUT/$OUT_NAME" 2>&1 | grep -v 'Picked up' || true
-test -f "$OUT/$OUT_NAME"
+javac -nowarn -d "$OUT/tools" -cp "$SIGN_CP" "$T/src/Sign.java"
+java -cp "$OUT/tools:$SIGN_CP" Sign "$KEYSTORE" "$PASSWORD_FILE" "$KEY_ALIAS" \
+  "$OUT/unsigned.apk" "$OUT/$OUT_NAME"
 ls -la "$OUT/$OUT_NAME"

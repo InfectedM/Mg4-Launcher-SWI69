@@ -11,15 +11,24 @@ import java.util.Collections;
 public class Sign {
     public static void main(String[] a) throws Exception {
         if (a.length != 5) {
-            System.err.println("usage: Sign <keystore.p12> <password> <alias> <in.apk> <out.apk>");
+            System.err.println("usage: Sign <keystore.p12> <password-file> <alias> <in.apk> <out.apk>");
             System.exit(2);
         }
         KeyStore ks = KeyStore.getInstance("PKCS12");
+        char[] password = java.nio.file.Files.readString(java.nio.file.Path.of(a[1])).stripTrailing().toCharArray();
+        PrivateKey key;
         try (FileInputStream in = new FileInputStream(a[0])) {
-            ks.load(in, a[1].toCharArray());
+            ks.load(in, password);
+            key = (PrivateKey) ks.getKey(a[2], password);
+        } finally {
+            java.util.Arrays.fill(password, '\0');
         }
-        PrivateKey key = (PrivateKey) ks.getKey(a[2], a[1].toCharArray());
         X509Certificate cert = (X509Certificate) ks.getCertificate(a[2]);
+        String digest = java.util.HexFormat.of().formatHex(
+                java.security.MessageDigest.getInstance("SHA-256").digest(cert.getEncoded()));
+        boolean production = digest.equals("c8a2e9bccf597c2fb6dc66bee293fc13f2fc47ec77bc6b2b0d52c11f51192ab8");
+        if (production != "platform".equals(a[2]))
+            throw new IllegalArgumentException("Wrong signing certificate for " + a[2]);
         ApkSigner.SignerConfig cfg = new ApkSigner.SignerConfig.Builder(
                 "CERT", key, Collections.singletonList(cert)).build();
         new ApkSigner.Builder(Collections.singletonList(cfg))

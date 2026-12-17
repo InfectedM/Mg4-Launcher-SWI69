@@ -14,3 +14,13 @@ tools/*.apk
 
 # Local reference checkout of the original project
 /upstream/Mg4-Launcher-SWI69/
+
+# Local signing material
+/keys/
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.pass
+*.key
+*.key.pem

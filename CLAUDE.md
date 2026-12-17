@@ -49,7 +49,7 @@ car works; rewrite in English, credit in the README, never bring their log uploa
 ```
 - Needs Java (JDK 17+), `python3`, `zip`, `unzip`, `curl`. Version comes from `version.properties`.
 - Missing `tools/android.jar` / `tools/d8.jar` / `tools/apksig.jar` are downloaded from Google and SHA-256 checked.
-- Steps: aapt2 (resources) → javac (bytecode 8) → D8 → v1+v2 signing with `keys/platform.p12`.
+- Steps: aapt2 (resources) → javac (bytecode 8) → D8 → v1+v2 signing with local `~/.mg4-signing/platform.p12`. Never commit signing material or passwords.
 
 ## Testing
 - Emulator AVD `MG4` (1920x720, API 28) with a stub `com.saicmotor.launcher` package so `Firmware.wrong()` passes.

@@ -239,6 +239,8 @@ O launcher comunica com os serviços do SWI69 para ler o estado do veículo e ex
 
 ## Compilação
 
+A compilação de produção requer os ficheiros locais `~/.mg4-signing/platform.p12` e `~/.mg4-signing/platform.pass` (uma linha com a palavra-passe). O diretório deve ter permissões `700` e os ficheiros `600`. Mantém uma cópia de segurança cifrada fora do repositório. A chave de produção já esteve pública. A remoção da árvore atual não apaga o histórico nem substitui a chave.
+
 Usa Linux, Bash, JDK 17 ou superior, Python 3, `curl`, `zip` e `unzip`. O [script de compilação](build.sh) usa AAPT2, javac e D8, sem Gradle. Se faltarem as dependências Android externas, o script transfere-as e verifica o SHA-256.
 
 ```bash
