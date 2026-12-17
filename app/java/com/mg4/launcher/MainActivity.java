@@ -103,10 +103,6 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
             if (!isDestroyed() && prefs.chargeAnim())
                 new Thread(() -> com.mg4.launcher.svc.ChargePack.ensure(this, Prefs.CAR_COLORS[prefs.carColorIndex()], false), "mg4-anim-start").start();
         }, 45_000);
-        // 1.0.4 (point D): MG4 Store bundled in the launcher, installed only once if missing or older (30 s after start)
-        later.postDelayed(() -> {
-            if (!isDestroyed()) new Thread(() -> com.mg4.launcher.svc.StoreSetup.onStart(this), "mg4-store-start").start();
-        }, 30_000);
         lastUiMode = getResources().getConfiguration().uiMode;
 
         root = new FrameLayout(this);
@@ -536,6 +532,8 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
     /** What's new in each version (texts in all languages in strings.xml). */
     private static int[] newsFor(String ver) {
         switch (ver) {
+            case "0.5.6":
+                return new int[]{R.string.news_v056_1, R.string.news_v056_2, R.string.news_v056_3};
             case "0.5.5":
                 return new int[]{R.string.news_v055_1, R.string.news_v055_2, R.string.news_v055_3};
             case "0.5.4":  // fork InfectedM: logo "Check" on mobile data asks on the radio screen

@@ -45,7 +45,10 @@ public final class StartProfile {
 
     /** From VehicleClient after every reading (vehicle thread). */
     static void onVehicle(Context c, VehicleClient v, VehicleClient.State s) {
-        if (s.ready != 1) return;
+        if (s.ready != 1) {
+            DriveProfiles.checkStartAcc(c, v, s);
+            return;
+        }
         Prefs p = new Prefs(c);
         long now = System.currentTimeMillis();
         if (lastSeenReady == 0) lastSeenReady = p.lastReadyAt();
@@ -55,17 +58,21 @@ public final class StartProfile {
             lastSaved = now;
             p.setLastReadyAt(now);
         }
-        if (!newStart) return;
+        if (!newStart) {
+            DriveProfiles.checkStartAcc(c, v, s);
+            return;
+        }
         DriveProfiles.newStart();
         if (!p.startEnabled()) {
             Diag.put(TAG, "new start · off in the settings");
             return;
         }
-        apply(c, v, "car start");
+        apply(c, v, false);
     }
 
     /** Applies now (also from the "Apply now" button). */
-    public static void apply(Context c, VehicleClient v, String why) {
+    public static void apply(Context c, VehicleClient v, boolean applyNow) {
+        String why = applyNow ? "button in the settings" : "car start";
         synchronized (StartProfile.class) {
             if (busy) return;
             busy = true;
@@ -77,10 +84,11 @@ public final class StartProfile {
         }
         Context app = c.getApplicationContext();
         Diag.put(TAG, why + " · applying in " + DELAY_MS / 1000 + " s");
+        long accRevision = VehicleClient.ACC.revision();
         h.postDelayed(() -> {
             StringBuilder log = new StringBuilder();
             try {
-                run(app, v, log);
+                run(app, v, log, accRevision, applyNow);
             } catch (Throwable e) {
                 log.append(log.length() > 0 ? " · " : "").append("error ").append(e);
             } finally {
@@ -95,7 +103,7 @@ public final class StartProfile {
         }, DELAY_MS);
     }
 
-    private static void run(Context c, VehicleClient v, StringBuilder log) throws Exception {
+    private static void run(Context c, VehicleClient v, StringBuilder log, long accRevision, boolean applyNow) throws Exception {
         Prefs p = new Prefs(c);
         int mode = p.startInt(MODE), regen = p.startInt(REGEN);
         // phase 5: drive profile at the start (the one linked to the phone connected now, otherwise the chosen one).
@@ -104,6 +112,7 @@ public final class StartProfile {
         int prf = DriveProfiles.phoneProfile(c);
         int why = DriveProfiles.WHY_PHONE;
         // if the Bluetooth path already took the phone profile it applies it itself (8 s after the connection)
+        boolean phoneSelected = prf >= 0;
         if (prf < 0 || !DriveProfiles.claimPhone()) {
             prf = DriveProfiles.startIndex(c);
             why = DriveProfiles.WHY_START;
@@ -119,6 +128,14 @@ public final class StartProfile {
         }
         if (prf >= 0) {
             DriveProfiles.Profile dp = list.get(prf);
+            if (!phoneSelected && dp.acc != Prefs.KEEP) {
+                if (applyNow) {
+                    String result = DriveProfiles.applyAccSync(v, dp.acc, AccControl.Source.APPLY_NOW, accRevision);
+                    log.append(result.isEmpty() ? "ACC/TJA confirmed in P · " : "ACC/TJA not confirmed · ");
+                } else if (p.startEnabled() && VehicleClient.ACC.defer(accRevision, prf, dp.acc)) {
+                    log.append("ACC/TJA pending READY in P · ");
+                }
+            }
             if (dp.mode != Prefs.KEEP) mode = dp.mode;
             if (dp.regen != Prefs.KEEP) regen = dp.regen;
         }

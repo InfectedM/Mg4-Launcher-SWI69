@@ -559,12 +559,13 @@ public final class SettingsView extends FrameLayout {
         LinearLayout main = card(c);
         main.addView(row(c, L.s(R.string.start_enabled), L.s(R.string.start_enabled_sub), toggle(c, prefs.startEnabled(), on -> {
             prefs.setStartEnabled(on);
+            if (!on) com.mg4.launcher.svc.DriveProfiles.cancelStartAcc();
             showSection(SEC_START);
         }), false));
         String lastTxt = prefs.startLast();
         main.addView(row(c, L.s(R.string.start_last), lastTxt.isEmpty() ? L.s(R.string.start_last_none) : lastTxt,
                 button(c, L.s(R.string.start_apply_now), v -> {
-                    com.mg4.launcher.svc.StartProfile.apply(c, host.vehicle(), "button in the settings");
+                    com.mg4.launcher.svc.StartProfile.apply(c, host.vehicle(), true);
                     android.widget.Toast.makeText(c, L.s(R.string.start_applying), android.widget.Toast.LENGTH_LONG).show();
                     // the result arrives after 5–60 s (the climate service may take a while): checked every 2 s
                     String before = prefs.startLast();
@@ -1918,22 +1919,6 @@ public final class SettingsView extends FrameLayout {
 
         // phase 5 (upstream 0.7.0): ADB debugging through the separate MG4 ADB app, only if it is installed
         if (com.mg4.launcher.svc.AdbClient.installed(c)) adbCard(c, col);
-
-        // 1.0.4 (point D): MG4 Store. If the user removed it the launcher does not put it back: reinstall from here
-        // fork: only if this APK bundles the Store (builds without the Store have nothing to install)
-        if (com.mg4.launcher.svc.StoreSetup.installedCode(c) < 0 && com.mg4.launcher.svc.StoreSetup.bundledAvailable(c)) {
-            card = card(c);
-            View stBtn = button(c, L.s(R.string.store_install), v -> {
-                android.widget.Toast.makeText(c, L.s(R.string.store_installing), android.widget.Toast.LENGTH_SHORT).show();
-                com.mg4.launcher.svc.StoreSetup.install(c, true, (ok, msg) -> post(() -> {
-                    com.mg4.launcher.svc.Diag.put("store", ok ? "installed now from settings" : "installation failed (" + msg + ")");
-                    android.widget.Toast.makeText(c, L.s(ok ? R.string.store_installed : R.string.store_failed), android.widget.Toast.LENGTH_LONG).show();
-                    if (isAttachedToWindow()) showSection(SEC_SYSTEM);
-                }));
-            });
-            card.addView(row(c, L.s(R.string.store_install), L.s(R.string.store_install_sub), stBtn, true));
-            col.addView(card, topFull(14));
-        }
 
         // 1.0.4 (point F5): charging animation test (technical mode): downloaded pack or zip on USB stick
         card = card(c);

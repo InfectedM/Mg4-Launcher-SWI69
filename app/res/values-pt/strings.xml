@@ -479,11 +479,6 @@
     <string name="nav_other_app" formatted="false">Outra app…</string>
     <string name="nav_other_app_sub" formatted="false">Apps de navegação instaladas no carro</string>
     <string name="nav_no_apps" formatted="false">Nenhuma app de navegação instalada além da MG</string>
-    <string name="store_install" formatted="false">Instalar MG4 Store</string>
-    <string name="store_install_sub" formatted="false">A loja de apps MG4 está dentro do launcher: instala-se daqui e depois atualiza-se sozinha</string>
-    <string name="store_installing" formatted="false">A instalar a loja…</string>
-    <string name="store_installed" formatted="false">MG4 Store instalado</string>
-    <string name="store_failed" formatted="false">Não foi possível instalar</string>
     <string name="set_charge_anim" formatted="false">Animação de carregamento</string>
     <string name="set_charge_anim_sub" formatted="false">Ao ligar o cabo o carro anima-se; o pacote da cor escolhida descarrega-se sozinho</string>
     <string name="anim_test" formatted="false">Testar animação de carregamento</string>
@@ -495,7 +490,7 @@
     <string name="check_lights_on">Liga as luzes de presença (%s s)</string>
     <string name="news_v104_1" formatted="false">O launcher decide agora o tema dia/noite e aplica-o a todo o sistema (Clima, apps MG, painel)</string>
     <string name="news_v104_2" formatted="false">Novo ecrã: Mapa/Multimédia em baixo, FM/DAB sob Rádio, botões de fonte maiores</string>
-    <string name="news_v104_3" formatted="false">Animação de carregamento ao ligar o cabo, e MG4 Store incluído no launcher</string>
+    <string name="news_v104_3" formatted="false">Animação de carregamento ao ligar o cabo</string>
     <string name="news_v104_4" formatted="false">Fontes de áudio e app de navegação à escolha; faróis lidos do carro; rádio mais fiável no arranque</string>
     <string name="news_v104_5" formatted="false">Desinstalação mais segura: o ecrã inicial MG original volta sempre, mesmo que o launcher seja removido no menu Apps</string>
     <string name="news_v104_6" formatted="false">Definições: ao mudar uma opção a página fica onde estava · Apps: toque longo numa app que instalaste para a desinstalar</string>
@@ -555,7 +550,9 @@
     <string name="prf_steer" formatted="false">Direção</string>
     <string name="prf_assist" formatted="false">Assistência</string>
     <string name="prf_default_name">Perfil %d</string>
-    <string name="prf_pick_msg" formatted="false">Aplica-se logo, só com o carro parado</string>
+    <string name="acc_failed" formatted="false">Alteração de ACC/TJA sem confirmação. Indisponível em marcha-atrás.</string>
+    <string name="prf_acc_only" formatted="false">ACC/TJA confirmado. Volta a aplicar o perfil com o carro parado para alterar as restantes opções.</string>
+    <string name="prf_pick_msg" formatted="false">Em andamento só muda o ACC/TJA. Indisponível em marcha-atrás.</string>
     <string name="prf_applying" formatted="false">A aplicar o perfil…</string>
     <string name="prf_applied" formatted="false">Perfil aplicado</string>
     <string name="prf_stopped" formatted="false">O perfil só se aplica com o carro parado: interrompido</string>
@@ -570,7 +567,7 @@
     <string name="prf_empty" formatted="false">Não muda nada</string>
     <string name="prf_is_start" formatted="false">Ao arrancar</string>
     <string name="prf_has_phone" formatted="false">associado a um telefone</string>
-    <string name="prf_hint" formatted="false">À mão (aqui ou no grupo Condução da barra) um perfil só se aplica com o carro parado. Sozinho (ao arrancar ou quando se liga um telefone associado) só se as definições de arranque acima estiverem ligadas, e só em P. Ordem: à mão, telefone, arranque: um automático nunca se sobrepõe a um escolhido mais acima no mesmo arranque.</string>
+    <string name="prf_hint" formatted="false">Em andamento só muda o ACC/TJA, exceto em marcha-atrás. O perfil de arranque aguarda P para o ACC/TJA. O Bluetooth mantém as assistências. A seleção manual tem prioridade sobre o telefone e o telefone sobre o arranque.</string>
     <string name="prf_start" formatted="false">Perfil ao arrancar</string>
     <string name="prf_start_sub" formatted="false">O modo e a regeneração do perfil ganham aos de cima. Um telefone associado a um perfil, ligado ao arrancar, tem prioridade.</string>
     <string name="prf_back" formatted="false">Voltar</string>
@@ -776,6 +773,9 @@
     <string name="news_v0411_2" formatted="false">As definições passam automaticamente para os novos nomes internos: não se perde nada</string>
     <string name="news_v053_1" formatted="false">Rádio: as estações FM sem nome RDS podem receber um nome (toque no quadrado ou toque longo na lista) para mostrar o logótipo</string>
     <string name="news_v053_2" formatted="false">Logótipos PT: Rádio Maria e nomes RDS abreviados (RENASCEN, COMERCIA, OBSERVAD…)</string>
+    <string name="news_v056_1" formatted="false">Podes mudar o ACC/TJA em andamento, exceto em marcha-atrás. A confirmação demora um segundo.</string>
+    <string name="news_v056_2" formatted="false">O perfil de arranque aguarda P para alterar o ACC/TJA. O Bluetooth mantém as assistências.</string>
+    <string name="news_v056_3" formatted="false">Removida a integração da loja no launcher.</string>
     <string name="news_v055_1" formatted="false">Novo cockpit com mais contraste de dia. Renovados os ecrãs de rádio, aplicações, climatização e energia.</string>
     <string name="news_v055_2" formatted="false">O cockpit adapta-se à condução, ao estacionamento e à carga. Podes escolher e ordenar até 5 atalhos na barra inferior.</string>
     <string name="news_v055_3" formatted="false">Android Auto e CarPlay no painel. Toca no botão lateral para alternar com a multimédia ou mantém premido para abrir em ecrã inteiro.</string>

@@ -1,9 +1,9 @@
 # MG4 Launcher · SWI69 Color Radio
 
-Ecrã inicial para o **MG4 com SWI69 Color Radio**. A versão **0.5.5** reúne os comandos do carro, a climatização, o rádio e a gestão de energia num único APK. O painel muda com a condução, o estacionamento e a carga.
+Ecrã inicial para o **MG4 com SWI69 Color Radio**. A versão **0.5.6** reúne os comandos do carro, a climatização, o rádio e a gestão de energia num único APK. O painel muda com a condução, o estacionamento e a carga.
 
-[![Transferir APK 0.5.5](https://img.shields.io/badge/Transferir_APK-0.5.5-00674F?style=for-the-badge&logo=android&logoColor=white)](https://github.com/InfectedM/Mg4-Launcher-SWI69/releases/download/v0.5.5/MG4Launcher-SWI69-0.5.5.apk)
-[Notas da versão](https://github.com/InfectedM/Mg4-Launcher-SWI69/releases/tag/v0.5.5) · [Histórico completo](CHANGELOG.md)
+[![Transferir APK 0.5.6](https://img.shields.io/badge/Transferir_APK-0.5.6-00674F?style=for-the-badge&logo=android&logoColor=white)](https://github.com/InfectedM/Mg4-Launcher-SWI69/releases/download/v0.5.6/MG4Launcher-SWI69-0.5.6.apk)
+[Notas da versão](https://github.com/InfectedM/Mg4-Launcher-SWI69/releases/tag/v0.5.6) · [Histórico completo](CHANGELOG.md)
 
 ![Cockpit diurno com autonomia, pressão dos pneus, próxima indicação de navegação e rádio FM](screenshots/0.5.5/conducao.png)
 
@@ -38,7 +38,7 @@ Se a resposta vier vazia ou indicar outro prefixo, confirma o firmware antes de 
 
 ## Instalação
 
-Faz a instalação com o carro estacionado. **Se já usas este fork**, começa por [procurar atualizações](#atualizações). Para uma primeira instalação, transfere o ficheiro `MG4Launcher-SWI69-0.5.5.apk` da [release 0.5.5](https://github.com/InfectedM/Mg4-Launcher-SWI69/releases/tag/v0.5.5).
+Faz a instalação com o carro estacionado. **Se já usas este fork**, começa por [procurar atualizações](#atualizações). Para uma primeira instalação, transfere o ficheiro `MG4Launcher-SWI69-0.5.6.apk` da [release 0.5.6](https://github.com/InfectedM/Mg4-Launcher-SWI69/releases/tag/v0.5.6).
 
 ### Por pen USB
 
@@ -55,7 +55,7 @@ Na pasta onde guardaste o APK, verifica se o carro aparece como dispositivo auto
 
 ```bash
 adb devices
-adb install -r -f MG4Launcher-SWI69-0.5.5.apk
+adb install -r -f MG4Launcher-SWI69-0.5.6.apk
 adb shell cmd package set-home-activity com.mg4.launcher/.MainActivity
 adb shell am start -n com.mg4.launcher/.MainActivity
 ```
@@ -68,10 +68,10 @@ No carro, abre **Definições → Sistema → Atualizações → Verificar**. É
 
 O atualizador consulta [`releases/latest.json`](releases/latest.json) na `main` deste fork. Uma versão marcada como mínima obrigatória pode instalar-se automaticamente com o carro parado. O modo oficina suspende as atualizações.
 
-Para conferir o ficheiro da 0.5.5 num computador, executa `sha256sum MG4Launcher-SWI69-0.5.5.apk`. O [APK no repositório](releases/MG4Launcher-SWI69-0.5.5.apk) e o da release têm o mesmo SHA-256.
+Para conferir o ficheiro da 0.5.6 num computador, executa `sha256sum MG4Launcher-SWI69-0.5.6.apk`. O [APK no repositório](releases/MG4Launcher-SWI69-0.5.6.apk) e o da release têm o mesmo SHA-256.
 
 ```text
-4e0e15229c0d5e2c815237a911ac959e94071c71ccd204192208eae1a33eff91
+160ff3b583e65b96dbce906c6806978cc2f93f14b3ef08bc09c3b9f92f8aa64d
 ```
 
 ## Cockpit
@@ -176,6 +176,8 @@ As opções de **Vidros** e **Ao ligar** podem enviar comandos ao carro sem um n
 
 - **Aplicar ao ligar** executa as escolhas uma vez quando o carro entra em READY após pelo menos dez minutos fora desse estado. Uma paragem curta não conta como novo arranque. Com o carro parado, usa **Aplicar agora** e consulta **Última aplicação** para confirmar o resultado.
 - **Perfis de condução** permitem associar um perfil a um telemóvel. A aplicação automática exige P e dá prioridade ao perfil do telefone sobre o de arranque. Uma seleção manual tem prioridade sobre ambos.
+- **ACC/TJA** segue o ciclo Desligado → ACC → TJA → Desligado. O botão e os perfis manuais permitem mudar o modo em andamento. Em marcha-atrás ou sem leitura válida da marcha, o launcher bloqueia o comando. A confirmação demora cerca de um segundo. Num perfil manual, volta a aplicar as restantes opções com o carro parado.
+- **ACC/TJA no arranque** aguarda uma leitura em READY, em P e abaixo de 1 km/h. Sair de READY, alterar o perfil ou escolher o modo à mão cancela a alteração pendente. Um perfil ativado por Bluetooth mantém o ACC/TJA e o LKA.
 - **Vidros** permite escolher o atraso, o aviso sonoro e o modo de cada vidro. Depois de uma viagem que cumpra os critérios configurados, a contagem começa ao abrir ou fechar a porta do condutor em P. Sair de P ou mexer num vidro cancela a contagem.
 
 ## Recuperação
@@ -244,7 +246,7 @@ python3 tools/i18n.py
 ./build.sh
 ```
 
-A versão vem de [`version.properties`](version.properties). Para a 0.5.5, o resultado é `build/MG4Launcher-0.5.5.apk`, assinado com os esquemas v1 e v2. O MG4 Store é opcional e só é incluído se o respetivo APK estiver disponível durante a compilação.
+A versão vem de [`version.properties`](version.properties). Para a 0.5.6, o resultado é `build/MG4Launcher-0.5.6.apk`, assinado com os esquemas v1 e v2.
 
 Edita os textos em [`tools/i18n.py`](tools/i18n.py) e [`tools/i18n_pl.py`](tools/i18n_pl.py). O gerador atualiza os recursos de português, inglês, italiano, espanhol, alemão, francês, turco e polaco. Evita editar diretamente os ficheiros `strings.xml` gerados.
 
@@ -276,6 +278,8 @@ Os comandos dos vidros e do aquecimento da bateria foram reescritos em Java para
 A imagem do carro deriva de uma fotografia oficial MG. As marcas e imagens pertencem aos respetivos proprietários. Este projeto é independente, sem afiliação ou aprovação da MG Motor ou da SAIC Motor.
 
 ## Versões
+
+A [0.5.6](https://github.com/InfectedM/Mg4-Launcher-SWI69/releases/tag/v0.5.6) remove a integração da loja e atualiza os comandos ACC/TJA com base nas versões 0.7.4 e 0.7.5 de Ernesto Micco. A resposta do veículo ainda precisa de validação no MG4.
 
 A [0.5.5](https://github.com/InfectedM/Mg4-Launcher-SWI69/releases/tag/v0.5.5) introduz o cockpit adaptativo, o tema diurno de alto contraste, a barra personalizável e os novos ecrãs de aplicações, rádio, climatização e energia.
 

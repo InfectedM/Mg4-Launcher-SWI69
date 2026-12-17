@@ -479,11 +479,6 @@
     <string name="nav_other_app" formatted="false">Andere App…</string>
     <string name="nav_other_app_sub" formatted="false">Im Auto installierte Navigations-Apps</string>
     <string name="nav_no_apps" formatted="false">Keine Navigations-App außer der von MG installiert</string>
-    <string name="store_install" formatted="false">MG4 Store installieren</string>
-    <string name="store_install_sub" formatted="false">Der MG4-App-Store ist im Launcher enthalten: hier installieren, danach aktualisiert er sich selbst</string>
-    <string name="store_installing" formatted="false">Store wird installiert…</string>
-    <string name="store_installed" formatted="false">MG4 Store installiert</string>
-    <string name="store_failed" formatted="false">Installation fehlgeschlagen</string>
     <string name="set_charge_anim" formatted="false">Lade-Animation</string>
     <string name="set_charge_anim_sub" formatted="false">Beim Einstecken des Kabels wird das Auto animiert; das Paket der gewählten Farbe lädt sich selbst</string>
     <string name="anim_test" formatted="false">Lade-Animation testen</string>
@@ -495,7 +490,7 @@
     <string name="check_lights_on">Standlicht einschalten (%s s)</string>
     <string name="news_v104_1" formatted="false">Der Launcher bestimmt jetzt den Tag-/Nachtmodus und wendet ihn auf das ganze System an (Klima, MG-Apps, Leiste)</string>
     <string name="news_v104_2" formatted="false">Neuer Startbildschirm: Karte/Medien unten, FM/DAB unter Radio, größere Quellentasten</string>
-    <string name="news_v104_3" formatted="false">Lade-Animation beim Einstecken des Kabels und MG4 Store im Launcher enthalten</string>
+    <string name="news_v104_3" formatted="false">Lade-Animation beim Einstecken des Kabels</string>
     <string name="news_v104_4" formatted="false">Audioquellen und Navigations-App wählbar; Scheinwerfer vom Auto gelesen; Radio zuverlässiger beim Start</string>
     <string name="news_v104_5" formatted="false">Sichereres Deinstallieren: der originale MG-Startbildschirm kommt immer zurück, auch wenn der Launcher über das App-Menü entfernt wird</string>
     <string name="news_v104_6" formatted="false">Einstellungen: beim Ändern einer Option bleibt die Seite, wo sie war · Apps: eine selbst installierte App lange drücken, um sie zu deinstallieren</string>
@@ -555,7 +550,9 @@
     <string name="prf_steer" formatted="false">Lenkung</string>
     <string name="prf_assist" formatted="false">Assistenz</string>
     <string name="prf_default_name">Profil %d</string>
-    <string name="prf_pick_msg" formatted="false">Wird sofort angewendet, nur im Stand</string>
+    <string name="acc_failed" formatted="false">ACC/TJA-Wechsel nicht bestätigt. Im Rückwärtsgang nicht verfügbar.</string>
+    <string name="prf_acc_only" formatted="false">ACC/TJA bestätigt. Für weitere Einstellungen Profil im Stand erneut anwenden.</string>
+    <string name="prf_pick_msg" formatted="false">Während der Fahrt nur ACC/TJA, nie im Rückwärtsgang.</string>
     <string name="prf_applying" formatted="false">Profil wird angewendet…</string>
     <string name="prf_applied" formatted="false">Profil angewendet</string>
     <string name="prf_stopped" formatted="false">Profile nur im Stand: abgebrochen</string>
@@ -570,7 +567,7 @@
     <string name="prf_empty" formatted="false">Ändert nichts</string>
     <string name="prf_is_start" formatted="false">Beim Start</string>
     <string name="prf_has_phone" formatted="false">mit einem Telefon verknüpft</string>
-    <string name="prf_hint" formatted="false">Von Hand (hier oder in der Gruppe Fahren der Leiste) wird ein Profil nur im Stand angewendet. Automatisch (beim Start oder wenn ein verknüpftes Telefon verbunden wird) nur, wenn die Start-Einstellungen oben an sind, und nur in P. Reihenfolge: von Hand, Telefon, Start: ein automatisches überdeckt nie ein höher gewähltes im selben Start.</string>
+    <string name="prf_hint" formatted="false">Während der Fahrt lässt sich nur ACC/TJA ändern, nie im Rückwärtsgang. Automatisch (beim Start oder wenn ein verknüpftes Telefon verbunden wird) nur, wenn die Start-Einstellungen oben an sind, und nur in P. Reihenfolge: von Hand, Telefon, Start: ein automatisches überdeckt nie ein höher gewähltes im selben Start.</string>
     <string name="prf_start" formatted="false">Profil beim Start</string>
     <string name="prf_start_sub" formatted="false">Fahrmodus und Rekuperation des Profils gehen den Einstellungen oben vor. Ein mit einem Profil verknüpftes, beim Start verbundenes Telefon hat Vorrang.</string>
     <string name="prf_back" formatted="false">Zurück</string>
@@ -776,6 +773,9 @@
     <string name="news_v0411_2" formatted="false">Einstellungen werden automatisch auf die neuen internen Namen übertragen: nichts geht verloren</string>
     <string name="news_v053_1" formatted="false">Radio: UKW-Sender ohne RDS-Namen können benannt werden (Bild antippen oder lange in der Liste drücken), um ihr Logo zu zeigen</string>
     <string name="news_v053_2" formatted="false">PT-Logos: Rádio Maria und kurze RDS-Namen (RENASCEN, COMERCIA, OBSERVAD…)</string>
+    <string name="news_v056_1" formatted="false">ACC/TJA auch während der Fahrt, außer im Rückwärtsgang. Bestätigung nach einer Sekunde.</string>
+    <string name="news_v056_2" formatted="false">Das Startprofil wartet für ACC/TJA auf P. Bluetooth ändert keine Fahrassistenten.</string>
+    <string name="news_v056_3" formatted="false">Die Store-Integration wurde entfernt.</string>
     <string name="news_v055_1" formatted="false">Neues Cockpit mit höherem Kontrast bei Tag und neuen Ansichten für Radio, Apps, Klima und Energie.</string>
     <string name="news_v055_2" formatted="false">Das Cockpit passt sich an Fahrt, Parken und Laden an. Bis zu 5 Kurzbefehle in der unteren Leiste einrichten.</string>
     <string name="news_v055_3" formatted="false">Android Auto und CarPlay im Seitenfenster. Seitentaste zum Wechsel zu Medien antippen oder für Vollbild gedrückt halten.</string>

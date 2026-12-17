@@ -91,30 +91,6 @@ RENAME=()
 ASSETS=()
 if [ -d "$APP/assets" ]; then ASSETS=(-A "$APP/assets"); fi
 
-# 1.0.4: MG4 Store bundled inside the launcher (assets/MG4Store.apk). The Store APK lives in tools/ (excluded from git,
-# like the other files in tools/); another path can be given with STORE_APK=...
-# InfectedM fork: the Store is OPTIONAL. Without tools/MG4Store.apk the launcher still builds, just without the Store
-# (the "Install MG4 Store" button does not appear). If the file is present it must be signed with the platform key.
-STORE_APK="${STORE_APK:-$T/MG4Store.apk}"
-if [ ! -f "$STORE_APK" ]; then
-  echo "==> MG4 Store: not found ($STORE_APK) — building without the Store"
-else
-  # it must be signed with the same platform key as the launcher (otherwise it cannot be installed silently)
-  # (awk reads the whole output, without "exit": with pipefail a pipe closed early would stop the script)
-  STORE_CERT="$(keytool -printcert -jarfile "$STORE_APK" 2>/dev/null | awk '/SHA256:/ && !f {print $2; f=1}' || true)"
-  OWN_CERT="$(keytool -list -v -keystore "$KEYSTORE" -storepass "$KEY_PASS" -alias "$KEY_ALIAS" 2>/dev/null | awk '/SHA256:/ && !f {print $2; f=1}' || true)"
-  if [ -z "$STORE_CERT" ] || [ "$STORE_CERT" != "$OWN_CERT" ]; then
-    echo "ERROR: MG4 Store ($STORE_APK) is not signed with the launcher's platform key."
-    exit 1
-  fi
-  mkdir -p "$OUT/assets"
-  rm -f "$OUT/assets/"*.apk
-  cp "$STORE_APK" "$OUT/assets/MG4Store.apk"
-  STORE_INFO="$("$T/aapt2" dump badging "$STORE_APK" 2>/dev/null | sed -n 1p || true)"
-  echo "==> MG4 Store included: ${STORE_INFO} · $(stat -c %s "$STORE_APK") bytes"
-  ASSETS+=(-A "$OUT/assets")
-fi
-
 echo "==> resources (aapt2)"
 "$T/aapt2" compile --dir "$APP/res" -o "$OUT/res/compiled.zip"
 "$T/aapt2" link \

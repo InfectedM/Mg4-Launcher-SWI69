@@ -3403,7 +3403,7 @@ public final class HomeView extends LinearLayout {
         vehicle.cycleCustom(item);
     }
 
-    /** Phase 5: choice of a drive profile from the Driving group, applied right away (car stopped). */
+    /** Phase 5: choice of a drive profile from the Driving group, only ACC/TJA can change in motion. */
     private void pickProfile() {
         if (popup != null) popup.close();
         java.util.List<com.mg4.launcher.svc.DriveProfiles.Profile> list = com.mg4.launcher.svc.DriveProfiles.load(getContext());
@@ -3420,19 +3420,26 @@ public final class HomeView extends LinearLayout {
         Context app = c.getApplicationContext();
         android.widget.Toast.makeText(app, L.s(R.string.prf_applying), android.widget.Toast.LENGTH_SHORT).show();
         com.mg4.launcher.svc.DriveProfiles.apply(app, idx, com.mg4.launcher.svc.DriveProfiles.WHY_MANUAL, (ok, why) -> {
-            int msg = ok ? R.string.prf_applied : "moving".equals(why) ? R.string.prf_stopped : "busy".equals(why) ? R.string.prf_busy
+            int msg = ok ? R.string.prf_applied : "accOnly".equals(why) ? R.string.prf_acc_only
+                    : "acc".equals(why) ? R.string.acc_failed : "moving".equals(why) ? R.string.prf_stopped : "busy".equals(why) ? R.string.prf_busy
                     : R.string.prf_partial;
             android.widget.Toast.makeText(app, L.s(msg), android.widget.Toast.LENGTH_LONG).show();
         });
     }
 
-    private void driveTap(boolean pedal) {
+    private void accTap() {
+        Context app = getContext().getApplicationContext();
+        vehicle.cycleAccTja(ok -> {
+            if (!ok) android.widget.Toast.makeText(app, L.s(R.string.acc_failed), android.widget.Toast.LENGTH_LONG).show();
+        });
+    }
+
+    private void pedalTap() {
         if (!VehicleClient.stopped()) {
             android.widget.Toast.makeText(getContext(), L.s(R.string.drive_stopped), android.widget.Toast.LENGTH_LONG).show();
             return;
         }
-        if (pedal) vehicle.cyclePedal();
-        else vehicle.cycleAccTja();
+        vehicle.cyclePedal();
     }
 
     @Override
@@ -3511,6 +3518,7 @@ public final class HomeView extends LinearLayout {
         android.content.pm.PackageManager pm = c.getPackageManager();
         int shown = 0;
         for (String pkg : pkgs) {
+            if (com.mg4.launcher.apps.AppCatalog.excludedPackage(pkg)) continue;
             android.graphics.drawable.Drawable icon;
             String label;
             try {
@@ -3691,8 +3699,8 @@ public final class HomeView extends LinearLayout {
                     }
                     vehicle.toggleOpd();
                 });
-                if (DriveItems.shown(prefs, s, Prefs.DRV_ACC)) addTile(c, "acc", accName(s.accTja), 0, L.s(R.string.tile_acc), v -> driveTap(false));
-                if (DriveItems.shown(prefs, s, Prefs.DRV_PEDAL)) addTile(c, "pedal", null, R.drawable.ic_pedal, L.s(R.string.tile_pedal), v -> driveTap(true));
+                if (DriveItems.shown(prefs, s, Prefs.DRV_ACC)) addTile(c, "acc", accName(s.accTja), 0, L.s(R.string.tile_acc), v -> accTap());
+                if (DriveItems.shown(prefs, s, Prefs.DRV_PEDAL)) addTile(c, "pedal", null, R.drawable.ic_pedal, L.s(R.string.tile_pedal), v -> pedalTap());
                 // upstream 0.5.3: also while driving; state re-read before and after, message if the car refuses it.
                 // TODO(phase 3): battery heating key in the quick menu.
                 if (DriveItems.shown(prefs, s, Prefs.DRV_BAT_HEAT)) addTile(c, "bheat", null, R.drawable.ic_battery_heat, L.s(R.string.tile_bat_heat),

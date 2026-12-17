@@ -75,13 +75,12 @@ public final class PrefsMigration {
             // MainActivity (remote notices)
             {"avvisi.visti", "noticesSeen"},
             {"avvisi.confermati", "noticesConfirmed"},
-            // HomeLock, HomeMode, StoreSetup, CarFeatures, SelfCheck, StartGuard
+            // HomeLock, HomeMode, CarFeatures, SelfCheck, StartGuard
             {"avvioSicuro", "safeStart"},
             {"disinstallazioneInCorso", "uninstallInProgress"},
             {"homePredefinita", "defaultHome"},
             {"officinaFinoA", "workshopUntil"},
             {"officinaHomePrima", "workshopHomeBefore"},
-            {"storeGestito", "storeManaged"},
             {"spiaLarghezza", "indicatorInset"},
             {"controlloFattoPer", "checkDoneFor"},
             {"homeOriginaleFinoA", "originalHomeUntil"},

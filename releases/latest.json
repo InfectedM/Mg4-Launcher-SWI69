@@ -1,6 +1,6 @@
 {
-  "version": "0.5.5",
-  "apk": "releases/MG4Launcher-SWI69-0.5.5.apk",
+  "version": "0.5.6",
+  "apk": "releases/MG4Launcher-SWI69-0.5.6.apk",
   "size": 2148073,
-  "notes": "Novo cockpit com maior contraste diurno e informação adaptada à condução, ao estacionamento e à carga. Barra inferior com até cinco atalhos. Rádio, aplicações, climatização e energia renovados. Android Auto e CarPlay no painel em sistemas compatíveis."
+  "notes": "ACC/TJA manual em andamento, com bloqueio em marcha-atrás e confirmação após um segundo. O perfil de arranque aguarda P para alterar o ACC/TJA. Integração da MG4 Store removida. A resposta do ACC/TJA ainda precisa de validação no carro."
 }

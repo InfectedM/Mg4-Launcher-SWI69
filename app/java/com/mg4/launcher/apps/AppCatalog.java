@@ -302,7 +302,13 @@ public final class AppCatalog {
         return out;
     }
 
+    // Older launchers could install a separate copy. Exclude it even from saved shortcuts.
+    public static boolean excludedPackage(String pkg) {
+        return "com.mg4.store".equals(pkg);
+    }
+
     private static boolean hidden(String pkg) {
+        if (excludedPackage(pkg)) return true;
         for (String p : HIDDEN_PREFIX) {
             if (pkg.startsWith(p)) return true;
         }
@@ -379,7 +385,7 @@ public final class AppCatalog {
     public Intent resolveLaunch(String pkg, String cls) {
         sctx = ctx.getApplicationContext();
         // 0.4.3: without a package there is nothing to open (button disabled, no crash)
-        if (empty(pkg)) return null;
+        if (empty(pkg) || excludedPackage(pkg)) return null;
         Intent mg4 = climateOverride(pkg);
         if (mg4 != null) return mg4;
         // 0.4.3: the ComponentName is created only if package and class are present (crash "class name is null" seen on the SWI133)

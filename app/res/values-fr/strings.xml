@@ -479,11 +479,6 @@
     <string name="nav_other_app" formatted="false">Autre appli…</string>
     <string name="nav_other_app_sub" formatted="false">Applis de navigation installées sur la voiture</string>
     <string name="nav_no_apps" formatted="false">Aucune appli de navigation installée à part celle de MG</string>
-    <string name="store_install" formatted="false">Installer MG4 Store</string>
-    <string name="store_install_sub" formatted="false">Le Store des applis MG4 est dans le launcher : installe-le d\'ici, ensuite il se met à jour seul</string>
-    <string name="store_installing" formatted="false">Installation du Store…</string>
-    <string name="store_installed" formatted="false">MG4 Store installé</string>
-    <string name="store_failed" formatted="false">Installation impossible</string>
     <string name="set_charge_anim" formatted="false">Animation de recharge</string>
     <string name="set_charge_anim_sub" formatted="false">Quand tu branches le câble la voiture s\'anime ; le pack de la couleur choisie se télécharge tout seul</string>
     <string name="anim_test" formatted="false">Tester l\'animation de recharge</string>
@@ -495,7 +490,7 @@
     <string name="check_lights_on">Allume les feux de position (%s s)</string>
     <string name="news_v104_1" formatted="false">Le launcher décide maintenant le thème jour/nuit et l\'applique à tout le système (Clim, applis MG, volet)</string>
     <string name="news_v104_2" formatted="false">Nouvel accueil : Carte/Médias en bas, FM/DAB sous Radio, boutons de source plus grands</string>
-    <string name="news_v104_3" formatted="false">Animation de recharge au branchement du câble, et MG4 Store inclus dans le launcher</string>
+    <string name="news_v104_3" formatted="false">Animation de recharge au branchement du câble</string>
     <string name="news_v104_4" formatted="false">Sources audio et appli de navigation au choix ; phares lus depuis la voiture ; radio plus fiable au démarrage</string>
     <string name="news_v104_5" formatted="false">Désinstallation plus sûre : l\'accueil MG d\'origine revient toujours, même si le launcher est supprimé depuis le menu Applis</string>
     <string name="news_v104_6" formatted="false">Réglages : en changeant une option, la page reste où elle était · Applis : appui long sur une appli que vous avez installée pour la désinstaller</string>
@@ -555,7 +550,9 @@
     <string name="prf_steer" formatted="false">Direction</string>
     <string name="prf_assist" formatted="false">Assistance</string>
     <string name="prf_default_name">Profil %d</string>
-    <string name="prf_pick_msg" formatted="false">S\'applique tout de suite, seulement à l\'arrêt</string>
+    <string name="acc_failed" formatted="false">Changement ACC/TJA non confirmé. Indisponible en marche arrière.</string>
+    <string name="prf_acc_only" formatted="false">ACC/TJA confirmé. Réappliquez le profil à l’arrêt pour les autres réglages.</string>
+    <string name="prf_pick_msg" formatted="false">En roulant, seul ACC/TJA change. Indisponible en marche arrière.</string>
     <string name="prf_applying" formatted="false">Application du profil…</string>
     <string name="prf_applied" formatted="false">Profil appliqué</string>
     <string name="prf_stopped" formatted="false">Le profil ne s\'applique qu\'à l\'arrêt : interrompu</string>
@@ -570,7 +567,7 @@
     <string name="prf_empty" formatted="false">Ne change rien</string>
     <string name="prf_is_start" formatted="false">Au démarrage</string>
     <string name="prf_has_phone" formatted="false">lié à un téléphone</string>
-    <string name="prf_hint" formatted="false">À la main (ici ou depuis le groupe Conduite de la barre) un profil s\'applique seulement à l\'arrêt. Tout seul (au démarrage ou quand un téléphone lié se connecte) seulement si les réglages de démarrage ci-dessus sont activés, et seulement en P. Ordre : à la main, téléphone, démarrage : un automatique ne couvre jamais un profil choisi plus haut dans le même démarrage.</string>
+    <string name="prf_hint" formatted="false">En roulant, seul ACC/TJA peut changer, sauf en marche arrière. Tout seul (au démarrage ou quand un téléphone lié se connecte) seulement si les réglages de démarrage ci-dessus sont activés, et seulement en P. Ordre : à la main, téléphone, démarrage : un automatique ne couvre jamais un profil choisi plus haut dans le même démarrage.</string>
     <string name="prf_start" formatted="false">Profil au démarrage</string>
     <string name="prf_start_sub" formatted="false">Le mode et la récupération du profil priment sur ceux du dessus. Un téléphone lié à un profil, connecté au démarrage, passe avant.</string>
     <string name="prf_back" formatted="false">Retour</string>
@@ -776,6 +773,9 @@
     <string name="news_v0411_2" formatted="false">Les réglages sont transférés automatiquement vers les nouveaux noms internes : rien n’est perdu</string>
     <string name="news_v053_1" formatted="false">Radio : les stations FM sans nom RDS peuvent être nommées (toucher le visuel ou appui long dans la liste) pour afficher leur logo</string>
     <string name="news_v053_2" formatted="false">Logos PT : Rádio Maria et noms RDS abrégés (RENASCEN, COMERCIA, OBSERVAD…)</string>
+    <string name="news_v056_1" formatted="false">ACC/TJA en roulant, sauf en marche arrière. Confirmation après une seconde.</string>
+    <string name="news_v056_2" formatted="false">Le profil de démarrage attend P pour ACC/TJA. Le Bluetooth conserve les aides à la conduite.</string>
+    <string name="news_v056_3" formatted="false">Suppression de la boutique intégrée.</string>
     <string name="news_v055_1" formatted="false">Nouveau cockpit plus contrasté de jour. Radio, applications, climatisation et énergie repensées.</string>
     <string name="news_v055_2" formatted="false">Le cockpit s’adapte à la conduite, au stationnement et à la recharge. Personnalisez jusqu’à 5 raccourcis dans la barre du bas.</string>
     <string name="news_v055_3" formatted="false">Android Auto et CarPlay dans le panneau latéral. Appuyez sur le bouton latéral pour revenir aux médias ou maintenez-le pour le plein écran.</string>

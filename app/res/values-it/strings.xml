@@ -479,11 +479,6 @@
     <string name="nav_other_app" formatted="false">Altra app…</string>
     <string name="nav_other_app_sub" formatted="false">App di navigazione installate sull\'auto</string>
     <string name="nav_no_apps" formatted="false">Nessuna app di navigazione installata oltre a quella MG</string>
-    <string name="store_install" formatted="false">Installa MG4 Store</string>
-    <string name="store_install_sub" formatted="false">Lo Store delle app MG4 è dentro il launcher: si installa da qui, poi si aggiorna da solo</string>
-    <string name="store_installing" formatted="false">Installazione dello Store…</string>
-    <string name="store_installed" formatted="false">MG4 Store installato</string>
-    <string name="store_failed" formatted="false">Installazione non riuscita</string>
     <string name="set_charge_anim" formatted="false">Animazione di ricarica</string>
     <string name="set_charge_anim_sub" formatted="false">Quando colleghi il cavo l\'auto si anima; il pacchetto del colore scelto si scarica da solo</string>
     <string name="anim_test" formatted="false">Prova animazione di ricarica</string>
@@ -495,7 +490,7 @@
     <string name="check_lights_on">Accendi le luci di posizione (%s s)</string>
     <string name="news_v104_1" formatted="false">Il tema giorno/notte ora lo decide il launcher e lo applica a tutto il sistema (Clima, app MG, tendina)</string>
     <string name="news_v104_2" formatted="false">Nuova home: Mappa/Media in basso, FM/DAB sotto Radio, pulsanti delle sorgenti più grandi</string>
-    <string name="news_v104_3" formatted="false">Animazione di ricarica quando colleghi il cavo, e MG4 Store incluso nel launcher</string>
+    <string name="news_v104_3" formatted="false">Animazione di ricarica quando colleghi il cavo</string>
     <string name="news_v104_4" formatted="false">Sorgenti audio e app di navigazione a scelta; fari letti dall\'auto; radio più affidabile all\'accensione</string>
     <string name="news_v104_5" formatted="false">Disinstalla più sicuro: la home originale MG torna sempre accesa, anche se il launcher viene tolto dal menu App</string>
     <string name="news_v104_6" formatted="false">Impostazioni: cambiando un\'opzione la pagina resta dov\'era · App: pressione lunga su un\'app installata da te per disinstallarla</string>
@@ -555,7 +550,9 @@
     <string name="prf_steer" formatted="false">Sterzo</string>
     <string name="prf_assist" formatted="false">Assistenza</string>
     <string name="prf_default_name">Profilo %d</string>
-    <string name="prf_pick_msg" formatted="false">Si applica subito, solo ad auto ferma</string>
+    <string name="acc_failed" formatted="false">Cambio ACC/TJA non confermato. Non disponibile in retromarcia.</string>
+    <string name="prf_acc_only" formatted="false">ACC/TJA confermato. Riapplica il profilo da fermo per le altre voci.</string>
+    <string name="prf_pick_msg" formatted="false">In marcia cambia solo ACC/TJA, mai in retromarcia.</string>
     <string name="prf_applying" formatted="false">Applico il profilo…</string>
     <string name="prf_applied" formatted="false">Profilo applicato</string>
     <string name="prf_stopped" formatted="false">Il profilo si applica solo ad auto ferma: fermato</string>
@@ -570,7 +567,7 @@
     <string name="prf_empty" formatted="false">Non cambia niente</string>
     <string name="prf_is_start" formatted="false">All\'avvio</string>
     <string name="prf_has_phone" formatted="false">legato a un telefono</string>
-    <string name="prf_hint" formatted="false">A mano (qui o dal gruppo Guida della barra) un profilo si applica solo ad auto ferma. Da solo (all\'avvio o quando si collega un telefono legato) solo se le impostazioni all\'avvio qui sopra sono accese, e solo in P. Ordine: a mano, telefono, avvio: uno automatico non copre mai uno scelto più in alto nello stesso avvio.</string>
+    <string name="prf_hint" formatted="false">In marcia puoi cambiare solo ACC/TJA, mai in retromarcia. Da solo (all\'avvio o quando si collega un telefono legato) solo se le impostazioni all\'avvio qui sopra sono accese, e solo in P. Ordine: a mano, telefono, avvio: uno automatico non copre mai uno scelto più in alto nello stesso avvio.</string>
     <string name="prf_start" formatted="false">Profilo all\'avvio</string>
     <string name="prf_start_sub" formatted="false">Modalità e recupero del profilo vincono su quelli qui sopra. Un telefono legato a un profilo, collegato all\'avvio, passa davanti.</string>
     <string name="prf_back" formatted="false">Indietro</string>
@@ -776,6 +773,9 @@
     <string name="news_v0411_2" formatted="false">Le impostazioni vengono trasferite automaticamente ai nuovi nomi interni: non si perde nulla</string>
     <string name="news_v053_1" formatted="false">Radio: alle stazioni FM senza nome RDS si può dare un nome (tocco sul riquadro o tocco lungo nell\'elenco) per vederne il logo</string>
     <string name="news_v053_2" formatted="false">Logo PT: Rádio Maria e nomi RDS abbreviati (RENASCEN, COMERCIA, OBSERVAD…)</string>
+    <string name="news_v056_1" formatted="false">ACC/TJA anche in marcia, mai in retromarcia. Conferma dopo un secondo.</string>
+    <string name="news_v056_2" formatted="false">Il profilo di avvio attende P per ACC/TJA. Il Bluetooth non cambia le assistenze.</string>
+    <string name="news_v056_3" formatted="false">Rimossa la gestione dello store dal launcher.</string>
     <string name="news_v055_1" formatted="false">Nuovo cockpit con maggiore contrasto di giorno. Rinnovati radio, app, clima ed energia.</string>
     <string name="news_v055_2" formatted="false">Il cockpit si adatta alla guida, al parcheggio e alla ricarica. Configura fino a 5 scorciatoie nella barra inferiore.</string>
     <string name="news_v055_3" formatted="false">Android Auto e CarPlay nel pannello laterale. Tocca il pulsante laterale per alternare con i media o tienilo premuto per lo schermo intero.</string>

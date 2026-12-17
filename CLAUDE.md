@@ -49,7 +49,6 @@ car works; rewrite in English, credit in the README, never bring their log uploa
 ```
 - Needs Java (JDK 17+), `python3`, `zip`, `unzip`, `curl`. Version comes from `version.properties`.
 - Missing `tools/android.jar` / `tools/d8.jar` / `tools/apksig.jar` are downloaded from Google and SHA-256 checked.
-- `tools/MG4Store.apk` is optional (bundled into the launcher only if present).
 - Steps: aapt2 (resources) → javac (bytecode 8) → D8 → v1+v2 signing with `keys/platform.p12`.
 
 ## Testing

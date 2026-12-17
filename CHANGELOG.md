@@ -4,6 +4,13 @@
 
 Cada entrada descreve a versão indicada. Os menus e comandos de versões antigas podem ter mudado.
 
+## 0.5.6 (fork InfectedM)
+- **ACC/TJA** pode ser alterado em andamento pelo botão ou por um perfil manual. O launcher bloqueia o comando em marcha-atrás e quando não consegue identificar a marcha. Confirma o resultado após um segundo e ignora toques repetidos durante esse intervalo.
+- **Perfis** permitem alterar apenas o ACC/TJA em andamento. Para aplicar as restantes opções, volta a selecionar o perfil com o carro parado. O ACC/TJA do perfil de arranque aguarda READY, P e velocidade inferior a 1 km/h. Uma seleção manual cancela a alteração pendente. O Bluetooth mantém as assistências.
+- **MG4 Store** removida do launcher, incluindo instalação automática, reinstalação e atalhos. Se já estiver instalada separadamente, permanece no Android.
+
+A lógica passou 34 verificações e a atualização foi testada no emulador. A resposta do ACC/TJA ainda precisa de validação no MG4.
+
 ## 0.5.5 (fork InfectedM)
 - **Cockpit** com mais contraste de dia e informação adaptada à condução, ao estacionamento e ao carregamento.
 - **Condução e conforto** na coluna lateral, com acesso às assistências e ao aquecimento dos bancos e do volante.

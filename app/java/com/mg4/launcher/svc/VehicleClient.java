@@ -85,7 +85,7 @@ public final class VehicleClient {
     private static final int K_LKA = 80031, K_OPD = 80163;
     // driving assistant (ACC/TJA) and brake pedal (0.3.8 / 0.2.5): same car properties as SWI68
     private static final int VS_SET_ACC_TJA = 152, VS_GET_ACC_TJA = 153, VS_SET_PEDAL = 156, VS_GET_PEDAL = 157;
-    private static final int K_ACC_TJA = 80153, K_PEDAL = 80157;
+    private static final int K_PEDAL = 80157;
     // phase 5 (upstream 0.5.0): Custom drive mode items on the same service (setSteeringMode / getSteeringMode,
     // setPowerTrainCustomMode / getPowerTrainCustomMode). SWI69 (A9/EH32) values: power 2 Eco, 3 Normal, 4 Sport;
     // steering 1 Comfort, 2 Normal, 3 Sport. They only count with the drive mode Custom (7).
@@ -822,7 +822,7 @@ public final class VehicleClient {
         if (v == null) return;
         try {
             int at = Rpc.callInt(v, VS, VS_GET_ACC_TJA);
-            s.accTja = held(K_ACC_TJA, at == 1 || at == 2 || at == 4 ? at : -1, now);
+            s.accTja = AccControl.next(at) != 0 ? at : -1;
             int bp = Rpc.callInt(v, VS, VS_GET_PEDAL);
             s.pedal = held(K_PEDAL, bp >= 0 && bp <= 2 ? bp : -1, now);
             int pw = Rpc.callInt(v, VS, VS_GET_POWERTRAIN), sg = Rpc.callInt(v, VS, VS_GET_STEERING);
@@ -962,26 +962,71 @@ public final class VehicleClient {
         return ok;
     }
 
-    /** Driving assistant: Off → ACC → TJA → Off, like the car settings. */
-    public boolean cycleAccTja() {
-        if (bg == null || !stopped()) return false;
-        int cur = predicted(K_ACC_TJA, last.accTja);
-        if (cur < 0) return false;
-        int next = cur == 4 ? 1 : cur == 1 ? 2 : 4;
-        hold(K_ACC_TJA, next);
-        bg.post(() -> {
+    static final AccControl ACC = new AccControl();
+    public interface AccResult { void done(boolean confirmed); }
+
+    /** The tile always shows the reported mode. Never predict an accepted change. */
+    public void cycleAccTja(AccResult result) {
+        requestAcc(AccControl.CYCLE, AccControl.Source.MANUAL, ACC.revision(), ok -> main.post(() -> result.done(ok)));
+    }
+
+    /** Shared by the button, manual profiles and a pending start profile. Callback on vehicle thread. */
+    boolean requestAcc(int mode, AccControl.Source source, long expected, AccResult result) {
+        Handler h = bg;
+        if (h == null) return false;
+        long revision = ACC.begin(source, expected);
+        if (revision < 0) return false;
+        long deadline = android.os.SystemClock.uptimeMillis() + 2000;
+        boolean queued = h.post(() -> {
+            boolean checking = false;
             try {
-                IBinder b = vs();
-                if (b == null) return;
-                Rpc.call(b, VS, VS_SET_ACC_TJA, p -> p.writeInt(next));
-                Diag.put("command.last", "assist.accTja · " + cur + " → " + next);
+                IBinder st = vs();
+                if (st == null) return;
+                int before = Rpc.callInt(st, VS, VS_GET_ACC_TJA);
+                int target = mode == AccControl.CYCLE ? AccControl.next(before) : mode;
+                if (AccControl.next(before) == 0 || AccControl.next(target) == 0) return;
+                boolean parkedOnly = source != AccControl.Source.MANUAL;
+                int ready = parkedOnly ? readReadyNow() : -1;
+                float speed = parkedOnly ? speedKmh() : Float.NaN;
+                int gear = readGearNow();
+                if (android.os.SystemClock.uptimeMillis() > deadline
+                        || !ACC.authorize(revision, source, ready, gear, speed)) {
+                    Diag.put("adas.accTja", "blocked · gear " + gear);
+                    return;
+                }
+                if (before == target) {
+                    checking = true;
+                    completeAcc(result, true);
+                    return;
+                }
+                Rpc.call(st, VS, VS_SET_ACC_TJA, p -> p.writeInt(target));
+                checking = h.postDelayed(() -> {
+                    int after = Integer.MIN_VALUE;
+                    try {
+                        after = Rpc.callInt(st, VS, VS_GET_ACC_TJA);
+                    } catch (Exception e) {
+                        forget(BIND_VS);
+                    } finally {
+                        Diag.put("adas.accTja", before + " → " + target + " · read " + after);
+                        completeAcc(result, after == target);
+                        if (after != target) poll();
+                    }
+                }, ASSIST_REREAD_MS);
             } catch (Exception e) {
                 Diag.error("adas.accTja", e.toString());
                 forget(BIND_VS);
+            } finally {
+                if (!checking) completeAcc(result, false);
             }
-            poll();
         });
-        return true;
+        if (!queued) ACC.finish();
+        return queued;
+    }
+
+    private void completeAcc(AccResult result, boolean ok) {
+        ACC.finish();
+        result.done(ok);
+        if (bg != null && ok) bg.post(this::poll);
     }
 
     /** Brake pedal: Comfort → Medium → Sport → Comfort. */
@@ -1303,7 +1348,7 @@ public final class VehicleClient {
     // ---- phase 5 (upstream 0.5.0): Custom mode items and synchronous items for the drive profiles ----------------
 
     /** Items a drive profile can set besides drive mode and regeneration (see {@link #setItemSync}). */
-    public static final int ITEM_LKA = 1, ITEM_ACC = 2, ITEM_PEDAL = 3, ITEM_POWER = 4, ITEM_STEER = 5;
+    public static final int ITEM_LKA = 1, ITEM_PEDAL = 3, ITEM_POWER = 4, ITEM_STEER = 5;
     /** Results of {@link #setItemSync}. */
     public static final int ITEM_OK = 0, ITEM_SAME = 1, ITEM_REFUSED = 2, ITEM_UNAVAILABLE = 3, ITEM_NOT_CUSTOM = 4;
 
@@ -1383,8 +1428,6 @@ public final class VehicleClient {
         switch (item) {
             case ITEM_LKA:
                 return lkaConfig == 0 ? lkaOn(Rpc.callInt(st, VS, VS_GET_LAS)) : Integer.MIN_VALUE;
-            case ITEM_ACC:
-                return Rpc.callInt(st, VS, VS_GET_ACC_TJA);
             case ITEM_PEDAL:
                 return Rpc.callInt(st, VS, VS_GET_PEDAL);
             case ITEM_POWER:
@@ -1397,7 +1440,6 @@ public final class VehicleClient {
     private static boolean itemValid(int item, int v) {
         switch (item) {
             case ITEM_LKA: return v == 0 || v == 1;
-            case ITEM_ACC: return v == 1 || v == 2 || v == 4;
             case ITEM_PEDAL: return v >= 0 && v <= 2;
             default: return customValid(item, v);
         }
@@ -1427,7 +1469,6 @@ public final class VehicleClient {
                     Rpc.call(st, VS, VS_SET_LAS, p -> p.writeInt(v));
                     break;
                 }
-                case ITEM_ACC: Rpc.call(st, VS, VS_SET_ACC_TJA, p -> p.writeInt(want)); break;
                 case ITEM_PEDAL: Rpc.call(st, VS, VS_SET_PEDAL, p -> p.writeInt(want)); break;
                 case ITEM_POWER: Rpc.call(st, VS, VS_SET_POWERTRAIN, p -> p.writeInt(want)); break;
                 default: Rpc.call(st, VS, VS_SET_STEERING, p -> p.writeInt(want)); break;
@@ -1459,7 +1500,6 @@ public final class VehicleClient {
     public static String itemName(int item) {
         switch (item) {
             case ITEM_LKA: return "LKA";
-            case ITEM_ACC: return "ACC/TJA";
             case ITEM_PEDAL: return "brake pedal";
             case ITEM_POWER: return "Custom power";
             default: return "Custom steering";

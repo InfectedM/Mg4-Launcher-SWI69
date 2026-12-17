@@ -31,7 +31,7 @@ import java.util.List;
  * connects (Bluetooth; only a hash of the address is stored, the logs say "phone of profile N"). The automatic
  * ones only with the start settings switched on (one switch for everything the launcher does by itself at a start). Precedence in one
  * start: by hand, then phone, then start: an automatic profile never covers one chosen higher up.</li>
- * <li>Only with the car stopped (speed re-read before every item); the automatic ones also only in P. If the car
+ * <li>Manual ACC/TJA can change in motion. Start ACC/TJA waits for P. Other items require a stop. If the car
  * moves the rest is skipped and the log says what was left.</li>
  * </ul>
  * Not ported from upstream: the Comfort part (battery heating, temperature: the climate at start is already in
@@ -109,6 +109,7 @@ public final class DriveProfiles {
         try {
             JSONArray a = new JSONArray();
             for (int i = 0; i < list.size() && i < MAX; i++) a.put(list.get(i).toJson());
+            VehicleClient.ACC.cancel();
             sp(c).edit().putString(K_LIST, a.toString()).apply();
             if (count != Math.min(list.size(), MAX)) lastApplied = -1;   // a profile was added or removed
             else if (lastApplied >= 0 && lastApplied < list.size()) lastName = title(list.get(lastApplied), "#" + (lastApplied + 1));
@@ -136,6 +137,7 @@ public final class DriveProfiles {
     }
 
     public static void setStartIndex(Context c, int i) {
+        VehicleClient.ACC.cancel();
         sp(c).edit().putInt(K_START, i).apply();
     }
 
@@ -259,8 +261,27 @@ public final class DriveProfiles {
 
     /** From StartProfile: a new start begins (resets the precedence). */
     static synchronized void newStart() {
+        VehicleClient.ACC.cancel();
         startLevel = 0;
         phoneDone = false;
+    }
+
+    public static void cancelStartAcc() {
+        VehicleClient.ACC.cancel();
+    }
+
+    /** Called from the normal vehicle poll. Never retain a pending change across trips. */
+    static void checkStartAcc(Context c, VehicleClient v, VehicleClient.State state) {
+        AccControl acc = VehicleClient.ACC;
+        if (state.ready == 0) {
+            acc.cancel();
+            return;
+        }
+        if (!AccControl.parked(state.ready, state.gear, state.speedKmh)) return;
+        long revision = acc.revision();
+        int mode = acc.pending(startIndex(c));
+        if (mode == 0 || !new Prefs(c).startEnabled()) return;
+        v.requestAcc(mode, AccControl.Source.START, revision, ok -> Diag.put("driveProfile.acc", ok ? "confirmed in P" : "not confirmed"));
     }
 
     /** True if a profile of higher precedence than why was already applied in this start (applySync would skip it). */
@@ -297,6 +318,7 @@ public final class DriveProfiles {
                 Diag.put(TAG, "phone of profile " + (i + 1) + " connected again · already applied in this start");
                 return;
             }
+            cancelStartAcc();
             // the phone usually connects a few seconds after READY: after the start (which waits 4 s itself)
             final int idx = i;
             new Handler(Looper.getMainLooper()).postDelayed(() -> apply(c, idx, WHY_PHONE, null), 8000);
@@ -312,11 +334,28 @@ public final class DriveProfiles {
     /** Applies a profile on its own thread; done on the main thread, if not null. */
     public static void apply(Context c, int idx, int why, Done done) {
         Context ac = c.getApplicationContext();
+        if (why == WHY_MANUAL) VehicleClient.ACC.cancel();
         EXEC.execute(() -> {
             StringBuilder log = new StringBuilder();
             String res = applySync(ac, idx, why, false, log);
             if (done != null) new Handler(Looper.getMainLooper()).post(() -> done.done(res.isEmpty(), res));
         });
+    }
+
+    /** Wait only on a profile worker. The vehicle thread handles the one-second readback. */
+    static String applyAccSync(VehicleClient v, int mode, AccControl.Source source, long revision) {
+        java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
+        boolean[] confirmed = {false};
+        if (!v.requestAcc(mode, source, revision, ok -> {
+            confirmed[0] = ok;
+            done.countDown();
+        })) return "busy";
+        try {
+            return done.await(5, java.util.concurrent.TimeUnit.SECONDS) && confirmed[0] ? "" : "acc";
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return "acc";
+        }
     }
 
     private static String whyText(int why) {
@@ -350,16 +389,37 @@ public final class DriveProfiles {
         StringBuilder sb = new StringBuilder(head);
         try {
             Profile p = list.get(idx);
+            if (why == WHY_PHONE) VehicleClient.ACC.cancel();
+            boolean accOk = true;
+            boolean manualAcc = why == WHY_MANUAL && p.acc != Prefs.KEEP;
+            if (manualAcc) {
+                String status = applyAccSync(v, p.acc, AccControl.Source.MANUAL, VehicleClient.ACC.revision());
+                if ("busy".equals(status)) return status;
+                accOk = status.isEmpty();
+                sb.append(accOk ? " · ACC/TJA confirmed" : " · ACC/TJA not confirmed");
+                if (accOk) {
+                    startLevel = why;
+                    lastApplied = idx;
+                    lastName = title(p, "#" + (idx + 1));
+                }
+            }
             String stop = notSafe(why);
             if (stop != null) {
-                sb.append(" · STOPPED: ").append(stop).append(" · nothing applied");
+                if (manualAcc) {
+                    if (!accOk) return "acc";
+                    boolean other = p.mode != Prefs.KEEP || p.regen != Prefs.KEEP || p.power != Prefs.KEEP
+                            || p.steer != Prefs.KEEP || p.pedal != Prefs.KEEP || p.lka != Prefs.KEEP;
+                    if (other) sb.append(" · other items skipped: ").append(stop);
+                    return other ? "accOnly" : "";
+                }
+                sb.append(" · STOPPED: ").append(stop).append(" · no other items applied");
                 return "moving";
             }
-            boolean allOk = true;
+            boolean allOk = accOk;
             if (!skipDriving && (p.mode != Prefs.KEEP || p.regen != Prefs.KEEP)) {
                 StringBuilder d = new StringBuilder();
                 try {
-                    allOk = StartProfile.driving(v, p.mode, p.regen, d);
+                    allOk &= StartProfile.driving(v, p.mode, p.regen, d);
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                     allOk = false;
@@ -375,7 +435,6 @@ public final class DriveProfiles {
             // security: driver assistance (LKA, ACC/TJA) is never changed just because a phone connected
             boolean byPhone = why == WHY_PHONE;
             if (p.lka != Prefs.KEEP && !byPhone) items.add(new int[]{VehicleClient.ITEM_LKA, p.lka});
-            if (p.acc != Prefs.KEEP && !byPhone) items.add(new int[]{VehicleClient.ITEM_ACC, p.acc});
             if (byPhone && (p.lka != Prefs.KEEP || p.acc != Prefs.KEEP)) sb.append(" · LKA/ACC left as they are (applied by phone)");
             for (int k = 0; k < items.size(); k++) {
                 int[] it = items.get(k);
@@ -384,7 +443,7 @@ public final class DriveProfiles {
                     StringBuilder rest = new StringBuilder();
                     for (int j = k; j < items.size(); j++) rest.append(j == k ? "" : ", ").append(VehicleClient.itemName(items.get(j)[0]));
                     sb.append(" · STOPPED: ").append(stop).append(" · left to do: ").append(rest);
-                    return "moving";
+                    return !accOk ? "acc" : manualAcc ? "accOnly" : "moving";
                 }
                 int[] r = v.setItemSync(it[0], it[1]);
                 boolean ok = r[2] == VehicleClient.ITEM_OK || r[2] == VehicleClient.ITEM_SAME;
@@ -399,7 +458,7 @@ public final class DriveProfiles {
             startLevel = Math.max(startLevel, why);
             lastApplied = idx;
             lastName = title(p, "#" + (idx + 1));
-            return allOk ? "" : "refused";
+            return !accOk ? "acc" : allOk ? "" : "refused";
         } finally {
             Diag.put(TAG, sb.toString());
             log.append(log.length() > 0 ? " · " : "").append(sb);

@@ -479,11 +479,6 @@
     <string name="nav_other_app" formatted="false">Başka uygulama…</string>
     <string name="nav_other_app_sub" formatted="false">Araçta yüklü navigasyon uygulamaları</string>
     <string name="nav_no_apps" formatted="false">MG dışında yüklü navigasyon uygulaması yok</string>
-    <string name="store_install" formatted="false">MG4 Store\'u yükle</string>
-    <string name="store_install_sub" formatted="false">MG4 uygulama mağazası başlatıcının içinde: buradan yükleyin, sonra kendini günceller</string>
-    <string name="store_installing" formatted="false">Mağaza yükleniyor…</string>
-    <string name="store_installed" formatted="false">MG4 Store yüklendi</string>
-    <string name="store_failed" formatted="false">Yükleme başarısız</string>
     <string name="set_charge_anim" formatted="false">Şarj animasyonu</string>
     <string name="set_charge_anim_sub" formatted="false">Kabloyu taktığınızda araç canlanır; seçilen rengin paketi kendiliğinden iner</string>
     <string name="anim_test" formatted="false">Şarj animasyonunu dene</string>
@@ -495,7 +490,7 @@
     <string name="check_lights_on">Park lambalarını yak (%s sn)</string>
     <string name="news_v104_1" formatted="false">Gündüz/gece temasına artık başlatıcı karar veriyor ve tüm sisteme uyguluyor (Klima, MG uygulamaları, panel)</string>
     <string name="news_v104_2" formatted="false">Yeni ana ekran: Harita/Medya altta, FM/DAB Radyo altında, daha büyük kaynak düğmeleri</string>
-    <string name="news_v104_3" formatted="false">Kablo takılınca şarj animasyonu ve başlatıcıda MG4 Store</string>
+    <string name="news_v104_3" formatted="false">Kablo takılınca şarj animasyonu</string>
     <string name="news_v104_4" formatted="false">Seçilebilir ses kaynakları ve navigasyon uygulaması; farlar araçtan okunuyor; açılışta daha güvenilir radyo</string>
     <string name="news_v104_5" formatted="false">Daha güvenli kaldırma: başlatıcı Uygulamalar menüsünden kaldırılsa bile orijinal MG ana ekranı her zaman geri gelir</string>
     <string name="news_v104_6" formatted="false">Ayarlar: bir seçeneği değiştirince sayfa olduğu yerde kalır · Uygulamalar: yüklediğiniz bir uygulamayı kaldırmak için uzun basın</string>
@@ -555,7 +550,9 @@
     <string name="prf_steer" formatted="false">Direksiyon</string>
     <string name="prf_assist" formatted="false">Yardım</string>
     <string name="prf_default_name">Profil %d</string>
-    <string name="prf_pick_msg" formatted="false">Hemen uygulanır, yalnızca araç dururken</string>
+    <string name="acc_failed" formatted="false">ACC/TJA değişikliği doğrulanmadı. Geri viteste kullanılamaz.</string>
+    <string name="prf_acc_only" formatted="false">ACC/TJA doğrulandı. Diğer ayarlar için durunca profili tekrar uygulayın.</string>
+    <string name="prf_pick_msg" formatted="false">Hareket halinde yalnızca ACC/TJA değişir. Geri viteste kullanılamaz.</string>
     <string name="prf_applying" formatted="false">Profil uygulanıyor…</string>
     <string name="prf_applied" formatted="false">Profil uygulandı</string>
     <string name="prf_stopped" formatted="false">Profil yalnızca araç dururken uygulanır: durduruldu</string>
@@ -570,7 +567,7 @@
     <string name="prf_empty" formatted="false">Hiçbir şeyi değiştirmez</string>
     <string name="prf_is_start" formatted="false">Başlangıçta</string>
     <string name="prf_has_phone" formatted="false">bir telefona bağlı</string>
-    <string name="prf_hint" formatted="false">Elle (burada veya çubuktaki Sürüş grubundan) bir profil yalnızca araç dururken uygulanır. Kendiliğinden (başlangıçta veya bağlı bir telefon bağlandığında) yalnızca yukarıdaki başlangıç ayarları açıksa ve yalnızca P\'de. Sıra: elle, telefon, başlangıç: otomatik olan aynı başlangıçta daha üstte seçileni asla örtmez.</string>
+    <string name="prf_hint" formatted="false">Hareket halinde yalnızca ACC/TJA değiştirilebilir. Geri viteste kullanılamaz. Kendiliğinden (başlangıçta veya bağlı bir telefon bağlandığında) yalnızca yukarıdaki başlangıç ayarları açıksa ve yalnızca P\'de. Sıra: elle, telefon, başlangıç: otomatik olan aynı başlangıçta daha üstte seçileni asla örtmez.</string>
     <string name="prf_start" formatted="false">Başlangıç profili</string>
     <string name="prf_start_sub" formatted="false">Profilin sürüş modu ve rejenerasyonu yukarıdakilerin önüne geçer. Başlangıçta bağlı, bir profile bağlı telefon önceliklidir.</string>
     <string name="prf_back" formatted="false">Geri</string>
@@ -776,6 +773,9 @@
     <string name="news_v0411_2" formatted="false">Ayarlar yeni dahili adlara otomatik olarak aktarılır: hiçbir şey kaybolmaz</string>
     <string name="news_v053_1" formatted="false">Radyo: RDS adı olmayan FM istasyonlarına ad verilebilir (görsele dokun veya listede uzun bas), böylece logoları görünür</string>
     <string name="news_v053_2" formatted="false">PT logoları: Rádio Maria ve kısa RDS adları (RENASCEN, COMERCIA, OBSERVAD…)</string>
+    <string name="news_v056_1" formatted="false">Geri vites dışında hareket halinde ACC/TJA değiştirilebilir. Bir saniye sonra doğrulanır.</string>
+    <string name="news_v056_2" formatted="false">Başlangıç profili ACC/TJA için P konumunu bekler. Bluetooth sürüş desteklerini değiştirmez.</string>
+    <string name="news_v056_3" formatted="false">Mağaza entegrasyonu kaldırıldı.</string>
     <string name="news_v055_1" formatted="false">Gündüz daha yüksek kontrastlı yeni kokpit. Radyo, uygulama, klima ve enerji ekranları yenilendi.</string>
     <string name="news_v055_2" formatted="false">Kokpit sürüşe, park ve şarj durumuna uyum sağlar. Alt çubukta en fazla 5 kısayolu özelleştirin.</string>
     <string name="news_v055_3" formatted="false">Yan panelde Android Auto ve CarPlay. Medyaya geçmek için yan düğmeye dokunun, tam ekran için basılı tutun.</string>
