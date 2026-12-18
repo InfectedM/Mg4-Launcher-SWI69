@@ -5,6 +5,7 @@
 Cada entrada descreve a versão indicada. Os menus e comandos de versões antigas podem ter mudado.
 
 ## 0.5.7 (fork InfectedM)
+- **Multimédia no Android Auto e Bluetooth** com capa maior, fundo adaptado à capa, transição suave, artista e título separados e controlos centrados. A barra permite mudar de posição se a sessão aceitar o comando. Sem capa, aparece um disco de vinil.
 - **Cockpit panorâmico** com luz e meteorologia dinâmicas, mais espaço para o carro e pressões alinhadas com as rodas.
 - **Regeneração** com fluxo turquesa das rodas para a bateria. A intensidade acompanha a potência instantânea. A imagem também mostra os faróis de nevoeiro e a ficha quando o cabo está ligado em P e a animação de carga está oculta.
 - **Navegação** acima do carro com distância, próxima rua e hora de chegada, conforme os dados disponíveis.

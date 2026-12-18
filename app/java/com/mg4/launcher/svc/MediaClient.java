@@ -140,6 +140,15 @@ public final class MediaClient {
         public boolean playing;
         public String title = "";
         public String subtitle = "";
+        public String artist = "";
+        private MediaController seekSession;
+
+        public boolean canSeek() { return seekSession != null && durationMs > 0; }
+
+        public boolean sameTrack(State other) {
+            return other != null && source == other.source && seekSession == other.seekSession
+                    && durationMs == other.durationMs && title.equals(other.title) && subtitle.equals(other.subtitle);
+        }
         public long positionMs = -1, durationMs = -1;
         public int radioBand = BAND_FM;
         public String radioFreq = "";      // e.g. "101,5"
@@ -1197,7 +1206,8 @@ public final class MediaClient {
             PlaybackState ps = c.getPlaybackState();
             if (m != null) {
                 s.title = nz(m.getString(MediaMetadata.METADATA_KEY_TITLE));
-                s.subtitle = join(m.getString(MediaMetadata.METADATA_KEY_ARTIST), m.getString(MediaMetadata.METADATA_KEY_ALBUM));
+                s.artist = nz(m.getString(MediaMetadata.METADATA_KEY_ARTIST));
+                s.subtitle = join(s.artist, m.getString(MediaMetadata.METADATA_KEY_ALBUM));
                 s.durationMs = m.getLong(MediaMetadata.METADATA_KEY_DURATION);
                 Bitmap art = m.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART);
                 if (art == null) art = m.getBitmap(MediaMetadata.METADATA_KEY_ART);
@@ -1212,11 +1222,16 @@ public final class MediaClient {
             }
             if (ps != null) {
                 s.playing = ps.getState() == PlaybackState.STATE_PLAYING;
-                long pos = ps.getPosition();
-                if (s.playing && ps.getLastPositionUpdateTime() > 0) {
-                    pos += (long) ((SystemClock.elapsedRealtime() - ps.getLastPositionUpdateTime()) * ps.getPlaybackSpeed());
+                if (src == SRC_BT || src == SRC_AAUTO) {
+                    s.positionMs = position(ps, s.durationMs);
+                    if (supportsSeek(ps)) s.seekSession = c;
+                } else {
+                    long pos = ps.getPosition();
+                    if (s.playing && ps.getLastPositionUpdateTime() > 0) {
+                        pos += (long) ((SystemClock.elapsedRealtime() - ps.getLastPositionUpdateTime()) * ps.getPlaybackSpeed());
+                    }
+                    s.positionMs = pos >= 0 ? Math.min(pos, s.durationMs > 0 ? s.durationMs : pos) : -1;
                 }
-                s.positionMs = pos >= 0 ? Math.min(pos, s.durationMs > 0 ? s.durationMs : pos) : -1;
                 Diag.put("media." + b.name + ".state", ps.getState());
             }
         } else if (b != null) {
@@ -1242,12 +1257,26 @@ public final class MediaClient {
                     MediaMetadata m = allgoWatch.meta();
                     if (m != null) {
                         s.title = nz(m.getString(MediaMetadata.METADATA_KEY_TITLE));
-                        s.subtitle = join(m.getString(MediaMetadata.METADATA_KEY_ARTIST), m.getString(MediaMetadata.METADATA_KEY_ALBUM));
+                        s.artist = nz(m.getString(MediaMetadata.METADATA_KEY_ARTIST));
+                        s.subtitle = join(s.artist, m.getString(MediaMetadata.METADATA_KEY_ALBUM));
                         if (s.durationMs <= 0) s.durationMs = m.getLong(MediaMetadata.METADATA_KEY_DURATION);
                         if (s.art == null) {
                             Bitmap a = m.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART);
                             s.art = a != null ? a : m.getBitmap(MediaMetadata.METADATA_KEY_ART);
                         }
+                    }
+                }
+                if (src == SRC_AAUTO && allgoWatch.controller != null && (s.artist.isEmpty() || s.art == null
+                        || s.durationMs <= 0 || s.positionMs < 0 || s.seekSession == null)) {
+                    MediaMetadata fallback = allgoWatch.meta();
+                    if (fallback != null && !s.title.isEmpty() && s.title.equals(nz(fallback.getString(MediaMetadata.METADATA_KEY_TITLE)))) {
+                        if (s.artist.isEmpty()) s.artist = nz(fallback.getString(MediaMetadata.METADATA_KEY_ARTIST));
+                        if (s.durationMs <= 0) s.durationMs = fallback.getLong(MediaMetadata.METADATA_KEY_DURATION);
+                        if (s.art == null) s.art = fallback.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART);
+                        if (s.art == null) s.art = fallback.getBitmap(MediaMetadata.METADATA_KEY_ART);
+                        PlaybackState other = allgoWatch.controller.getPlaybackState();
+                        if (other != null && s.positionMs < 0) s.positionMs = position(other, s.durationMs);
+                        if (s.seekSession == null && supportsSeek(other)) s.seekSession = allgoWatch.controller;
                     }
                 }
                 if (s.title.isEmpty()) s.title = src == SRC_CARPLAY ? "CarPlay" : "Android Auto";
@@ -3360,6 +3389,27 @@ public final class MediaClient {
     }
 
     // ---- play / pause / skip -------------------------------------------------------------------
+
+    private static boolean supportsSeek(PlaybackState ps) {
+        return ps != null && (ps.getActions() & PlaybackState.ACTION_SEEK_TO) != 0;
+    }
+
+    /** Dispatch once on release, only to the same track and session that accepted the gesture. */
+    public void seekTo(State track, long ms) {
+        if (track == null || !track.canSeek()) return;
+        post(() -> {
+            if (!track.sameTrack(last)) return;
+            MediaController c = track.seekSession;
+            if (c != browserFor(track.source).controller && c != allgoWatch.controller) return;
+            try {
+                if (!supportsSeek(c.getPlaybackState())) return;
+                c.getTransportControls().seekTo(Math.max(0, Math.min(ms, track.durationMs)));
+                bg.postDelayed(this::poll, 250);
+            } catch (RuntimeException e) {
+                Diag.error("media.seek", e.getClass().getSimpleName());
+            }
+        });
+    }
 
     public void playPause() {
         if (last.source == SRC_RADIO) markRadioByUser();

@@ -150,7 +150,9 @@ public final class HomeView extends LinearLayout {
     private View favScroll;
     private String favSignature = "";
     private Bars.Progress mProgress;
-    private ImageView playIcon, miniPlayIcon;
+    private ImageView playIcon, miniPlayIcon, phonePlayIcon;
+    private PhonePlayer phonePlayer;
+    private View standardPlayer;
     private TextView[] bandChips;
     // 1.0.2 (issue #25): FM/DAB band as a Radio sub-option, right below the sources row
     private LinearLayout bandBox, mediaCol;
@@ -418,6 +420,7 @@ public final class HomeView extends LinearLayout {
             chargeMetrics.setVisibility(cockpitMode == ContextMode.CHARGE ? VISIBLE : GONE);
             rangeTv.setTextColor(cockpitMode == ContextMode.DRIVE ? t.accent : t.text);
             mTitle.setTextColor(cockpitMode == ContextMode.DRIVE ? t.accent : t.day ? t.text : 0xFFF2F7FC);
+            phonePlayer.setTitleColor(mTitle.getCurrentTextColor());
             updateNavButton();
         }
         if (cockpitMode != ContextMode.CHARGE) return;
@@ -1831,6 +1834,24 @@ public final class HomeView extends LinearLayout {
 
     // ---- media -------------------------------------------------------------------------------
 
+    private LinearLayout transport(Context c, boolean phone) {
+        // Transport controls
+        LinearLayout ctr = Ui.row(c);
+        ctr.setGravity(phone ? Gravity.CENTER : Gravity.CENTER_VERTICAL);
+        // 1.0.4: in "Molto grande" these keys stay as large as in "Grande": there is no vertical room for more
+        // (before, the play key was clipped at the top and bottom)
+        float cf = Math.min(Ui.K, 1.15f) / Ui.K;
+        int prevSz = Math.round(64 * cf), playSz = Math.round(84 * cf);
+        ctr.addView(Ui.iconButton(c, t, R.drawable.ic_prev, t.text, t.chip, prevSz, Math.round(28 * cf), 32 * cf, L.s(R.string.previous), v -> media.skip(false)));
+        FrameLayout play = Ui.iconButton(c, t, R.drawable.ic_pause, t.day ? t.onAccent : 0xFF12263C, t.day ? t.accent : 0xFF99E4EF, playSz, Math.round(36 * cf), 42 * cf, L.s(R.string.play_pause), v -> media.playPause());
+        if (phone) phonePlayIcon = (ImageView) play.getChildAt(0);
+        else playIcon = (ImageView) play.getChildAt(0);
+        int gap = dp(Ui.K > 1 ? 14 : 20);
+        ctr.addView(play, Ui.margins(Ui.lp(tp(playSz), tp(playSz)), gap, 0, gap, 0));
+        ctr.addView(Ui.iconButton(c, t, R.drawable.ic_next, t.text, t.chip, prevSz, Math.round(28 * cf), 32 * cf, L.s(R.string.next), v -> media.skip(true)));
+        return ctr;
+    }
+
     private View buildMediaPanel(Context c) {
         LinearLayout col = Ui.column(c);
         col.setPadding(dp(28), dp(20), dp(20), dp(20));
@@ -1859,6 +1880,10 @@ public final class HomeView extends LinearLayout {
         android.graphics.drawable.GradientDrawable sleeve = t.mediaBackground();
         sleeve.setCornerRadius(dp(18));
         main.setBackground(sleeve);
+        standardPlayer = main;
+        phonePlayer = new PhonePlayer(c, t, media, transport(c, true), v -> openCurrentSourceApp());
+        phonePlayer.setVisibility(GONE);
+        mediaBody.addView(phonePlayer, Ui.margins(Ui.lpWeight(-1, 0, 1), 0, dp(6), 0, 0));
         main.setPadding(dp(18), 0, dp(12), 0);
         mediaBody.addView(main, Ui.margins(Ui.lpWeight(-1, 0, 1), 0, dp(6), 0, 0));
 
@@ -1918,19 +1943,7 @@ public final class HomeView extends LinearLayout {
         progressRow.addView(times, Ui.margins(new LayoutParams(-1, -2), 0, dp(8), 0, 0));
         info.addView(progressRow, Ui.margins(new LayoutParams(-1, -2), 0, dp(16), 0, 0));
 
-        // Transport controls
-        LinearLayout ctr = Ui.row(c);
-        ctr.setGravity(Gravity.CENTER_VERTICAL);
-        // 1.0.4: in "Molto grande" these keys stay as large as in "Grande": there is no vertical room for more
-        // (before, the play key was clipped at the top and bottom)
-        float cf = Math.min(Ui.K, 1.15f) / Ui.K;
-        int prevSz = Math.round(64 * cf), playSz = Math.round(84 * cf);
-        ctr.addView(Ui.iconButton(c, t, R.drawable.ic_prev, t.text, t.chip, prevSz, Math.round(28 * cf), 32 * cf, L.s(R.string.previous), v -> media.skip(false)));
-        FrameLayout play = Ui.iconButton(c, t, R.drawable.ic_pause, t.day ? t.onAccent : 0xFF12263C, t.day ? t.accent : 0xFF99E4EF, playSz, Math.round(36 * cf), 42 * cf, L.s(R.string.play_pause), v -> media.playPause());
-        playIcon = (ImageView) play.getChildAt(0);
-        int gap = dp(Ui.K > 1 ? 14 : 20);
-        ctr.addView(play, Ui.margins(Ui.lp(tp(playSz), tp(playSz)), gap, 0, gap, 0));
-        ctr.addView(Ui.iconButton(c, t, R.drawable.ic_next, t.text, t.chip, prevSz, Math.round(28 * cf), 32 * cf, L.s(R.string.next), v -> media.skip(true)));
+        LinearLayout ctr = transport(c, false);
         bandRow = Ui.row(c);
         bandRow.setBackground(Ui.round(t.chip, dp(18)));
         bandRow.setPadding(dp(6), dp(6), dp(6), dp(6));
@@ -2219,13 +2232,7 @@ public final class HomeView extends LinearLayout {
         }
     }
 
-    public void onMedia(MediaClient.State m) {
-        boolean radio = m.source == MediaClient.SRC_RADIO;
-        art.setClickable(m.source != MediaClient.SRC_AAUTO);
-        art.setContentDescription(art.isClickable() ? L.s(R.string.open_source_app) : null);
-        appLabel = m.appLabel;
-        if (side != null) side.onMedia(m, sourceLabel(m.source), sourceIcon(m.source));
-        showSources(m);
+    private void bindStandardPlayer(MediaClient.State m, boolean radio) {
         mTitle.setText(m.title);
         mSub.setText(m.subtitle);
         // 1.0.4: empty row, or radio with large controls (the band is already in the frequency box) = no space
@@ -2268,15 +2275,6 @@ public final class HomeView extends LinearLayout {
         } else {
             mMeta.setText(sourceLabel(m.source).toUpperCase(L.locale()));
         }
-        // FM/DAB is available only in the radio workspace.
-        if ((bandBox.getVisibility() == VISIBLE) != radio) {
-            bandBox.setVisibility(radio ? VISIBLE : GONE);
-            ((LayoutParams) mediaBody.getLayoutParams()).topMargin = dp(radio ? 2 : 12);
-            mediaBody.requestLayout();
-        }
-        // with little vertical space (large controls or large bar) the "FM · 101,5 MHz" row makes room for the band
-        mMeta.setVisibility(radio && (big || Ui.K > 1.05f) ? GONE : VISIBLE);
-        favScroll.setVisibility(radio && !m.favorites.isEmpty() ? VISIBLE : GONE);
         boolean hasProgress = !radio && m.durationMs > 0;
         progressRow.setVisibility(hasProgress ? VISIBLE : GONE);
         if (hasProgress) {
@@ -2286,6 +2284,34 @@ public final class HomeView extends LinearLayout {
             mDur.setText(time(m.durationMs));
         }
         playIcon.setImageResource(m.playing ? R.drawable.ic_pause : R.drawable.ic_play);
+    }
+
+    public void onMedia(MediaClient.State m) {
+        boolean radio = m.source == MediaClient.SRC_RADIO;
+        art.setClickable(m.source != MediaClient.SRC_AAUTO);
+        art.setContentDescription(art.isClickable() ? L.s(R.string.open_source_app) : null);
+        appLabel = m.appLabel;
+        if (side != null) side.onMedia(m, sourceLabel(m.source), sourceIcon(m.source));
+        showSources(m);
+        boolean phoneMusic = m.source == MediaClient.SRC_AAUTO || m.source == MediaClient.SRC_BT;
+        standardPlayer.setVisibility(phoneMusic ? GONE : VISIBLE);
+        phonePlayer.setVisibility(phoneMusic ? VISIBLE : GONE);
+        if (phoneMusic) {
+            phonePlayer.bind(m, sourceLabel(m.source));
+            phonePlayIcon.setImageResource(m.playing ? R.drawable.ic_pause : R.drawable.ic_play);
+        } else {
+            phonePlayer.clear();
+            bindStandardPlayer(m, radio);
+        }
+        // FM/DAB is available only in the radio workspace.
+        if ((bandBox.getVisibility() == VISIBLE) != radio) {
+            bandBox.setVisibility(radio ? VISIBLE : GONE);
+            ((LayoutParams) mediaBody.getLayoutParams()).topMargin = dp(radio ? 2 : 12);
+            mediaBody.requestLayout();
+        }
+        // with little vertical space (large controls or large bar) the "FM · 101,5 MHz" row makes room for the band
+        mMeta.setVisibility(radio && (big || Ui.K > 1.05f) ? GONE : VISIBLE);
+        favScroll.setVisibility(radio && !m.favorites.isEmpty() ? VISIBLE : GONE);
         miniPlayIcon.setImageResource(m.playing ? R.drawable.ic_pause : R.drawable.ic_play);
         miniTitle.setText(m.title);
         miniSub.setText(sourceLabel(m.source) + (m.subtitle.isEmpty() ? "" : " · " + m.subtitle));
@@ -2549,7 +2575,7 @@ public final class HomeView extends LinearLayout {
                 + " · " + (d != null ? "original icon of " + pkg : "generic icon (" + pkg + " has no icon)"));
     }
 
-    private static String time(long ms) {
+    static String time(long ms) {
         long s = ms / 1000;
         return (s / 60) + ":" + String.format(L.locale(), "%02d", s % 60);
     }

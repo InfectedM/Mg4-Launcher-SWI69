@@ -40,6 +40,8 @@ Se a resposta vier vazia ou indicar outro prefixo, confirma o firmware antes de 
 
 Faz a instalação com o carro estacionado. **Se já usas este fork**, começa por [procurar atualizações](#atualizações). Para uma primeira instalação, transfere o ficheiro `MG4Launcher-SWI69-0.5.7.apk` da [release 0.5.7](https://github.com/InfectedM/Mg4-Launcher-SWI69/releases/tag/v0.5.7).
 
+Se já tens a primeira edição da 0.5.7, instala o novo APK manualmente por cima da instalação atual, com o carro estacionado. O número da versão mantém-se e o atualizador pode não propor esta revisão.
+
 ### Por pen USB
 
 1. Copia o APK para uma pen FAT32 ou exFAT e liga-a ao carro.
@@ -71,7 +73,7 @@ O atualizador consulta [`releases/latest.json`](releases/latest.json) na `main` 
 Para conferir o ficheiro da 0.5.7 num computador, executa `sha256sum MG4Launcher-SWI69-0.5.7.apk`. O [APK no repositório](releases/MG4Launcher-SWI69-0.5.7.apk) e o da release têm o mesmo SHA-256.
 
 ```text
-b7bb5276e0a3425d076becd42a68163fe5e4cbfb6907cfc79a4293f85aebc18a
+8937a30217ab7698899886795943d0ad09405644d4f290e35ba5f19550263321
 ```
 
 ## Cockpit
@@ -149,6 +151,12 @@ A substituição da app original depende do serviço de acessibilidade `ClimateG
 A animação de carga usa um pacote da cor escolhida em **Definições → Carro**. A informação de carga continua disponível sem a animação.
 
 ## Rádio e multimédia
+
+| Android Auto com capa | Bluetooth sem capa |
+|---|---|
+| ![Leitor diurno com capa e barra interativa](screenshots/0.5.7/android-auto-media.png) | ![Leitor noturno com disco de vinil](screenshots/0.5.7/bluetooth.png) |
+
+O leitor mostra a fonte, o artista e até duas linhas para o título. Quando o telemóvel envia a duração, podes acompanhar o progresso da música. Se a barra tiver um cursor, toca ou arrasta para mudar de posição. As capturas usam sessões simuladas.
 
 ![Rádio em modo noturno com sintonia FM, lista de estações e favoritas](screenshots/0.5.5/radio.png)
 
