@@ -24,3 +24,4 @@ tools/*.apk
 *.pass
 *.key
 *.key.pem
+/build-lab/

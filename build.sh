@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds MG4 Launcher (SWI69) without Gradle: aapt2 -> javac -> D8 -> signing (v1+v2).
-# Usage: ./build.sh            (version from version.properties)
+# Usage: ./build.sh [--lab]
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
@@ -8,7 +8,17 @@ T="$ROOT/tools"
 APP="$ROOT/app"
 OUT="$ROOT/build"
 ANDROID_JAR="$T/android.jar"
-KEY_ALIAS=platform
+source "$ROOT/version.properties"   # VERSION_CODE, VERSION_NAME
+case "${1:-}" in
+  "") KEY_ALIAS=platform
+      OUT_NAME="MG4Launcher-$VERSION_NAME.apk" ;;
+  --lab) KEY_ALIAS=infectedm
+         APP="$ROOT/lab"
+         OUT="$ROOT/build-lab"
+         VERSION_NAME="$VERSION_NAME-lab"
+         OUT_NAME="MG4Launcher-$VERSION_NAME.apk" ;;
+  *) echo "Usage: ./build.sh [--lab]" >&2; exit 2 ;;
+esac
 SIGNING_DIR="$HOME/.mg4-signing"
 KEYSTORE="$SIGNING_DIR/$KEY_ALIAS.p12"
 PASSWORD_FILE="$SIGNING_DIR/$KEY_ALIAS.pass"
@@ -16,9 +26,6 @@ if [[ ! -r "$KEYSTORE" || ! -r "$PASSWORD_FILE" ]]; then
   echo "Missing local signing files for $KEY_ALIAS in $SIGNING_DIR" >&2
   exit 1
 fi
-
-source "$ROOT/version.properties"   # VERSION_CODE, VERSION_NAME
-OUT_NAME="MG4Launcher-$VERSION_NAME.apk"
 
 # --- external tools (excluded from git): if missing, download them from the official Google sources ---
 # Pinned versions with verified SHA-256 hashes. D8 8.5.35 is the version used for the APKs already published.
@@ -96,8 +103,16 @@ RENAME=()
 ASSETS=()
 if [ -d "$APP/assets" ]; then ASSETS=(-A "$APP/assets"); fi
 
+if [[ "$KEY_ALIAS" == infectedm ]]; then
+  python3 "$T/i18n_lab.py" "$OUT/lab-res"
+  ASSETS=()
+  cp -r "$APP/res/." "$OUT/lab-res/"
+  RES="$OUT/lab-res"
+else
+  RES="$APP/res"
+fi
 echo "==> resources (aapt2)"
-"$T/aapt2" compile --dir "$APP/res" -o "$OUT/res/compiled.zip"
+"$T/aapt2" compile --dir "$RES" -o "$OUT/res/compiled.zip"
 "$T/aapt2" link \
   -I "$ANDROID_JAR" \
   --manifest "$MANIFEST" "${RENAME[@]}" "${ASSETS[@]}" \
