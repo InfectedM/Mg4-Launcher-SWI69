@@ -154,7 +154,7 @@
     <string name="done" formatted="false">Fertig</string>
     <string name="edit_desc" formatted="false">Wähle, welche installierten Apps angezeigt werden</string>
     <string name="section_car" formatted="false">FAHRZEUG</string>
-    <string name="section_mine" formatted="false">VON DIR INSTALLIERT</string>
+    <string name="section_mine" formatted="false">WEITERE APPS</string>
     <string name="edit_note" formatted="false">tippen zum Ein- oder Ausblenden</string>
     <string name="app_vehicle" formatted="false">Fahrzeug</string>
     <string name="app_energy" formatted="false">Energie</string>

@@ -154,7 +154,7 @@
     <string name="done" formatted="false">Done</string>
     <string name="edit_desc" formatted="false">Choose which installed apps to show</string>
     <string name="section_car" formatted="false">CAR</string>
-    <string name="section_mine" formatted="false">INSTALLED BY YOU</string>
+    <string name="section_mine" formatted="false">OTHER APPS</string>
     <string name="edit_note" formatted="false">tap to show or hide</string>
     <string name="app_vehicle" formatted="false">Vehicle</string>
     <string name="app_energy" formatted="false">Energy</string>

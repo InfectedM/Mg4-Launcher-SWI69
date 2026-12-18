@@ -5,6 +5,7 @@
 Cada entrada descreve a versão indicada. Os menus e comandos de versões antigas podem ter mudado.
 
 ## 0.5.7 (fork InfectedM)
+- **Gaveta de aplicações** com a secção «Outras aplicações» no lugar de «Instaladas por si». Os atalhos «ACTUALIZAR», «Gerenciador de arquivos» e «Task Manager» ficam ocultos pelo nome, sem desinstalar aplicações.
 - **Multimédia no Android Auto e Bluetooth** com capa maior, fundo adaptado à capa, transição suave, artista e título separados e controlos centrados. A barra permite mudar de posição se a sessão aceitar o comando. Sem capa, aparece um disco de vinil.
 - **Cockpit panorâmico** com luz e meteorologia dinâmicas, mais espaço para o carro e pressões alinhadas com as rodas.
 - **Regeneração** com fluxo turquesa das rodas para a bateria. A intensidade acompanha a potência instantânea. A imagem também mostra os faróis de nevoeiro e a ficha quando o cabo está ligado em P e a animação de carga está oculta.

@@ -155,7 +155,7 @@ PL = {
     "done": "Gotowe",
     "edit_desc": "Wybierz, które zainstalowane aplikacje pokazać",
     "section_car": "SAMOCHÓD",
-    "section_mine": "ZAINSTALOWANE PRZEZ CIEBIE",
+    "section_mine": "INNE APLIKACJE",
     "edit_note": "dotknij, aby pokazać lub ukryć",
     "app_vehicle": "Pojazd",
     "app_energy": "Energia",

@@ -22,7 +22,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
-/** Grid of all apps: "Auto" section (drawn icons) and "Installate da te" section (icons redrawn automatically). */
+/** Car shortcuts and other launcher activities reported by Android. */
 public final class AppsView extends LinearLayout {
     private final int columns;
 
@@ -130,6 +130,7 @@ public final class AppsView extends LinearLayout {
         List<AppCatalog.App> all = catalog.userApps();
         List<AppCatalog.App> mine = new ArrayList<>();
         for (AppCatalog.App a : all) {
+            if (skipDrawerShortcut(a.label)) continue;
             if (editing || !hidden.contains(key(a))) mine.add(a);
         }
         if (!mine.isEmpty()) {
@@ -137,6 +138,21 @@ public final class AppsView extends LinearLayout {
             List<View> mineTiles = new ArrayList<>();
             for (AppCatalog.App a : mine) mineTiles.add(tile(c, a, hidden, false));
             addGrid(c, mineTiles);
+        }
+    }
+
+    // Filter exact activity labels only in the drawer, leaving other app pickers unchanged.
+    private static boolean skipDrawerShortcut(String label) {
+        switch (label.trim().toLowerCase(java.util.Locale.ROOT)) {
+            case "actualizar":
+            case "atualizar":
+            case "gerenciador de arquivos":
+            case "gerenciador de arquivos +":
+            case "gerenciador de arquivos+":
+            case "task manager":
+                return true;
+            default:
+                return false;
         }
     }
 

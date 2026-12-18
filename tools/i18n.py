@@ -172,7 +172,7 @@ S = {
     "done": ("Fine", "Done", "Listo", "Fertig", "Concluído", "Terminé", "Bitti"),
     "edit_desc": ("Scegli quali app installate mostrare", "Choose which installed apps to show", "Elige qué apps instaladas mostrar", "Wähle, welche installierten Apps angezeigt werden", "Escolha que apps instaladas mostrar", "Choisissez les applis installées à afficher", "Gösterilecek yüklü uygulamaları seçin"),
     "section_car": ("AUTO", "CAR", "COCHE", "FAHRZEUG", "CARRO", "VÉHICULE", "ARAÇ"),
-    "section_mine": ("INSTALLATE DA TE", "INSTALLED BY YOU", "INSTALADAS POR TI", "VON DIR INSTALLIERT", "INSTALADAS POR SI", "INSTALLÉES PAR VOUS", "SİZİN YÜKLEDİKLERİNİZ"),
+    "section_mine": ("ALTRE APP", "OTHER APPS", "OTRAS APLICACIONES", "WEITERE APPS", "OUTRAS APLICAÇÕES", "AUTRES APPLICATIONS", "DİĞER UYGULAMALAR"),
     "edit_note": ("tocca per mostrare o nascondere", "tap to show or hide", "toca para mostrar u ocultar", "tippen zum Ein- oder Ausblenden", "toque para mostrar ou ocultar", "touchez pour afficher ou masquer", "göstermek veya gizlemek için dokunun"),
     "app_vehicle": ("Veicolo", "Vehicle", "Vehículo", "Fahrzeug", "Veículo", "Véhicule", "Araç"),
     "app_energy": ("Energia", "Energy", "Energía", "Energie", "Energia", "Énergie", "Enerji"),

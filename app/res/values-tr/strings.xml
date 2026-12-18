@@ -154,7 +154,7 @@
     <string name="done" formatted="false">Bitti</string>
     <string name="edit_desc" formatted="false">Gösterilecek yüklü uygulamaları seçin</string>
     <string name="section_car" formatted="false">ARAÇ</string>
-    <string name="section_mine" formatted="false">SİZİN YÜKLEDİKLERİNİZ</string>
+    <string name="section_mine" formatted="false">DİĞER UYGULAMALAR</string>
     <string name="edit_note" formatted="false">göstermek veya gizlemek için dokunun</string>
     <string name="app_vehicle" formatted="false">Araç</string>
     <string name="app_energy" formatted="false">Enerji</string>

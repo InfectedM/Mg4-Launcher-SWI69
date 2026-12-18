@@ -40,7 +40,7 @@ Se a resposta vier vazia ou indicar outro prefixo, confirma o firmware antes de 
 
 Faz a instalação com o carro estacionado. **Se já usas este fork**, começa por [procurar atualizações](#atualizações). Para uma primeira instalação, transfere o ficheiro `MG4Launcher-SWI69-0.5.7.apk` da [release 0.5.7](https://github.com/InfectedM/Mg4-Launcher-SWI69/releases/tag/v0.5.7).
 
-Se já tens a primeira edição da 0.5.7, instala o novo APK manualmente por cima da instalação atual, com o carro estacionado. O número da versão mantém-se e o atualizador pode não propor esta revisão.
+Se já tens uma edição anterior da 0.5.7, instala o novo APK manualmente por cima da instalação atual, com o carro estacionado. O número da versão mantém-se e o atualizador pode não propor esta revisão.
 
 ### Por pen USB
 
@@ -73,7 +73,7 @@ O atualizador consulta [`releases/latest.json`](releases/latest.json) na `main` 
 Para conferir o ficheiro da 0.5.7 num computador, executa `sha256sum MG4Launcher-SWI69-0.5.7.apk`. O [APK no repositório](releases/MG4Launcher-SWI69-0.5.7.apk) e o da release têm o mesmo SHA-256.
 
 ```text
-8937a30217ab7698899886795943d0ad09405644d4f290e35ba5f19550263321
+6ee35717da2626ae3a81cdd9fedf8028d5ff9e245be50b825b0729d4cd895e4b
 ```
 
 ## Cockpit
@@ -122,7 +122,7 @@ Para escolher os comandos visíveis, abre **Definições → Barra e botões →
 
 Podes misturar aplicações instaladas com atalhos para Telefone, Rádio, câmara 360°, Energia, Apps, definições e projeção. O atalho da projeção só aparece com o telemóvel ligado. O espaço do minileitor também pode mostrar contactos favoritos ou aplicações. A disponibilidade desse espaço depende do tamanho e do agrupamento dos comandos.
 
-Na gaveta, usa **Editar** para escolher as aplicações visíveis. Um toque longo numa aplicação instalada por ti apresenta a opção de desinstalação quando permitida.
+A secção **Outras aplicações** reúne os restantes atalhos que o Android disponibiliza e desaparece quando está vazia. Na gaveta, usa **Editar** para escolher as aplicações visíveis. Um toque longo numa aplicação instalada por ti apresenta a opção de desinstalação quando permitida.
 
 | Tema noturno com atalhos personalizados | Gaveta de aplicações |
 |---|---|
