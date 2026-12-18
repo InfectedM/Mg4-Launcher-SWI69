@@ -143,17 +143,8 @@ public final class AppsView extends LinearLayout {
 
     // Filter exact activity labels only in the drawer, leaving other app pickers unchanged.
     private static boolean skipDrawerShortcut(String label) {
-        switch (label.trim().toLowerCase(java.util.Locale.ROOT)) {
-            case "actualizar":
-            case "atualizar":
-            case "gerenciador de arquivos":
-            case "gerenciador de arquivos +":
-            case "gerenciador de arquivos+":
-            case "task manager":
-                return true;
-            default:
-                return false;
-        }
+        String name = label.trim();
+        return "ACTUALIZAR".equalsIgnoreCase(name) || "ATUALIZAR".equalsIgnoreCase(name);
     }
 
     private View section(Context c, String title, String note) {

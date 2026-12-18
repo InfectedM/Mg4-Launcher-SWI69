@@ -773,6 +773,7 @@
     <string name="news_v0411_2" formatted="false">Einstellungen werden automatisch auf die neuen internen Namen übertragen: nichts geht verloren</string>
     <string name="news_v053_1" formatted="false">Radio: UKW-Sender ohne RDS-Namen können benannt werden (Bild antippen oder lange in der Liste drücken), um ihr Logo zu zeigen</string>
     <string name="news_v053_2" formatted="false">PT-Logos: Rádio Maria und kurze RDS-Namen (RENASCEN, COMERCIA, OBSERVAD…)</string>
+    <string name="news_v058_1" formatted="false">Dateimanager und Task Manager sind wieder in der App-Übersicht sichtbar.</string>
     <string name="news_v057_1" formatted="false">Die Landschaft folgt Sonnenstand und Wetter. Ein türkisfarbener Lichtfluss unter dem Auto zeigt die Rekuperation an.</string>
     <string name="news_v057_2" formatted="false">Android Auto öffnet sich im Vollbild. Wenn verfügbar, erscheint der nächste Abbiegehinweis über dem Auto.</string>
     <string name="news_v057_3" formatted="false">Die kompakte Radioansicht zeigt die Favoriten unten. Tippe auf die Frequenz für die vollständige Liste.</string>

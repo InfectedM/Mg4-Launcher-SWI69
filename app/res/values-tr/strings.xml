@@ -773,6 +773,7 @@
     <string name="news_v0411_2" formatted="false">Ayarlar yeni dahili adlara otomatik olarak aktarılır: hiçbir şey kaybolmaz</string>
     <string name="news_v053_1" formatted="false">Radyo: RDS adı olmayan FM istasyonlarına ad verilebilir (görsele dokun veya listede uzun bas), böylece logoları görünür</string>
     <string name="news_v053_2" formatted="false">PT logoları: Rádio Maria ve kısa RDS adları (RENASCEN, COMERCIA, OBSERVAD…)</string>
+    <string name="news_v058_1" formatted="false">Dosya yöneticisi ve Task Manager uygulama menüsünde tekrar görünüyor.</string>
     <string name="news_v057_1" formatted="false">Manzara güneşe ve hava durumuna göre değişir. Aracın altındaki turkuaz akış enerji geri kazanımını gösterir.</string>
     <string name="news_v057_2" formatted="false">Android Auto tam ekran açılır. Varsa bir sonraki manevra aracın üzerinde görünür.</string>
     <string name="news_v057_3" formatted="false">Kompakt radyo görünümünde favoriler altta kalır. Tüm liste için frekansa dokunun.</string>

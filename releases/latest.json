@@ -1,6 +1,6 @@
 {
-  "version": "0.5.7",
-  "apk": "releases/MG4Launcher-SWI69-0.5.7.apk",
+  "version": "0.5.8",
+  "apk": "releases/MG4Launcher-SWI69-0.5.8.apk",
   "size": 2156340,
-  "notes": "Cockpit panorâmico com meteorologia e fluxo de regeneração. Navegação acima do carro, Android Auto em ecrã inteiro e rádio compacto com favoritas em baixo. Novo leitor de música para Android Auto e Bluetooth com capa maior e barra interativa em sessões compatíveis. Gaveta de aplicações revista com a secção «Outras aplicações»."
+  "notes": "O gestor de ficheiros e o Task Manager voltam a aparecer em «Outras aplicações». O filtro oculta apenas os atalhos com o nome exato «ACTUALIZAR» ou «Atualizar»."
 }

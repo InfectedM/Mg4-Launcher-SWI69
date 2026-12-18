@@ -773,6 +773,7 @@
     <string name="news_v0411_2" formatted="false">As definições passam automaticamente para os novos nomes internos: não se perde nada</string>
     <string name="news_v053_1" formatted="false">Rádio: as estações FM sem nome RDS podem receber um nome (toque no quadrado ou toque longo na lista) para mostrar o logótipo</string>
     <string name="news_v053_2" formatted="false">Logótipos PT: Rádio Maria e nomes RDS abreviados (RENASCEN, COMERCIA, OBSERVAD…)</string>
+    <string name="news_v058_1" formatted="false">O gestor de ficheiros e o Task Manager voltam a aparecer na gaveta de aplicações.</string>
     <string name="news_v057_1" formatted="false">O cenário acompanha a luz do sol e a meteorologia. Um fluxo turquesa sob o carro indica a regeneração.</string>
     <string name="news_v057_2" formatted="false">O Android Auto abre em ecrã inteiro. A próxima manobra aparece acima do carro quando o navegador envia a indicação.</string>
     <string name="news_v057_3" formatted="false">O rádio ocupa menos espaço e mantém as favoritas em baixo. Toca na frequência para abrir a lista completa.</string>

@@ -804,6 +804,7 @@ PL = {
     'news_v0411_2': 'Ustawienia są automatycznie przenoszone na nowe nazwy wewnętrzne: nic nie ginie',
     'news_v053_1': 'Radio: stacjom FM bez nazwy RDS można nadać nazwę (dotknij obrazka lub przytrzymaj na liście), aby pokazać ich logo',
     'news_v053_2': 'Logo PT: Rádio Maria i skrócone nazwy RDS (RENASCEN, COMERCIA, OBSERVAD…)',
+    'news_v058_1': 'Menedżer plików i Task Manager są ponownie widoczne na liście aplikacji.',
     'news_v057_1': 'Krajobraz zmienia się wraz z położeniem słońca i pogodą. Turkusowy strumień pod autem oznacza odzyskiwanie energii.',
     'news_v057_2': 'Android Auto otwiera się na pełnym ekranie. Następny manewr pojawia się nad autem, jeśli jest dostępny.',
     'news_v057_3': 'Kompaktowy panel radia pokazuje ulubione stacje na dole. Dotknij częstotliwości, aby otworzyć pełną listę.',

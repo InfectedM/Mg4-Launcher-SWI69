@@ -1,9 +1,9 @@
 # MG4 Launcher · SWI69 Color Radio
 
-Ecrã inicial para o **MG4 com SWI69 Color Radio**. A versão **0.5.7** reúne os comandos do carro, a climatização, o rádio e a gestão de energia num único APK. O painel muda com a condução, o estacionamento e a carga.
+Ecrã inicial para o **MG4 com SWI69 Color Radio**. A versão **0.5.8** reúne os comandos do carro, a climatização, o rádio e a gestão de energia num único APK. O painel muda com a condução, o estacionamento e a carga.
 
-[![Transferir APK 0.5.7](https://img.shields.io/badge/Transferir_APK-0.5.7-00674F?style=for-the-badge&logo=android&logoColor=white)](https://github.com/InfectedM/Mg4-Launcher-SWI69/releases/download/v0.5.7/MG4Launcher-SWI69-0.5.7.apk)
-[Notas da versão](https://github.com/InfectedM/Mg4-Launcher-SWI69/releases/tag/v0.5.7) · [Histórico completo](CHANGELOG.md)
+[![Transferir APK 0.5.8](https://img.shields.io/badge/Transferir_APK-0.5.8-00674F?style=for-the-badge&logo=android&logoColor=white)](https://github.com/InfectedM/Mg4-Launcher-SWI69/releases/download/v0.5.8/MG4Launcher-SWI69-0.5.8.apk)
+[Notas da versão](https://github.com/InfectedM/Mg4-Launcher-SWI69/releases/tag/v0.5.8) · [Histórico completo](CHANGELOG.md)
 
 ![Cockpit diurno com autonomia, pressão dos pneus, próxima indicação de navegação e rádio FM](screenshots/0.5.7/conducao.png)
 
@@ -38,9 +38,9 @@ Se a resposta vier vazia ou indicar outro prefixo, confirma o firmware antes de 
 
 ## Instalação
 
-Faz a instalação com o carro estacionado. **Se já usas este fork**, começa por [procurar atualizações](#atualizações). Para uma primeira instalação, transfere o ficheiro `MG4Launcher-SWI69-0.5.7.apk` da [release 0.5.7](https://github.com/InfectedM/Mg4-Launcher-SWI69/releases/tag/v0.5.7).
+Faz a instalação com o carro estacionado. **Se já usas este fork**, começa por [procurar atualizações](#atualizações). Para uma primeira instalação, transfere o ficheiro `MG4Launcher-SWI69-0.5.8.apk` da [release 0.5.8](https://github.com/InfectedM/Mg4-Launcher-SWI69/releases/tag/v0.5.8).
 
-Se já tens uma edição anterior da 0.5.7, instala o novo APK manualmente por cima da instalação atual, com o carro estacionado. O número da versão mantém-se e o atualizador pode não propor esta revisão.
+Se a 0.5.7 ocultou o gestor de ficheiros, podes atualizar diretamente pelo launcher em **Definições → Sistema → Atualizações → Verificar**.
 
 ### Por pen USB
 
@@ -57,7 +57,7 @@ Na pasta onde guardaste o APK, verifica se o carro aparece como dispositivo auto
 
 ```bash
 adb devices
-adb install -r -f MG4Launcher-SWI69-0.5.7.apk
+adb install -r -f MG4Launcher-SWI69-0.5.8.apk
 adb shell cmd package set-home-activity com.mg4.launcher/.MainActivity
 adb shell am start -n com.mg4.launcher/.MainActivity
 ```
@@ -70,10 +70,10 @@ No carro, abre **Definições → Sistema → Atualizações → Verificar**. É
 
 O atualizador consulta [`releases/latest.json`](releases/latest.json) na `main` deste fork. Uma versão marcada como mínima obrigatória pode instalar-se automaticamente com o carro parado. O modo oficina suspende as atualizações.
 
-Para conferir o ficheiro da 0.5.7 num computador, executa `sha256sum MG4Launcher-SWI69-0.5.7.apk`. O [APK no repositório](releases/MG4Launcher-SWI69-0.5.7.apk) e o da release têm o mesmo SHA-256.
+Para conferir o ficheiro da 0.5.8 num computador, executa `sha256sum MG4Launcher-SWI69-0.5.8.apk`. O [APK no repositório](releases/MG4Launcher-SWI69-0.5.8.apk) e o da release têm o mesmo SHA-256.
 
 ```text
-6ee35717da2626ae3a81cdd9fedf8028d5ff9e245be50b825b0729d4cd895e4b
+a8663e099f0f491c522bd010f8feb9954926bfaf1d0d64f0f7c344f48ccc304d
 ```
 
 ## Cockpit
@@ -258,7 +258,7 @@ python3 tools/i18n.py
 ./build.sh
 ```
 
-A versão vem de [`version.properties`](version.properties). Para a 0.5.7, o resultado é `build/MG4Launcher-0.5.7.apk`, assinado com os esquemas v1 e v2.
+A versão vem de [`version.properties`](version.properties). Para a 0.5.8, o resultado é `build/MG4Launcher-0.5.8.apk`, assinado com os esquemas v1 e v2.
 
 Edita os textos em [`tools/i18n.py`](tools/i18n.py) e [`tools/i18n_pl.py`](tools/i18n_pl.py). O gerador atualiza os recursos de português, inglês, italiano, espanhol, alemão, francês, turco e polaco. Evita editar diretamente os ficheiros `strings.xml` gerados.
 
@@ -290,6 +290,8 @@ Os comandos dos vidros e do aquecimento da bateria foram reescritos em Java para
 A imagem do carro deriva de uma fotografia oficial MG. As marcas e imagens pertencem aos respetivos proprietários. Este projeto é independente, sem afiliação ou aprovação da MG Motor ou da SAIC Motor.
 
 ## Versões
+
+[0.5.8](https://github.com/InfectedM/Mg4-Launcher-SWI69/releases/tag/v0.5.8) · O gestor de ficheiros e o Task Manager voltam a aparecer na gaveta de aplicações.
 
 [0.5.7](https://github.com/InfectedM/Mg4-Launcher-SWI69/releases/tag/v0.5.7) · Cockpit panorâmico com meteorologia e fluxo de regeneração. Navegação acima do carro, Android Auto em ecrã inteiro e rádio compacto com favoritas em baixo.
 
