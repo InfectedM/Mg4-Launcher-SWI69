@@ -25,6 +25,20 @@ final class VehicleLighting extends View {
     private int state, previous, motion;
     private long changedAt;
     private boolean paused;
+    private final RegenFlow regen = new RegenFlow();
+    private final RadialGradient mint = gradient(0xff00ffbc);
+    private float phase;
+    private long lastFrame;
+
+    void onPower(float kw) {
+        if (!paused) regen.sample(kw, SystemClock.uptimeMillis());
+    }
+
+    void resetRegen() {
+        regen.reset();
+        lastFrame = 0;
+        invalidate();
+    }
 
     VehicleLighting(Context context, boolean day) {
         super(context);
@@ -58,7 +72,8 @@ final class VehicleLighting extends View {
 
     void setPaused(boolean value) {
         paused = value;
-        if (!paused) invalidate();
+        if (paused) resetRegen();
+        else invalidate();
     }
 
     @Override public void onVisibilityAggregated(boolean visible) {
@@ -92,8 +107,78 @@ final class VehicleLighting extends View {
             CarView.drawWheelHighlights(canvas, paint, angle);
             paint.setStyle(Paint.Style.FILL);
         }
+        if (state == DRIVE && motion != 0) {
+            float level = regen.level(now);
+            if (level > 0) drawRegeneration(canvas, now, level);
+            else lastFrame = 0;
+        }
         canvas.restore();
         if (fraction < 1 || motion != 0 || state == CHARGE) postInvalidateDelayed(40);
+    }
+
+    /** Wheel-to-pack trails fit in the gap between the rocker panel and the road. */
+    private void drawRegeneration(Canvas c, long now, float level) {
+        if (lastFrame != 0) phase = (phase + Math.min(80, now - lastFrame) * (.00055f + .0007f * level)) % 1;
+        lastFrame = now;
+        float alpha = Math.min(1f, level * 10) * (.56f + .44f * level);
+        glow(c, mint, 488, 319, 261, 43, alpha * .65f);
+        c.save();
+        c.translate(488, 315);
+        drawStream(c, level, alpha);
+        c.scale(-1, 1);
+        drawStream(c, level, alpha);
+        c.restore();
+
+        // A fixed lightning glyph avoids implying a second state-of-charge reading.
+        c.save();
+        c.translate(488, 315);
+        glow(c, mint, 0, 0, 85, 43, alpha);
+        paint.setShader(null);
+        paint.setStyle(Paint.Style.FILL);
+        paint.setColor(0xff003f41);
+        paint.setAlpha(Math.round(245 * alpha));
+        c.drawRoundRect(-42, -20, 42, 20, 8, 8, paint);
+        paint.setColor(0xff64ffce);
+        paint.setAlpha(Math.round(255 * alpha * (.72f + .28f * brightness)));
+        paint.setStrokeWidth(4);
+        paint.setStyle(Paint.Style.STROKE);
+        c.drawRoundRect(-42, -20, 42, 20, 8, 8, paint);
+        paint.setStyle(Paint.Style.FILL);
+        c.drawRoundRect(44, -8, 49, 8, 2, 2, paint);
+        c.drawPath(bolt, paint);
+        c.restore();
+    }
+
+    private final android.graphics.Path bolt = new android.graphics.Path();
+    {
+        bolt.moveTo(6, -15);
+        bolt.lineTo(-12, 3);
+        bolt.lineTo(-1, 3);
+        bolt.lineTo(-6, 15);
+        bolt.lineTo(13, -4);
+        bolt.lineTo(1, -4);
+        bolt.close();
+    }
+
+    private void drawStream(Canvas c, float level, float alpha) {
+        glow(c, mint, 243, -12, 61, 29, alpha * .86f);
+        for (int i = 0; i < 6; i++) {
+            float lane = i % 3 - 1;
+            float t = (phase + i / 6f) % 1;
+            float x = 253 - t * 201;
+            float y = lane * (15 - 9 * t) - 13 * (1-t) * (1-t);
+            float fade = Math.min(1, Math.min(t, 1-t) * 7);
+            float strength = alpha * fade * (lane == 0 ? 1 : .25f + .75f * level);
+            float length = 13 + 19 * level;
+            glow(c, mint, x + length * .35f, y, length * 1.6f, 10, strength);
+            paint.setShader(null);
+            paint.setColor(0xff0be6ae);
+            paint.setAlpha(Math.round(215 * brightness * strength));
+            c.drawRoundRect(x, y-2, x+length, y+2, 2, 2, paint);
+            paint.setColor(0xffdbfff7);
+            paint.setAlpha(Math.round(255 * brightness * strength));
+            c.drawCircle(x, y, 3 + 1.8f * level, paint);
+        }
     }
 
     private void drawScene(Canvas canvas, int scene, float alpha) {
@@ -108,7 +193,7 @@ final class VehicleLighting extends View {
         RadialGradient color = charging ? green : cyan;
         float strength = scene == WAIT ? .22f : scene == READY ? .45f : .9f;
         if (scene != READY) glow(canvas, color, 479, 350, 468, 33, strength * alpha);
-        glow(canvas, color, 490, 0, 570, 163, strength * alpha * .56f);
+        glow(canvas, color, 490, 59, 485, 70, strength * alpha * .38f);
         if (scene == CHARGE) {
             float phase = SystemClock.uptimeMillis() % 2800 / 2800f;
             float pulse = (float) Math.sin(Math.PI * phase);

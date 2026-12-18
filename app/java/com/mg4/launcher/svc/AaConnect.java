@@ -9,14 +9,14 @@ import android.os.SystemClock;
 import com.mg4.launcher.MainActivity;
 
 /**
- * Phase 4 (ported from the original launcher): Android Auto / CarPlay in the right panel when the phone connects.
+ * Phase 4 (ported from the original launcher): CarPlay in the right panel when the phone connects.
  * <p>
  * When the phone connects AllGo opens the projection full screen over the home. With the panel from the launcher
  * chosen and the option "When the phone connects: in the panel" (off by default), the launcher comes back to the front
  * ONCE per connection and the home (HomeView.updateAaWindow) moves the projection onto its virtual display. If the
  * panel does not start within {@link #TILE_TIMEOUT_MS} or is refused, the projection is reopened full screen as before.
  * <p>
- * Never: if the user opened AA/CarPlay himself (bar icon, navigation button, full screen button, return after
+ * Never: if the user opened CarPlay himself (bar icon, navigation button, full screen button, return after
  * reversing), in reverse, during a call, or later than {@link #WINDOW_MS} after the connection. Log panel.connect.
  * <p>
  * If the projection is already running in the panel there is nothing to do; if AllGo brought it full screen the old
@@ -24,7 +24,7 @@ import com.mg4.launcher.MainActivity;
  */
 public final class AaConnect {
     static final long WINDOW_MS = 20_000, USER_MS = 8_000, TILE_TIMEOUT_MS = 6_000;
-    static final String AA_PKG = "com.allgo.app.androidauto", CP_PKG = "com.allgo.carplay.service";
+    static final String CP_PKG = "com.allgo.carplay.service";
 
     private static final Handler H = new Handler(Looper.getMainLooper());
     private static volatile int lastType;
@@ -45,6 +45,8 @@ public final class AaConnect {
     /** From MediaClient at every reading of the connected device (0 none, 1 CarPlay, 2 Android Auto). */
     public static void onDevice(Context c, int type) {
         if (c != null) app = c.getApplicationContext();
+        // Android Auto always stays on the main display, even with old panel preferences.
+        if (type != MediaClient.DEV_CARPLAY) type = 0;
         int before = lastType;
         lastType = type;
         if (type == 0) {
@@ -52,6 +54,9 @@ public final class AaConnect {
                 connectedAt = 0;
                 handled = false;
                 pending = false;
+                projFrontAt = 0;
+                H.removeCallbacks(TIMEOUT);
+                H.removeCallbacks(RETRY);
             }
             return;
         }
@@ -64,7 +69,7 @@ public final class AaConnect {
 
     /** From the accessibility service: app in front on the main display. */
     public static void onForeground(Context c, String pkg) {
-        if (!AA_PKG.equals(pkg) && !CP_PKG.equals(pkg)) return;
+        if (!CP_PKG.equals(pkg)) return;
         if (c != null) app = c.getApplicationContext();
         projFrontAt = SystemClock.uptimeMillis();
         maybe();
@@ -85,7 +90,7 @@ public final class AaConnect {
         Context c = app;
         if (c == null) return;
         com.mg4.launcher.ui.Prefs p = new com.mg4.launcher.ui.Prefs(c);
-        String type = lastType == 1 ? "CarPlay" : "Android Auto";
+        String type = "CarPlay";
         if (!p.aaWindow()) {
             Diag.put("panel.connect", type + " on connection: full screen (panel from the launcher not chosen)");
             return;
@@ -103,7 +108,7 @@ public final class AaConnect {
             return;
         }
         String top = StartGuard.topPackage(c);
-        boolean projFront = AA_PKG.equals(top) || CP_PKG.equals(top);
+        boolean projFront = CP_PKG.equals(top);
         boolean wasRunning = running();
         if (wasRunning && !projFront) {
             Diag.put("panel.connect", type + " on connection: in the panel · already running · in front " + (top == null ? "unknown" : top)
@@ -118,6 +123,7 @@ public final class AaConnect {
         Diag.put("panel.connect", type + " on connection: in the panel · launcher brought to the front, panel starting");
         // TODO(gestures): wait while the quick menu / top panel is open (MenuRapido.holdMs upstream)
         H.post(() -> {
+            if (lastType != MediaClient.DEV_CARPLAY) return;
             try {
                 // AllGo brought the projection that was in the panel full screen: the old panel is empty
                 if (releaseOld) com.mg4.launcher.ui.NavWindow.releaseActive("on connection: projection went full screen, restarting in the panel");
@@ -177,7 +183,7 @@ public final class AaConnect {
         }
         if (tileStartAt > 0 && tileStartAt >= pendingAt - 2_000) {
             pending = false;
-            Diag.put("panel.connect", (lastType == 1 ? "CarPlay" : "Android Auto") + " on connection: the panel had started and was closed"
+            Diag.put("panel.connect", "CarPlay" + " on connection: the panel had started and was closed"
                     + " afterwards (Media shown, reverse, etc.): left as the user left it");
             return;
         }
@@ -192,7 +198,7 @@ public final class AaConnect {
         pending = false;
         H.removeCallbacks(TIMEOUT);
         H.removeCallbacks(RETRY);
-        Diag.put("panel.connect", (lastType == 1 ? "CarPlay" : "Android Auto") + " on connection: in the panel · started after "
+        Diag.put("panel.connect", "CarPlay" + " on connection: in the panel · started after "
                 + (SystemClock.uptimeMillis() - pendingAt) + " ms");
     }
 
@@ -212,7 +218,7 @@ public final class AaConnect {
         H.removeCallbacks(TIMEOUT);
         H.removeCallbacks(RETRY);
         Context c = app;
-        String type = lastType == 1 ? "CarPlay" : "Android Auto";
+        String type = "CarPlay";
         if (c == null || lastType == 0) {
             Diag.put("panel.connect", type + " on connection: " + why + " · phone no longer connected: nothing to reopen");
             return;
@@ -223,10 +229,10 @@ public final class AaConnect {
         }
         Diag.put("panel.connect", type + " on connection: " + why + " · reopened full screen as before");
         H.post(() -> {
+            if (lastType != MediaClient.DEV_CARPLAY) return;
             try {
                 com.mg4.launcher.ui.NavWindow.releaseActive("on connection: panel not started");
-                c.startActivity(new Intent(Intent.ACTION_MAIN).setComponent(MediaClient.projectionComponent(lastType == 1
-                        ? MediaClient.DEV_CARPLAY : MediaClient.DEV_AAUTO)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                c.startActivity(new Intent(Intent.ACTION_MAIN).setComponent(MediaClient.projectionComponent(MediaClient.DEV_CARPLAY)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             } catch (Throwable e) {
                 Diag.error("panel.connect", "reopen full screen: " + e.getClass().getSimpleName());
             }

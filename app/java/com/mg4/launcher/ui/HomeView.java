@@ -78,6 +78,7 @@ public final class HomeView extends LinearLayout {
     private CarView car;
     private ChargeAnimView chargeAnim;
     private VehicleLighting lighting;
+    private VehicleStatus vehicleStatus;
     // upstream 0.4.6-0.6.5: instant consumption, car picture, hideable car panel, charging bar choice
     private LinearLayout batRowView, powerRow;
     private Bars.Power powerBar;
@@ -86,6 +87,9 @@ public final class HomeView extends LinearLayout {
     private final VehicleClient.PowerListener powerListener = this::onPower;
     /** Car panel shown (otherwise {@link SidePanel} in its place) and "Lights and tyres on the car picture". */
     private boolean carShown = true, figure;
+    private OrbitalSurface scenery;
+    private final android.graphics.Rect carArea = new android.graphics.Rect();
+
     private int figureBeam = -1;
     private SidePanel side;
     private View heatBtn;
@@ -105,8 +109,6 @@ public final class HomeView extends LinearLayout {
      * FAV_H favorites row, BAND_H FM/DAB box (6 + 60 + 6).
      */
     private static final int SRC_H = 55, TABS_H = 60, FAV_H = 108, BAND_H = 72;
-    /** 1.0.4: station list on the right, width (× control size) and row height (tp, + 2 dp of spacing). */
-    private static final int STATION_W = 320, STATION_ROW = 62;
     private View tabsBox, favBottom;
 
     /** Distance of Map/Media from the bottom of the box: centered on the favorites row (which sits 20 from the bottom). */
@@ -133,23 +135,8 @@ public final class HomeView extends LinearLayout {
     private NavClient.State lastNav;
 
     // media
-    private LinearLayout srcRow, stationPanel, stationList, stationEmpty, stationHead;
-    private android.widget.ScrollView stationScroll;
-    private TextView stationTitle, stationCount, stationSearch;
-    private String stationSignature = "";
-    private int stationBand = -1;
-    /**
-     * upstream 0.6.7: finger on the station list. While the user touches or scrolls the list it is not rebuilt (the row
-     * under the finger must not change): the update is done as soon as the finger is lifted, or at most after 1 s.
-     */
-    private boolean stationFingerDown;
-    private long stationTouchAt, stationDeferredSince;
-    private MediaClient.State stationPending;
-    private int scanFailuresSeen = -1;
-    private final Runnable stationApply = () -> {
-        MediaClient.State p = stationPending;
-        if (p != null) showStations(p);
-    };
+    private LinearLayout srcRow;
+    private FrameLayout art;
     /** upstream 0.4.8: name of the app that is playing ("Playing app" source), updated at every media state. */
     private static String appLabel = "";
     private String srcSignature = "";
@@ -242,7 +229,7 @@ public final class HomeView extends LinearLayout {
         View instruments = IndicatorCam.wrap(c, buildCarPanel(c), prefs, dp(12));
         navTarget = prefs.mapPanelWindow() ? NavWindow.target(c, prefs) : null;
         right = buildRightPanel(c);
-        int carWidth = dp(Ui.K > 1.2f ? 608 : 668);
+        int carWidth = dp(Ui.K > 1.2f ? 688 : 784);
         if (!rhd) {
             top.addView(console, Ui.lp(dp(240), -1));
             top.addView(instruments, Ui.lp(carWidth, -1));
@@ -258,6 +245,27 @@ public final class HomeView extends LinearLayout {
         styleDrive(new VehicleClient.State());
         applyCarLook();
         selectTab(TAB_MEDIA, false);
+    }
+
+    @Override protected void onLayout(boolean changed, int l, int top, int r, int b) {
+        super.onLayout(changed, l, top, r, b);
+        if (scenery == null) return;
+        car.getDrawingRect(carArea);
+        offsetDescendantRectToMyCoords(car, carArea);
+        if (tpmsRow.getVisibility() != GONE && car.getWidth() > 0) {
+            // Centre each reading on its axle, keeping the two blocks apart on short layouts.
+            float half = tpmsRow.getWidth() / 2f;
+            tpmsFront.setX(Math.max(0, Math.min(half - tpmsFront.getWidth(),
+                    car.wheelCenterX(true) - tpmsFront.getWidth() / 2f)));
+            tpmsRear.setX(Math.min(tpmsRow.getWidth() - tpmsRear.getWidth(),
+                    Math.max(half, car.wheelCenterX(false) - tpmsRear.getWidth() / 2f)));
+        }
+        if (scenery.layout(getWidth(), getHeight(), carArea)) invalidate();
+    }
+
+    @Override protected void onDraw(android.graphics.Canvas canvas) {
+        super.onDraw(canvas);
+        if (scenery != null) scenery.draw(canvas);
     }
 
     private int dp(float v) {
@@ -307,8 +315,6 @@ public final class HomeView extends LinearLayout {
     private LinearLayout projectionActions;
     private TextView fullProjection;
     private boolean showingProjection;
-    private boolean requestDirections;
-    private int windowDevice;
 
     private TextView modeKey, regenKey, assistKey, projectionKey;
 
@@ -326,7 +332,8 @@ public final class HomeView extends LinearLayout {
         projectionKey = consoleAction(c, column, R.drawable.ic_projection, R.string.chk_projection,
                 v -> toggleProjection());
         projectionKey.setOnLongClickListener(v -> {
-            openProjectionFull();
+            if (media.last().deviceType == MediaClient.DEV_AAUTO) media.projectionAudio(MediaClient.SRC_AAUTO);
+            else openProjectionFull();
             return true;
         });
         projectionKey.setText("Android Auto");
@@ -363,7 +370,9 @@ public final class HomeView extends LinearLayout {
     private enum ContextMode { IDLE, PARK, DRIVE, CHARGE }
     private ContextMode cockpitMode = ContextMode.IDLE;
     private LinearLayout parkTools, chargeMetrics;
-    private TextView guidance, power, timeLeft, target;
+    private LinearLayout guidance, statusRow;
+    private TextView guideDistance, guideRoad, guideArrival;
+    private TextView power, timeLeft, target;
 
     private static ContextMode contextMode(VehicleClient.State s) {
         if (!s.connected || s.gear == VehicleClient.GEAR_REVERSE) return ContextMode.IDLE;
@@ -431,11 +440,7 @@ public final class HomeView extends LinearLayout {
         dateTv.setVisibility(prefs.showDate() ? VISIBLE : GONE);
         commands.addView(dateTv, Ui.margins(Ui.lp(-2, -2), dp(12), 0, 0, 0));
         if (!rhd) header.addView(commands);
-        guidance = contextKey(c, R.drawable.ic_nav, "", t.accent, t.onAccent, v -> onNavButton());
-        guidance.setMaxWidth(dp(560));
-        guidance.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
-        guidance.setVisibility(GONE);
-        header.addView(guidance, Ui.margins(Ui.lp(-2, dp(62)), dp(28), 0, dp(12), 0));
+        if (!carShown) header.addView(buildGuidance(c), Ui.margins(Ui.lp(dp(560), dp(56)), dp(28), 0, dp(12), 0));
         android.widget.HorizontalScrollView sources = new android.widget.HorizontalScrollView(c);
         sources.setHorizontalScrollBarEnabled(false);
         sources.setFillViewport(true);
@@ -446,6 +451,40 @@ public final class HomeView extends LinearLayout {
         if (rhd) header.addView(commands);
         updateClock();
         return header;
+    }
+
+    private View buildGuidance(Context c) {
+        guidance = Ui.row(c);
+        guidance.setGravity(Gravity.CENTER_VERTICAL);
+        guidance.setBackground(Ui.round(t.panel, dp(16)));
+        guidance.setPadding(dp(4), dp(4), dp(16), dp(4));
+        guideDistance = contextKey(c, R.drawable.ic_nav, "", t.accent, t.onAccent, null);
+        guideDistance.setClickable(false);
+        guideDistance.setMaxWidth(dp(210));
+        guidance.addView(guideDistance, Ui.lp(-2, -1));
+        guideRoad = Ui.oneLine(Ui.text(c, "", 24, t.text, Ui.MEDIUM));
+        guidance.addView(guideRoad, Ui.margins(Ui.lpWeight(0, -2, 1), dp(16), 0, dp(10), 0));
+        guideArrival = Ui.oneLine(Ui.text(c, "", 21, t.sub, Ui.MEDIUM));
+        guideArrival.setCompoundDrawablesWithIntrinsicBounds(R.drawable.energy_clock, 0, 0, 0);
+        guideArrival.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(t.sub));
+        guideArrival.setCompoundDrawablePadding(dp(6));
+        guidance.addView(guideArrival);
+        guidance.setOnClickListener(v -> onNavButton());
+        guidance.setVisibility(GONE);
+        return guidance;
+    }
+
+    private void showGuidance(boolean show) {
+        if (show == (guidance.getVisibility() == VISIBLE)) return;
+        guidance.setVisibility(show ? VISIBLE : GONE);
+        if (!carShown) return;
+        // Reclaim the space above the car, keeping its lighting overlay aligned.
+        rangeTv.setTextSize(show ? 60 : 72);
+        ((LayoutParams) statusRow.getLayoutParams()).topMargin = dp(show ? 2 : 14);
+        int inset = dp(show ? 12 : 34);
+        ((FrameLayout.LayoutParams) car.getLayoutParams()).topMargin = inset;
+        lighting.setPadding(0, inset, 0, 0);
+        vehicleStatus.setPadding(0, inset, 0, 0);
     }
 
     private View buildCarPanel(Context c) {
@@ -509,7 +548,7 @@ public final class HomeView extends LinearLayout {
         outRow.setGravity(Gravity.CENTER_VERTICAL);
         outTv = Ui.text(c, "", 26, t.text, Ui.REGULAR);
         outRow.addView(outTv);
-        weather = new WeatherBadge(c, t, prefs, outIcon);
+        weather = new WeatherBadge(c, t, prefs, outIcon, this::updateScenery);
         outRow.addView(weather.word(), Ui.margins(Ui.lp(-2, -2), dp(16), 0, 0, 0));
         temps.addView(outRow);
         inTv = Ui.text(c, "", 22, t.sub, Ui.REGULAR);
@@ -522,13 +561,16 @@ public final class HomeView extends LinearLayout {
         statusTv = Ui.oneLine(Ui.text(c, L.s(R.string.connecting_vehicle), 20, t.sub, Ui.REGULAR));
         status.addView(statusTv, Ui.margins(Ui.lpWeight(0, -2, 1), dp(10), 0, 0, 0));
         status.setGravity(Gravity.TOP);
+        statusRow = status;
         p.addView(status, Ui.margins(new LayoutParams(-1, -2), 0, dp(14), 0, 0));
 
         car = new CarView(c);
         if (carShown) {
+            p.addView(buildGuidance(c), Ui.margins(Ui.lp(-1, dp(56)), 0, dp(4), 0, 0));
             // 1.0.4 (point F): the charging animation sits above the car, in the same box
             FrameLayout carFrame = new FrameLayout(c);
-            carFrame.addView(new OrbitalSurface(c, t.day), new FrameLayout.LayoutParams(-1, -1));
+            scenery = new OrbitalSurface(t);
+            setWillNotDraw(false);
             FrameLayout.LayoutParams carBounds = new FrameLayout.LayoutParams(-1, -1);
             carBounds.topMargin = dp(34);
             carFrame.addView(car, carBounds);
@@ -537,6 +579,9 @@ public final class HomeView extends LinearLayout {
             lighting = new VehicleLighting(c, t.day);
             lighting.setPadding(0, carBounds.topMargin, 0, 0);
             carFrame.addView(lighting, new FrameLayout.LayoutParams(-1, -1));
+            vehicleStatus = new VehicleStatus(c, chargeAnim);
+            vehicleStatus.setPadding(0, carBounds.topMargin, 0, 0);
+            carFrame.addView(vehicleStatus, new FrameLayout.LayoutParams(-1, -1));
             carFrame.setClipChildren(true);
             // "Simulation" label at the top centre during "Simulate charging"
             simLabel = Ui.text(c, L.s(R.string.anim_sim_label), ts(16), t.text, Ui.MEDIUM);
@@ -544,8 +589,12 @@ public final class HomeView extends LinearLayout {
             simLabel.setPadding(dp(16), dp(6), dp(16), dp(6));
             simLabel.setVisibility(GONE);
             carFrame.addView(simLabel, new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL));
-            carFrame.setBackground(Ui.round(t.bg, dp(22)));
-            carFrame.setClipToOutline(true);
+            chargeAnim.setOutlineProvider(new android.view.ViewOutlineProvider() {
+                @Override public void getOutline(View view, android.graphics.Outline outline) {
+                    outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), dp(22));
+                }
+            });
+            chargeAnim.setClipToOutline(true);
             p.addView(carFrame, Ui.lpWeight(-1, 0, 1));
         } else {
             // upstream 0.4.6: car panel hidden, the chosen widget in its place (no charging animation)
@@ -668,8 +717,9 @@ public final class HomeView extends LinearLayout {
      * the battery row gives way to the consumption one; with "Both" there are both. If the value cannot be read the
      * battery stays.
      */
-    private void onPower(float kw) {
-        if (powerRow == null) return;
+    private void onPower(float kw, float instantKw) {
+        if (lighting != null && regenEnabled) lighting.onPower(instantKw);
+        if (powerRow == null || Prefs.BESIDE_BATTERY.equals(besideMode)) return;
         boolean ok = !Float.isNaN(kw);
         boolean both = Prefs.BESIDE_BOTH.equals(besideMode);
         powerRow.setVisibility(ok ? VISIBLE : GONE);
@@ -679,10 +729,21 @@ public final class HomeView extends LinearLayout {
         powerTv.setText(L.f(R.string.power_kw, String.format(L.locale(), "%.1f", Math.abs(kw) < 0.05f ? 0f : kw)));
     }
 
+    private boolean regenEnabled;
+
+    private void updateRegen(boolean enabled) {
+        if (regenEnabled == enabled) return;
+        regenEnabled = enabled;
+        if (!enabled) lighting.resetRegen();
+        if (!isAttachedToWindow() || !Prefs.BESIDE_BATTERY.equals(besideMode)) return;
+        if (enabled) vehicle.setPowerListener(powerListener);
+        else vehicle.clearPowerListener(powerListener);
+    }
+
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
-        if (!Prefs.BESIDE_BATTERY.equals(besideMode)) vehicle.setPowerListener(powerListener);
+        if (regenEnabled || !Prefs.BESIDE_BATTERY.equals(besideMode)) vehicle.setPowerListener(powerListener);
         if (figure) com.mg4.launcher.svc.LampEvents.add(getContext(), lampListener);
         weather.attach();
         wireless.attach();
@@ -856,6 +917,8 @@ public final class HomeView extends LinearLayout {
 
     public void onVehicle(VehicleClient.State s) {
         IndicatorCam.onGear(s.gear);
+        boolean revBefore = reverse();
+        if (s.connected) lastVehicle = s;
         updateContext(s);
         updateComfort(s);
         if (cameraBtn != null) {
@@ -871,6 +934,10 @@ public final class HomeView extends LinearLayout {
             battery.setLimit(-1);
             statusIcon.setVisibility(VISIBLE);
             styleDrive(s);
+            figureBeam = -1;
+            car.setFigure(-1, 0);
+            if (vehicleStatus != null) vehicleStatus.update(s, false);
+            updateRegen(false);
             if (lighting != null) lighting.update(s, false, false, false);
             if (chargeAnim != null && simStart < 0 && chargeAnim.state() != ChargeAnimView.IDLE)
                 chargeAnim.update(null, t.day, false, false, false, "vehicle disconnected");
@@ -880,10 +947,11 @@ public final class HomeView extends LinearLayout {
             statusIcon.setColorFilter(t.sub);
             return;
         }
-        boolean revBefore = lastVehicle.gear == VehicleClient.GEAR_REVERSE;
-        lastVehicle = s;
         // phase 4: in reverse the panel releases Android Auto / CarPlay and takes it back afterwards
-        if (revBefore != (s.gear == VehicleClient.GEAR_REVERSE)) updatePanel(media.last());
+        if (revBefore != reverse()) {
+            updatePanel(media.last());
+            updateNavButton();
+        }
         // 0.4.0: the range always arrives in km; in miles it is converted (before, only the label changed)
         boolean mi = Units.miles(prefs, s.distUnit);
         String km = s.rangeKm > 0 && s.rangeKm < 2000 ? String.valueOf(Units.range(s.rangeKm, mi)) : "—";
@@ -931,13 +999,10 @@ public final class HomeView extends LinearLayout {
         if (inShow && !outOk) outIcon.setVisibility(VISIBLE);
         weather.setOutside(outOk ? s.outsideTemp : Float.NaN);
         showTpms(s.tireBar, s.tyreUnitCluster);
-        // 0.4.2 (point 7b): headlights on, drawn on the car (if the state cannot be read the car stays as it is)
-        boolean known = s.lowBeam >= 0 || s.sideLight >= 0;
-        car.setLights(known && (s.lowBeam == 1 || s.sideLight == 3 || s.lightSwitch == 1));
+        // Position lamps light the lenses without projecting a dipped beam.
+        figureBeam = figure && s.highBeam == 1 ? 3 : s.lowBeam == 1 || s.lightSwitch == 1 ? 2 : s.sideLight == 3 ? 1 : 0;
+        car.setFigure(figureBeam, figure ? s.lever : 0);
         if (figure) {
-            // upstream 0.6.5: separate lights (high beam only if read, i.e. in P) and turn signals from the lever
-            figureBeam = !known && s.highBeam < 0 ? -1 : s.highBeam == 1 ? 3 : s.lowBeam == 1 || s.lightSwitch == 1 ? 2 : s.sideLight == 3 ? 1 : 0;
-            car.setFigure(figureBeam, s.lever);
             setTyreTemp(tpmsFront, s.tireTemp[0], s.tireTemp[1]);
             setTyreTemp(tpmsRear, s.tireTemp[2], s.tireTemp[3]);
         }
@@ -1009,7 +1074,14 @@ public final class HomeView extends LinearLayout {
     }
 
     /** Updates the clock (called every minute by the activity). */
+    private void updateScenery() {
+        if (scenery == null || weather == null) return;
+        double elevation = com.mg4.launcher.svc.DayNight.get(getContext()).sunElevation();
+        if (scenery.conditions(weather.condition(), elevation)) invalidate();
+    }
+
     public void updateClock() {
+        updateScenery();
         if (clockTv == null) return;
         boolean h24 = android.text.format.DateFormat.is24HourFormat(getContext());
         Date now = new Date();
@@ -1278,13 +1350,13 @@ public final class HomeView extends LinearLayout {
     }
 
     private boolean projectionPanel(MediaClient.State m) {
-        int content = panelContent(m);
-        return content == PANEL_PROJECTION || content == PANEL_TILE;
+        return panelContent(m) == PANEL_PROJECTION;
     }
 
     private void toggleProjection() {
         MediaClient.State m = media.last();
-        if (showingProjection) selectTab(TAB_MEDIA, true);
+        if (m.deviceType == MediaClient.DEV_AAUTO) openProjectionFull();
+        else if (showingProjection) selectTab(TAB_MEDIA, true);
         else if (projectionPanel(m)) {
             if (reverse() || inCall()) return;
             selectTab(TAB_MAP, true);
@@ -1292,9 +1364,14 @@ public final class HomeView extends LinearLayout {
     }
 
     private void openProjectionFull() {
-        if (showingProjection && (reverse() || inCall())) return;
-        if (projType(media.last()) < 0) {
+        if (reverse() || inCall()) return;
+        MediaClient.State state = media.last();
+        if (state == null || (state.deviceType != MediaClient.DEV_AAUTO && state.deviceType != MediaClient.DEV_CARPLAY)) {
             android.widget.Toast.makeText(getContext(), L.s(R.string.nav_waiting), android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (media.last().deviceType == MediaClient.DEV_AAUTO) {
+            media.openProjection();
             return;
         }
         if (aaWin != null) {
@@ -1333,11 +1410,12 @@ public final class HomeView extends LinearLayout {
         }
         if (panelContent(m) != PANEL_NONE) {
             if (reverse() || inCall()) return;
-            requestDirections = panelContent(m) == PANEL_PROJECTION && m.deviceType == MediaClient.DEV_AAUTO;
             selectTab(TAB_MAP, true);
             return;
         }
-        if (m.deviceType != 0 && m.tbtActive) {
+        if (m.deviceType == MediaClient.DEV_AAUTO) {
+            if (n != null && n.navigating) host.launchNavigator();
+        } else if (m.deviceType != 0 && m.tbtActive) {
             media.openProjection();
             media.openRemoteNavigation();
         } else if (n != null && n.navigating) {
@@ -1354,31 +1432,45 @@ public final class HomeView extends LinearLayout {
         NavClient.State n = lastNav;
         boolean phone = m.deviceType != 0, remote = phone && m.tbtActive, local = n != null && n.navigating;
         String name = m.deviceType == MediaClient.DEV_AAUTO ? "Android Auto" : "CarPlay";
-        String text;
-        int icon;   // -1 = icon of the CarPlay/Android Auto app, -2 = icon of the navigator in the panel, otherwise a drawable
+        int icon;   // -1 = projection app, -2 = panel navigator, otherwise a drawable
         int content = panelContent(m);
+        String distance = "", road = "", arrival = "";
         if (remote) {
-            text = join(m.tbtDistance, m.tbtRoad, name);
-            if (!m.tbtArrival.isEmpty()) text += " · " + L.f(R.string.arrival, m.tbtArrival);
+            distance = m.tbtDistance;
+            road = m.tbtRoad;
+            arrival = m.tbtArrival;
         } else if (local) {
-            String dist = n.turnMeters >= 0 ? km(n.turnMeters) : "";
-            text = join(dist, !n.turnText.isEmpty() ? n.turnText : n.road, L.s(R.string.navigating));
+            distance = n.turnMeters >= 0 ? km(n.turnMeters) : "";
+            road = !n.turnText.isEmpty() ? n.turnText : n.road;
             if (n.remainSeconds > 0) {
                 Date arrive = new Date(System.currentTimeMillis() + n.remainSeconds * 1000L);
-                text += " · " + new SimpleDateFormat("HH:mm", L.locale()).format(arrive);
+                arrival = new SimpleDateFormat("HH:mm", L.locale()).format(arrive);
             }
-        } else text = "";
+        }
+        String text = join(distance, road, remote ? name : local ? L.s(R.string.navigating) : "");
+        if (!arrival.isEmpty()) text += " · " + (remote ? L.f(R.string.arrival, arrival) : arrival);
         if (side != null) side.onNav(remote || local, text, "");
-        boolean guiding = (remote || local) && (cockpitMode == ContextMode.DRIVE || showingProjection) && !reverse();
-        guidance.setVisibility(guiding ? VISIBLE : GONE);
-        if (guiding) guidance.setText(text);
+        boolean auto = m.deviceType == MediaClient.DEV_AAUTO;
+        boolean guiding = (remote || local) && (!distance.isEmpty() || !road.isEmpty() || !arrival.isEmpty())
+                && (cockpitMode == ContextMode.DRIVE || cockpitMode == ContextMode.PARK || showingProjection)
+                && cockpitMode != ContextMode.CHARGE && !reverse();
+        showGuidance(guiding);
+        if (guiding) {
+            guideDistance.setText(distance);
+            guideRoad.setText(road.isEmpty() ? L.s(R.string.navigating) : road);
+            guideArrival.setText(arrival);
+            guideArrival.setVisibility(arrival.isEmpty() ? GONE : VISIBLE);
+            guidance.setContentDescription(text);
+            // A disabled, clickable row consumes touches without opening Energy underneath.
+            guidance.setEnabled(!auto || !remote);
+        }
         if (tab == TAB_MAP) {
             icon = R.drawable.ic_music;
             text = L.s(R.string.tab_media);
-        } else if (remote || local) {
+        } else if (remote ? !auto : local) {
             icon = R.drawable.ic_nav;
             if (guiding) text = L.s(R.string.tab_map);
-        } else if (phone) {
+        } else if (phone && !auto) {
             icon = -1;
             text = name;
         } else if (content == PANEL_APP) {
@@ -1455,16 +1547,15 @@ public final class HomeView extends LinearLayout {
 
     // =========================================================================================
     // Embedded panel. The right panel can show
-    // Android Auto / CarPlay (virtual display of the launcher, or MG4Link's tile) or the chosen navigation app. The
+    // CarPlay (virtual display) or the chosen navigation app. The
     // navigation button switches between Media and the panel; the projection controls stay below the video.
     // Never during a call or in reverse (released, and taken back afterwards).
     // =========================================================================================
 
-    private static final int PANEL_NONE = 0, PANEL_PROJECTION = 1, PANEL_TILE = 2, PANEL_APP = 3;
+    private static final int PANEL_NONE = 0, PANEL_PROJECTION = 1, PANEL_APP = 2;
     private FrameLayout mapFrame;
     private TextView mapLabel;
     private NavWindow aaWin, mapWin;
-    private AaTile aaTile;
     /** Navigation app to put in the panel (resizable, option on), null if none. */
     private String navTarget;
     private View tabsHandle;
@@ -1472,44 +1563,31 @@ public final class HomeView extends LinearLayout {
     private static final long TABS_HIDE_MS = 3000;
     private final Runnable hideTabs = this::hideTabsNow;
     /**
-     * Consecutive errors of Android Auto / CarPlay in the panel (index 0 AA, 1 CarPlay). After 3 the panel is suspended
-     * for that type until the launcher restarts; after an error it is retried not before 30 s (static: they last as
-     * long as the process).
+     * CarPlay retries after 30 seconds. Three consecutive failures suspend the panel until restart.
      */
-    private static final int[] aaFails = new int[2];
-    private static final boolean[] aaSuspended = new boolean[2];
-    private static final long[] aaRetryAt = new long[2];
+    private static int carPlayFailures;
+    private static boolean carPlaySuspended;
+    private static long carPlayRetryAt;
 
     private void buildPanelFace(Context c, FrameLayout f) {
-        boolean tile = prefs.aaMap() && AaTile.available(c);
-        if (!prefs.aaWindow() && !tile && !prefs.mapPanelWindow()) return;
+        if (!prefs.aaWindow() && !prefs.mapPanelWindow()) return;
         mapFrame = new FrameLayout(c);
         mapFrame.setBackgroundColor(t.map);
         mapLabel = Ui.text(c, "", 24, t.sub, Ui.MEDIUM);
         mapLabel.setGravity(Gravity.CENTER);
         mapFrame.addView(mapLabel, new FrameLayout.LayoutParams(-1, -1));
-        if (tile) {
-            aaTile = new AaTile(c, t, this::openProjectionFull);
-            mapFrame.addView(aaTile, new FrameLayout.LayoutParams(-1, -1));
-        }
         mapFrame.setVisibility(GONE);
         f.addView(mapFrame, new FrameLayout.LayoutParams(-1, -1));
-        com.mg4.launcher.svc.Diag.put("home.panel", "Android Auto / CarPlay " + prefs.aaPanel() + (prefs.aaMap() && !tile ? " (MG4Link tile service missing)" : "")
+        com.mg4.launcher.svc.Diag.put("home.panel", "CarPlay " + prefs.aaPanel()
                 + " · on connection " + (prefs.aaConnectTile() ? "panel" : "full screen") + " · navigator "
                 + (prefs.mapPanelWindow() ? navTarget == null ? "on, no resizable app" : navTarget : "off")
                 + " · touch " + (prefs.pipTouchControl() ? "controls the app" : "opens full screen"));
     }
 
-    private static int projType(MediaClient.State m) {
-        return m == null ? -1 : m.deviceType == MediaClient.DEV_AAUTO ? 0 : m.deviceType == MediaClient.DEV_CARPLAY ? 1 : -1;
-    }
-
     /** What the panel can show now. */
     private int panelContent(MediaClient.State m) {
         if (mapFrame == null || m == null) return PANEL_NONE;
-        int type = projType(m);
-        if (prefs.aaWindow() && type >= 0 && !aaSuspended[type] && SystemClock.uptimeMillis() >= aaRetryAt[type]) return PANEL_PROJECTION;
-        if (aaTile != null && m.deviceType == MediaClient.DEV_AAUTO) return PANEL_TILE;
+        if (m.deviceType == MediaClient.DEV_CARPLAY && prefs.aaWindow() && !carPlaySuspended && SystemClock.uptimeMillis() >= carPlayRetryAt) return PANEL_PROJECTION;
         if (navTarget != null) return PANEL_APP;
         return PANEL_NONE;
     }
@@ -1551,17 +1629,13 @@ public final class HomeView extends LinearLayout {
         boolean wantAa = visible && content == PANEL_PROJECTION;
         fullProjection.setEnabled(!reverse && !call);
         fullProjection.setAlpha(fullProjection.isEnabled() ? 1f : .45f);
-        if (!wantAa) requestDirections = false;
-        if (aaWin != null && (!wantAa || windowDevice != m.deviceType)) {
-            requestDirections = false;
+        if (aaWin != null && !wantAa) {
             NavWindow w = aaWin;
             aaWin = null;
             w.release(content != PANEL_PROJECTION ? "phone disconnected or option off" : why);
             if (w.getParent() != null) ((ViewGroup) w.getParent()).removeView(w);
         }
         if (wantAa && aaWin == null) startAaWindow(m);
-        // MG4Link tile
-        if (aaTile != null) aaTile.shown(visible && content == PANEL_TILE);
         // navigation app
         boolean wantApp = visible && content == PANEL_APP;
         if (wantApp && mapWin == null) startAppWindow();
@@ -1587,8 +1661,7 @@ public final class HomeView extends LinearLayout {
     }
 
     private void startAaWindow(MediaClient.State m) {
-        windowDevice = m.deviceType;
-        final int ty = projType(m);
+        if (m.deviceType != MediaClient.DEV_CARPLAY) return;
         final android.content.ComponentName cn = MediaClient.projectionComponent(m.deviceType);
         NavWindow[] w = new NavWindow[1];
         w[0] = new NavWindow(getContext(), t, prefs, new NavWindow.Listener() {
@@ -1598,11 +1671,10 @@ public final class HomeView extends LinearLayout {
                 post(() -> {
                     if (aaWin != w[0]) return;
                     removePanelWindow(w[0]);
-                    aaRetryAt[ty] = SystemClock.uptimeMillis() + 30_000;
-                    if (++aaFails[ty] >= 3 && !aaSuspended[ty]) {
-                        aaSuspended[ty] = true;
-                        com.mg4.launcher.svc.Diag.put("panel.projection", (ty == 0 ? "Android Auto" : "CarPlay")
-                                + ": 3 errors in a row, suspended until the launcher restarts");
+                    carPlayRetryAt = SystemClock.uptimeMillis() + 30_000;
+                    if (++carPlayFailures >= 3 && !carPlaySuspended) {
+                        carPlaySuspended = true;
+                        com.mg4.launcher.svc.Diag.put("panel.projection", "CarPlay: 3 errors in a row, suspended until the launcher restarts");
                     }
                     updatePanel(media.last());
                     updateNavButton();
@@ -1612,9 +1684,7 @@ public final class HomeView extends LinearLayout {
             @Override
             public void started() {
                 if (aaWin != w[0]) return;
-                if (requestDirections && media.last().deviceType == MediaClient.DEV_AAUTO) media.openRemoteNavigation();
-                requestDirections = false;
-                aaFails[ty] = 0;
+                carPlayFailures = 0;
                 com.mg4.launcher.svc.AaConnect.tileStarted();
             }
 
@@ -1641,7 +1711,7 @@ public final class HomeView extends LinearLayout {
                     com.mg4.launcher.svc.Diag.put("panel.projection", "full screen: after 1.5 s " + top + " is in front instead of "
                             + wantPkg + ": opened full screen as before");
                     post(() -> {
-                        if (projType(media.last()) == ty && !reverse() && !inCall() && !showingProjection)
+                        if (media.last() != null && media.last().deviceType == MediaClient.DEV_CARPLAY && !reverse() && !inCall() && !showingProjection)
                             media.openProjection();
                     });
                 }), 1500);
@@ -1679,7 +1749,7 @@ public final class HomeView extends LinearLayout {
 
     /** An app is running in the visible panel: the navigation row hides after 3 s. */
     private boolean appInMap() {
-        return mapShown() && (aaWin != null || mapWin != null || aaTile != null && aaTile.wanted());
+        return mapShown() && (aaWin != null || mapWin != null);
     }
 
     private void updateTabsAutoHide() {
@@ -1725,11 +1795,10 @@ public final class HomeView extends LinearLayout {
     private String aaBlock(MediaClient.State m) {
         if (mapFrame == null) return "panel not built";
         if (m == null) return "media state not read yet";
-        int type = projType(m);
         if (!prefs.aaWindow()) return "panel from the launcher not chosen";
-        if (type < 0) return "phone not read yet by the home";
-        if (aaSuspended[type]) return "suspended after 3 errors";
-        if (SystemClock.uptimeMillis() < aaRetryAt[type]) return "waiting 30 s after an error";
+        if (m.deviceType != MediaClient.DEV_CARPLAY) return "CarPlay disconnected";
+        if (carPlaySuspended) return "suspended after 3 errors";
+        if (SystemClock.uptimeMillis() < carPlayRetryAt) return "waiting 30 s after an error";
         if (!mapShown()) return "panel not visible";
         if (reverse()) return "reverse";
         if (inCall()) return "call";
@@ -1780,15 +1849,10 @@ public final class HomeView extends LinearLayout {
         bandBox.setGravity(Gravity.CENTER_VERTICAL);
         bandBox.setVisibility(GONE);
 
-        // body: on the left cover + controls + favorites, on the right (radio only) the list of stations found
-        LinearLayout body = Ui.row(c);
-        mediaBody = body;
-        col.addView(body, Ui.margins(Ui.lpWeight(-1, 0, 1), 0, dp(10), 0, 0));
-        LinearLayout left = Ui.column(c);
-        body.addView(left, Ui.lpWeight(0, -1, 1));
-        // 1.0.4: FM/DAB sits at the top of the left column, so the station list on the right starts at the same
-        // height (right below the sources) and fills the space that used to stay empty
-        left.addView(bandBox, Ui.margins(new LayoutParams(-2, tp(BAND_H) + dp(Ui.K > 1.2f ? 2 : 8)), 0, 0, 0, 0));
+        // The entire card is available to the player. Stations and scanning live in Radio.
+        mediaBody = Ui.column(c);
+        col.addView(mediaBody, Ui.margins(Ui.lpWeight(-1, 0, 1), 0, dp(10), 0, 0));
+        mediaBody.addView(bandBox, Ui.margins(new LayoutParams(-2, tp(BAND_H) + dp(Ui.K > 1.2f ? 2 : 8)), 0, 0, 0, 0));
 
         LinearLayout main = Ui.row(c);
         main.setGravity(Gravity.CENTER_VERTICAL);
@@ -1796,9 +1860,9 @@ public final class HomeView extends LinearLayout {
         sleeve.setCornerRadius(dp(18));
         main.setBackground(sleeve);
         main.setPadding(dp(18), 0, dp(12), 0);
-        left.addView(main, Ui.margins(Ui.lpWeight(-1, 0, 1), 0, dp(6), 0, 0));
+        mediaBody.addView(main, Ui.margins(Ui.lpWeight(-1, 0, 1), 0, dp(6), 0, 0));
 
-        FrameLayout art = new FrameLayout(c);
+        art = new FrameLayout(c);
         art.setBackground(Ui.round(t.bg, dp(22)));
         art.setForeground(Ui.pressable(c, 0, 22, t));
 
@@ -1907,88 +1971,8 @@ public final class HomeView extends LinearLayout {
         FrameLayout bottom = new FrameLayout(c);
         bottom.addView(hs, new FrameLayout.LayoutParams(-1, -1));
         favBottom = bottom;
-        left.addView(bottom, Ui.margins(new LayoutParams(-1, tp(FAV_H)), 0, dp(10), 0, 0));
+        mediaBody.addView(bottom, Ui.margins(new LayoutParams(-1, tp(FAV_H)), 0, dp(10), 0, 0));
 
-        // list of stations found by the radio (current band)
-        stationPanel = Ui.column(c);
-        stationPanel.setBackground(Ui.round(t.chip, dp(12)));
-        stationPanel.setPadding(dp(8), dp(14), dp(8), dp(8));
-        LinearLayout sh = Ui.row(c);
-        sh.setGravity(Gravity.CENTER_VERTICAL);
-        sh.setPadding(dp(12), 0, dp(10), dp(6));
-        stationTitle = Ui.text(c, "", ts(15), t.sub, Ui.MEDIUM);
-        stationTitle.setLetterSpacing(0.08f);
-        sh.addView(stationTitle, Ui.lpWeight(0, -2, 1));
-        stationCount = Ui.text(c, "", ts(15), t.sub, Ui.REGULAR);
-        sh.addView(stationCount);
-        // SWI69: the FM list is filled by the radio scan (DAB: read again from the service)
-        stationSearch = Ui.text(c, L.s(R.string.radio_search), ts(14), t.text, Ui.MEDIUM);
-        stationSearch.setPadding(tp(12), tp(6), tp(12), tp(6));
-        stationSearch.setBackground(Ui.pressable(c, t.chip, 10, t));
-        stationSearch.setClickable(true);
-        stationSearch.setOnClickListener(v -> media.searchStations());
-        sh.addView(stationSearch, Ui.margins(new LayoutParams(-2, -2), dp(10), 0, 0, 0));
-        stationPanel.addView(sh, new LayoutParams(-1, -2));
-        android.widget.ScrollView ss = new android.widget.ScrollView(c) {
-            @Override
-            public boolean dispatchTouchEvent(android.view.MotionEvent e) {
-                // upstream 0.6.7: remember whether the finger is on the list (see showStations)
-                int a = e.getActionMasked();
-                stationTouchAt = SystemClock.uptimeMillis();
-                if (a == android.view.MotionEvent.ACTION_DOWN) stationFingerDown = true;
-                else if (a == android.view.MotionEvent.ACTION_UP || a == android.view.MotionEvent.ACTION_CANCEL) {
-                    stationFingerDown = false;
-                    if (stationPending != null) {
-                        HomeView.this.removeCallbacks(stationApply);
-                        HomeView.this.post(stationApply);   // after the row click (which fires on ACTION_UP)
-                    }
-                }
-                return super.dispatchTouchEvent(e);
-            }
-        };
-        ss.setVerticalScrollBarEnabled(false);
-        ss.setOverScrollMode(OVER_SCROLL_NEVER);
-        stationList = Ui.column(c);
-        ss.addView(stationList, new FrameLayout.LayoutParams(-1, -2));
-        stationScroll = ss;
-        stationPanel.addView(ss, Ui.lpWeight(-1, 0, 1));
-        stationHead = sh;
-        // fork: the "Procurar" button measures ~60×28 px; the touch area extends (without changing the look) from the top of the panel to
-        // the end of the header and 16 dp on each side. It is only replaced when the rectangle really changes (the text changes:
-        // Procurar/Atualizar/A procurar…): the panel re-lays out ~1×/s and a new TouchDelegate in the middle of a touch
-        // lost the UP (no click and the button stayed pressed). It is never replaced while the button is pressed.
-        final android.graphics.Rect[] lastHit = {null};
-        View.OnLayoutChangeListener searchHit = (v, l, tp, r, b, ol, ot, or, ob) -> {
-            if (stationSearch.getWidth() == 0 || sh.getWidth() == 0 || stationSearch.isPressed()) return;
-            android.graphics.Rect hit = new android.graphics.Rect(
-                    Math.max(0, sh.getLeft() + stationSearch.getLeft() - dp(16)), 0,
-                    Math.min(stationPanel.getWidth(), sh.getLeft() + stationSearch.getRight() + dp(16)), sh.getBottom());
-            if (hit.equals(lastHit[0])) return;
-            lastHit[0] = hit;
-            stationPanel.setTouchDelegate(new android.view.TouchDelegate(hit, stationSearch));
-        };
-        stationSearch.addOnLayoutChangeListener(searchHit);
-        stationPanel.addOnLayoutChangeListener(searchHit);
-        // 1.0.4: whole rows only (before, in "Molto grande" the last one was cut in half)
-        stationPanel.addOnLayoutChangeListener((v, l, tp, r, b, ol, ot, or, ob) -> {
-            if (b - tp != ob - ot) fitStationRows();
-        });
-        stationEmpty = Ui.column(c);
-        stationEmpty.setGravity(Gravity.CENTER);
-        stationEmpty.setPadding(dp(18), 0, dp(18), 0);
-        TextView et = Ui.text(c, L.s(R.string.stations_empty), 16, t.sub, Ui.REGULAR);
-        et.setGravity(Gravity.CENTER);
-        stationEmpty.addView(et);
-        TextView eb = Ui.text(c, L.s(R.string.open_radio_app), ts(17), t.text, Ui.MEDIUM);
-        eb.setGravity(Gravity.CENTER);
-        eb.setPadding(tp(22), 0, tp(22), 0);
-        eb.setBackground(Ui.pressable(c, t.chip, 14, t));
-        eb.setClickable(true);
-        eb.setOnClickListener(v -> host.launch(com.mg4.launcher.apps.MgApps.RADIO_PKG, com.mg4.launcher.apps.MgApps.RADIO_CLS));
-        stationEmpty.addView(eb, Ui.margins(new LayoutParams(-2, tp(52)), 0, dp(16), 0, 0));
-        stationPanel.addView(stationEmpty, Ui.lpWeight(-1, 0, 1));
-        // 1.0.4: the column grows with the chosen size (same factor as the text), so the center does not stay empty
-        body.addView(stationPanel, Ui.margins(new LayoutParams(dp(STATION_W), -1), dp(18), 0, 0, 0));
         return col;
     }
 
@@ -2023,9 +2007,7 @@ public final class HomeView extends LinearLayout {
         java.util.List<Integer> shownSrc = new java.util.ArrayList<>();
         for (int src : m.sources) if (!isProjection(src) && prefs.sourceShown(src)) shownSrc.add(src);
         if (shownSrc.isEmpty()) for (int src : m.sources) if (!isProjection(src)) shownSrc.add(src);
-        // upstream (issue #28): CarPlay / Android Auto among the sources too, ONLY with the phone connected (same AllGo
-        // detection as the bar); the chip switches only the audio (to open it there is its icon in the bottom bar)
-        if (m.deviceType != 0) shownSrc.add(m.deviceType == MediaClient.DEV_AAUTO ? MediaClient.SRC_AAUTO : MediaClient.SRC_CARPLAY);
+        if (m.deviceType == MediaClient.DEV_CARPLAY) shownSrc.add(MediaClient.SRC_CARPLAY);
         StringBuilder sig = new StringBuilder();
         for (int src : shownSrc) sig.append(src).append(',');
         if (!sig.toString().equals(srcSignature)) {
@@ -2190,124 +2172,6 @@ public final class HomeView extends LinearLayout {
         return (w[0].substring(0, 1) + w[1].substring(0, 1)).toUpperCase(L.locale());
     }
 
-    /** Station list row: logo (or initials) + name + frequency; tap to tune. */
-    private View stationRow(Context c, MediaClient.Station st, boolean current, int index, int count) {
-        LinearLayout row = Ui.row(c);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(10), 0, dp(12), 0);
-        row.setBackground(current ? Ui.round(t.chip, dp(14)) : Ui.pressable(c, 0, 14, t));
-        row.setClickable(true);
-        row.setContentDescription(st.label());
-        // upstream 0.6.7: the row tunes its own station (st is the one drawn in the row) and checks it after 2 s
-        row.setOnClickListener(v -> media.tuneFromList(st, index, count));
-        // SWI69: long press to add or remove the station from the favorites
-        row.setOnLongClickListener(v -> {
-            media.toggleFavorite(st);
-            return true;
-        });
-        FrameLayout box = new FrameLayout(c);
-        box.setBackground(Ui.round(current ? t.overlay : t.chip, dp(10)));
-        box.setClipToOutline(true);
-        if (st.logo != null) {
-            ImageView iv = new ImageView(c);
-            iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            iv.setImageBitmap(st.logo);
-            iv.setPadding(dp(4), dp(4), dp(4), dp(4));
-            box.addView(iv, new FrameLayout.LayoutParams(-1, -1));
-        } else {
-            TextView ini = Ui.text(c, initials(st), ts(13), t.text, Ui.MEDIUM);
-            ini.setGravity(Gravity.CENTER);
-            box.addView(ini, new FrameLayout.LayoutParams(-1, -1));
-        }
-        row.addView(box, new LayoutParams(tp(48), tp(48)));
-        LinearLayout tx = Ui.column(c);
-        String sub = st.band == MediaClient.BAND_DAB ? "DAB+" : String.format(L.locale(), "FM %.1f MHz", st.khz / 1000f);
-        // always logo (or initials) + name + frequency or DAB+
-        tx.addView(Ui.oneLine(Ui.text(c, st.label(), ts(20), t.text, current ? Ui.MEDIUM : Ui.REGULAR)));
-        tx.addView(Ui.oneLine(Ui.text(c, sub, ts(15.5f), t.sub, Ui.REGULAR)));
-        row.addView(tx, Ui.margins(Ui.lpWeight(0, -2, 1), dp(12), 0, 0, 0));
-        if (current) row.addView(Ui.icon(c, R.drawable.ic_wave, t.text, 20), new LayoutParams(tp(22), tp(22)));
-        return row;
-    }
-
-    /** Station list height = whole number of rows (the leftover space stays empty at the bottom of the box). */
-    private void fitStationRows() {
-        if (stationScroll == null || stationHead == null) return;
-        int inner = stationPanel.getHeight() - stationPanel.getPaddingTop() - stationPanel.getPaddingBottom() - stationHead.getHeight();
-        int row = tp(STATION_ROW) + dp(2);
-        if (inner <= 0 || row <= 0) return;
-        int want = Math.max(1, inner / row) * row;
-        LayoutParams lp = (LayoutParams) stationScroll.getLayoutParams();
-        if (lp.height == want && lp.weight == 0) return;
-        lp.height = want;
-        lp.weight = 0;
-        stationScroll.setLayoutParams(lp);
-    }
-
-    private void showStations(MediaClient.State m) {
-        boolean dab = m.radioBand == MediaClient.BAND_DAB;
-        stationTitle.setText(L.f(R.string.stations_title, dab ? "DAB" : "FM").toUpperCase(L.locale()));
-        stationCount.setText(m.stations.isEmpty() ? "" : String.valueOf(m.stations.size()));
-        stationSearch.setText(L.s(m.scanning ? R.string.radio_searching : dab ? R.string.radio_refresh : R.string.radio_search));
-        stationSearch.setAlpha(m.scanning ? 0.5f : 1f);
-        // upstream 0.6.7: short notice when a search fails (not at startup)
-        if (scanFailuresSeen >= 0 && m.scanFailures > scanFailuresSeen)
-            android.widget.Toast.makeText(getContext(), L.s(R.string.radio_search_failed), android.widget.Toast.LENGTH_SHORT).show();
-        scanFailuresSeen = m.scanFailures;
-        // upstream 0.6.7: the FM station on air is recognised by its frequency (the RDS name changes all the time and
-        // rebuilt the list every few seconds, even under the finger); DAB by the service key, as before
-        String curId = dab ? m.stationKey : "fm" + m.radioKhz;
-        StringBuilder sig = new StringBuilder(curId).append('#').append(m.radioBand);
-        for (MediaClient.Station st : m.stations) sig.append('|').append(st.key).append(st.logo != null ? '+' : '-');
-        boolean empty = m.stations.isEmpty();
-        stationScroll.setVisibility(empty ? GONE : VISIBLE);
-        stationEmpty.setVisibility(empty ? VISIBLE : GONE);
-        if (sig.toString().equals(stationSignature)) {
-            stationPending = null;
-            return;
-        }
-        // upstream 0.6.7: finger on the list (or just lifted): wait, at most 1 s
-        long nowT = SystemClock.uptimeMillis();
-        if ((stationFingerDown || nowT - stationTouchAt < 150) && m.radioBand == stationBand) {
-            if (stationPending == null) stationDeferredSince = nowT;
-            stationPending = m;
-            if (nowT - stationDeferredSince < 1000) {
-                removeCallbacks(stationApply);
-                postDelayed(stationApply, 200);
-                return;
-            }
-        }
-        stationPending = null;
-        removeCallbacks(stationApply);
-        int keepY = stationScroll.getScrollY();
-        boolean firstForBand = m.radioBand != stationBand;
-        stationBand = m.radioBand;
-        stationSignature = sig.toString();
-        stationList.removeAllViews();
-        Context c = getContext();
-        int currentIndex = -1;
-        for (int i = 0; i < m.stations.size(); i++) {
-            MediaClient.Station st = m.stations.get(i);
-            boolean cur = dab ? st.key.equals(m.stationKey) : st.khz > 0 && st.khz == m.radioKhz;
-            if (cur) currentIndex = i;
-            stationList.addView(stationRow(c, st, cur, i, m.stations.size()), Ui.margins(new LayoutParams(-1, tp(STATION_ROW)), 0, 0, 0, dp(2)));
-        }
-        // upstream 0.6.7: same position as before (the row under the finger stays the same)
-        if (!firstForBand) stationScroll.scrollTo(0, keepY);
-        // bring the station on air into view
-        if (currentIndex >= 0) {
-            final int idx = currentIndex;
-            stationScroll.post(() -> {
-                View v = stationList.getChildAt(idx);
-                if (v == null) return;
-                int y = v.getTop() - (stationScroll.getHeight() - v.getHeight()) / 2;
-                if (firstForBand) stationScroll.scrollTo(0, Math.max(0, y));
-                else if (v.getTop() < stationScroll.getScrollY() || v.getBottom() > stationScroll.getScrollY() + stationScroll.getHeight())
-                    stationScroll.smoothScrollTo(0, Math.max(0, y));
-            });
-        }
-    }
-
     private void showFavorites(MediaClient.State m) {
         StringBuilder sig = new StringBuilder(m.stationKey);
         for (MediaClient.Station st : m.favorites) sig.append('|').append(st.key).append(st.logo != null ? '+' : '-');
@@ -2328,8 +2192,9 @@ public final class HomeView extends LinearLayout {
             case MediaClient.SRC_ONLINE:
                 host.launch(com.mg4.launcher.apps.MgApps.MEDIA_PKG, com.mg4.launcher.apps.MgApps.MEDIA_CLS);
                 break;
-            case MediaClient.SRC_CARPLAY:
             case MediaClient.SRC_AAUTO:
+                break;
+            case MediaClient.SRC_CARPLAY:
                 media.openProjection();
                 break;
             case MediaClient.SRC_APP:
@@ -2356,6 +2221,8 @@ public final class HomeView extends LinearLayout {
 
     public void onMedia(MediaClient.State m) {
         boolean radio = m.source == MediaClient.SRC_RADIO;
+        art.setClickable(m.source != MediaClient.SRC_AAUTO);
+        art.setContentDescription(art.isClickable() ? L.s(R.string.open_source_app) : null);
         appLabel = m.appLabel;
         if (side != null) side.onMedia(m, sourceLabel(m.source), sourceIcon(m.source));
         showSources(m);
@@ -2409,8 +2276,6 @@ public final class HomeView extends LinearLayout {
         }
         // with little vertical space (large controls or large bar) the "FM · 101,5 MHz" row makes room for the band
         mMeta.setVisibility(radio && (big || Ui.K > 1.05f) ? GONE : VISIBLE);
-        stationPanel.setVisibility(radio ? VISIBLE : GONE);
-        if (radio) showStations(m);
         favScroll.setVisibility(radio && !m.favorites.isEmpty() ? VISIBLE : GONE);
         boolean hasProgress = !radio && m.durationMs > 0;
         progressRow.setVisibility(hasProgress ? VISIBLE : GONE);
@@ -2619,6 +2484,8 @@ public final class HomeView extends LinearLayout {
         Context c = getContext();
         // upstream 0.4.8: the green flow only if current really flows (above about 1.4 kW)
         boolean flowing = simStart >= 0 || chargeFlowing(s);
+        updateRegen(simStart < 0 && RegenFlow.eligible(s.connected, s.ready, s.gear, s.speedKmh, realP));
+        vehicleStatus.update(s, realP && !ready && !moving && !notPark && s.connected);
         lighting.update(s, plugged && prefs.chargeAnim(), flowing, done);
         if (simStart < 0) noteFlow(s, realP, realD);
         chargeAnim.update((day, phase) -> com.mg4.launcher.svc.ChargePack.clip(c, color, day, phase), t.day, plugged, done, flowing, why);
@@ -2955,7 +2822,8 @@ public final class HomeView extends LinearLayout {
         b.addView(tt);
         TextView v = Ui.oneLine(Ui.text(c, "— · — bar", 27, t.text, Ui.MEDIUM));
         v.setGravity(Gravity.CENTER);
-        b.addView(v, new LayoutParams(-2, -2));
+        v.setAutoSizeTextTypeUniformWithConfiguration(17, 27, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+        b.addView(v, new LayoutParams(-1, -2));
         // upstream 0.6.5: tyre temperature under the pressure (only with the car picture option and a value read)
         TextView temp = Ui.oneLine(Ui.text(c, "", 20, t.sub, Ui.REGULAR));
         temp.setGravity(Gravity.CENTER);

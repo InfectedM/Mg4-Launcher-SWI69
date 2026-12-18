@@ -433,7 +433,6 @@ public final class DeepCheck {
         OPTIONAL.put("android.permission.READ_EXTERNAL_STORAGE", "personal radio logos");
         OPTIONAL.put("android.permission.ACCESS_COARSE_LOCATION", "the sun position in the automatic theme and the weather");
         OPTIONAL.put("android.permission.ACCESS_FINE_LOCATION", "the sun position in the automatic theme and the weather");
-        OPTIONAL.put("com.allgo.app.androidauto.permission.PROJECTION_TILE", "Android Auto in the panel");
         OPTIONAL.put("android.car.permission.CAR_ENERGY", "the energy properties of the standard CarService");
         OPTIONAL.put("android.permission.PACKAGE_USAGE_STATS", "reading Android's own restart records (black box)");
         OPTIONAL.put("com.mg4.adb.permission.CONTROLLO", "the ADB debugging item with MG4 ADB");

@@ -4,6 +4,15 @@
 
 Cada entrada descreve a versão indicada. Os menus e comandos de versões antigas podem ter mudado.
 
+## 0.5.7 (fork InfectedM)
+- **Cockpit panorâmico** com luz e meteorologia dinâmicas, mais espaço para o carro e pressões alinhadas com as rodas.
+- **Regeneração** com fluxo turquesa das rodas para a bateria. A intensidade acompanha a potência instantânea. A imagem também mostra os faróis de nevoeiro e a ficha quando o cabo está ligado em P e a animação de carga está oculta.
+- **Navegação** acima do carro com distância, próxima rua e hora de chegada, conforme os dados disponíveis.
+- **Android Auto** abre em ecrã inteiro pela coluna lateral ou pela barra inferior. Mantém premido o botão lateral para selecionar apenas o áudio. O CarPlay mantém a opção de projeção no painel.
+- **Rádio** com favoritas na fila inferior e sem a lista duplicada. Toca na frequência para abrir a lista completa.
+
+A atualização da 0.5.6 foi testada no emulador Android 9. Os testes de regeneração e de ACC/TJA passaram. A leitura da potência de regeneração e as indicações enviadas pelo telemóvel ainda precisam de validação no MG4.
+
 ## 0.5.6 (fork InfectedM)
 - **ACC/TJA** pode ser alterado em andamento pelo botão ou por um perfil manual. O launcher bloqueia o comando em marcha-atrás e quando não consegue identificar a marcha. Confirma o resultado após um segundo e ignora toques repetidos durante esse intervalo.
 - **Perfis** permitem alterar apenas o ACC/TJA em andamento. Para aplicar as restantes opções, volta a selecionar o perfil com o carro parado. O ACC/TJA do perfil de arranque aguarda READY, P e velocidade inferior a 1 km/h. Uma seleção manual cancela a alteração pendente. O Bluetooth mantém as assistências.

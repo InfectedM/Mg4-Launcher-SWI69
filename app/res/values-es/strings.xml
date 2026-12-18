@@ -659,11 +659,11 @@
     <string name="heat_refused" formatted="false">El coche no aceptó la orden: puedes cambiarlo desde la app original</string>
     <string name="set_drive_items" formatted="false">Elementos del grupo Conducción</string>
     <string name="set_drive_items_sub" formatted="false">Elige los controles de la columna lateral</string>
-    <string name="set_aa_panel" formatted="false">Android Auto / CarPlay en el panel</string>
+    <string name="set_aa_panel" formatted="false">CarPlay en el panel</string>
     <string name="set_aa_panel_sub" formatted="false">El botón lateral alterna entre proyección y multimedia. Mantén pulsado para pantalla completa. El panel se pausa en marcha atrás y durante las llamadas.</string>
     <string name="aa_panel_launcher" formatted="false">Del launcher</string>
     <string name="set_aa_connect" formatted="false">Al conectar el teléfono</string>
-    <string name="set_aa_connect_sub" formatted="false">Dónde se abre Android Auto / CarPlay al conectar el teléfono</string>
+    <string name="set_aa_connect_sub" formatted="false">Dónde se abre CarPlay al conectar el teléfono</string>
     <string name="aa_connect_full" formatted="false">Pantalla completa</string>
     <string name="aa_connect_tile" formatted="false">En el panel</string>
     <string name="set_proj_bar" formatted="false">Mostrar solo el mapa en el panel (sin la barra de CarPlay)</string>
@@ -773,6 +773,9 @@
     <string name="news_v0411_2" formatted="false">Los ajustes se trasladan automáticamente a los nuevos nombres internos: no se pierde nada</string>
     <string name="news_v053_1" formatted="false">Radio: a las emisoras FM sin nombre RDS se les puede dar un nombre (toque en el recuadro o toque largo en la lista) para ver su logo</string>
     <string name="news_v053_2" formatted="false">Logos PT: Rádio Maria y nombres RDS abreviados (RENASCEN, COMERCIA, OBSERVAD…)</string>
+    <string name="news_v057_1" formatted="false">El paisaje cambia con el sol y el tiempo. Un flujo turquesa bajo el coche indica la recuperación de energía.</string>
+    <string name="news_v057_2" formatted="false">Android Auto se abre a pantalla completa. La próxima maniobra aparece sobre el coche cuando está disponible.</string>
+    <string name="news_v057_3" formatted="false">La radio compacta mantiene los favoritos abajo. Toca la frecuencia para ver la lista completa.</string>
     <string name="news_v056_1" formatted="false">Cambia ACC/TJA en marcha, excepto en marcha atrás. Confirmación tras un segundo.</string>
     <string name="news_v056_2" formatted="false">El perfil de inicio espera a P para ACC/TJA. Bluetooth mantiene las asistencias.</string>
     <string name="news_v056_3" formatted="false">Se eliminó la integración de la tienda.</string>

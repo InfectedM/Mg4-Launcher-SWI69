@@ -81,6 +81,17 @@ public final class ChargeAnimView extends View {
     private boolean lastPlugged, lastDone, failedThisPlug;
     private boolean preparing;
 
+    private Runnable visibilityListener;
+
+    void setVisibilityListener(Runnable listener) {
+        visibilityListener = listener;
+    }
+
+    @Override protected void onVisibilityChanged(View changed, int visibility) {
+        super.onVisibilityChanged(changed, visibility);
+        if (changed == this && visibilityListener != null) visibilityListener.run();
+    }
+
     public ChargeAnimView(Context c) {
         super(c);
         setClickable(false);

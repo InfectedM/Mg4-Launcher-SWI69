@@ -239,6 +239,7 @@ public final class VehicleClient {
         hub.start();
         bms.start();
         bg.post(loop);
+        restartPower();
     }
 
     public void stop() {
@@ -2055,9 +2056,9 @@ public final class VehicleClient {
 
     // ---- instant consumption (upstream 0.4.7) ---------------------------------------------------------------------
 
-    /** Smoothed kW: positive = consumption, negative = regeneration; NaN = not readable. On the main thread. */
+    /** Smoothed and instant kW: positive = consumption, negative = regeneration; NaN = not readable. On the main thread. */
     public interface PowerListener {
-        void onPower(float kw);
+        void onPower(float kw, float instantKw);
     }
 
     private volatile PowerListener powerListener;
@@ -2114,10 +2115,10 @@ public final class VehicleClient {
             // exponential smoothing: the bar does not jump at every reading
             if (Float.isNaN(kw)) powerSmooth = Float.NaN;
             else powerSmooth = Float.isNaN(powerSmooth) ? kw : powerSmooth + 0.3f * (kw - powerSmooth);
-            final float out = powerSmooth;
+            final float out = powerSmooth, instant = kw;
             main.post(() -> {
                 PowerListener cur = powerListener;
-                if (cur != null) cur.onPower(out);
+                if (cur == l && running) cur.onPower(out, instant);
             });
             if (bg != null) bg.postDelayed(this, POWER_MS);
         }

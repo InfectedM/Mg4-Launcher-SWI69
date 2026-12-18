@@ -1,6 +1,6 @@
 {
-  "version": "0.5.6",
-  "apk": "releases/MG4Launcher-SWI69-0.5.6.apk",
-  "size": 2148073,
-  "notes": "ACC/TJA manual em andamento, com bloqueio em marcha-atrás e confirmação após um segundo. O perfil de arranque aguarda P para alterar o ACC/TJA. Integração da MG4 Store removida. A resposta do ACC/TJA ainda precisa de validação no carro."
+  "version": "0.5.7",
+  "apk": "releases/MG4Launcher-SWI69-0.5.7.apk",
+  "size": 2152169,
+  "notes": "Cockpit panorâmico com meteorologia e fluxo de regeneração. Navegação acima do carro, Android Auto em ecrã inteiro e rádio compacto com favoritas em baixo."
 }

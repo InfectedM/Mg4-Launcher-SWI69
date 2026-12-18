@@ -65,12 +65,10 @@ public final class CarView extends View {
     private final Paint rimPaint = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
     private final Paint rimShade = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF rimDst = new RectF();
-    /** Lights on (dipped beam or position) drawn on the car. */
-    private boolean lights;
     private final Paint beamPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     /**
      * Upstream 0.6.5 ("Lights and tyres on the car picture" on): separate lights (0 off, 1 position, 2 dipped beam,
-     * 3 high beam; -1 = as before, only {@link #setLights}) and turn signals (lever 0 off, 1 left, 2 right, 3 hazard).
+     * 3 high beam; -1 = as before, no light data) and turn signals (lever 0 off, 1 left, 2 right, 3 hazard).
      * The blinking is drawn by the launcher at 1 Hz (500 ms on, 500 ms off): the lever does not tell the lamp phase, and
      * 60 flashes a minute is the legal minimum, so it is never faster than the real one. It only redraws while the view
      * is on screen: with the home behind or the screen off the loop stops.
@@ -165,13 +163,6 @@ public final class CarView extends View {
         invalidate();
     }
 
-    /** Lights on the drawn car; if the state cannot be read the car stays as is (false). */
-    public void setLights(boolean on) {
-        if (on == lights) return;
-        lights = on;
-        invalidate();
-    }
-
     /** Lights and turn signals for the car picture option; beam -1 goes back to the plain drawing. */
     public void setFigure(int beam, int leverNow) {
         int lv = leverNow < 0 ? 0 : leverNow;
@@ -208,11 +199,20 @@ public final class CarView extends View {
         super.onDetachedFromWindow();
     }
 
+    @Override protected void onSizeChanged(int w, int h, int oldW, int oldH) {
+        floor.setShader(null);
+    }
+
     // ---- Geometry shared with the lighting overlay ----
 
     /** Box scale in a w×h view (same formula as onDraw). */
     public static float photoScale(int w, int h) {
-        return Math.min(w / PHOTO_W, (h * 0.9f) / PHOTO_H);
+        return .95f * Math.min(w / PHOTO_W, (h * 0.9f) / PHOTO_H);
+    }
+
+    float wheelCenterX(boolean front) {
+        float offset = WHEEL_CENTERS[front ? 0 : 1][0] - PHOTO_W / 2f;
+        return getWidth() / 2f + offset * photoScale(getWidth(), getHeight());
     }
 
     static void drawWheelHighlights(Canvas canvas, Paint paint, float angle) {
@@ -237,11 +237,11 @@ public final class CarView extends View {
         // halo on the "floor" as in the clips (the shadow under the car is already in the render)
         float cy = top + dh - dh * 0.035f;
         if (floor.getShader() == null) {
-            floor.setShader(new RadialGradient(w / 2f, cy, dw * 0.55f, glow, glow & 0x00FFFFFF, Shader.TileMode.CLAMP));
+            floor.setShader(new RadialGradient(w / 2f, cy, dw * 0.50f, glow, glow & 0x00FFFFFF, Shader.TileMode.CLAMP));
         }
         c.save();
         c.scale(1f, 0.09f, w / 2f, cy);
-        c.drawCircle(w / 2f, cy, dw * 0.55f, floor);
+        c.drawCircle(w / 2f, cy, dw * 0.50f, floor);
         c.restore();
 
         c.drawBitmap(body, null, dst, plain);
@@ -251,8 +251,6 @@ public final class CarView extends View {
             // position = head and tail lights only, dipped beam = plus the beam, high beam = longer beam
             if (beamLevel >= 1) drawLightParts(c, s, left, top);
             if (beamLevel >= 2) drawBeam(c, s, left, top, beamLevel == 3);
-        } else if (lights) {
-            drawLights(c, s, left, top);
         }
         if (lever > 0 && blinkOn) drawTurn(c, s, left, top);
     }
@@ -300,19 +298,6 @@ public final class CarView extends View {
         arrow.lineTo(tip, y);
         arrow.close();
         c.drawPath(arrow, turnPaint);
-    }
-
-    /** Head and tail lights from the night render, plus a soft beam in front of the headlight (nose on the left). */
-    private void drawLights(Canvas c, float s, float left, float top) {
-        float fx = left + 73 * s, fy = top + 171 * s;
-        beamPaint.setShader(new RadialGradient(fx - 50 * s, fy + 8 * s, 188 * s, new int[]{0x66FFF6D8, 0x22FFF6D8, 0x00FFF6D8},
-                new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
-        c.save();
-        c.scale(1f, 0.38f, fx - 50 * s, fy + 8 * s);
-        c.drawCircle(fx - 50 * s, fy + 8 * s, 188 * s, beamPaint);
-        c.restore();
-        Bitmap[] parts = lightParts(getContext());
-        for (int i = 0; i < parts.length; i++) drawPart(c, parts[i], LIGHT_OFF[i][0], LIGHT_OFF[i][1], s, left, top, plain);
     }
 
     private void drawWheels(Canvas c, float s, float left, float top) {

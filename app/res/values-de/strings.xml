@@ -659,11 +659,11 @@
     <string name="heat_refused" formatted="false">Das Auto hat den Befehl nicht angenommen: du kannst es in der Original-App ändern</string>
     <string name="set_drive_items" formatted="false">Einträge der Gruppe Fahren</string>
     <string name="set_drive_items_sub" formatted="false">Bedienelemente der Seitenleiste auswählen</string>
-    <string name="set_aa_panel" formatted="false">Android Auto / CarPlay im Bereich</string>
+    <string name="set_aa_panel" formatted="false">CarPlay im Bereich</string>
     <string name="set_aa_panel_sub" formatted="false">Seitentaste zum Wechsel zwischen Projektion und Medien. Für Vollbild gedrückt halten. Bei Rückwärtsfahrt und Anrufen pausiert die Projektion im Fenster.</string>
     <string name="aa_panel_launcher" formatted="false">Vom Launcher</string>
     <string name="set_aa_connect" formatted="false">Beim Verbinden des Telefons</string>
-    <string name="set_aa_connect_sub" formatted="false">Wo Android Auto / CarPlay beim Verbinden des Telefons öffnet</string>
+    <string name="set_aa_connect_sub" formatted="false">Wo CarPlay beim Verbinden des Telefons öffnet</string>
     <string name="aa_connect_full" formatted="false">Vollbild</string>
     <string name="aa_connect_tile" formatted="false">Im Bereich</string>
     <string name="set_proj_bar" formatted="false">Im Bereich nur die Karte zeigen (ohne CarPlay-Leiste)</string>
@@ -773,6 +773,9 @@
     <string name="news_v0411_2" formatted="false">Einstellungen werden automatisch auf die neuen internen Namen übertragen: nichts geht verloren</string>
     <string name="news_v053_1" formatted="false">Radio: UKW-Sender ohne RDS-Namen können benannt werden (Bild antippen oder lange in der Liste drücken), um ihr Logo zu zeigen</string>
     <string name="news_v053_2" formatted="false">PT-Logos: Rádio Maria und kurze RDS-Namen (RENASCEN, COMERCIA, OBSERVAD…)</string>
+    <string name="news_v057_1" formatted="false">Die Landschaft folgt Sonnenstand und Wetter. Ein türkisfarbener Lichtfluss unter dem Auto zeigt die Rekuperation an.</string>
+    <string name="news_v057_2" formatted="false">Android Auto öffnet sich im Vollbild. Wenn verfügbar, erscheint der nächste Abbiegehinweis über dem Auto.</string>
+    <string name="news_v057_3" formatted="false">Die kompakte Radioansicht zeigt die Favoriten unten. Tippe auf die Frequenz für die vollständige Liste.</string>
     <string name="news_v056_1" formatted="false">ACC/TJA auch während der Fahrt, außer im Rückwärtsgang. Bestätigung nach einer Sekunde.</string>
     <string name="news_v056_2" formatted="false">Das Startprofil wartet für ACC/TJA auf P. Bluetooth ändert keine Fahrassistenten.</string>
     <string name="news_v056_3" formatted="false">Die Store-Integration wurde entfernt.</string>

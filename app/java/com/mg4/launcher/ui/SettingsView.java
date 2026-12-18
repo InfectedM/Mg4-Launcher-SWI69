@@ -1011,15 +1011,9 @@ public final class SettingsView extends FrameLayout {
             navRow.addView(ch, Ui.margins(new LinearLayout.LayoutParams(-2, tp(60)), i == 0 ? 0 : dp(8), 0, 0, 0));
         }
         card.addView(row(c, L.s(R.string.set_nav_default), L.s(R.string.set_nav_default_sub), navRow, false));
-        // phase 4: Android Auto / CarPlay or the navigator in the right panel (off by default: the navigation button
-        // opens them full screen). The home is rebuilt at every change.
-        boolean tileOk = com.mg4.launcher.ui.AaTile.available(c);
         String aaMode = prefs.aaPanel();
-        boolean showTile = tileOk || Prefs.AA_PANEL_MG4LINK.equals(aaMode);
-        String[] aaVals = showTile ? new String[]{Prefs.AA_PANEL_OFF, Prefs.AA_PANEL_LAUNCHER, Prefs.AA_PANEL_MG4LINK}
-                : new String[]{Prefs.AA_PANEL_OFF, Prefs.AA_PANEL_LAUNCHER};
-        String[] aaNames = showTile ? new String[]{L.s(R.string.off), L.s(R.string.aa_panel_launcher), "MG4Link"}
-                : new String[]{L.s(R.string.off), L.s(R.string.aa_panel_launcher)};
+        String[] aaVals = {Prefs.AA_PANEL_OFF, Prefs.AA_PANEL_LAUNCHER};
+        String[] aaNames = {L.s(R.string.off), L.s(R.string.aa_panel_launcher)};
         card.addView(row(c, L.s(R.string.set_aa_panel), L.s(R.string.set_aa_panel_sub),
                 choices(c, aaNames, java.util.Arrays.asList(aaVals).indexOf(aaMode), i -> {
                     prefs.setAaPanel(aaVals[i]);

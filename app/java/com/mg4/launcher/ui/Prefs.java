@@ -806,33 +806,24 @@ public final class Prefs {
 
     // ---- phase 4: embedded panel (Android Auto / CarPlay or a navigator inside the right panel) -------------------
 
-    /**
-     * Android Auto / CarPlay in the right panel: off (full screen only), launcher
-     * (virtual display of the launcher) or MG4Link (surface lent to MG4Link's tile service). A single choice, so the
-     * two sources are never active together.
-     */
-    public static final String AA_PANEL_OFF = "off", AA_PANEL_LAUNCHER = "launcher", AA_PANEL_MG4LINK = "mg4link";
+    /** CarPlay only. Old MG4Link selections fall back to full screen. */
+    public static final String AA_PANEL_OFF = "off", AA_PANEL_LAUNCHER = "launcher";
 
     public String aaPanel() {
         String v = sp.getString("aaPanel", AA_PANEL_LAUNCHER);
-        return AA_PANEL_LAUNCHER.equals(v) || AA_PANEL_MG4LINK.equals(v) ? v : AA_PANEL_OFF;
+        return AA_PANEL_LAUNCHER.equals(v) ? v : AA_PANEL_OFF;
     }
 
     public void setAaPanel(String v) {
         sp.edit().putString("aaPanel", v).apply();
     }
 
-    /** Android Auto / CarPlay in the panel from the launcher (virtual display). */
+    /** CarPlay in the panel from the launcher (virtual display). */
     public boolean aaWindow() {
         return AA_PANEL_LAUNCHER.equals(aaPanel());
     }
 
-    /** Android Auto map drawn by MG4Link in the panel (tile). */
-    public boolean aaMap() {
-        return AA_PANEL_MG4LINK.equals(aaPanel());
-    }
-
-    /** When the phone connects, Android Auto / CarPlay goes into the panel instead of full screen. Off by default. */
+    /** Open CarPlay in the panel when connected. */
     public boolean aaConnectTile() {
         return sp.getBoolean("aaConnectPanel", false);
     }

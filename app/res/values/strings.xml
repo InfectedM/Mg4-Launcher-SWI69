@@ -659,11 +659,11 @@
     <string name="heat_refused" formatted="false">The car did not accept the command: you can change it in the original app</string>
     <string name="set_drive_items" formatted="false">Driving group items</string>
     <string name="set_drive_items_sub" formatted="false">Choose the controls shown in the side column</string>
-    <string name="set_aa_panel" formatted="false">Android Auto / CarPlay in the panel</string>
+    <string name="set_aa_panel" formatted="false">CarPlay in the panel</string>
     <string name="set_aa_panel_sub" formatted="false">Use the side button to switch between projection and media. Hold for full screen. The panel pauses in reverse and during calls.</string>
     <string name="aa_panel_launcher" formatted="false">Launcher</string>
     <string name="set_aa_connect" formatted="false">When the phone connects</string>
-    <string name="set_aa_connect_sub" formatted="false">Where Android Auto / CarPlay opens when you connect the phone</string>
+    <string name="set_aa_connect_sub" formatted="false">Where CarPlay opens when you connect the phone</string>
     <string name="aa_connect_full" formatted="false">Full screen</string>
     <string name="aa_connect_tile" formatted="false">In the panel</string>
     <string name="set_proj_bar" formatted="false">Show only the map in the panel (without the CarPlay bar)</string>
@@ -773,6 +773,9 @@
     <string name="news_v0411_2" formatted="false">Settings are moved automatically to the new internal names: nothing is lost</string>
     <string name="news_v053_1" formatted="false">Radio: FM stations without an RDS name can be named (tap the artwork or long-press in the list) to show their logo</string>
     <string name="news_v053_2" formatted="false">PT logos: Rádio Maria and short RDS names (RENASCEN, COMERCIA, OBSERVAD…)</string>
+    <string name="news_v057_1" formatted="false">The scenery follows sunlight and weather. A turquoise flow under the car shows energy recovery.</string>
+    <string name="news_v057_2" formatted="false">Android Auto opens full screen. The next turn appears above the car when available.</string>
+    <string name="news_v057_3" formatted="false">The compact radio card keeps favourites at the bottom. Tap the frequency for the full list.</string>
     <string name="news_v056_1" formatted="false">Change ACC/TJA while moving, except in reverse. Confirmation takes one second.</string>
     <string name="news_v056_2" formatted="false">Startup ACC/TJA waits for Park. Bluetooth leaves driver assistance unchanged.</string>
     <string name="news_v056_3" formatted="false">Removed store integration from the launcher.</string>

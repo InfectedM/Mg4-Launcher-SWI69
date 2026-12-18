@@ -659,11 +659,11 @@
     <string name="heat_refused" formatted="false">Araç komutu kabul etmedi: orijinal uygulamadan değiştirebilirsin</string>
     <string name="set_drive_items" formatted="false">Sürüş grubu öğeleri</string>
     <string name="set_drive_items_sub" formatted="false">Yan sütunda gösterilecek kontrolleri seçin</string>
-    <string name="set_aa_panel" formatted="false">Panelde Android Auto / CarPlay</string>
+    <string name="set_aa_panel" formatted="false">Panelde CarPlay</string>
     <string name="set_aa_panel_sub" formatted="false">Yan düğmeyle yansıtma ve medya arasında geçiş yapın. Tam ekran için basılı tutun. Panel geri viteste ve aramalarda duraklar.</string>
     <string name="aa_panel_launcher" formatted="false">Launcher\'dan</string>
     <string name="set_aa_connect" formatted="false">Telefon bağlandığında</string>
-    <string name="set_aa_connect_sub" formatted="false">Telefonu bağladığınızda Android Auto / CarPlay\'in açılacağı yer</string>
+    <string name="set_aa_connect_sub" formatted="false">Telefonu bağladığınızda CarPlay\'in açılacağı yer</string>
     <string name="aa_connect_full" formatted="false">Tam ekran</string>
     <string name="aa_connect_tile" formatted="false">Panelde</string>
     <string name="set_proj_bar" formatted="false">Panelde yalnızca haritayı göster (CarPlay çubuğu olmadan)</string>
@@ -773,6 +773,9 @@
     <string name="news_v0411_2" formatted="false">Ayarlar yeni dahili adlara otomatik olarak aktarılır: hiçbir şey kaybolmaz</string>
     <string name="news_v053_1" formatted="false">Radyo: RDS adı olmayan FM istasyonlarına ad verilebilir (görsele dokun veya listede uzun bas), böylece logoları görünür</string>
     <string name="news_v053_2" formatted="false">PT logoları: Rádio Maria ve kısa RDS adları (RENASCEN, COMERCIA, OBSERVAD…)</string>
+    <string name="news_v057_1" formatted="false">Manzara güneşe ve hava durumuna göre değişir. Aracın altındaki turkuaz akış enerji geri kazanımını gösterir.</string>
+    <string name="news_v057_2" formatted="false">Android Auto tam ekran açılır. Varsa bir sonraki manevra aracın üzerinde görünür.</string>
+    <string name="news_v057_3" formatted="false">Kompakt radyo görünümünde favoriler altta kalır. Tüm liste için frekansa dokunun.</string>
     <string name="news_v056_1" formatted="false">Geri vites dışında hareket halinde ACC/TJA değiştirilebilir. Bir saniye sonra doğrulanır.</string>
     <string name="news_v056_2" formatted="false">Başlangıç profili ACC/TJA için P konumunu bekler. Bluetooth sürüş desteklerini değiştirmez.</string>
     <string name="news_v056_3" formatted="false">Mağaza entegrasyonu kaldırıldı.</string>

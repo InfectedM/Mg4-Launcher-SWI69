@@ -1,13 +1,13 @@
 # MG4 Launcher · SWI69 Color Radio
 
-Ecrã inicial para o **MG4 com SWI69 Color Radio**. A versão **0.5.6** reúne os comandos do carro, a climatização, o rádio e a gestão de energia num único APK. O painel muda com a condução, o estacionamento e a carga.
+Ecrã inicial para o **MG4 com SWI69 Color Radio**. A versão **0.5.7** reúne os comandos do carro, a climatização, o rádio e a gestão de energia num único APK. O painel muda com a condução, o estacionamento e a carga.
 
-[![Transferir APK 0.5.6](https://img.shields.io/badge/Transferir_APK-0.5.6-00674F?style=for-the-badge&logo=android&logoColor=white)](https://github.com/InfectedM/Mg4-Launcher-SWI69/releases/download/v0.5.6/MG4Launcher-SWI69-0.5.6.apk)
-[Notas da versão](https://github.com/InfectedM/Mg4-Launcher-SWI69/releases/tag/v0.5.6) · [Histórico completo](CHANGELOG.md)
+[![Transferir APK 0.5.7](https://img.shields.io/badge/Transferir_APK-0.5.7-00674F?style=for-the-badge&logo=android&logoColor=white)](https://github.com/InfectedM/Mg4-Launcher-SWI69/releases/download/v0.5.7/MG4Launcher-SWI69-0.5.7.apk)
+[Notas da versão](https://github.com/InfectedM/Mg4-Launcher-SWI69/releases/tag/v0.5.7) · [Histórico completo](CHANGELOG.md)
 
-![Cockpit diurno com autonomia, pressão dos pneus, próxima indicação de navegação e rádio FM](screenshots/0.5.5/conducao.png)
+![Cockpit diurno com autonomia, pressão dos pneus, próxima indicação de navegação e rádio FM](screenshots/0.5.7/conducao.png)
 
-*Capturas do emulador a 1920 × 720. Os dados do carro, as estações e a rota são exemplos. A projeção real da 0.5.5 com o serviço AllGo do MG4 ainda precisa de validação no carro.*
+*Capturas do emulador a 1920 × 720. Os dados do carro, as estações e a rota são exemplos. A leitura da regeneração e as indicações de navegação do telemóvel ainda precisam de validação no carro.*
 
 [Compatibilidade](#compatibilidade) · [Instalação](#instalação) · [Cockpit](#cockpit) · [Android Auto e CarPlay](#android-auto-e-carplay) · [Definições](#definições) · [Recuperação](#recuperação) · [Diagnóstico](#diagnóstico) · [Compilação](#compilação)
 
@@ -38,7 +38,7 @@ Se a resposta vier vazia ou indicar outro prefixo, confirma o firmware antes de 
 
 ## Instalação
 
-Faz a instalação com o carro estacionado. **Se já usas este fork**, começa por [procurar atualizações](#atualizações). Para uma primeira instalação, transfere o ficheiro `MG4Launcher-SWI69-0.5.6.apk` da [release 0.5.6](https://github.com/InfectedM/Mg4-Launcher-SWI69/releases/tag/v0.5.6).
+Faz a instalação com o carro estacionado. **Se já usas este fork**, começa por [procurar atualizações](#atualizações). Para uma primeira instalação, transfere o ficheiro `MG4Launcher-SWI69-0.5.7.apk` da [release 0.5.7](https://github.com/InfectedM/Mg4-Launcher-SWI69/releases/tag/v0.5.7).
 
 ### Por pen USB
 
@@ -55,7 +55,7 @@ Na pasta onde guardaste o APK, verifica se o carro aparece como dispositivo auto
 
 ```bash
 adb devices
-adb install -r -f MG4Launcher-SWI69-0.5.6.apk
+adb install -r -f MG4Launcher-SWI69-0.5.7.apk
 adb shell cmd package set-home-activity com.mg4.launcher/.MainActivity
 adb shell am start -n com.mg4.launcher/.MainActivity
 ```
@@ -68,19 +68,21 @@ No carro, abre **Definições → Sistema → Atualizações → Verificar**. É
 
 O atualizador consulta [`releases/latest.json`](releases/latest.json) na `main` deste fork. Uma versão marcada como mínima obrigatória pode instalar-se automaticamente com o carro parado. O modo oficina suspende as atualizações.
 
-Para conferir o ficheiro da 0.5.6 num computador, executa `sha256sum MG4Launcher-SWI69-0.5.6.apk`. O [APK no repositório](releases/MG4Launcher-SWI69-0.5.6.apk) e o da release têm o mesmo SHA-256.
+Para conferir o ficheiro da 0.5.7 num computador, executa `sha256sum MG4Launcher-SWI69-0.5.7.apk`. O [APK no repositório](releases/MG4Launcher-SWI69-0.5.7.apk) e o da release têm o mesmo SHA-256.
 
 ```text
-160ff3b583e65b96dbce906c6806978cc2f93f14b3ef08bc09c3b9f92f8aa64d
+b7bb5276e0a3425d076becd42a68163fe5e4cbfb6907cfc79a4293f85aebc18a
 ```
 
 ## Cockpit
+
+[Vista noturna](screenshots/0.5.7/noite.png) · [Vídeo do cockpit](https://github.com/InfectedM/Mg4-Launcher-SWI69/releases/download/v0.5.7/MG4-regeneracao.mp4) · [Regeneração em detalhe](https://github.com/InfectedM/Mg4-Launcher-SWI69/releases/download/v0.5.7/MG4-regeneracao-detalhe.mp4)
 
 **Toca na imagem do carro** para abrir Energia. **Mantém o dedo sobre o carro** para abrir as definições. **Desliza para a esquerda** para abrir a gaveta de aplicações.
 
 | Situação | O que muda no ecrã |
 |---|---|
-| Em condução | A autonomia e o título da música ou estação ganham destaque. Quando há orientação ativa, a próxima indicação aparece junto ao relógio. |
+| Em condução | A autonomia e o título da música ou estação ganham destaque. Com uma rota ativa, a distância até à próxima manobra, a rua e a hora prevista de chegada aparecem acima do carro, conforme os dados disponíveis. |
 | Estacionado em P | O painel pode mostrar o limite de carga e os atalhos Apps e Energia que ainda não estejam fixados na barra. |
 | A carregar | A percentagem passa para primeiro plano. Por baixo do carro aparecem potência, tempo restante e limite de carga. Um traço indica que a leitura não está disponível. |
 | Em marcha-atrás | Os atalhos de estacionamento desaparecem e a projeção no painel fica suspensa. |
@@ -88,6 +90,14 @@ Para conferir o ficheiro da 0.5.6 num computador, executa `sha256sum MG4Launcher
 | Estacionado | A carregar |
 |---|---|
 | ![Cockpit em P com os atalhos Apps e Energia](screenshots/0.5.5/estacionamento.png) | ![Carregamento a 7,1 kW com tempo restante e limite de 90%](screenshots/0.5.5/carga.png) |
+
+O cenário acompanha a altura do sol ao longo do dia. Com a meteorologia ativa em **Definições → Início**, o fundo também acompanha as condições apresentadas ao lado da temperatura exterior. Sem informação meteorológica, mantém a variação da luz ao longo do dia.
+
+### Estado do veículo
+
+Os mínimos, médios e faróis de nevoeiro acompanham os sinais recebidos. Com o cabo ligado em P, a ficha aparece sobre a tomada quando a animação de carga não está visível. A ficha indica a ligação do cabo. Consulta o estado de carga e a potência para confirmar se o carro está a carregar.
+
+Em andamento para a frente, um fluxo turquesa das rodas para o centro do carro indica energia a regressar à bateria. A intensidade acompanha a potência instantânea medida pelo sistema de gestão da bateria, independentemente do nível de regeneração escolhido. O efeito desaparece quando a recuperação termina ou a leitura deixa de estar disponível.
 
 ### Comandos do condutor
 
@@ -118,19 +128,11 @@ Na gaveta, usa **Editar** para escolher as aplicações visíveis. Um toque long
 
 ## Android Auto e CarPlay
 
-Em **Definições → Início → Android Auto / CarPlay no painel**, escolhe **Do launcher** para usar o painel de projeção. É a predefinição da 0.5.5 quando ainda não existe uma escolha guardada. Se o serviço compatível estiver instalado, **MG4Link** também pode apresentar o mapa do Android Auto.
+Com o Android Auto ligado, toca em **Android Auto** na coluna esquerda ou no atalho de projeção da barra inferior para abrir em ecrã inteiro. Mantém premido o botão lateral para ouvir o áudio do Android Auto sem sair do cockpit.
 
-![Rota simulada no painel direito com botões de multimédia e ecrã inteiro](screenshots/0.5.5/projecao.png)
+Para usar o CarPlay no painel, escolhe **Definições → Início → CarPlay no painel → Do launcher**. Toca no botão lateral **CarPlay** para alternar entre a projeção e a multimédia ou mantém premido para abrir em ecrã inteiro. Para mostrar o CarPlay no painel ao ligar o telemóvel, escolhe **Ao ligar o telemóvel → No painel**.
 
-| Para… | Faz isto |
-|---|---|
-| Alternar entre projeção e multimédia | Toca no botão lateral **Android Auto** ou **CarPlay**. Também podes usar **Multimédia** por baixo da projeção. |
-| Abrir em ecrã inteiro | Mantém premido o botão lateral ou toca em **Abrir em ecrã inteiro**. O atalho de projeção da barra inferior também abre em ecrã inteiro. |
-| Mudar só o áudio | Escolhe a fonte no topo do cockpit. |
-| Abrir no painel ao ligar o telemóvel | Com **Do launcher** selecionado, escolhe **Ao ligar o telemóvel → No painel**. A abertura automática é uma preferência separada e começa em **Ecrã inteiro**. |
-| Usar sempre o ecrã inteiro | Desliga **Android Auto / CarPlay no painel**. |
-
-A distância, a próxima rua e a hora prevista de chegada dependem dos dados que o navegador envia. O launcher não calcula a chegada a partir da distância até à curva seguinte. Durante chamadas e em marcha-atrás, a projeção no painel fica suspensa. Se o firmware recusar a janela, usa a opção de ecrã inteiro.
+A faixa de navegação também aparece em P e desaparece ao terminar a rota, ao carregar ou ao entrar em marcha-atrás. Com a imagem do carro desativada, a indicação fica junto ao relógio. A distância, a próxima rua e a hora prevista de chegada dependem dos dados que o navegador envia. O launcher não calcula a chegada a partir da distância até à curva seguinte. Durante chamadas e em marcha-atrás, a projeção no painel fica suspensa. Se o firmware recusar a janela, usa a opção de ecrã inteiro.
 
 ## Climatização e energia
 
@@ -151,7 +153,7 @@ A animação de carga usa um pacote da cor escolhida em **Definições → Carro
 ![Rádio em modo noturno com sintonia FM, lista de estações e favoritas](screenshots/0.5.5/radio.png)
 
 - Seleciona Rádio, USB, Bluetooth ou outra fonte disponível no topo. No rádio, escolhe FM ou DAB conforme o equipamento.
-- Mantém premida uma estação no cockpit para alterar os favoritos. No ecrã de rádio, podes atribuir um nome a uma frequência FM sem identificação RDS.
+- Na fila inferior do cartão de rádio, toca numa favorita para a ouvir ou mantém premido para a remover. Toca na frequência ou no logótipo para abrir a aplicação Rádio e aceder à lista completa e à pesquisa. No ecrã de rádio, podes atribuir um nome a uma frequência FM sem identificação RDS.
 - Em **Definições → Rádio e logótipos**, escolhe os países, consulta a versão dos pacotes e procura atualizações. Para usar imagens próprias, coloca os ficheiros em `MG4Launcher/logos/` no carro ou numa pen USB. Os logótipos locais têm prioridade.
 
 ## Definições
@@ -205,7 +207,7 @@ Em **Definições → Sistema**, começa pela **Verificação de funções**. O 
 |---|---|
 | Faltam os valores dos pneus | Ativa **Início → Pressão dos pneus (TPMS)** e confirma se o carro fornece as leituras. |
 | Um botão está cinzento ou ausente | Confirma o equipamento, a ligação aos serviços e a seleção em **Barra e botões**. |
-| A projeção só abre em ecrã inteiro | Confirma a opção do painel e a preferência **Ao ligar o telemóvel**. Nem todos os firmwares aceitam a projeção numa janela. |
+| O CarPlay só abre em ecrã inteiro | Confirma a opção do painel e a preferência **Ao ligar o telemóvel**. Nem todos os firmwares aceitam a projeção numa janela. |
 | Uma atualização não aparece | Verifica a ligação à internet, o modo oficina e a [versão publicada](https://github.com/InfectedM/Mg4-Launcher-SWI69/releases/latest). |
 
 Para [reportar um problema](https://github.com/InfectedM/Mg4-Launcher-SWI69/issues/new), indica o firmware, a versão do launcher, os passos para reproduzir e o resultado observado. **Guardar registo** escreve em `Download/MG4Launcher/` e, se estiver ligada uma pen USB, também em `MG4Launcher/logs/`. Revê e remove dados pessoais antes de partilhar qualquer ficheiro num issue público.
@@ -248,7 +250,7 @@ python3 tools/i18n.py
 ./build.sh
 ```
 
-A versão vem de [`version.properties`](version.properties). Para a 0.5.6, o resultado é `build/MG4Launcher-0.5.6.apk`, assinado com os esquemas v1 e v2.
+A versão vem de [`version.properties`](version.properties). Para a 0.5.7, o resultado é `build/MG4Launcher-0.5.7.apk`, assinado com os esquemas v1 e v2.
 
 Edita os textos em [`tools/i18n.py`](tools/i18n.py) e [`tools/i18n_pl.py`](tools/i18n_pl.py). O gerador atualiza os recursos de português, inglês, italiano, espanhol, alemão, francês, turco e polaco. Evita editar diretamente os ficheiros `strings.xml` gerados.
 
@@ -261,7 +263,7 @@ O emulador Android 9 (API 28) permite testar o desenho e as interações. Os ser
 | [HomeView](app/java/com/mg4/launcher/ui/HomeView.java) | Distribuição dos comandos, estados do cockpit e alternância entre multimédia e projeção. |
 | [VehicleClient](app/java/com/mg4/launcher/svc/VehicleClient.java) | Estado do carro, bateria, climatização e comandos aos serviços do SWI69. |
 | [MediaClient](app/java/com/mg4/launcher/svc/MediaClient.java) | Fontes de áudio, sessões multimédia e indicações de navegação. |
-| [NavWindow](app/java/com/mg4/launcher/ui/NavWindow.java) e [AaTile](app/java/com/mg4/launcher/ui/AaTile.java) | Projeção num ecrã virtual do launcher ou numa superfície fornecida ao MG4Link. |
+| [NavWindow](app/java/com/mg4/launcher/ui/NavWindow.java) | CarPlay e navegador local no painel multimédia. |
 | [Clima](app/java/com/mg4/launcher/climate/), [Rádio](app/java/com/mg4/launcher/radio/) e [Energia](app/java/com/mg4/launcher/energy/) | Ecrãs integrados no APK. |
 | [Updater](app/java/com/mg4/launcher/svc/Updater.java) | Consulta de versões, transferência e verificação de atualizações. |
 
@@ -280,6 +282,8 @@ Os comandos dos vidros e do aquecimento da bateria foram reescritos em Java para
 A imagem do carro deriva de uma fotografia oficial MG. As marcas e imagens pertencem aos respetivos proprietários. Este projeto é independente, sem afiliação ou aprovação da MG Motor ou da SAIC Motor.
 
 ## Versões
+
+[0.5.7](https://github.com/InfectedM/Mg4-Launcher-SWI69/releases/tag/v0.5.7) · Cockpit panorâmico com meteorologia e fluxo de regeneração. Navegação acima do carro, Android Auto em ecrã inteiro e rádio compacto com favoritas em baixo.
 
 A [0.5.6](https://github.com/InfectedM/Mg4-Launcher-SWI69/releases/tag/v0.5.6) remove a integração da loja e atualiza os comandos ACC/TJA com base nas versões 0.7.4 e 0.7.5 de Ernesto Micco. A resposta do veículo ainda precisa de validação no MG4.
 

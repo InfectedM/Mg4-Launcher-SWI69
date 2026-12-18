@@ -18,6 +18,7 @@ final class WeatherBadge implements Weather.Listener {
     static final int[] WORDS = {R.string.wx_clear, R.string.wx_clear, R.string.wx_partly, R.string.wx_cloudy,
             R.string.wx_rain, R.string.wx_storm, R.string.wx_snow, R.string.wx_fog, R.string.wx_wind, R.string.wx_frost, R.string.wx_hot};
 
+    private final Runnable onChange;
     private final Prefs prefs;
     private final Theme t;
     private final ImageView icon;
@@ -26,7 +27,8 @@ final class WeatherBadge implements Weather.Listener {
     private int shown = Integer.MIN_VALUE;
 
     /** icon: the thermometer of the home; the word is created here (see {@link #word()}). */
-    WeatherBadge(Context c, Theme t, Prefs prefs, ImageView icon) {
+    WeatherBadge(Context c, Theme t, Prefs prefs, ImageView icon, Runnable onChange) {
+        this.onChange = onChange;
         this.prefs = prefs;
         this.t = t;
         this.icon = icon;
@@ -59,11 +61,16 @@ final class WeatherBadge implements Weather.Listener {
         update();
     }
 
+    int condition() {
+        return shown < 0 ? Weather.NONE : shown;
+    }
+
     private void update() {
         // only next to a real outside temperature: without it the row stays empty as before
         int k = prefs.weather() && !Float.isNaN(outside) ? Weather.icon(outside) : Weather.NONE;
         if (k == shown) return;
         shown = k;
+        onChange.run();
         if (k < 0) {
             icon.setImageResource(R.drawable.ic_thermo);
             icon.setColorFilter(t.text);
