@@ -1,15 +1,17 @@
 # MG4 Launcher · SWI69 Color Radio
 
-Ecrã inicial para o **MG4 com SWI69 Color Radio**. A versão **0.5.8** reúne os comandos do carro, a climatização, o rádio e a gestão de energia num único APK. O painel muda com a condução, o estacionamento e a carga.
+O **MG4 Launcher** reúne os comandos de condução, a climatização, o rádio e a gestão de energia no ecrã inicial do MG4 com **SWI69 Color Radio**. O cockpit adapta-se à condução, ao estacionamento e ao carregamento.
 
 [![Transferir APK 0.5.8](https://img.shields.io/badge/Transferir_APK-0.5.8-00674F?style=for-the-badge&logo=android&logoColor=white)](https://github.com/InfectedM/Mg4-Launcher-SWI69/releases/download/v0.5.8/MG4Launcher-SWI69-0.5.8.apk)
 [Notas da versão](https://github.com/InfectedM/Mg4-Launcher-SWI69/releases/tag/v0.5.8) · [Histórico completo](CHANGELOG.md)
 
-![Cockpit diurno com autonomia, pressão dos pneus, próxima indicação de navegação e rádio FM](screenshots/0.5.7/conducao.png)
+![Cockpit diurno com autonomia, pressão dos pneus, rádio FM e atalhos de condução](screenshots/0.5.8/conducao.png)
 
-*Capturas do emulador a 1920 × 720. Os dados do carro, as estações e a rota são exemplos. A leitura da regeneração e as indicações de navegação do telemóvel ainda precisam de validação no carro.*
+**Na versão 0.5.8**, o gestor de ficheiros e o Task Manager voltam a aparecer em [Outras aplicações](#barra-inferior-e-aplicações). Se estás na 0.5.7, podes [atualizar pelo launcher](#atualizações) sem abrir o gestor de ficheiros.
 
-[Compatibilidade](#compatibilidade) · [Instalação](#instalação) · [Cockpit](#cockpit) · [Android Auto e CarPlay](#android-auto-e-carplay) · [Definições](#definições) · [Recuperação](#recuperação) · [Diagnóstico](#diagnóstico) · [Compilação](#compilação)
+[Compatibilidade](#compatibilidade) · [Instalação](#instalação) · [Cockpit](#cockpit) · [Android Auto e CarPlay](#android-auto-e-carplay) · [Climatização e energia](#climatização-e-energia) · [Rádio e multimédia](#rádio-e-multimédia) · [Definições](#definições) · [Recuperação](#recuperação) · [Diagnóstico](#diagnóstico) · [Compilação](#compilação)
+
+*Capturas da 0.5.8 em português, num emulador a 1920 × 720. Os dados do veículo, as aplicações, a meteorologia e as sessões multimédia são exemplos simulados. A leitura da regeneração ainda precisa de validação no carro.*
 
 > [!WARNING]
 > Para remover o launcher, usa **Definições → Sistema → Desinstalar MG4 Launcher**. Esta opção repõe o início MG antes de remover a aplicação. A desinstalação pelo menu Apps do Android pode deixar o carro sem ecrã inicial. Se o ecrã ficar em «Smartphone starting», consulta a [recuperação](#recuperação).
@@ -39,8 +41,6 @@ Se a resposta vier vazia ou indicar outro prefixo, confirma o firmware antes de 
 ## Instalação
 
 Faz a instalação com o carro estacionado. **Se já usas este fork**, começa por [procurar atualizações](#atualizações). Para uma primeira instalação, transfere o ficheiro `MG4Launcher-SWI69-0.5.8.apk` da [release 0.5.8](https://github.com/InfectedM/Mg4-Launcher-SWI69/releases/tag/v0.5.8).
-
-Se a 0.5.7 ocultou o gestor de ficheiros, podes atualizar diretamente pelo launcher em **Definições → Sistema → Atualizações → Verificar**.
 
 ### Por pen USB
 
@@ -78,20 +78,22 @@ a8663e099f0f491c522bd010f8feb9954926bfaf1d0d64f0f7c344f48ccc304d
 
 ## Cockpit
 
-[Vista noturna](screenshots/0.5.7/noite.png) · [Vídeo do cockpit](https://github.com/InfectedM/Mg4-Launcher-SWI69/releases/download/v0.5.7/MG4-regeneracao.mp4) · [Regeneração em detalhe](https://github.com/InfectedM/Mg4-Launcher-SWI69/releases/download/v0.5.7/MG4-regeneracao-detalhe.mp4)
+![Cockpit noturno em P com os atalhos Apps e Energia e as favoritas do rádio](screenshots/0.5.8/noite.png)
+
+[Vídeo do cockpit](https://github.com/InfectedM/Mg4-Launcher-SWI69/releases/download/v0.5.7/MG4-regeneracao.mp4) · [Regeneração em detalhe](https://github.com/InfectedM/Mg4-Launcher-SWI69/releases/download/v0.5.7/MG4-regeneracao-detalhe.mp4) · Vídeos da versão 0.5.7
 
 **Toca na imagem do carro** para abrir Energia. **Mantém o dedo sobre o carro** para abrir as definições. **Desliza para a esquerda** para abrir a gaveta de aplicações.
 
 | Situação | O que muda no ecrã |
 |---|---|
-| Em condução | A autonomia e o título da música ou estação ganham destaque. Com uma rota ativa, a distância até à próxima manobra, a rua e a hora prevista de chegada aparecem acima do carro, conforme os dados disponíveis. |
+| Em condução | A autonomia e o título da música ou estação ganham destaque. |
 | Estacionado em P | O painel pode mostrar o limite de carga e os atalhos Apps e Energia que ainda não estejam fixados na barra. |
 | A carregar | A percentagem passa para primeiro plano. Por baixo do carro aparecem potência, tempo restante e limite de carga. Um traço indica que a leitura não está disponível. |
 | Em marcha-atrás | Os atalhos de estacionamento desaparecem e a projeção no painel fica suspensa. |
 
 | Estacionado | A carregar |
 |---|---|
-| ![Cockpit em P com os atalhos Apps e Energia](screenshots/0.5.5/estacionamento.png) | ![Carregamento a 7,1 kW com tempo restante e limite de 90%](screenshots/0.5.5/carga.png) |
+| ![Cockpit em P com os atalhos Apps e Energia](screenshots/0.5.8/estacionamento.png) | ![Carregamento a 7,1 kW com tempo restante e limite de 90%](screenshots/0.5.8/carga.png) |
 
 O cenário acompanha a altura do sol ao longo do dia. Com a meteorologia ativa em **Definições → Início**, o fundo também acompanha as condições apresentadas ao lado da temperatura exterior. Sem informação meteorológica, mantém a variação da luz ao longo do dia.
 
@@ -102,6 +104,10 @@ Os mínimos, médios e faróis de nevoeiro acompanham os sinais recebidos. Com o
 Em andamento para a frente, um fluxo turquesa das rodas para o centro do carro indica energia a regressar à bateria. A intensidade acompanha a potência instantânea medida pelo sistema de gestão da bateria, independentemente do nível de regeneração escolhido. O efeito desaparece quando a recuperação termina ou a leitura deixa de estar disponível.
 
 ### Comandos do condutor
+
+| Assistência à condução | Conforto |
+|---|---|
+| ![Painel de assistência com LKA, One Pedal, ACC e resposta do pedal do travão](screenshots/0.5.8/assistencia.png) | ![Banco do condutor no nível 2, volante aquecido e banco do passageiro desligado](screenshots/0.5.8/conforto.png) |
 
 | Comando | Utilização |
 |---|---|
@@ -122,11 +128,13 @@ Para escolher os comandos visíveis, abre **Definições → Barra e botões →
 
 Podes misturar aplicações instaladas com atalhos para Telefone, Rádio, câmara 360°, Energia, Apps, definições e projeção. O atalho da projeção só aparece com o telemóvel ligado. O espaço do minileitor também pode mostrar contactos favoritos ou aplicações. A disponibilidade desse espaço depende do tamanho e do agrupamento dos comandos.
 
-A secção **Outras aplicações** reúne os restantes atalhos que o Android disponibiliza e desaparece quando está vazia. Na gaveta, usa **Editar** para escolher as aplicações visíveis. Um toque longo numa aplicação instalada por ti apresenta a opção de desinstalação quando permitida.
+**Desliza para a esquerda** no cockpit para abrir a gaveta. A secção **Carro** reúne os comandos e as aplicações do veículo. Em **Outras aplicações** aparecem os restantes atalhos disponíveis no Android, incluindo o gestor de ficheiros e o Task Manager, se instalados. A secção desaparece quando está vazia.
 
-| Tema noturno com atalhos personalizados | Gaveta de aplicações |
+| Gaveta de aplicações | Editar a visibilidade |
 |---|---|
-| ![Barra inferior com rádio, telefone, definições, energia e calendário](screenshots/0.5.5/noite.png) | ![Aplicações do carro e aplicações instaladas pelo utilizador](screenshots/0.5.5/apps.png) |
+| ![Aplicações do carro e atalhos de exemplo para calendário, gestor de ficheiros e Task Manager](screenshots/0.5.8/apps.png) | ![Modo de edição com marcas nos atalhos visíveis e botão Concluído](screenshots/0.5.8/editar.png) |
+
+Para recuperar um atalho oculto, toca em **Editar**, seleciona a aplicação e toca em **Concluído**. A gaveta filtra os nomes exatos «ACTUALIZAR» e «Atualizar», mesmo no modo de edição. Para desinstalar uma aplicação instalada por ti, mantém o dedo sobre o ícone fora do modo de edição. A opção só aparece quando o Android o permite.
 
 ## Android Auto e CarPlay
 
@@ -134,13 +142,18 @@ Com o Android Auto ligado, toca em **Android Auto** na coluna esquerda ou no ata
 
 Para usar o CarPlay no painel, escolhe **Definições → Início → CarPlay no painel → Do launcher**. Toca no botão lateral **CarPlay** para alternar entre a projeção e a multimédia ou mantém premido para abrir em ecrã inteiro. Para mostrar o CarPlay no painel ao ligar o telemóvel, escolhe **Ao ligar o telemóvel → No painel**.
 
-A faixa de navegação também aparece em P e desaparece ao terminar a rota, ao carregar ou ao entrar em marcha-atrás. Com a imagem do carro desativada, a indicação fica junto ao relógio. A distância, a próxima rua e a hora prevista de chegada dependem dos dados que o navegador envia. O launcher não calcula a chegada a partir da distância até à curva seguinte. Durante chamadas e em marcha-atrás, a projeção no painel fica suspensa. Se o firmware recusar a janela, usa a opção de ecrã inteiro.
+Durante chamadas e em marcha-atrás, a projeção no painel fica suspensa. Se o firmware recusar a janela, usa a opção de ecrã inteiro.
+
+> [!NOTE]
+> **Indicações de navegação no cockpit** · Nos testes no MG4, a próxima manobra não apareceu no launcher com o Google Maps nem com o Waze via Android Auto. Para consultar a rota, abre o Android Auto em ecrã inteiro. A causa continua por confirmar.
+
+A faixa acima do carro depende dos dados de navegação que o serviço de projeção do veículo disponibiliza. Quando recebe esses dados, o launcher pode mostrar a distância à próxima manobra, a rua e a hora prevista de chegada em condução ou em P. A faixa fica oculta durante o carregamento e em marcha-atrás.
 
 ## Climatização e energia
 
 | Climatização | Energia |
 |---|---|
-| ![Climatização com A/C, saídas de ar e bancos aquecidos](screenshots/0.5.5/clima.png) | ![Energia com limite de carga, corrente AC e previsão de fim](screenshots/0.5.5/energia.png) |
+| ![Climatização com A/C, saídas de ar e bancos aquecidos](screenshots/0.5.8/clima.png) | ![Energia com limite de carga, corrente AC e previsão de fim](screenshots/0.5.8/energia.png) |
 
 **Climatização.** O A/C e a recirculação ficam dentro deste ecrã, junto de AUTO, ECO, distribuição do ar e desembaciamento. Na roda dentada podes escolher o tablier, as animações do ar, as legendas e o fecho automático. Também podes configurar o joystick do volante e o botão flutuante sobre a projeção.
 
@@ -154,11 +167,11 @@ A animação de carga usa um pacote da cor escolhida em **Definições → Carro
 
 | Android Auto com capa | Bluetooth sem capa |
 |---|---|
-| ![Leitor diurno com capa e barra interativa](screenshots/0.5.7/android-auto-media.png) | ![Leitor noturno com disco de vinil](screenshots/0.5.7/bluetooth.png) |
+| ![Leitor diurno com capa e barra interativa](screenshots/0.5.8/android-auto.png) | ![Leitor noturno com disco de vinil](screenshots/0.5.8/bluetooth.png) |
 
-O leitor mostra a fonte, o artista e até duas linhas para o título. Quando o telemóvel envia a duração, podes acompanhar o progresso da música. Se a barra tiver um cursor, toca ou arrasta para mudar de posição. As capturas usam sessões simuladas.
+O leitor mostra a fonte, o artista e até duas linhas para o título. Quando o telemóvel envia a duração, podes acompanhar o progresso da música. Se a barra tiver um cursor, toca ou arrasta para mudar de posição.
 
-![Rádio em modo noturno com sintonia FM, lista de estações e favoritas](screenshots/0.5.5/radio.png)
+![Rádio em modo diurno com sintonia FM, lista de estações e favoritas](screenshots/0.5.8/radio.png)
 
 - Seleciona Rádio, USB, Bluetooth ou outra fonte disponível no topo. No rádio, escolhe FM ou DAB conforme o equipamento.
 - Na fila inferior do cartão de rádio, toca numa favorita para a ouvir ou mantém premido para a remover. Toca na frequência ou no logótipo para abrir a aplicação Rádio e aceder à lista completa e à pesquisa. No ecrã de rádio, podes atribuir um nome a uma frequência FM sem identificação RDS.
@@ -166,7 +179,9 @@ O leitor mostra a fonte, o artista e até duas linhas para o título. Quando o t
 
 ## Definições
 
-Mantém o dedo na imagem do carro ou abre a roda dentada na gaveta de aplicações.
+Mantém o dedo na imagem do carro ou toca na roda dentada da gaveta de aplicações. No canto inferior esquerdo podes consultar a versão instalada.
+
+![Definições do carro com a cor Camden Grey, animação de carregamento e seleção de jantes](screenshots/0.5.8/definicoes.png)
 
 | Secção | O que podes ajustar |
 |---|---|
@@ -293,7 +308,7 @@ A imagem do carro deriva de uma fotografia oficial MG. As marcas e imagens perte
 
 [0.5.8](https://github.com/InfectedM/Mg4-Launcher-SWI69/releases/tag/v0.5.8) · O gestor de ficheiros e o Task Manager voltam a aparecer na gaveta de aplicações.
 
-[0.5.7](https://github.com/InfectedM/Mg4-Launcher-SWI69/releases/tag/v0.5.7) · Cockpit panorâmico com meteorologia e fluxo de regeneração. Navegação acima do carro, Android Auto em ecrã inteiro e rádio compacto com favoritas em baixo.
+[0.5.7](https://github.com/InfectedM/Mg4-Launcher-SWI69/releases/tag/v0.5.7) · Cockpit panorâmico com meteorologia e fluxo de regeneração. Faixa de navegação experimental, Android Auto em ecrã inteiro e rádio compacto com favoritas em baixo.
 
 A [0.5.6](https://github.com/InfectedM/Mg4-Launcher-SWI69/releases/tag/v0.5.6) remove a integração da loja e atualiza os comandos ACC/TJA com base nas versões 0.7.4 e 0.7.5 de Ernesto Micco. A resposta do veículo ainda precisa de validação no MG4.
 
