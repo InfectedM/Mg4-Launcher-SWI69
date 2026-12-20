@@ -90,7 +90,8 @@ public final class RadioActivity extends Activity implements RadioView.Host {
     private final Runnable movingCheck = new Runnable() {
         @Override
         public void run() {
-            moving = !VehicleClient.stopped();
+            // Preserve the radio's display rule independently of the write guards for driving settings.
+            moving = VehicleClient.speedKmh() >= 3f;
             work.postDelayed(this, 2000);
         }
     };

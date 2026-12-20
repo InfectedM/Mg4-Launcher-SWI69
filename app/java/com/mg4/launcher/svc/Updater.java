@@ -14,6 +14,7 @@ import android.os.Looper;
 
 import com.mg4.launcher.L;
 import com.mg4.launcher.R;
+import com.mg4.launcher.ui.Prefs;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -21,11 +22,13 @@ import org.json.JSONObject;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.util.concurrent.Callable;
 
 /**
  * Updates from the GitHub repository: reads the latest release, downloads the attached APK and installs it
@@ -33,6 +36,22 @@ import java.net.URL;
  */
 public final class Updater {
     private static final String ACTION_RESULT = "com.mg4.launcher.INSTALL_RESULT";
+    private static final String BETA_WIFI = "launcher beta check";
+
+    // A fresh object on every change invalidates old checks, popups and deferred Wi-Fi actions,
+    // even if the driver opts out and back in while GitHub is responding.
+    static final class Channel {
+        final boolean betas;
+
+        Channel(boolean betas) {
+            this.betas = betas;
+        }
+
+        boolean accepts(Release r) {
+            return r != null && (UpdateVersion.stable(r.tag)
+                    || betas && r.channel == this && r.beta());
+        }
+    }
 
     public static final class Release {
         public String tag = "";
@@ -41,9 +60,15 @@ public final class Updater {
         public String apkUrl;       // API URL of the asset
         public String apkName = "";
         public long apkSize;
+        public String sha256 = "";
         public boolean newer;
         boolean raw;                // repository file (contents API) instead of a release asset
         String repo = "", path = "";  // for the fallback download from raw.githubusercontent.com
+        Channel channel;
+
+        boolean beta() {
+            return UpdateVersion.beta(tag);
+        }
     }
 
     public interface Listener {
@@ -52,24 +77,80 @@ public final class Updater {
     }
 
     private final Context ctx;
-    private final HandlerThread thread = new HandlerThread("mg4-update");
+    // One instance per process in LauncherServices. Network callbacks own no Activity.
+    private final java.util.Map<String, Runnable> ready = new java.util.LinkedHashMap<>();
     private final Handler bg;
     private final Handler main = new Handler(Looper.getMainLooper());
     private Listener listener;
-    private volatile boolean busy;
+    private volatile boolean busy, homeAttached;
+    private static volatile UpdatePolicy.Download deferred;
+    private volatile Channel channel;
+    private volatile UpdatePolicy.Download betaApk;
 
     public Updater(Context c) {
         ctx = c.getApplicationContext();
-        thread.start();
-        bg = new Handler(thread.getLooper());
+        channel = new Channel(new Prefs(ctx).betaUpdates());
+        HandlerThread worker = new HandlerThread("mg4-update");
+        worker.start();
+        bg = new Handler(worker.getLooper());
+    }
+
+    /** Called on main. Keep Wi-Fi choices even if the network returns between two homes. */
+    public void setHomeAttached(boolean attached) {
+        homeAttached = attached;
+        if (attached) resumeReady();
+    }
+
+    private Runnable retry(Release r, Runnable action) {
+        return () -> main.post(() -> {
+            if (!accepts(r)) {
+                NetGate.done(key(r));
+                return;
+            }
+            ready.put(key(r), () -> { if (accepts(r)) action.run(); });
+            resumeReady();
+        });
+    }
+
+    private void resumeReady() {
+        while (homeAttached && !busy && !ready.isEmpty()) {
+            String key = ready.keySet().iterator().next();
+            ready.remove(key).run();
+        }
+    }
+
+    private synchronized boolean begin() {
+        if (!homeAttached || busy) return false;
+        busy = true;
+        return true;
     }
 
     public void setListener(Listener l) {
         listener = l;
     }
 
+    public void removeListener(Listener l) {
+        if (listener == l) listener = null;
+    }
+
     public boolean isBusy() {
         return busy;
+    }
+
+    public boolean accepts(Release r) {
+        return channel.accepts(r);
+    }
+
+    /** Called on main. Opting out also retires any previously offered beta. */
+    public void setBetaUpdates(boolean on) {
+        if (channel.betas == on) return;
+        new Prefs(ctx).setBetaUpdates(on);
+        channel = new Channel(on);
+        if (!on) {
+            NetGate.cancelWait(ctx, BETA_WIFI);
+            betaApk = null;
+            bg.post(this::clearBetaCache);
+        }
     }
 
     public String currentVersion() {
@@ -85,21 +166,32 @@ public final class Updater {
         busy = b;
         Diag.put("updates", s);
         main.post(() -> {
-            if (listener != null) listener.onUpdateStatus(s, r, b);
+            if (listener != null && (r == null || accepts(r))) listener.onUpdateStatus(s, r, b);
+            if (!b) resumeReady();
         });
     }
 
     /** Checks the repository's latest release. */
     public void check(String repo, String token) {
-        if (busy) return;
+        if (!begin()) return;
+        Channel requested = channel;
         status(L.s(R.string.upd_checking), null, true);
         bg.post(() -> {
             try {
-                Release r = latest(repo, token);
+                Release r = latest(repo, token, requested);
+                if (requested != channel) {
+                    status(L.s(R.string.upd_unknown), null, false);
+                    return;
+                }
                 if (r.apkUrl == null) {
                     status(L.f(R.string.upd_no_apk, r.tag), r, false);
+                } else if (r.newer && r.beta() && prepareBeta(r, repo, token, true)) {
+                    status(L.f(R.string.upd_beta_ready, r.tag), r, false);
                 } else if (r.newer) {
                     status(L.f(R.string.upd_available, r.tag), r, false);
+                } else if (compare(currentVersion(), r.tag) > 0) {
+                    // Leaving the beta channel can put the installed version ahead of stable.
+                    status(L.s(R.string.upd_current), r, false);
                 } else {
                     status(L.f(R.string.upd_latest, currentVersion(), r.tag), r, false);
                 }
@@ -121,17 +213,21 @@ public final class Updater {
      * calls {@code cb} on the main thread only if there is a newer version with an APK.
      */
     public void checkQuiet(String repo, String token, Found cb) {
-        if (busy) return;
+        if (!homeAttached || busy) return;
         if (!Offline.canTry()) {
             Diag.put("updates.auto", "offline: postponed");
             return;
         }
+        Channel requested = channel;
         bg.post(() -> {
             try {
-                Release r = latest(repo, token);
+                Release r = latest(repo, token, requested);
                 Offline.ok();
                 Diag.put("updates.auto", "latest " + r.tag + (r.newer ? " (new)" : ""));
-                if (r.newer && r.apkUrl != null) main.post(() -> cb.found(r));
+                if (r.newer && r.apkUrl != null) {
+                    prepareBeta(r, repo, token, false);
+                    main.post(() -> { if (homeAttached && requested == channel) cb.found(r); });
+                }
             } catch (Exception e) {
                 if (Offline.failed("updates", e)) Diag.put("updates.auto", "offline: postponed");
                 else Diag.put("updates.auto", "failed: " + e.getClass().getSimpleName() + " (" + Diag.netError(e) + ")");
@@ -141,17 +237,19 @@ public final class Updater {
 
     /** Silent check for the settings: always returns the latest release found (even if it is not newer). */
     public void checkSilent(String repo, String token, Found cb) {
-        if (busy) return;
+        if (!homeAttached || busy) return;
         if (!Offline.canTry()) {
             Diag.put("updates.check", "offline: postponed");
             return;
         }
+        Channel requested = channel;
         bg.post(() -> {
             try {
-                Release r = latest(repo, token);
+                Release r = latest(repo, token, requested);
                 Offline.ok();
                 Diag.put("updates.check", "latest " + r.tag + (r.newer ? " (new)" : ""));
-                main.post(() -> cb.found(r));
+                prepareBeta(r, repo, token, false);
+                main.post(() -> { if (homeAttached && requested == channel) cb.found(r); });
             } catch (Exception e) {
                 if (Offline.failed("updates", e)) Diag.put("updates.check", "offline: postponed");
                 else Diag.put("updates.check", "failed: " + e.getClass().getSimpleName() + " (" + Diag.netError(e) + ")");
@@ -159,23 +257,24 @@ public final class Updater {
         });
     }
 
-    /**
-     * Downloads the release APK and installs it. The APK stays in memory and goes straight into the install
-     * session: no temporary file to save (that was the step that failed on the car).
-     */
+    /** Manual and automatic updates validate the file in private storage before opening a session. */
     public void install(Release r, String token) {
-        if (busy || r == null || r.apkUrl == null) return;
-        if (HomeMode.workshop(ctx)) return;   // updates suspended during workshop mode
+        if (!complete(r) || !r.newer || !accepts(r) || !begin()) return;
+        if (HomeMode.workshop(ctx)) {
+            status(L.s(R.string.workshop_active_title), r, false);
+            return;
+        }
+        File cached = deferredApk(r);
         // upstream 0.6.2: on Wi-Fi right away; on the car's mobile data ask first (Update button: always ask)
-        if (!NetGate.allowed(ctx, key(r), what(r), r.apkSize, false, true, () -> install(r, token))) {
+        if (cached == null && !NetGate.allowed(ctx, key(r), what(r), r.apkSize, false, true, retry(r, () -> install(r, token)))) {
             status(L.s(R.string.net_waiting), r, false);
             return;
         }
-        status(L.f(R.string.upd_downloading, r.apkName), r, true);
+        if (cached == null) status(L.f(R.string.upd_downloading, r.apkName), r, true);
         bg.post(() -> {
-            byte[] apk;
+            File apk;
             try {
-                apk = downloadWithFallback(r, token);
+                apk = cached != null ? cached : downloadWithFallback(r, token);
             } catch (HttpError e) {
                 status(e.getMessage(), r, false);
                 Diag.error("updates.download", e.getMessage());
@@ -187,19 +286,13 @@ public final class Updater {
             } finally {
                 NetGate.done(key(r));
             }
-            if (!isApk(apk)) {
-                status(L.f(R.string.upd_invalid_apk, apk.length), r, false);
-                Diag.error("updates.download", "invalid file, " + apk.length + " bytes");
-                return;
-            }
-            String version = checkPackage(apk);
-            if (version == null) {
-                status(L.s(R.string.upd_wrong_package), r, false);
-                return;
-            }
-            status(L.f(R.string.upd_installing, version), r, true);
             try {
-                installApk(apk);
+                String version = validatedVersion(r, apk);
+                if (version == null) {
+                    status(L.s(R.string.upd_wrong_package), r, false);
+                    return;
+                }
+                installApk(r, apk, version);
             } catch (Exception e) {
                 status(L.f(R.string.upd_install_failed, describe(e)), r, false);
                 Diag.error("updates.install", Diag.trace(e));
@@ -207,8 +300,22 @@ public final class Updater {
         });
     }
 
-    private static boolean isApk(byte[] b) {
-        return b != null && b.length >= 1024 && b[0] == 'P' && b[1] == 'K';
+    private static boolean isApk(File f) {
+        if (f == null || !f.isFile() || f.length() < 1024) return false;
+        try (InputStream in = new FileInputStream(f)) { return in.read() == 'P' && in.read() == 'K'; }
+        catch (IOException e) { return false; }
+    }
+
+    private String validatedVersion(Release r, File apk) throws IOException {
+        String version = isApk(apk) && UpdateTransfer.matches(apk, r.apkSize, r.sha256) ? checkPackage(apk) : null;
+        if (sameVersion(version, r.tag) && (!r.beta() || sameSignature(apk) == null)) return version;
+        Diag.error("updates.download", "APK size, digest, package or version did not match " + r.tag);
+        UpdateTransfer.discard(apk);
+        return null;
+    }
+
+    static boolean sameVersion(String actual, String requested) {
+        return actual != null && !actual.isEmpty() && actual.equals(requested.replaceFirst("^[vV]", ""));
     }
 
     private static String describe(Exception e) {
@@ -220,53 +327,29 @@ public final class Updater {
      * Repository files: first raw.githubusercontent.com (no request limit, as in SWI69 0.2.x),
      * then the GitHub API. Release assets: API only.
      */
-    private byte[] downloadWithFallback(Release r, String token) throws Exception {
+    private File downloadWithFallback(Release r, String token) throws Exception {
         if (r.raw && !r.repo.isEmpty()) {
             try {
-                byte[] b = download("https://raw.githubusercontent.com/" + r.repo + "/main/" + r.path, r, "", "application/octet-stream");
+                File b = download("https://raw.githubusercontent.com/" + r.repo + "/main/" + r.path, r, "", "application/octet-stream");
                 if (isApk(b)) return b;
+                UpdateTransfer.discard(b);
             } catch (Exception e) {
                 Diag.error("updates.download", "raw.githubusercontent.com: " + describe(e) + " → trying the GitHub API");
             }
         }
-        Exception first;
-        try {
-            byte[] b = download(r.apkUrl, r, token, r.raw ? "application/vnd.github.raw" : "application/octet-stream");
-            if (!r.raw || isApk(b)) return b;
-            first = new IOException("not an APK (" + b.length + " bytes)");
-        } catch (Exception e) {
-            first = e;
-        }
-        if (!r.raw || r.repo.isEmpty()) throw first;
-        Diag.error("updates.download", "GitHub API: " + describe(first) + " → trying raw.githubusercontent.com");
-        return download("https://raw.githubusercontent.com/" + r.repo + "/main/" + r.path, r, "", "application/octet-stream");
+        return download(r.apkUrl, r, token, r.raw ? "application/vnd.github.raw" : "application/octet-stream");
     }
 
-    /**
-     * Checks the package name and version of the downloaded APK. A file is needed to read it: if it cannot
-     * be written the check is skipped (the session only accepts this package anyway).
-     */
-    private String checkPackage(byte[] apk) {
-        File[] dirs = {ctx.getCacheDir(), ctx.getFilesDir(), ctx.getExternalCacheDir()};
-        for (File dir : dirs) {
-            if (dir == null) continue;
-            File f = new File(dir, "update-check.apk");
-            try {
-                if (!dir.exists()) dir.mkdirs();
-                try (OutputStream os = new FileOutputStream(f)) {
-                    os.write(apk);
-                }
-                PackageInfo pi = ctx.getPackageManager().getPackageArchiveInfo(f.getPath(), 0);
-                f.delete();
-                if (pi == null) return null;
-                if (!ctx.getPackageName().equals(pi.packageName)) return null;
-                return pi.versionName;
-            } catch (Exception e) {
-                Diag.error("updates.check", dir + ": " + describe(e));
-                f.delete();
-            }
+    /** PackageManager parses the local file without first copying the whole APK into memory. */
+    private String checkPackage(File apk) {
+        try {
+            PackageInfo pi = ctx.getPackageManager().getPackageArchiveInfo(apk.getPath(), 0);
+            if (pi == null || !ctx.getPackageName().equals(pi.packageName)) return null;
+            return pi.versionName;
+        } catch (Exception e) {
+            Diag.error("updates.check", describe(e));
+            return null;
         }
-        return L.s(R.string.upd_new_version);
     }
 
     // ------------------------------------------------------------------------------------------
@@ -281,49 +364,71 @@ public final class Updater {
      * First the repository's releases/ folder (latest.json + APK, uploaded with a normal push),
      * then the GitHub Releases.
      */
-    private Release latest(String repo, String token) throws Exception {
-        Release fromRepo = null;
-        HttpError err = null;
+    private Release latest(String repo, String token, Channel requested) throws Exception {
+        Release r = select(() -> latestFromRepo(repo, token), () -> latestRelease(repo, token, requested.betas));
+        if (r == null) throw new HttpError(L.f(R.string.upd_not_found, repo));
+        r.channel = requested;
+        return r;
+    }
+
+    /** A timeout, malformed JSON or incomplete manifest cannot mask a usable result. */
+    static Release select(Callable<Release> manifest, Callable<Release> release) throws Exception {
+        Release first = null, second = null;
+        Exception failure = null;
         try {
-            fromRepo = latestFromRepo(repo, token);
-        } catch (HttpError e) {
-            err = e;
+            first = manifest.call();
+        } catch (Exception e) {
+            failure = e;
         }
-        Release fromReleases = null;
         try {
-            fromReleases = latestRelease(repo, token);
-        } catch (HttpError e) {
-            if (err == null || fromRepo != null) err = e;
+            second = release.call();
+        } catch (Exception e) {
+            if (failure == null) failure = e;
         }
-        if (fromRepo != null && (fromReleases == null || fromReleases.apkUrl == null
-                || compare(fromRepo.tag, fromReleases.tag) >= 0)) return fromRepo;
-        if (fromReleases != null) return fromReleases;
-        throw err != null ? err : new HttpError(L.f(R.string.upd_not_found, repo));
+        if (complete(first) && (!complete(second) || compare(first.tag, second.tag) >= 0)) return first;
+        if (complete(second)) return second;
+        if (failure != null) throw failure;
+        return null;
+    }
+
+    private static boolean complete(Release r) {
+        return r != null && (UpdateVersion.stable(r.tag) || !r.raw && r.beta()) && r.apkUrl != null
+                && r.apkUrl.startsWith("https://api.github.com/") && r.apkSize > 0
+                && r.apkName.toLowerCase(java.util.Locale.ROOT).endsWith(".apk")
+                && (r.sha256.isEmpty() || r.sha256.matches("(?i)[0-9a-f]{64}"));
+    }
+
+    private JSONObject json(String url, String token, String accept, String repo) throws Exception {
+        return new JSONObject(getJson(url, token, accept, repo));
+    }
+
+    private String getJson(String url, String token, String accept, String repo) throws Exception {
+        HttpURLConnection c = open(url, token, accept);
+        try {
+            int code = c.getResponseCode();
+            if (code != 200) throw httpError(code, token, repo);
+            return readAll(c.getInputStream());
+        } finally {
+            c.disconnect();
+        }
     }
 
     private Release latestFromRepo(String repo, String token) throws Exception {
         String base = "https://api.github.com/repos/" + repo + "/contents/";
-        JSONObject o = null;
-        // 1) raw.githubusercontent.com: no request limit (the GitHub API without a token allows 60 per hour)
         try {
-            HttpURLConnection rc = open("https://raw.githubusercontent.com/" + repo + "/main/releases/latest.json", "", "*/*");
-            if (rc.getResponseCode() == 200) o = new JSONObject(readAll(rc.getInputStream()));
-            rc.disconnect();
+            JSONObject raw = json("https://raw.githubusercontent.com/" + repo + "/main/releases/latest.json", "", "*/*", repo);
+            Release r = fromManifest(repo, raw);
+            if (complete(r)) return r;
         } catch (Exception e) {
-            Diag.putQuiet("updates.raw", describe(e));
+            Diag.putQuiet("updates.raw", e.getClass().getSimpleName());
         }
-        // 2) GitHub API
-        if (o == null) {
-            HttpURLConnection c = open(base + "releases/latest.json", token, "application/vnd.github.raw");
-            int code = c.getResponseCode();
-            if (code != 200) {
-                c.disconnect();
-                throw httpError(code, token, repo);
-            }
-            o = new JSONObject(readAll(c.getInputStream()));
-            c.disconnect();
-        }
+        return fromManifest(repo, json(base + "releases/latest.json", token, "application/vnd.github.raw", repo));
+    }
+
+    private Release fromManifest(String repo, JSONObject o) {
+        String base = "https://api.github.com/repos/" + repo + "/contents/";
         Release r = new Release();
+        r.raw = true;
         r.tag = o.optString("version", "");
         r.name = "MG4 Launcher " + r.tag;
         r.notes = o.optString("notes", "");
@@ -332,7 +437,7 @@ public final class Updater {
             r.apkUrl = base + apk;
             r.apkName = apk.substring(apk.lastIndexOf('/') + 1);
             r.apkSize = o.optLong("size");
-            r.raw = true;
+            r.sha256 = o.optString("sha256", "");
             r.repo = repo;
             r.path = apk;
         }
@@ -347,102 +452,119 @@ public final class Updater {
         return new HttpError(L.f(R.string.upd_unexpected, code));
     }
 
-    private Release latestRelease(String repo, String token) throws Exception {
-        HttpURLConnection c = open("https://api.github.com/repos/" + repo + "/releases/latest", token, "application/vnd.github+json");
-        int code = c.getResponseCode();
-        if (code != 200) {
-            c.disconnect();
-            throw httpError(code, token, repo);
+    private Release latestRelease(String repo, String token, boolean betas) throws Exception {
+        String base = "https://api.github.com/repos/" + repo + "/releases";
+        String accept = "application/vnd.github+json";
+        String installed = currentVersion();
+        if (!betas) return publishedRelease(json(base + "/latest", token, accept, repo), false, installed);
+        JSONArray releases = new JSONArray(getJson(base + "?per_page=30", token, accept, repo));
+        Release best = null;
+        for (int i = 0; i < releases.length(); i++) {
+            Release r = publishedRelease(releases.optJSONObject(i), true, installed);
+            if (complete(r) && (best == null || compare(r.tag, best.tag) > 0)) best = r;
         }
-        JSONObject o = new JSONObject(readAll(c.getInputStream()));
-        c.disconnect();
+        return best;
+    }
 
+    static Release publishedRelease(JSONObject o, boolean betas, String installed) {
+        if (o == null) return null;
         Release r = new Release();
         r.tag = o.optString("tag_name", "");
+        if (!UpdateVersion.published(r.tag, o.optBoolean("draft"), o.optBoolean("prerelease"), betas)) return null;
         r.name = o.optString("name", r.tag);
         r.notes = o.optString("body", "");
         JSONArray assets = o.optJSONArray("assets");
         if (assets != null) {
             for (int i = 0; i < assets.length(); i++) {
-                JSONObject a = assets.getJSONObject(i);
-                if (a.optString("name").toLowerCase().endsWith(".apk")) {
+                JSONObject a = assets.optJSONObject(i);
+                if (a != null && a.optString("name").toLowerCase(java.util.Locale.ROOT).endsWith(".apk")) {
                     r.apkUrl = a.optString("url");
                     r.apkName = a.optString("name");
                     r.apkSize = a.optLong("size");
-                    break;
+                    String digest = a.optString("digest", "");
+                    r.sha256 = digest.startsWith("sha256:") ? digest.substring(7) : "";
+                    if (complete(r)) break;
                 }
             }
         }
-        r.newer = compare(r.tag, currentVersion()) > 0;
+        r.newer = compare(r.tag, installed) > 0;
         return r;
     }
 
-    private byte[] download(String url, Release r, String token, String accept) throws Exception {
-        // upstream 0.6.2: an interrupted download resumes where it stopped (partial file in the cache, Range request);
-        // if the server answers 200 instead of 206 it starts again from zero
-        File part = new File(ctx.getCacheDir(), "update-" + String.valueOf(r.tag).replaceAll("[^0-9A-Za-z._-]", "_") + ".part");
-        long have = part.isFile() ? part.length() : 0;
-        if (r.apkSize > 0 && have > r.apkSize) {
-            //noinspection ResultOfMethodCallIgnored
-            part.delete();
-            have = 0;
+    /** Stage a beta in private cache only. Only an explicit Install action may start a session. */
+    private boolean prepareBeta(Release r, String repo, String token, boolean visible) {
+        if (!r.newer || !r.beta() || !accepts(r) || HomeMode.workshop(ctx)) return false;
+        if (deferredApk(r) != null) return true;
+        if (!NetGate.WIFI.equals(NetGate.kind(ctx))) {
+            // Recheck the channel and the newest release when the network returns.
+            NetGate.waitWifi(ctx, BETA_WIFI, retry(r, () -> check(repo, token)));
+            return false;
         }
-        if (r.apkSize > 0 && have == r.apkSize) return finish(part, have, 0);
-        // the asset answers with a redirect to GitHub's storage: it is followed without the token
-        HttpURLConnection c = open(url, token, accept);
-        if (have > 0) c.setRequestProperty("Range", "bytes=" + have + "-");
-        c.setInstanceFollowRedirects(false);
-        int code = c.getResponseCode();
-        for (int hops = 0; code / 100 == 3 && hops < 5; hops++) {
-            String loc = c.getHeaderField("Location");
-            c.disconnect();
-            boolean api = loc != null && loc.startsWith("https://api.github.com/");
-            c = open(loc, api ? token : "", api ? accept : "application/octet-stream");
-            if (have > 0) c.setRequestProperty("Range", "bytes=" + have + "-");
-            c.setInstanceFollowRedirects(false);
-            code = c.getResponseCode();
+        try {
+            if (visible) status(L.f(R.string.upd_downloading, r.apkName), r, true);
+            File apk = download(r.apkUrl, r, token, "application/octet-stream", true, visible);
+            if (!accepts(r) || validatedVersion(r, apk) == null) return false;
+            betaApk = new UpdatePolicy.Download(r.tag, r.apkUrl, r.apkSize, r.sha256, apk);
+            Diag.put("updates.beta", "ready " + r.tag);
+            return true;
+        } catch (Exception e) {
+            Diag.error("updates.beta", describe(e));
+            return false; // still offer the manual download
         }
-        if (code == 416 && have > 0) {
-            c.disconnect();
-            return finish(part, have, 0);
-        }
-        if (code != 200 && code != 206) {
-            c.disconnect();
-            throw new HttpError(L.f(R.string.upd_download_failed, L.f(R.string.upd_unexpected, code)));
-        }
-        boolean append = code == 206;
-        long start = append ? have : 0;
-        long total = r.apkSize > 0 ? r.apkSize : c.getContentLengthLong() > 0 ? start + c.getContentLengthLong() : 0;
-        try (InputStream in = c.getInputStream(); OutputStream out = new FileOutputStream(part, append)) {
-            byte[] buf = new byte[64 * 1024];
-            long done = start, lastShown = start;
-            int n;
-            while ((n = in.read(buf)) > 0) {
-                out.write(buf, 0, n);
-                done += n;
-                if (total > 0 && done - lastShown > total / 20) {
-                    lastShown = done;
-                    status(L.f(R.string.upd_download_pct, (int) Math.min(100, done * 100 / total)), r, true);
-                }
-            }
-        } finally {
-            c.disconnect();
-        }
-        return finish(part, part.length(), append ? have : 0);
     }
 
-    /** Upstream 0.6.2: complete partial file: read and removed from the cache. */
-    private static byte[] finish(File part, long len, long resumedFrom) throws IOException {
-        ByteArrayOutputStream bo = new ByteArrayOutputStream((int) Math.max(512 * 1024, len));
-        try (InputStream in = new java.io.FileInputStream(part)) {
-            byte[] buf = new byte[64 * 1024];
-            int n;
-            while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+    private void clearBetaCache() {
+        File[] files = ctx.getCacheDir().listFiles((dir, name) -> name.startsWith("beta-update-"));
+        if (files != null) for (File f : files) {
+            if (!f.delete() && f.exists()) Diag.error("updates.cleanup", "could not remove cached beta");
         }
-        //noinspection ResultOfMethodCallIgnored
-        part.delete();
-        Diag.put("updates.downloaded", bo.size() + " bytes" + (resumedFrom > 0 ? " (resumed from " + resumedFrom + ")" : ""));
-        return bo.toByteArray();
+    }
+
+    private File download(String url, Release r, String token, String accept) throws Exception {
+        return download(url, r, token, accept, false, true);
+    }
+
+    private File download(String url, Release r, String token, String accept, boolean wifiOnly, boolean visible) throws Exception {
+        String id = UpdateTransfer.identity(r.tag, url, r.apkName, r.apkSize, r.sha256);
+        File part = new File(ctx.getCacheDir(), (r.beta() ? "beta-update-" : "update-") + id + ".part.apk");
+        return UpdateTransfer.fetch(part, r.apkSize, r.sha256,
+                (offset, etag) -> {
+                    if (!accepts(r) || wifiOnly && !NetGate.WIFI.equals(NetGate.kind(ctx)))
+                        throw new IOException("Download no longer allowed");
+                    return openDownload(url, token, accept, offset, etag);
+                },
+                pct -> {
+                    if (!accepts(r) || wifiOnly && !NetGate.WIFI.equals(NetGate.kind(ctx)))
+                        throw new java.util.concurrent.CancellationException("Network or update channel changed");
+                    if (visible) status(L.f(R.string.upd_download_pct, pct), r, true);
+                });
+    }
+
+    /** Follow GitHub asset redirects without forwarding the token to the storage host. */
+    private static HttpURLConnection openDownload(String url, String token, String accept, long offset, String etag)
+            throws IOException {
+        for (int hop = 0; hop <= 5; hop++) {
+            if (url == null || !url.startsWith("https://")) throw new IOException("Invalid download redirect");
+            boolean api = url.startsWith("https://api.github.com/");
+            HttpURLConnection c = open(url, api ? token : "", api ? accept : "application/octet-stream");
+            boolean handedOff = false;
+            try {
+                c.setInstanceFollowRedirects(false);
+                c.setRequestProperty("Accept-Encoding", "identity");
+                if (offset > 0) {
+                    c.setRequestProperty("Range", "bytes=" + offset + "-");
+                    if (!etag.isEmpty()) c.setRequestProperty("If-Range", etag);
+                }
+                if (c.getResponseCode() / 100 != 3) {
+                    handedOff = true;
+                    return c;
+                }
+                url = c.getHeaderField("Location");
+            } finally {
+                if (!handedOff) c.disconnect();
+            }
+        }
+        throw new IOException("Too many redirects");
     }
 
     /** Upstream 0.6.2: key and text for the Wi-Fi / mobile data question. */
@@ -454,11 +576,49 @@ public final class Updater {
         return "MG4 Launcher " + r.tag;
     }
 
-    private void installApk(byte[] apk) throws Exception {
+    private File deferredApk(Release r) {
+        UpdatePolicy.Download d = r.beta() ? betaApk : deferred;
+        return d == null ? null : d.forRelease(r.tag, r.apkUrl, r.apkSize, r.sha256);
+    }
+
+    public boolean betaReady(Release r) {
+        return accepts(r) && r.beta() && deferredApk(r) != null;
+    }
+
+    /** Only call on the worker thread. Never use the cached Home state for an installation. */
+    private boolean installationAllowed() {
+        VehicleClient vehicle = SelfCheck.vehicle();
+        int carStateGear = vehicle == null ? Integer.MIN_VALUE : vehicle.gearState();
+        int vehicleGear = VehicleClient.gear();
+        float speed = VehicleClient.speedKmh();
+        boolean workshop = HomeMode.workshop(ctx);
+        boolean allowed = homeAttached && UpdatePolicy.allowed(vehicleGear, carStateGear, speed, workshop);
+        if (!allowed) {
+            Diag.putQuiet("car.stopForUpdate", "deferred · VehicleGear " + vehicleGear + " · CarState " + carStateGear
+                    + " · km/h " + speed + " · workshop " + workshop + " · home " + homeAttached);
+        }
+        return allowed;
+    }
+
+    private void defer(Release r, File apk) {
+        UpdatePolicy.Download file = new UpdatePolicy.Download(r.tag, r.apkUrl, r.apkSize, r.sha256, apk);
+        if (r.beta()) betaApk = file;
+        else deferred = file;
+        status(L.s(HomeMode.workshop(ctx) ? R.string.workshop_active_title : R.string.upd_park_required), r, false);
+    }
+
+    /** false = postponed. Both manual (including Wi-Fi retries) and mandatory updates come here. */
+    private boolean installApk(Release r, File apk, String version) throws Exception {
+        if (!accepts(r)) throw new IOException("Update channel changed");
+        if (!installationAllowed()) {
+            defer(r, apk);
+            return false;
+        }
+        status(L.f(R.string.upd_installing, version), r, true);
         PackageInstaller pi = ctx.getPackageManager().getPackageInstaller();
         PackageInstaller.SessionParams p = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
         p.setAppPackageName(ctx.getPackageName());
-        p.setSize(apk.length);
+        p.setSize(apk.length());
         // explicit internal storage: the MG firmware blocks non-system apps on the "automatic" internal storage
         p.setInstallLocation(PackageInfo.INSTALL_LOCATION_INTERNAL_ONLY);
         // like "adb install -r -f": INSTALL_REPLACE_EXISTING (0x2) + INSTALL_INTERNAL (0x10)
@@ -469,42 +629,87 @@ public final class Updater {
             Diag.error("updates.flag", t.toString());
         }
         int id = pi.createSession(p);
+        InstallResult result = new InstallResult(id);
+        boolean committed = false;
         try (PackageInstaller.Session s = pi.openSession(id)) {
-            try (OutputStream os = s.openWrite("base.apk", 0, apk.length)) {
-                os.write(apk);
+            try (InputStream in = new FileInputStream(apk); OutputStream os = s.openWrite("base.apk", 0, apk.length())) {
+                byte[] buffer = new byte[64 * 1024];
+                int n;
+                while ((n = in.read(buffer)) != -1) os.write(buffer, 0, n);
                 s.fsync(os);
             }
-            try {
-                ctx.registerReceiver(result, new IntentFilter(ACTION_RESULT));
-            } catch (Exception ignored) {
-            }
+            ctx.registerReceiver(result, new IntentFilter(ACTION_RESULT));
             PendingIntent cb = PendingIntent.getBroadcast(ctx, id,
                     new Intent(ACTION_RESULT).setPackage(ctx.getPackageName()), PendingIntent.FLAG_UPDATE_CURRENT);
-            s.commit(cb.getIntentSender());
-        } catch (Exception e) {
-            try {
-                pi.abandonSession(id);
-            } catch (Exception ignored) {
+            // The gear, speed and workshop setting may have changed even during the session write.
+            if (!installationAllowed()) {
+                cb.cancel();
+                defer(r, apk);
+                return false;
             }
-            throw e;
+            if (!accepts(r)) {
+                cb.cancel();
+                throw new IOException("Update channel changed");
+            }
+            s.commit(cb.getIntentSender());
+            committed = true;
+            if (r.beta()) betaApk = null;
+            else deferred = null;
+            // PackageInstaller owns its copy now. Cache cleanup must not report a failed install.
+            try {
+                UpdateTransfer.discard(apk);
+            } catch (IOException e) {
+                Diag.error("updates.cleanup", describe(e));
+            }
+            return true;
+        } finally {
+            if (!committed) {
+                result.unregister();
+                try {
+                    pi.abandonSession(id);
+                } catch (Exception e) {
+                    Diag.error("updates.abandon", describe(e));
+                }
+            }
         }
     }
 
-    private final BroadcastReceiver result = new BroadcastReceiver() {
-        @Override
-        public void onReceive(Context c, Intent i) {
-            int st = i.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
-            if (st == PackageInstaller.STATUS_PENDING_USER_ACTION) {
-                // without the system permission Android asks for confirmation: the standard screen is shown
-                Intent confirm = i.getParcelableExtra(Intent.EXTRA_INTENT);
-                if (confirm != null) ctx.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-                status(L.s(R.string.upd_confirm), null, true);
-                return;
-            }
+    private final class InstallResult extends BroadcastReceiver {
+        private final int id;
+
+        InstallResult(int id) {
+            this.id = id;
+        }
+
+        void unregister() {
             try {
                 ctx.unregisterReceiver(this);
-            } catch (Exception ignored) {
+            } catch (IllegalArgumentException ignored) {
+                // A failed session write can exit before registration.
             }
+        }
+
+        @Override
+        public void onReceive(Context c, Intent i) {
+            if (i.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1) != id) return;
+            int st = i.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
+            if (st == PackageInstaller.STATUS_PENDING_USER_ACTION) {
+                try {
+                    Intent confirm = i.getParcelableExtra(Intent.EXTRA_INTENT);
+                    if (confirm == null) throw new IllegalStateException("missing confirmation");
+                    ctx.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                    status(L.s(R.string.upd_confirm), null, true);
+                } catch (RuntimeException e) {
+                    unregister();
+                    try {
+                        ctx.getPackageManager().getPackageInstaller().abandonSession(id);
+                    } catch (Exception ignored) {
+                    }
+                    status(L.f(R.string.upd_install_failed, describe(e)), null, false);
+                }
+                return;
+            }
+            unregister();
             if (st == PackageInstaller.STATUS_SUCCESS) {
                 status(L.s(R.string.upd_installed), null, false);
             } else {
@@ -513,7 +718,7 @@ public final class Updater {
                 status(L.f(R.string.upd_install_failed, msg == null ? L.f(R.string.upd_error_code, st) : msg), null, false);
             }
         }
-    };
+    }
 
     private static HttpURLConnection open(String url, String token, String accept) throws IOException {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
@@ -534,27 +739,8 @@ public final class Updater {
         return bo.toString("UTF-8");
     }
 
-    /** Compares versions like "v0.3.0" and "0.2.0" number by number. */
     static int compare(String a, String b) {
-        int[] x = nums(a), y = nums(b);
-        for (int i = 0; i < Math.max(x.length, y.length); i++) {
-            int p = i < x.length ? x[i] : 0, q = i < y.length ? y[i] : 0;
-            if (p != q) return p < q ? -1 : 1;
-        }
-        return 0;
-    }
-
-    private static int[] nums(String v) {
-        String[] parts = v.replaceAll("[^0-9.]", "").split("\\.");
-        int[] out = new int[parts.length];
-        for (int i = 0; i < parts.length; i++) {
-            try {
-                out[i] = Integer.parseInt(parts[i]);
-            } catch (NumberFormatException e) {
-                out[i] = 0;
-            }
-        }
-        return out;
+        return UpdateVersion.compare(a, b);
     }
 
     // ---- 0.4.2 (point 12): automatic check, forced update and remote notices ------------------------------------
@@ -603,44 +789,57 @@ public final class Updater {
 
     /** Automatic check (2 minutes after power-on, then every 6 hours). Does not block the UI. */
     public void autoCheck(String lang, Auto cb) {
+        if (!homeAttached) return;
         if (!Offline.canTry()) {
             autoDiag("last check " + now() + " · offline: postponed");
             return;
         }
+        Channel requested = channel;
         bg.post(() -> {
             String when = now();
-            org.json.JSONObject o;
+            Release r = null;
+            String minimum = "";
             try {
-                o = new org.json.JSONObject(fetch(RAW + "releases/latest.json"));
-                Offline.ok();
-            } catch (Exception e) {
-                Offline.failed("updates", e);
-                autoDiag("last check " + when + " · latest.json not read (" + e.getClass().getSimpleName() + ")");
-                notices(lang, cb);
-                return;
+                JSONObject manifest = new JSONObject(fetch(RAW + "releases/latest.json"));
+                r = fromManifest(OWN_REPO, manifest);
+                if (!complete(r)) throw new IOException("Incomplete update manifest");
+                minimum = manifest.optString("minima", "");
+            } catch (Exception first) {
+                // Keep routine checks to one download. Release fallback is advisory only.
+                try {
+                    r = latestRelease(OWN_REPO, "", requested.betas);
+                    if (!complete(r)) throw new IOException("Incomplete release");
+                } catch (Exception second) {
+                    Offline.failed("updates", second);
+                    autoDiag("last check " + when + " · manifest " + first.getClass().getSimpleName()
+                            + " · releases " + second.getClass().getSimpleName());
+                    notices(lang, cb);
+                    return;
+                }
             }
-            // latest.json is the update channel: its field names (including "minima") never change
-            String ver = o.optString("version", ""), min = o.optString("minima", ""), apk = o.optString("apk", "");
-            long size = o.optLong("size", 0);
+            Offline.ok();
             String cur = currentVersion();
-            boolean newer = compare(ver, cur) > 0 && !apk.isEmpty();
-            boolean forced = newer && !min.isEmpty() && compare(cur, min) < 0;
-            String base = "last check " + when + " · installed " + cur + " · found " + ver + " · minimum " + (min.isEmpty() ? "-" : min);
-            if (newer) {
-                Release r = new Release();
-                r.tag = ver;
-                r.name = "MG4 Launcher " + ver;
-                r.notes = o.optString("notes", "");
-                r.apkUrl = "https://api.github.com/repos/" + OWN_REPO + "/contents/" + apk;
-                r.apkName = apk.substring(apk.lastIndexOf('/') + 1);
-                r.apkSize = size;
-                r.raw = true;
-                r.repo = OWN_REPO;
-                r.path = apk;
-                r.newer = true;
-                if (forced) forced(r, base);
-                else autoDiag(base + " · result: new version, notice shown");
-                main.post(() -> cb.onNewVersion(r));
+            // Only a stable, mandatory manifest can bypass the normal Install button.
+            boolean mandatory = r.raw && r.newer && UpdateVersion.stable(minimum) && compare(cur, minimum) < 0;
+            if (r.raw && requested.betas && requested == channel && !mandatory) {
+                try {
+                    Release candidate = latestRelease(OWN_REPO, "", true);
+                    if (complete(candidate) && compare(candidate.tag, r.tag) > 0) r = candidate;
+                } catch (Exception e) {
+                    Diag.putQuiet("updates.beta", "release check failed: " + e.getClass().getSimpleName());
+                }
+            }
+            r.channel = requested;
+            String base = "last check " + when + " · installed " + cur + " · found " + r.tag
+                    + " · minimum " + (minimum.isEmpty() ? "-" : minimum);
+            if (r.newer) {
+                if (mandatory) forced(r, base);
+                else {
+                    prepareBeta(r, OWN_REPO, "", false);
+                    autoDiag(base + " · result: new version, notice shown");
+                }
+                Release next = r;
+                main.post(() -> { if (homeAttached && requested == channel) cb.onNewVersion(next); });
             } else {
                 autoDiag(base + " · result: already up to date");
             }
@@ -655,11 +854,38 @@ public final class Updater {
 
     private int forcedWaits;
 
+    private Runnable retryForced(Release release, String base) {
+        return retry(release, () -> bg.post(() -> forced(release, base)));
+    }
+
+    /** Only mandatory updates retry automatically. An incompatible car state is not an install failure. */
+    private void waitForPark(Release r, String base) {
+        if (!homeAttached) {
+            retryForced(r, base).run();
+            return;
+        }
+        if (HomeMode.workshop(ctx)) {
+            autoDiag(base + " · forced: postponed in workshop mode");
+        } else if (forcedWaits++ < 60) {
+            autoDiag(base + " · forced: waiting for confirmed Park");
+            bg.postDelayed(() -> forced(r, base), 60_000);
+        } else {
+            autoDiag(base + " · forced: Park not confirmed for an hour, retrying at the next check");
+            forcedWaits = 0;
+        }
+    }
+
     /**
      * Forced update ("minima" newer than the installed one): only with the car stopped, APK with the same key and the
      * stated size, at most 3 attempts per version.
      */
     private void forced(Release r, String base) {
+        if (!r.raw || !UpdateVersion.stable(r.tag)) return;
+        // The home can detach between the Wi-Fi callback on main and this worker.
+        if (!homeAttached) {
+            retryForced(r, base).run();
+            return;
+        }
         int tries = forcedTries(r.tag);
         if (tries >= MAX_FORCED_TRIES) {
             autoDiag(base + " · forced: STOPPED after " + tries + " failed attempts (notice only)");
@@ -669,49 +895,42 @@ public final class Updater {
             autoDiag(base + " · forced: postponed (" + (busy ? "update already in progress" : "workshop mode") + ")");
             return;
         }
-        float v = VehicleClient.speedKmh();
-        int g = VehicleClient.gear();
-        if (Float.isNaN(v) && g == Integer.MIN_VALUE) {
-            autoDiag(base + " · forced: NOT forced, speed and gear unreadable (notice only)");
+        if (!installationAllowed()) {
+            waitForPark(r, base);
             return;
         }
-        if (!VehicleClient.surelyStopped()) {
-            // moving: retry every minute (for at most an hour), never while driving
-            if (forcedWaits++ < 60) {
-                autoDiag(base + " · forced: waiting for the car to stop (speed " + (Float.isNaN(v) ? "?" : Math.round(v) + " km/h") + ", gear " + (g == Integer.MIN_VALUE ? "?" : g) + ")");
-                bg.postDelayed(() -> forced(r, base), 60_000);
-            } else {
-                autoDiag(base + " · forced: car never stopped for an hour, retrying at the next check");
-                forcedWaits = 0;
-            }
-            return;
-        }
-        forcedWaits = 0;
         if (!r.path.startsWith("releases/") || r.path.contains("..")) {
             autoDiag(base + " · forced: invalid APK path (" + r.path + ")");
             return;
         }
-        // upstream 0.6.2: the mandatory update too asks first on the car's mobile data (stronger warning); after
-        // "Download now" or on Wi-Fi the whole "car stopped" check runs again
-        if (!NetGate.allowed(ctx, key(r), what(r), r.apkSize, true, false, () -> bg.post(() -> forced(r, base)))) {
+        // Wi-Fi/mobile data retries re-enter forced() and read the vehicle state again.
+        File cached = deferredApk(r);
+        if (cached == null && !NetGate.allowed(ctx, key(r), what(r), r.apkSize, true, false,
+                retryForced(r, base))) {
             autoDiag(base + " · forced: " + Diag.value("updates.network"));
             return;
         }
-        com.mg4.launcher.ui.Prefs.sp(ctx).edit().putInt("updateAttempts." + r.tag, tries + 1).apply();
+        if (!begin()) {
+            if (!homeAttached) retryForced(r, base).run();
+            return;
+        }
         String t = "attempt " + (tries + 1) + "/" + MAX_FORCED_TRIES;
-        busy = true;
+        String attemptsKey = "updateAttempts." + r.tag;
         try {
-            byte[] apk = download(RAW + r.path, r, "", "application/octet-stream");
-            if (!isApk(apk)) throw new IOException("invalid file (" + apk.length + " bytes)");
-            if (r.apkSize > 0 && apk.length != r.apkSize) throw new IOException("size " + apk.length + " instead of " + r.apkSize);
+            com.mg4.launcher.ui.Prefs.sp(ctx).edit().putInt(attemptsKey, tries + 1).apply();
+            File apk = cached != null ? cached : download(RAW + r.path, r, "", "application/octet-stream");
+            if (validatedVersion(r, apk) == null) throw new IOException("APK validation failed");
             String why = sameSignature(apk);
             if (why != null) throw new IOException(why);
-            autoDiag(base + " · forced: " + t + " · verified (size and signature), installing");
-            busy = false;
-            status(L.f(R.string.upd_installing, r.tag), r, true);
-            installApk(apk);
+            autoDiag(base + " · forced: " + t + " · verified (size and signature)");
+            if (!installApk(r, apk, r.tag)) {
+                com.mg4.launcher.ui.Prefs.sp(ctx).edit().putInt(attemptsKey, tries).apply();
+                waitForPark(r, base);
+            } else {
+                forcedWaits = 0;
+            }
         } catch (Exception e) {
-            busy = false;
+            status(L.f(R.string.upd_install_failed, describe(e)), r, false);
             autoDiag(base + " · forced: " + t + " FAILED: " + describe(e) + " (resumes where it stopped)");
         } finally {
             NetGate.done(key(r));
@@ -720,12 +939,8 @@ public final class Updater {
 
     /** null if the APK has the same package and key as the installed launcher, otherwise the reason. */
     @SuppressWarnings("deprecation")
-    private String sameSignature(byte[] apk) {
-        File f = new File(ctx.getCacheDir(), "update-signed.apk");
+    private String sameSignature(File f) {
         try {
-            try (OutputStream os = new FileOutputStream(f)) {
-                os.write(apk);
-            }
             PackageManager pm = ctx.getPackageManager();
             PackageInfo a = pm.getPackageArchiveInfo(f.getPath(), PackageManager.GET_SIGNATURES);
             PackageInfo me = pm.getPackageInfo(ctx.getPackageName(), PackageManager.GET_SIGNATURES);
@@ -735,8 +950,6 @@ public final class Updater {
             return a.signatures[0].equals(me.signatures[0]) ? null : "signature differs from the installed launcher";
         } catch (Exception e) {
             return "signature check failed: " + e.getClass().getSimpleName();
-        } finally {
-            f.delete();
         }
     }
 
@@ -768,7 +981,7 @@ public final class Updater {
             noticeIds = "file missing or unreadable (" + e.getClass().getSimpleName() + ")";
         }
         Diag.put("notices.state", "read " + noticeIds + " · " + noticeShown);
-        if (!out.isEmpty()) main.post(() -> cb.onNotices(out));
+        if (!out.isEmpty()) main.post(() -> { if (homeAttached) cb.onNotices(out); });
     }
 
     /** 0.4.4: GET of a small text file from our own repository (animations.json). */

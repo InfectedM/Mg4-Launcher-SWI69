@@ -109,7 +109,7 @@ public final class DriveProfiles {
         try {
             JSONArray a = new JSONArray();
             for (int i = 0; i < list.size() && i < MAX; i++) a.put(list.get(i).toJson());
-            VehicleClient.ACC.cancel();
+            cancelStartAcc();
             sp(c).edit().putString(K_LIST, a.toString()).apply();
             if (count != Math.min(list.size(), MAX)) lastApplied = -1;   // a profile was added or removed
             else if (lastApplied >= 0 && lastApplied < list.size()) lastName = title(list.get(lastApplied), "#" + (lastApplied + 1));
@@ -136,8 +136,8 @@ public final class DriveProfiles {
         return sp(c).getInt(K_START, -1);
     }
 
-    public static void setStartIndex(Context c, int i) {
-        VehicleClient.ACC.cancel();
+    public static synchronized void setStartIndex(Context c, int i) {
+        cancelStartAcc();
         sp(c).edit().putInt(K_START, i).apply();
     }
 
@@ -157,35 +157,36 @@ public final class DriveProfiles {
         }
     }
 
-    private static volatile String connectedAddr, connectedName;
+    private static final PhoneSessions phones = new PhoneSessions();
 
     /** Phone connected now {address, name (screen only)}, or null. */
     public static String[] connectedPhone() {
-        String a = connectedAddr;
-        if (a == null) {
-            // the phone may already be connected when the launcher starts: look among the bonded ones
+        PhoneSessions.Link link = phoneLink();
+        return link == null ? null : new String[]{link.address, link.name};
+    }
+
+    static PhoneSessions.Link phoneLink() {
+        long scan = phones.beforeScan();
+        if (phones.current() == null) {
+            // Do not let a slow scan resurrect a phone disconnected during discovery.
             try {
                 BluetoothAdapter ad = BluetoothAdapter.getDefaultAdapter();
                 if (ad != null && ad.getBondedDevices() != null) for (BluetoothDevice d : ad.getBondedDevices()) {
-                    Object on = d.getClass().getMethod("isConnected").invoke(d);
-                    if (Boolean.TRUE.equals(on)) {
-                        connectedAddr = d.getAddress();
-                        connectedName = d.getName();
-                        a = connectedAddr;
+                    if (Boolean.TRUE.equals(d.getClass().getMethod("isConnected").invoke(d))) {
+                        phones.discovered(scan, d.getAddress(), d.getName());
                         break;
                     }
                 }
             } catch (Throwable ignored) {
             }
         }
-        return a == null ? null : new String[]{a, connectedName == null ? "" : connectedName};
+        return phones.current();
     }
 
-    /** Index of the profile linked to the phone connected now, -1 none. */
-    static int phoneProfile(Context c) {
-        String[] ph = connectedPhone();
-        if (ph == null) return -1;
-        String key = phoneKey(ph[0]);
+    /** Index and saved phone key are valid only within the request's profile revision. */
+    static int phoneProfile(Context c, PhoneSessions.Link link) {
+        if (link == null) return -1;
+        String key = phoneKey(link.address);
         List<Profile> list = load(c);
         for (int i = 0; i < list.size(); i++) if (!key.isEmpty() && key.equals(list.get(i).phone)) return i;
         return -1;
@@ -231,10 +232,7 @@ public final class DriveProfiles {
                     BluetoothDevice d = i.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE);
                     if (d == null) return;
                     if (BluetoothDevice.ACTION_ACL_DISCONNECTED.equals(i.getAction())) {
-                        if (d.getAddress().equals(connectedAddr)) {
-                            connectedAddr = null;
-                            connectedName = null;
-                        }
+                        phones.disconnect(d.getAddress());
                         return;
                     }
                     // security: only a paired phone whose calls or audio profile really connected (a raw ACL link
@@ -244,9 +242,7 @@ public final class DriveProfiles {
                         Diag.put("driveProfile.phone", "profile connected from a device that is not paired: ignored");
                         return;
                     }
-                    connectedAddr = d.getAddress();
-                    connectedName = d.getName();
-                    phoneConnected(phoneKey(d.getAddress()));
+                    phoneConnected(phones.connect(d.getAddress(), d.getName()));
                 } catch (Throwable e) {
                     Diag.error("driveProfile.phone", e.getClass().getSimpleName());
                 }
@@ -261,22 +257,83 @@ public final class DriveProfiles {
 
     /** From StartProfile: a new start begins (resets the precedence). */
     static synchronized void newStart() {
-        VehicleClient.ACC.cancel();
+        cancelStartAcc();
         startLevel = 0;
         phoneDone = false;
     }
 
-    public static void cancelStartAcc() {
+    // Separate from the ACC ticket: authorizing ACC itself consumes its own ticket.
+    private static volatile long revision;
+    private static volatile long drivingRevision;
+
+    /** Editing start mode or regen invalidates old drive retries, not cabin settings or ACC. */
+    public static synchronized void drivingChanged() {
+        drivingRevision++;
+    }
+
+    public static synchronized void cancelStartAcc() {
+        revision++;
         VehicleClient.ACC.cancel();
+    }
+
+    static boolean currentClient(VehicleClient v) {
+        return v != null && vehicle == v;
+    }
+
+    /** Snapshot at scheduling time. Even a short READY exit invalidates pending writes. */
+    static final class Request {
+        final VehicleClient client;
+        final boolean explicit;
+        final boolean manualProfile;
+        private final long ticket, drivingTicket;
+        private final PhoneSessions.Link phone;
+
+        Request(VehicleClient client, boolean explicit, boolean manualProfile, PhoneSessions.Link phone) {
+            this(client, explicit, manualProfile, phone, revision, drivingRevision);
+        }
+
+        private Request(VehicleClient client, boolean explicit, boolean manualProfile, PhoneSessions.Link phone, long ticket, long drivingTicket) {
+            this.ticket = ticket;
+            this.drivingTicket = drivingTicket;
+            this.client = client;
+            this.explicit = explicit;
+            this.manualProfile = manualProfile;
+            this.phone = phone;
+        }
+
+        Request forPhone(PhoneSessions.Link link) {
+            // Retain the original trip/profile revision when the start task selects a phone.
+            return new Request(client, explicit, manualProfile, link, ticket, drivingTicket);
+        }
+
+        boolean current() {
+            return currentClient(client) && ticket == revision
+                    && (explicit || new Prefs(app).startEnabled())
+                    && (phone == null || phone == phones.current());
+        }
+
+        String blocked() {
+            if (!current()) return "obsolete profile";
+            String reason = client.profileBlock(!manualProfile);
+            return current() ? reason : "obsolete profile";
+        }
+
+        boolean drivingAllowed() {
+            return allowed() && (manualProfile || drivingTicket == drivingRevision);
+        }
+
+        boolean allowed() {
+            String reason = blocked();
+            if (reason != null) Diag.put(TAG, "not sent: " + reason);
+            return reason == null;
+        }
     }
 
     /** Called from the normal vehicle poll. Never retain a pending change across trips. */
     static void checkStartAcc(Context c, VehicleClient v, VehicleClient.State state) {
         AccControl acc = VehicleClient.ACC;
-        if (state.ready == 0) {
-            acc.cancel();
-            return;
-        }
+        // StartProfile already invalidates the trip on the actual READY exit.
+        // Repeated OFF samples must leave a new manual request alone.
         if (!AccControl.parked(state.ready, state.gear, state.speedKmh)) return;
         long revision = acc.revision();
         int mode = acc.pending(startIndex(c));
@@ -293,13 +350,14 @@ public final class DriveProfiles {
     private static boolean phoneDone;
 
     /** Takes the phone profile for this start: false if the Bluetooth path (or StartProfile) already took it. */
-    static synchronized boolean claimPhone() {
-        if (phoneDone) return false;
+    static synchronized boolean claimPhone(Request request) {
+        if (phoneDone || request.phone == null || !request.current()) return false;
         phoneDone = true;
         return true;
     }
 
-    private static void phoneConnected(String key) {
+    private static synchronized void phoneConnected(PhoneSessions.Link link) {
+        String key = phoneKey(link.address);
         Context c = app;
         if (c == null || key.isEmpty()) return;
         List<Profile> list = load(c);
@@ -314,14 +372,20 @@ public final class DriveProfiles {
                 Diag.put(TAG, "phone of profile " + (i + 1) + " connected · not applied: car not in READY");
                 return;
             }
-            if (!claimPhone()) {
+            Request request = new Request(v, false, false, link);
+            if (!claimPhone(request)) {
                 Diag.put(TAG, "phone of profile " + (i + 1) + " connected again · already applied in this start");
                 return;
             }
-            cancelStartAcc();
+            VehicleClient.ACC.cancel();
             // the phone usually connects a few seconds after READY: after the start (which waits 4 s itself)
             final int idx = i;
-            new Handler(Looper.getMainLooper()).postDelayed(() -> apply(c, idx, WHY_PHONE, null), 8000);
+            long delay = 8000;
+            DrivePolicy.Attempt pending = new DrivePolicy.Attempt(android.os.SystemClock.elapsedRealtime(), delay + 5000);
+            new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                if (pending.fresh(android.os.SystemClock.elapsedRealtime()) && request.current())
+                    enqueue(c, idx, WHY_PHONE, null, request);
+            }, delay);
             return;
         }
     }
@@ -333,11 +397,17 @@ public final class DriveProfiles {
 
     /** Applies a profile on its own thread; done on the main thread, if not null. */
     public static void apply(Context c, int idx, int why, Done done) {
+        if (why == WHY_MANUAL) cancelStartAcc();
+        enqueue(c, idx, why, done, new Request(vehicle, why == WHY_MANUAL, why == WHY_MANUAL, null));
+    }
+
+    private static void enqueue(Context c, int idx, int why, Done done, Request request) {
         Context ac = c.getApplicationContext();
-        if (why == WHY_MANUAL) VehicleClient.ACC.cancel();
+        DrivePolicy.Attempt queued = new DrivePolicy.Attempt(android.os.SystemClock.elapsedRealtime(), 5000);
         EXEC.execute(() -> {
             StringBuilder log = new StringBuilder();
-            String res = applySync(ac, idx, why, false, log);
+            String res = queued.fresh(android.os.SystemClock.elapsedRealtime())
+                    ? applySync(ac, idx, why, false, log, request) : "busy";
             if (done != null) new Handler(Looper.getMainLooper()).post(() -> done.done(res.isEmpty(), res));
         });
     }
@@ -362,16 +432,25 @@ public final class DriveProfiles {
         return why == WHY_MANUAL ? "by hand" : why == WHY_PHONE ? "phone connected" : "car start";
     }
 
+    /** A slow readback from a previous trip must not claim precedence in a new one. */
+    private static synchronized boolean recordProfile(Request request, int why, int idx, Profile profile) {
+        if (!request.current()) return false;
+        startLevel = Math.max(startLevel, why);
+        lastApplied = idx;
+        lastName = title(profile, "#" + (idx + 1));
+        return true;
+    }
+
     /**
      * Applies profile idx now (worker thread). skipDriving: drive mode and regeneration were already done by the
      * caller (StartProfile merges them with its own). Appends the result to log; returns "" if everything was read
      * back right, otherwise the reason (see {@link Done}).
      */
-    static String applySync(Context c, int idx, int why, boolean skipDriving, StringBuilder log) {
-        VehicleClient v = vehicle;
+    static String applySync(Context c, int idx, int why, boolean skipDriving, StringBuilder log, Request request) {
+        VehicleClient v = request.client;
         List<Profile> list = load(c);
         String head = "profile " + (idx + 1) + " · " + whyText(why);
-        if (v == null || idx < 0 || idx >= list.size()) {
+        if (!request.current() || idx < 0 || idx >= list.size()) {
             Diag.put(TAG, head + " · profile not found");
             return "none";
         }
@@ -389,6 +468,10 @@ public final class DriveProfiles {
         StringBuilder sb = new StringBuilder(head);
         try {
             Profile p = list.get(idx);
+            if (why == WHY_PHONE && (request.phone == null || !p.phone.equals(phoneKey(request.phone.address)))) {
+                sb.append(" · phone no longer matches profile");
+                return "none";
+            }
             if (why == WHY_PHONE) VehicleClient.ACC.cancel();
             boolean accOk = true;
             boolean manualAcc = why == WHY_MANUAL && p.acc != Prefs.KEEP;
@@ -397,13 +480,9 @@ public final class DriveProfiles {
                 if ("busy".equals(status)) return status;
                 accOk = status.isEmpty();
                 sb.append(accOk ? " · ACC/TJA confirmed" : " · ACC/TJA not confirmed");
-                if (accOk) {
-                    startLevel = why;
-                    lastApplied = idx;
-                    lastName = title(p, "#" + (idx + 1));
-                }
+                if (accOk && !recordProfile(request, why, idx, p)) return "none";
             }
-            String stop = notSafe(why);
+            String stop = request.blocked();
             if (stop != null) {
                 if (manualAcc) {
                     if (!accOk) return "acc";
@@ -419,7 +498,7 @@ public final class DriveProfiles {
             if (!skipDriving && (p.mode != Prefs.KEEP || p.regen != Prefs.KEEP)) {
                 StringBuilder d = new StringBuilder();
                 try {
-                    allOk &= StartProfile.driving(v, p.mode, p.regen, d);
+                    allOk &= StartProfile.driving(request, p.mode, p.regen, d);
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                     allOk = false;
@@ -438,14 +517,14 @@ public final class DriveProfiles {
             if (byPhone && (p.lka != Prefs.KEEP || p.acc != Prefs.KEEP)) sb.append(" · LKA/ACC left as they are (applied by phone)");
             for (int k = 0; k < items.size(); k++) {
                 int[] it = items.get(k);
-                stop = notSafe(why);
+                stop = request.blocked();
                 if (stop != null) {
                     StringBuilder rest = new StringBuilder();
                     for (int j = k; j < items.size(); j++) rest.append(j == k ? "" : ", ").append(VehicleClient.itemName(items.get(j)[0]));
                     sb.append(" · STOPPED: ").append(stop).append(" · left to do: ").append(rest);
                     return !accOk ? "acc" : manualAcc ? "accOnly" : "moving";
                 }
-                int[] r = v.setItemSync(it[0], it[1]);
+                int[] r = v.setItemSync(it[0], it[1], request);
                 boolean ok = r[2] == VehicleClient.ITEM_OK || r[2] == VehicleClient.ITEM_SAME;
                 if (!ok) allOk = false;
                 sb.append(" · ").append(VehicleClient.itemName(it[0])).append(' ')
@@ -454,10 +533,11 @@ public final class DriveProfiles {
                         .append(r[2] == VehicleClient.ITEM_SAME ? " (already so)" : ok ? "" : " (" + VehicleClient.itemResult(r[2]) + ")");
             }
             if (p.empty()) sb.append(" · nothing to change");
+            if (!recordProfile(request, why, idx, p)) {
+                sb.append(" · obsolete profile");
+                return "none";
+            }
             sb.append(allOk ? " · all read back right" : " · some items did not change");
-            startLevel = Math.max(startLevel, why);
-            lastApplied = idx;
-            lastName = title(p, "#" + (idx + 1));
             return !accOk ? "acc" : allOk ? "" : "refused";
         } finally {
             Diag.put(TAG, sb.toString());
@@ -466,15 +546,5 @@ public final class DriveProfiles {
                 busy = false;
             }
         }
-    }
-
-    /** Null if a profile can be applied now; otherwise why not (speed re-read; automatic ones also need P). */
-    private static String notSafe(int why) {
-        float sp = VehicleClient.speedKmh();
-        int g = VehicleClient.gear();
-        if (Float.isNaN(sp)) return g == VehicleClient.GEAR_PARK ? null : "speed not readable and not in P";
-        if (sp >= 1f) return String.format(java.util.Locale.ROOT, "car moving (%.0f km/h)", sp);
-        if (why != WHY_MANUAL && g != Integer.MIN_VALUE && g != VehicleClient.GEAR_PARK) return "not in P (gear " + g + ")";
-        return null;
     }
 }

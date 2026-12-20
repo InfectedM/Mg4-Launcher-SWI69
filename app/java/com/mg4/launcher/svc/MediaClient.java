@@ -98,6 +98,52 @@ public final class MediaClient {
         public String key = "";
         public Bitmap logo;
 
+        /** Stable station identity for list matching; deliberately independent of the logo cache key. */
+        public String identityKey() {
+            if (band != BAND_DAB) return "fm:" + band + ":" + khz;
+            if (sid != 0 && eid != 0) return "dab:" + eid + ":" + sid;
+            if (sid != 0) return "dab:sid:" + sid;
+            // The ensemble alone identifies a multiplex, never a service within it.
+            String multiplex = eid != 0 ? "eid:" + eid : "channel:" + channel + ":" + ensemble;
+            if (index > 0) return "dab:" + multiplex + ":index:" + index + ":" + type;
+            return "dab:" + multiplex + ":name:" + name.trim().toLowerCase(java.util.Locale.ROOT) + ":" + type;
+        }
+
+        /** A title alone may describe multiple DAB services. Never take the first ambiguous match. */
+        static Station findDab(List<Station> stations, String name, Station hint) {
+            Station match = null;
+            for (Station st : stations) {
+                if (st.band != BAND_DAB || !name.equalsIgnoreCase(st.name)) continue;
+                if (hint != null) {
+                    if (hint.eid != 0 && hint.eid != st.eid) continue;
+                    if (hint.eid == 0 && hint.channel != 0 && hint.channel != st.channel) continue;
+                    if (hint.eid == 0 && !hint.ensemble.isEmpty() && !hint.ensemble.equalsIgnoreCase(st.ensemble)) continue;
+                    if (hint.index > 0 && hint.index != st.index) continue;
+                    if (hint.type != 0 && hint.type != st.type) continue;
+                }
+                if (match != null && !match.identityKey().equals(st.identityKey())) return null;
+                match = st;
+            }
+            if (match != null) return match;
+            // Keep a saved tune address when the list is empty. A bare title is insufficient.
+            return hint != null && (hint.index > 0 || hint.eid != 0 || hint.channel != 0) ? hint : null;
+        }
+
+        Station forTune(List<Station> dab) {
+            if (band != BAND_DAB || sid != 0) return this;
+            return findDab(dab, name, this);
+        }
+
+        boolean removeFrom(List<Station> stations) {
+            String id = identityKey();
+            for (int i = 0; i < stations.size(); i++) {
+                if (!id.equals(stations.get(i).identityKey())) continue;
+                stations.remove(i);
+                return true;
+            }
+            return false;
+        }
+
         /** Short name to show: RDS/DAB name or frequency. */
         public String label() {
             if (!name.isEmpty()) return name;
@@ -153,7 +199,7 @@ public final class MediaClient {
         public int radioBand = BAND_FM;
         public String radioFreq = "";      // e.g. "101,5"
         public String radioUnit = "MHz";
-        public String stationKey = "";     // station on air (to highlight it among the favorites)
+        public String stationKey = "";     // logo cache key, never a station identifier
         public boolean stationIsFavorite;
         public Bitmap logo;                // logo of the station on air, if available
         public Bitmap art;                 // 0.4.2: cover art from the session (Bluetooth/USB/online), if the phone sends it
@@ -193,7 +239,7 @@ public final class MediaClient {
         final ComponentName cn;
         volatile MediaBrowser browser;
         volatile MediaController controller;
-        final MediaController.Callback callback;
+        MediaController.Callback callback;
         /**
          * Fork: cached metadata, updated by the service itself (onMetadataChanged). Before, the 1 s poll requested it over
          * binder every second and each reply brought a new DAB cover/logo (~400 KB). With the same object, the cover is
@@ -201,19 +247,23 @@ public final class MediaClient {
          */
         volatile MediaMetadata meta;
         volatile long metaAt;
-        final MediaController.Callback metaCb = new MediaController.Callback() {
-            @Override
-            public void onMetadataChanged(MediaMetadata md) {
-                meta = md;
-                metaAt = SystemClock.uptimeMillis();
-            }
+        private MediaController.Callback metaCb;
 
-            @Override
-            public void onSessionDestroyed() {
-                meta = null;
-                metaAt = 0;
-            }
-        };
+        private MediaController.Callback metadataCallback(MediaController owner) {
+            return new MediaController.Callback() {
+                @Override public void onMetadataChanged(MediaMetadata md) {
+                    if (owner != controller) return;
+                    meta = md;
+                    metaAt = SystemClock.uptimeMillis();
+                }
+
+                @Override public void onSessionDestroyed() {
+                    if (owner != controller) return;
+                    dropController();
+                    retry(5000);
+                }
+            };
+        }
 
         /** Current metadata (only on the poll thread: the Bundle cannot be unparceled on two threads). */
         MediaMetadata meta() {
@@ -230,7 +280,10 @@ public final class MediaClient {
         private void dropController() {
             MediaController old = controller;
             controller = null;
-            if (this == remote) tbt = null;
+            if (old != null && browserFor(chosen) == this) playbackIntent.change();
+            if (this == remote) {
+                clearDirections("RemoteUI session replaced");
+            }
             meta = null;
             metaAt = 0;
             if (old != null) {
@@ -259,6 +312,8 @@ public final class MediaClient {
                             dropController();
                             // metaCb BEFORE the callback that runs the poll: callbacks arrive in registration order, on the same
                             // handler, so the poll already finds the new metadata
+                            if (Browser.this == remote) callback = remoteCallback(c);
+                            metaCb = metadataCallback(c);
                             c.registerCallback(metaCb, main);
                             c.registerCallback(callback != null ? callback : refresh, main);
                             meta = null;
@@ -266,7 +321,7 @@ public final class MediaClient {
                             controller = c;
                             if (Browser.this == remote) {
                                 try {
-                                    readDirections(c.getExtras());
+                                    readDirections(c.getExtras(), false);
                                 } catch (RuntimeException ignored) {
                                     // Some sessions only supply navigation through subsequent callbacks.
                                 }
@@ -377,7 +432,11 @@ public final class MediaClient {
     private Listener listener;
     private volatile State last = new State();
     private volatile int chosen;               // source chosen by the user
+    /** Invalidates delayed start work across every source when playback intent changes. */
+    private final PlaybackIntent playbackIntent = new PlaybackIntent();
     private volatile Directions tbt;
+    private volatile int tbtSessionDevice;
+    private int remoteEvents, allgoEvents;
 
     // Decode the remote session on its callback thread. Do not retain or log the phone's Bundle.
     private static final class Directions {
@@ -412,15 +471,56 @@ public final class MediaClient {
         }
     }
 
-    private void readDirections(Bundle b) {
-        if (b == null) return;
+    private synchronized void clearDirections(String why) {
+        tbt = null;
+        remoteEvents = allgoEvents = 0;
+        Diag.putQuiet("carplay.tbt.session", remoteDeviceName(tbtSessionDevice) + ": " + why);
+        Diag.putQuiet("carplay.tbt.remote", "0 events");
+        Diag.putQuiet("carplay.tbt.allgo", "0 events");
+    }
+
+    private synchronized void projectionChanged(int device) {
+        if (device == tbtSessionDevice) return;
+        int previous = tbtSessionDevice;
+        tbtSessionDevice = device;
+        if (previous != 0) clearDirections("phone session changed");
+        else Diag.putQuiet("carplay.tbt.session", remoteDeviceName(device) + ": connected");
+    }
+
+    private synchronized void readDirections(Bundle b, boolean allgo) {
+        String key = allgo ? "carplay.tbt.allgo" : "carplay.tbt.remote";
+        int event = allgo ? ++allgoEvents : ++remoteEvents;
+        String header = (allgo ? "AllGo" : "RemoteUI") + " event " + event + " · ";
         try {
-            if (!b.containsKey("IS_TBT_ACTIVE")) return;
-            Object active = b.get("IS_TBT_ACTIVE");
-            tbt = Boolean.TRUE.equals(active) || Integer.valueOf(1).equals(active) ? new Directions(b) : null;
+            if (b == null) {
+                Diag.putQuiet(key, header + "extras absent");
+                return;
+            }
+            String types = GuidanceTrace.types(b::get);
+            String outcome;
+            if (allgo) outcome = "observed only";
+            else if (!b.containsKey("IS_TBT_ACTIVE")) outcome = "indicator absent";
+            else {
+                Object active = b.get("IS_TBT_ACTIVE");
+                if (Boolean.TRUE.equals(active) || Integer.valueOf(1).equals(active)) {
+                    Directions d = new Directions(b);
+                    tbt = d;
+                    outcome = d.distance.isEmpty() && d.road.isEmpty() && d.arrival.isEmpty()
+                            ? "active, no usable fields" : "accepted";
+                } else {
+                    tbt = null;
+                    outcome = Boolean.FALSE.equals(active) || Integer.valueOf(0).equals(active)
+                            ? "inactive" : "unsupported indicator";
+                }
+            }
+            Diag.putQuiet(key, header + outcome + " · " + types);
         } catch (RuntimeException malformed) {
-            tbt = null;
+            Diag.putQuiet(key, header + "discarded malformed extras");
         }
+    }
+
+    private static String remoteDeviceName(int device) {
+        return device == DEV_AAUTO ? "AA" : device == DEV_CARPLAY ? "CarPlay" : "none";
     }
     private final StationLogos logos;
     private volatile List<Station> favorites = new ArrayList<>();
@@ -447,7 +547,7 @@ public final class MediaClient {
         bt = new Browser("bt", "com.android.bluetooth", "com.android.bluetooth.a2dpsink.mbs.A2dpMediaBrowserService", null);
         radioMbs = new Browser("radio.session", RADIO_PKG, "com.saicmotor.radio.service.RadioMBService", null);
         remote = new Browser("carplay.media", "com.allgo.remoteui.mediabrowserservice",
-                "com.allgo.remoteui.mediabrowserservice.RemoteUIMediaBrowserService", remoteCallback);
+                "com.allgo.remoteui.mediabrowserservice.RemoteUIMediaBrowserService", null);
         logos = new StationLogos(ctx);
         logos.setOnUpdate(this::refreshLogosSoon);
         loadFavorites();
@@ -485,6 +585,7 @@ public final class MediaClient {
         if (bg == null) {
             thread.start();
             bg = new Handler(thread.getLooper());
+            loop = new PollLoop(bg, this::poll, 1000);
         }
         radio.start();
         rui.start();
@@ -495,7 +596,7 @@ public final class MediaClient {
         radioMbs.connect();
         remote.connect();
         bg.post(this::importSharedListsOnce);   // built-in radio: one-time import of the old shared MG4/radio lists
-        bg.post(loop);
+        loop.restart(0);
         WheelKeys.start(ctx);
         WheelKeys.setMedia(wheel);
         // upstream 0.4.6 (point 0b): power-on seen before the media services started (by the system or the launcher): resume now
@@ -514,14 +615,14 @@ public final class MediaClient {
         homeRunning = false;
         if (screenOpen) return;   // built-in radio screen in front: the reads go on for it
         running = false;
-        if (bg != null) bg.removeCallbacks(loop);
+        if (bg != null) loop.stop();
     }
 
     public void resume() {
         homeRunning = true;
         if (bg == null || running) return;
         running = true;
-        bg.post(loop);
+        loop.restart(0);
     }
 
     // ---- built-in radio screen (com.mg4.launcher.radio) -----------------------------------------------------------
@@ -544,25 +645,27 @@ public final class MediaClient {
         if (screenOpen) {
             if (bg == null || running) return;
             running = true;
-            bg.post(loop);
+            loop.restart(0);
         } else if (!homeRunning) {
             running = false;
-            if (bg != null) bg.removeCallbacks(loop);
+            if (bg != null) loop.stop();
         }
     }
 
     /** Play/pause on the radio: play = real start of the radio source (audio focus, last station), as the Play button. */
     public void radioPlayPause() {
+        final long generation = playbackIntent.change();
         markRadioByUser();
         chosen = SRC_RADIO;
         post(() -> {
+            if (!playbackIntent.isCurrent(generation)) return;
             try {
                 if (radioMbs.isPlaying()) {
                     MediaController.TransportControls tc = radioMbs.controls();
                     if (tc == null) throw new RemoteException("radio session unavailable");
                     tc.pause();
                 } else {
-                    startRadio("radio screen Play");
+                    startRadio("radio screen Play", generation);
                 }
             } catch (Exception e) {
                 Diag.error("radio.screen.play", e.toString());
@@ -573,9 +676,10 @@ public final class MediaClient {
 
     /** Previous/next station on the radio session (as the stock radio app's arrows). */
     public void radioSkip(boolean forward) {
+        final long generation = playbackIntent.change();
         markRadioByUser();
         chosen = SRC_RADIO;
-        post(() -> radioRetry(forward ? "next" : "previous", 0, () -> {
+        post(() -> radioRetry(forward ? "next" : "previous", 0, generation, () -> {
             MediaController.TransportControls tc = radioMbs.controls();
             if (tc == null) throw new RemoteException("radio session unavailable");
             if (forward) tc.skipToNext();
@@ -624,24 +728,9 @@ public final class MediaClient {
         out.active = active;
         out.radioAppPresent = radioAppInstalled();
         out.radioServiceLinked = radioLinked();
-        if (rs.radioBand == BAND_DAB) {
-            Station d = currentDab(rs.title);
-            if (d != null && (d.sid != 0 || !d.name.isEmpty())) {
-                out.radioSid = d.sid;
-                out.radioPty = d.pty;
-                Station c = copy(d);
-                if (c.name.isEmpty()) c.name = rs.title;
-                c.key = rs.stationKey;
-                out.radioStation = c;
-            }
-        } else if (rs.radioKhz > 0) {
-            Station f = new Station();
-            f.band = rs.radioBand;
-            f.khz = rs.radioKhz;
-            f.name = freqLike(rs.title) || rs.title.equals(rs.radioFreq + " " + rs.radioUnit) ? "" : rs.title;
-            f.key = rs.stationKey;
-            out.radioStation = f;
-        }
+        out.radioStation = rs.radioStation;
+        out.radioSid = rs.radioSid;
+        out.radioPty = rs.radioPty;
         out.fm = withThumbs(fmList);
         out.dab = withThumbs(dabList);
         return out;
@@ -706,10 +795,11 @@ public final class MediaClient {
     }
 
     public void stop() {
+        playbackIntent.change();
         running = false;
         if (instanceNow == this) instanceNow = null;   // upstream 0.4.7: a power-on after stop waits for the next client
         started = false;
-        if (bg != null) bg.removeCallbacks(loop);
+        if (bg != null) loop.stop();
         if (bg != null) bg.removeCallbacks(powerWatch);   // upstream 0.5.0
         // fork: drop the AllGo/app session callbacks, otherwise a stopped client keeps polling on their events
         post(() -> {
@@ -730,14 +820,7 @@ public final class MediaClient {
         if (bg != null) bg.post(r);
     }
 
-    private final Runnable loop = new Runnable() {
-        @Override
-        public void run() {
-            if (!running) return;
-            poll();
-            bg.postDelayed(this, 1000);
-        }
-    };
+    private PollLoop loop;
 
     /** Generic callback: every state/metadata change updates the UI immediately. */
     private final MediaController.Callback refresh = new MediaController.Callback() {
@@ -792,25 +875,33 @@ public final class MediaClient {
         volatile MediaController controller;
         volatile MediaMetadata meta;
         volatile long metaAt;
-        final MediaController.Callback cb = new MediaController.Callback() {
-            @Override
-            public void onMetadataChanged(MediaMetadata md) {
-                meta = md;
-                metaAt = SystemClock.uptimeMillis();
-                if (started) post(MediaClient.this::poll);
-            }
+        private MediaController.Callback cb;
 
-            @Override
-            public void onPlaybackStateChanged(PlaybackState state) {
-                if (started) post(MediaClient.this::poll);
-            }
+        private MediaController.Callback callbackFor(MediaController owner) {
+            return new MediaController.Callback() {
+                private void trace(Bundle extras) {
+                    if (controller == owner && SessionWatch.this == allgoWatch) readDirections(extras, true);
+                }
 
-            @Override
-            public void onSessionDestroyed() {
-                meta = null;
-                metaAt = 0;
-            }
-        };
+                @Override public void onExtrasChanged(Bundle extras) { trace(extras); }
+                @Override public void onSessionEvent(String event, Bundle extras) { trace(extras); }
+
+                @Override public void onMetadataChanged(MediaMetadata md) {
+                    if (controller != owner) return;
+                    meta = md;
+                    metaAt = SystemClock.uptimeMillis();
+                    if (started) post(MediaClient.this::poll);
+                }
+
+                @Override public void onPlaybackStateChanged(PlaybackState state) {
+                    if (controller == owner && started) post(MediaClient.this::poll);
+                }
+
+                @Override public void onSessionDestroyed() {
+                    if (controller == owner) follow(null);
+                }
+            };
+        }
 
         SessionWatch(String name) {
             this.name = name;
@@ -822,6 +913,7 @@ public final class MediaClient {
             MediaController old = controller;
             if (old == c || old != null && c != null && old.getSessionToken().equals(c.getSessionToken())) return;
             if (old != null) {
+                if (this == allgoWatch) clearDirections("AllGo session replaced");
                 try {
                     old.unregisterCallback(cb);
                 } catch (Exception ignored) {
@@ -830,9 +922,11 @@ public final class MediaClient {
             meta = null;
             metaAt = 0;
             controller = c;
+            cb = c == null ? null : callbackFor(c);
             if (c != null) {
                 try {
                     c.registerCallback(cb, bg);
+                    if (this == allgoWatch) readDirections(c.getExtras(), true);
                 } catch (Exception e) {
                     Diag.error("media." + name, e.getClass().getSimpleName());
                 }
@@ -1000,11 +1094,13 @@ public final class MediaClient {
      * command); after 3 s, if it is not playing, a second attempt with the remote command. Log media.source.
      */
     public void projectionAudio(int src) {
+        final long generation = playbackIntent.change();
         chosen = src;
         phoneWaitGen++;   // the user chose: the wait for the phone at power-on stops
         radioInsteadOfPhoneAt = 0;
         String name = sourceName(src);
         post(() -> {
+            if (!playbackIntent.isCurrent(generation)) return;
             String how;
             try {
                 MediaController a = allgoSession(activeSessions());
@@ -1020,6 +1116,7 @@ public final class MediaClient {
             }
             final String h = how;
             if (bg != null) bg.postDelayed(() -> {
+                if (!playbackIntent.isCurrent(generation)) return;
                 poll();
                 State s = last;
                 boolean ok = s.playing && s.source == src;
@@ -1112,6 +1209,7 @@ public final class MediaClient {
         }
         noteApp(app);
         // upstream 0.4.6: AllGo session (title/artist when the RemoteUI session is empty), followed only with a phone
+        projectionChanged(s.deviceType);
         allgoWatch.follow(s.deviceType != 0 ? allgoSession(sessions) : null);
 
         // source playing (the one whose session is PLAYING)
@@ -1157,7 +1255,6 @@ public final class MediaClient {
             Diag.error("media." + sourceName(ctx, shown), e.toString());
         }
 
-        if (last.deviceType != 0 && last.deviceType != s.deviceType) tbt = null;
         Directions d = tbt;
         if (d != null && s.deviceType != 0) {
             s.tbtActive = true;
@@ -1363,6 +1460,13 @@ public final class MediaClient {
             s.radioUnit = d != null ? d.ensemble : "";
             s.subtitle = !artist.isEmpty() ? artist : nz(dabText);
             s.stationKey = StationLogos.key(BAND_DAB, d != null ? d.sid : 0, 0, name);
+            if (d != null && (d.sid != 0 || d.index > 0 || !name.isEmpty())) {
+                s.radioStation = copy(d);
+                s.radioStation.key = s.stationKey;
+                if (s.radioStation.name.isEmpty()) s.radioStation.name = name;
+                s.radioSid = d.sid;
+                s.radioPty = d.pty;
+            }
             if (art != null) logos.put(s.stationKey, name, art);   // upstream 0.6.3: also in MG4/loghi/_stazioni if the pack lacks it
             s.logo = art != null ? art : logos.get(s.stationKey, name);
         } else {
@@ -1385,6 +1489,13 @@ public final class MediaClient {
             s.stationKey = StationLogos.key(band, 0, khz, s.title);
             s.logo = logos.get(s.stationKey, s.title);
             s.radioKhz = khz;
+            if (khz > 0) {
+                s.radioStation = new Station();
+                s.radioStation.band = band;
+                s.radioStation.khz = khz;
+                s.radioStation.name = s.title;
+                s.radioStation.key = s.stationKey;
+            }
             if (band == BAND_FM && khz > 0) rememberFm(khz, stableName(khz, s.title));
         }
         // list of the stations of the band on air. 0.4.3 (point 6): if it is empty the band's favorites are shown
@@ -1416,9 +1527,10 @@ public final class MediaClient {
                 + (ps != null ? " (state " + ps.getState() + ")" : ""));
 
         List<Station> fav = favorites;
+        String activeIdentity = s.radioStation == null ? "" : s.radioStation.identityKey();
         for (Station st : fav) {
             if (st.logo == null) st.logo = logos.getThumb(st.key, st.name);   // fork: thumbnail
-            if (st.key.equals(s.stationKey)) s.stationIsFavorite = true;
+            if (st.identityKey().equals(activeIdentity)) s.stationIsFavorite = true;
         }
         s.favorites = fav;
         if (s.title.isEmpty()) s.title = s.radioFreq.isEmpty() ? com.mg4.launcher.L.s(R.string.src_radio) : s.radioFreq + " " + s.radioUnit;
@@ -1428,8 +1540,7 @@ public final class MediaClient {
     private Station currentDab(String name) {
         Station d = dabCurrent;
         if (d != null && (name.isEmpty() || d.name.equalsIgnoreCase(name))) return d;
-        for (Station x : dabList) if (x.name.equalsIgnoreCase(name)) return x;
-        return d;
+        return name.isEmpty() ? null : Station.findDab(dabList, name, null);
     }
 
     /** RadioStation: channel (kHz), subchannel, band, RadioRds (Parcelable or null). */
@@ -1684,6 +1795,7 @@ public final class MediaClient {
     }
 
     public void selectSource(int src) {
+        final long generation = playbackIntent.change();
         if (src != SRC_BT && btWaitSince != 0) post(() -> {
             btWaitGen++;
             btWaitDone();
@@ -1694,6 +1806,7 @@ public final class MediaClient {
         radioInsteadOfPhoneAt = 0;
         if (src == SRC_RADIO) markRadioByUser();
         post(() -> {
+            if (!playbackIntent.isCurrent(generation)) return;
             try {
                 if (src == SRC_CARPLAY || src == SRC_AAUTO) {
                     remotePlay(true);
@@ -1706,10 +1819,10 @@ public final class MediaClient {
                         // Bluetooth: like the original SWI69 R45 home, the source change is requested from the Media app, which
                         // takes audio focus, starts A2DP audio and presses play. The launcher does not take focus on its own
                         // (taking it away from the Media app made it pause: play/pause over and over).
-                        startBt("user choice");
+                        startBt("user choice", generation);
                     } else if (src == SRC_RADIO) {
                         // 0.4.2 (point 11b): the radio really starts (source, audio focus, last station)
-                        startRadio("user choice");
+                        startRadio("user choice", generation);
                     } else if (tc != null) {
                         tc.play();
                     } else {
@@ -1718,7 +1831,7 @@ public final class MediaClient {
                     if (src == SRC_ONLINE) {
                         // if it has not started after a few seconds, the feature is missing: back to the radio and hide it
                         bg.postDelayed(() -> {
-                            if (!online.isPlaying()) {
+                            if (playbackIntent.isCurrent(generation) && !online.isPlaying()) {
                                 onlineFailed = true;
                                 Diag.put("media.online", "not starting: hidden");
                                 if (chosen == SRC_ONLINE) chosen = SRC_RADIO;
@@ -1763,28 +1876,32 @@ public final class MediaClient {
     // direct play on the A2DP session, and only at the end the Bluetooth page of the Media app.
     private int btAttempt;
 
-    private void startBt(String why) {
+    private void startBt(String why, long generation) {
+        if (!playbackIntent.isCurrent(generation)) return;
         btAttempt++;
         final int attempt = btAttempt;
         boolean sent = btSwitchCommand(com.saicmotor.common.CommandParcelable.SWITCH_SOURCE);
         Diag.put("media.bt.result", "start (" + why + "): command 32769 " + (sent ? "sent" : "not sent"));
         bg.postDelayed(() -> {
-            if (attempt != btAttempt || bt.isPlaying()) {
-                if (bt.isPlaying()) Diag.put("media.bt.result", "started on attempt 1 (" + why + ")");
+            if (!playbackIntent.isCurrent(generation) || attempt != btAttempt) return;
+            if (bt.isPlaying()) {
+                Diag.put("media.bt.result", "started on attempt 1 (" + why + ")");
                 return;
             }
+            if (!playbackIntent.isCurrent(generation)) return;
             boolean s2 = btSwitchCommand(com.saicmotor.common.CommandParcelable.SWITCH_SOURCE_PLAY);
             Diag.put("media.bt.result", "not started: attempt 2 (32773) " + (s2 ? "sent" : "not sent"));
             bg.postDelayed(() -> {
-                if (attempt != btAttempt) return;
+                if (!playbackIntent.isCurrent(generation) || attempt != btAttempt) return;
                 if (bt.isPlaying()) {
                     Diag.put("media.bt.result", "started on attempt 2 (" + why + ")");
                     return;
                 }
                 MediaController.TransportControls tc = bt.controls();
+                if (!playbackIntent.isCurrent(generation)) return;
                 if (tc != null) tc.play();
                 Diag.put("media.bt.result", "not started: attempt 3 (play on the A2DP session" + (tc == null ? ": not connected" : "") + ")");
-                checkBtStarted(attempt, sent || s2 || tc != null);
+                checkBtStarted(attempt, generation, sent || s2 || tc != null);
             }, 2000);
         }, 1500);
     }
@@ -1798,9 +1915,9 @@ public final class MediaClient {
      * Final outcome (after the three attempts): if Bluetooth has not started, fall back to the original Media app (Bluetooth page),
      * which starts the music as when the source is chosen there.
      */
-    private void checkBtStarted(int attempt, boolean sent) {
+    private void checkBtStarted(int attempt, long generation, boolean sent) {
         bg.postDelayed(() -> {
-            if (attempt != btAttempt) return;
+            if (!playbackIntent.isCurrent(generation) || attempt != btAttempt) return;
             boolean playing = bt.isPlaying();
             if (playing) {
                 Diag.put("media.bt.result", "started on attempt 3");
@@ -1808,7 +1925,7 @@ public final class MediaClient {
             }
             if (resuming) {
                 Diag.put("media.bt.result", "not started after 3 attempts at power-on: switching to radio");
-                startRadio("Bluetooth did not start at power-on");
+                startRadio("Bluetooth did not start at power-on", generation);
                 return;
             }
             Diag.put("media.bt.result", "not started after 3 attempts" + (sent ? "" : " (session not connected)") + ": opening the Media app's Bluetooth page");
@@ -1817,6 +1934,7 @@ public final class MediaClient {
                         .setComponent(new android.content.ComponentName(com.mg4.launcher.apps.MgApps.MEDIA_PKG, com.mg4.launcher.apps.MgApps.MEDIA_CLS))
                         .putExtra("type", 2)   // Media app MainActivity: type 2 = Bluetooth page
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                if (!playbackIntent.isCurrent(generation)) return;
                 ctx.startActivity(i);
             } catch (Exception e) {
                 Diag.error("media.bt.app", e.toString());
@@ -1836,7 +1954,8 @@ public final class MediaClient {
     private static final long[] RETRY_MS = {1000, 2000, 4000};
 
     /** Runs a radio command; if it answers "not initialized"/"not connected" it retries after 1, 2, 4 s. */
-    private void radioRetry(String what, int attempt, RadioOp op) {
+    private void radioRetry(String what, int attempt, long generation, RadioOp op) {
+        if (!playbackIntent.isCurrent(generation)) return;
         try {
             op.run();
             if (attempt > 0) Diag.put("radio.attempts", what + ": succeeded on attempt " + (attempt + 1));
@@ -1844,7 +1963,7 @@ public final class MediaClient {
             if (retryable(e) && attempt < RETRY_MS.length) {
                 Diag.put("radio.attempts", what + ": " + e.getClass().getSimpleName() + " (" + e.getMessage() + ") → retrying in "
                         + (RETRY_MS[attempt] / 1000) + " s");
-                bg.postDelayed(() -> radioRetry(what, attempt + 1, op), RETRY_MS[attempt]);
+                bg.postDelayed(() -> radioRetry(what, attempt + 1, generation, op), RETRY_MS[attempt]);
             } else {
                 Diag.error("radio." + what, e.toString() + (attempt > 0 ? " (after " + (attempt + 1) + " attempts)" : ""));
             }
@@ -1904,7 +2023,8 @@ public final class MediaClient {
     private long radioStartAt, radioReadyWaited;
     private int radioTries;
 
-    private void startRadio(String why) {
+    private void startRadio(String why, long generation) {
+        if (!playbackIntent.isCurrent(generation)) return;
         markRadioByUser();
         chosen = SRC_RADIO;
         radioAttempt++;
@@ -1914,16 +2034,16 @@ public final class MediaClient {
         boolean power = why.contains("power-on");
         if (power) {
             radioRound = 0;
-            waitRadioReady(why, attempt);
+            waitRadioReady(why, attempt, generation);
             return;
         }
         boolean sent = radioSourceCommand();
         Diag.put("media.radio.start", why + ": command 32773 to the radio service " + (sent ? "sent" : "NOT sent"));
-        radioStartCheck(why, attempt, 0, RETRY_MS);
+        radioStartCheck(why, attempt, generation, 0, RETRY_MS);
     }
 
-    private void waitRadioReady(String why, int attempt) {
-        if (attempt != radioAttempt || chosen != SRC_RADIO) return;
+    private void waitRadioReady(String why, int attempt, long generation) {
+        if (!playbackIntent.isCurrent(generation) || attempt != radioAttempt || chosen != SRC_RADIO) return;
         long waited = SystemClock.uptimeMillis() - radioStartAt;
         boolean ready = radioReady();
         if (bg == null) return;
@@ -1933,15 +2053,15 @@ public final class MediaClient {
                     + " s (service " + (radio.binder() != null ? "connected" : "not connected") + ", session " + radioMbs.stateName() + ")");
             boolean sent = radioSourceCommand();
             Diag.put("media.radio.start", why + ": command 32773 to the radio service " + (sent ? "sent" : "NOT sent"));
-            radioStartCheck(why, attempt, 0, RESUME_WAIT_MS);
+            radioStartCheck(why, attempt, generation, 0, RESUME_WAIT_MS);
             return;
         }
-        bg.postDelayed(() -> waitRadioReady(why, attempt), 1000);
+        bg.postDelayed(() -> waitRadioReady(why, attempt, generation), 1000);
     }
 
-    private void radioStartCheck(String why, int attempt, int n, long[] waits) {
+    private void radioStartCheck(String why, int attempt, long generation, int n, long[] waits) {
         bg.postDelayed(() -> {
-            if (attempt != radioAttempt) return;
+            if (!playbackIntent.isCurrent(generation) || attempt != radioAttempt) return;
             boolean power = waits == RESUME_WAIT_MS;
             if (power && chosen != SRC_RADIO) {
                 Diag.put("radio.attempts", "RADIO start: cancelled, the user chose another source · attempts " + radioTries);
@@ -1967,7 +2087,7 @@ public final class MediaClient {
                     // upstream 0.4.6 (point 5): another round when the radio service is ready, or anyway after 60 s
                     radioRound++;
                     Diag.put("radio.attempts", "RADIO start: new round " + (radioRound + 1) + " when the radio is ready (at most 60 s)");
-                    waitRadioRound(why, attempt, SystemClock.uptimeMillis());
+                    waitRadioRound(why, attempt, generation, SystemClock.uptimeMillis());
                     return;
                 }
                 poll();
@@ -1976,7 +2096,7 @@ public final class MediaClient {
             if (n == 1 || power && n % 3 == 2) radioSourceCommand();   // every now and then the source command is repeated too
             Diag.put("media.radio.start", why + ": not on air yet (" + radioMbs.stateName() + ") → play and new check in "
                     + (waits[n] / 1000) + " s");
-            radioStartCheck(why, attempt, n + 1, waits);
+            radioStartCheck(why, attempt, generation, n + 1, waits);
         }, n == 0 ? 2500 : waits[n - 1]);
     }
 
@@ -1985,8 +2105,8 @@ public final class MediaClient {
     private int radioRound;
 
     /** upstream 0.4.6 (point 5): wait between two rounds: restart as soon as the radio is ready (after at least 5 s), at most after 60 s. */
-    private void waitRadioRound(String why, int attempt, long since) {
-        if (bg == null || attempt != radioAttempt) return;
+    private void waitRadioRound(String why, int attempt, long generation, long since) {
+        if (bg == null || !playbackIntent.isCurrent(generation) || attempt != radioAttempt) return;
         if (chosen != SRC_RADIO) {
             Diag.put("radio.attempts", "RADIO start: round " + (radioRound + 1) + " cancelled, the user chose another source");
             return;
@@ -2000,10 +2120,10 @@ public final class MediaClient {
             boolean sent = radioSourceCommand();
             Diag.put("media.radio.start", why + ": round " + (radioRound + 1) + ", command 32773 " + (sent ? "sent" : "NOT sent")
                     + " (radio " + (ready ? "ready" : "not ready") + " after " + Math.round(waited / 1000.0) + " s)");
-            radioStartCheck(why, attempt, 0, RESUME_WAIT_MS);
+            radioStartCheck(why, attempt, generation, 0, RESUME_WAIT_MS);
             return;
         }
-        bg.postDelayed(() -> waitRadioRound(why, attempt, since), 2000);
+        bg.postDelayed(() -> waitRadioRound(why, attempt, generation, since), 2000);
     }
 
     private boolean radioSourceCommand() {
@@ -2093,6 +2213,7 @@ public final class MediaClient {
             Diag.putQuiet("media.startDouble", "\"" + why + "\" ignored: resume already started " + (now - lastPowerOn) / 1000 + " s ago (" + lastPowerOnWhy + ")");
             return;
         }
+        wakeGeneration = playbackIntent.change();
         lastPowerOn = now;
         lastPowerOnWhy = why;
         if (bg == null || !started) {
@@ -2108,6 +2229,7 @@ public final class MediaClient {
     // ---- upstream 0.5.0: resume only with the car on, once per trip ---------------------------------------------------
 
     private volatile VehicleClient vehicle;
+    private volatile long wakeGeneration;
     /** Power-on seen (Android boot, launcher start, screen wake-up) waiting for the car to be on. Only on bg. */
     private String wakeWhy;
     /**
@@ -2169,6 +2291,10 @@ public final class MediaClient {
                 // TODO(phase DriveProfiles): upstream notifies the trip start here (MediaClient.setTripHook)
                 String why = wakeWhy != null ? wakeWhy : "car switched on again";
                 wakeWhy = null;
+                if (!playbackIntent.isCurrent(wakeGeneration)) {
+                    tripLog("trip " + tripNo + " · resume cancelled: playback intent changed");
+                    return;
+                }
                 tripLog("trip " + tripNo + " · car on (" + VehicleClient.powerText() + ") · " + why + " · resume");
                 resumeAfterPowerOn(why);
             } else {
@@ -2190,6 +2316,9 @@ public final class MediaClient {
 
     /** End of the trip: if the source started by the launcher is still playing, it is stopped (pause on its session). */
     private void stopLauncherAudio() {
+        // Cancel old trip callbacks and arm the next ON even without a screen wake.
+        // Any subsequent manual command still advances the token and vetoes resume.
+        wakeGeneration = playbackIntent.change();
         int src = launcherStartedSrc;
         launcherStartedSrc = 0;
         if (src == 0) {
@@ -2219,6 +2348,8 @@ public final class MediaClient {
     /** Resume of the saved source, once per trip (from watchPower, on the bg thread). */
     private void resumeAfterPowerOn(String why) {
         {
+            final long generation = wakeGeneration;
+            if (!playbackIntent.isCurrent(generation)) return;
             int saved = sp.getInt("mediaLastSource", SRC_RADIO);
             State st = last;
             boolean anyPlaying = radioMbs.isPlaying() || bt.isPlaying() || usb.isPlaying() || usb2.isPlaying() || online.isPlaying()
@@ -2246,14 +2377,14 @@ public final class MediaClient {
                 Diag.put("media.start", startInfo + " · resuming BLUETOOTH: waiting for the phone to connect");
                 chosen = SRC_BT;
                 launcherStartedSrc = SRC_BT;
-                btWaitConnected(startInfo);
+                btWaitConnected(startInfo, generation);
                 return;
             } else if ((target == SRC_CARPLAY || target == SRC_AAUTO) && st.deviceType == 0) {
                 // upstream 0.4.8 (point 12): at power-on the phone is not connected yet. Wait up to 90 s WITHOUT starting
                 // the radio; the radio starts only if the phone does not arrive.
                 Diag.put("media.start", startInfo + " · waiting for " + sourceName(target) + " (phone not connected yet), radio off");
                 chosen = target;
-                waitPhone(startInfo, target, SystemClock.uptimeMillis(), ++phoneWaitGen);
+                waitPhone(startInfo, target, SystemClock.uptimeMillis(), ++phoneWaitGen, wakeGeneration);
                 return;
             } else if (target == SRC_ONLINE && !(online.ready() && onlineAvailable())) {
                 target = SRC_RADIO;
@@ -2265,13 +2396,14 @@ public final class MediaClient {
             try {
                 switch (target) {
                     case SRC_BT:
-                        startBt("power-on");
+                        startBt("power-on", generation);
                         break;
                     case SRC_USB: {
                         Intent i = new Intent().setComponent(new ComponentName(MEDIA_PKG, "com.saicmotor.media.service.MediaService")).setPackage(MEDIA_PKG);
                         i.putExtra("command", new com.saicmotor.common.CommandParcelable(com.saicmotor.common.CommandParcelable.SWITCH_SOURCE_PLAY, 0, "com.saicmotor.launcher"));
                         boolean ok = ctx.startService(i) != null;
                         bg.postDelayed(() -> {
+                            if (!playbackIntent.isCurrent(generation)) return;
                             if (!usb.isPlaying()) {
                                 MediaController.TransportControls tc = usb.controls();
                                 if (tc != null) tc.play();
@@ -2297,7 +2429,7 @@ public final class MediaClient {
                         remotePlay(true);
                         break;
                     default:
-                        startRadio("power-on");
+                        startRadio("power-on", generation);
                         break;
                 }
             } catch (Exception e) {
@@ -2313,9 +2445,10 @@ public final class MediaClient {
     private volatile int phoneWaitGen;
     /** Radio started because the phone (AA/CarPlay) did not arrive: if it arrives later, the radio stops (0 = no). */
     private volatile long radioInsteadOfPhoneAt;
+    private volatile long radioInsteadOfPhoneGeneration;
 
-    private void waitPhone(String head, int saved, long since, int gen) {
-        if (bg == null || !started) return;
+    private void waitPhone(String head, int saved, long since, int gen, long generation) {
+        if (bg == null || !started || !playbackIntent.isCurrent(generation)) return;
         long waited = SystemClock.uptimeMillis() - since;
         if (gen != phoneWaitGen) {
             Diag.put("media.start", head + " · wait for " + sourceName(saved) + " cancelled: the user chose another source · waited "
@@ -2330,27 +2463,28 @@ public final class MediaClient {
             } catch (Exception e) {
                 Diag.put("media.start", head + " · phone arrived but the command failed (" + e.getClass().getSimpleName() + "): radio");
                 chosen = SRC_RADIO;
-                startRadio("phone arrived, command failed");
+                startRadio("phone arrived, command failed", generation);
             }
             return;
         }
         if (waited >= PHONE_WAIT_MS) {
             radioInsteadOfPhoneAt = SystemClock.uptimeMillis();
+            radioInsteadOfPhoneGeneration = generation;
             Diag.put("media.start", head + " · resuming RADIO: 90 s passed without the phone");
             chosen = SRC_RADIO;
             launcherStartedSrc = SRC_RADIO;   // upstream 0.5.0: stopped if the car is switched off while it plays
             resuming = true;
             bg.postDelayed(() -> resuming = false, 20_000);
-            startRadio("phone did not arrive in 90 s");
+            startRadio("phone did not arrive in 90 s", generation);
             return;
         }
-        bg.postDelayed(() -> waitPhone(head, saved, since, gen), 2000);
+        bg.postDelayed(() -> waitPhone(head, saved, since, gen, generation), 2000);
     }
 
     /** upstream 0.4.8 (point 12): AA/CarPlay arrived after the radio started in its place → the radio stops. */
     private void phoneArrivedLate(State s) {
         long at = radioInsteadOfPhoneAt;
-        if (at == 0 || s.deviceType == 0) return;
+        if (at == 0 || s.deviceType == 0 || !playbackIntent.isCurrent(radioInsteadOfPhoneGeneration)) return;
         radioInsteadOfPhoneAt = 0;
         long late = SystemClock.uptimeMillis() - at;
         if (late > PHONE_LATE_MS || chosen != SRC_RADIO) return;   // too late or the user already chose something else
@@ -2374,9 +2508,12 @@ public final class MediaClient {
     private volatile long btWaitSince;
     private long btWaitA2dpAt;
     private String btWaitWhy = "";
+    private long btWaitIntent;
     private android.content.BroadcastReceiver btWaitReceiver;
 
-    private void btWaitConnected(String why) {
+    private void btWaitConnected(String why, long generation) {
+        if (!playbackIntent.isCurrent(generation)) return;
+        btWaitIntent = generation;
         btWaitGen++;
         btWaitSince = SystemClock.uptimeMillis();
         btWaitA2dpAt = -1;
@@ -2401,7 +2538,7 @@ public final class MediaClient {
     }
 
     private void btWaitStep(int gen, String trigger) {
-        if (gen != btWaitGen || btWaitSince == 0) return;
+        if (gen != btWaitGen || btWaitSince == 0 || !playbackIntent.isCurrent(btWaitIntent)) return;
         long now = SystemClock.uptimeMillis();
         int a2dp = profileState(PROFILE_A2DP_SINK), avrcp = profileState(PROFILE_AVRCP_CTRL);
         boolean a2dpOk = a2dp == 2;
@@ -2414,15 +2551,16 @@ public final class MediaClient {
             Diag.put("media.bt.wait", "waited " + Math.round(waited / 1000.0) + " s · connected (" + trigger + ") · " + states);
             resuming = true;
             bg.postDelayed(() -> resuming = false, 20_000);
-            startBt("power-on, after " + Math.round(waited / 1000.0) + " s of waiting");
+            startBt("power-on, after " + Math.round(waited / 1000.0) + " s of waiting", btWaitIntent);
             return;
         }
         if (waited >= BT_WAIT_MAX_MS) {
             btWaitDone();
+            radioInsteadOfPhoneGeneration = btWaitIntent;
             Diag.put("media.bt.wait", "waited " + (BT_WAIT_MAX_MS / 1000) + " s · phone not connected: switching to radio · " + states);
             Diag.put("media.start", btWaitWhy + " · resuming RADIO (Bluetooth phone not connected after 30 s)");
             chosen = SRC_RADIO;
-            startRadio("Bluetooth not connected at power-on");
+            startRadio("Bluetooth not connected at power-on", btWaitIntent);
             return;
         }
         bg.removeCallbacks(btWaitTick);
@@ -2657,12 +2795,14 @@ public final class MediaClient {
         if (now - radioUserAt < RADIO_USER_MS) return;
         if (chosen == SRC_RADIO && now - radioUserAt < 60_000) return;
         final int src = lastMedia;
+        final long generation = playbackIntent.current();
         resumePending = true;
-        bg.postDelayed(() -> resumeIfStillHijacked(src), RESUME_DELAY_MS);
+        bg.postDelayed(() -> resumeIfStillHijacked(src, generation), RESUME_DELAY_MS);
     }
 
-    private void resumeIfStillHijacked(int src) {
+    private void resumeIfStillHijacked(int src, long generation) {
         resumePending = false;
+        if (!playbackIntent.isCurrent(generation)) return;
         Browser b = musicBrowser(src);
         String what = sourceName(ctx, src) + " after switch to RADIO";
         if (b == null || !radioMbs.isPlaying() || !b.isPaused()) return;   // resolved by itself or changed by the user
@@ -2680,19 +2820,26 @@ public final class MediaClient {
             return;
         }
         // Bluetooth: command to the Media app as in selectSource(); other sources: play on the session
-        if (src != SRC_BT || !btSwitchCommand(com.saicmotor.common.CommandParcelable.SWITCH_SOURCE_PLAY)) tc.play();
+        if (!playbackIntent.isCurrent(generation)) return;
+        if (src != SRC_BT || !btSwitchCommand(com.saicmotor.common.CommandParcelable.SWITCH_SOURCE_PLAY)) {
+            if (!playbackIntent.isCurrent(generation)) return;
+            tc.play();
+        }
+        if (!playbackIntent.isCurrent(generation)) return;
         chosen = src;
         Diag.put("media.autoResume", what + " (sent)");
         bg.postDelayed(() -> {
+            if (!playbackIntent.isCurrent(generation)) return;
             Diag.put("media.autoResume", what + (b.isPlaying() ? " (succeeded)" : " (failed)"));
             poll();
         }, 3000);
     }
 
     public void switchBand(int band) {
+        final long generation = playbackIntent.change();
         chosen = SRC_RADIO;
         markRadioByUser();
-        post(() -> radioRetry("band", 0, () -> {
+        post(() -> radioRetry("band", 0, generation, () -> {
             {
                 int cur = last.radioBand;
                 MediaController.TransportControls tc = radioMbs.controls();
@@ -2713,31 +2860,53 @@ public final class MediaClient {
 
     /** Tunes a favorite station and switches to the radio. */
     public void tune(Station st) {
+        requestTune(st);
+    }
+
+    private void unresolvedDab() {
+        Diag.put("radio.tune", "unknown or ambiguous DAB service: not tuned");
+        main.post(() -> {
+            if (started) android.widget.Toast.makeText(ctx, com.mg4.launcher.L.s(R.string.rd_dab_unknown),
+                    android.widget.Toast.LENGTH_LONG).show();
+        });
+    }
+
+    private long requestTune(Station st) {
+        if (st.forTune(dabList) == null) {
+            unresolvedDab();
+            return -1;
+        }
+        final long generation = playbackIntent.change();
         tuneAt = SystemClock.uptimeMillis();
         chosen = SRC_RADIO;
         markRadioByUser();
-        post(() -> radioRetry("tune", 0, () -> {
-            {
-                IBinder b = radio.binder();
-                if (b == null) throw new RemoteException("radio service not connected");
-                if (st.band == BAND_DAB) {
-                    Station d = st;
-                    if (d.sid == 0) for (Station x : dabList) if (x.name.equalsIgnoreCase(st.name)) { d = x; break; }
-                    Station dd = d;
-                    Rpc.call(b, RAD, RAD_DAB_TUNE, p -> writeDabStation(p, dd));
-                    bandFromCallback = BAND_DAB;
-                } else {
-                    Rpc.call(b, RAD, RAD_TUNE, p -> {
-                        p.writeInt(1);             // not null
-                        p.writeInt(st.khz);
-                        p.writeInt(0);
-                        p.writeInt(st.band);
-                        p.writeString(null);       // RadioRds absent
-                    });
-                    bandFromCallback = st.band;
+        queueTune(st, generation);
+        return generation;
+    }
+
+    private void queueTune(Station st, long generation) {
+        post(() -> radioRetry("tune", 0, generation, () -> {
+            IBinder b = radio.binder();
+            if (b == null) throw new RemoteException("radio service not connected");
+            if (st.band == BAND_DAB) {
+                Station d = st.forTune(dabList);
+                if (!playbackIntent.isCurrent(generation)) return;
+                if (d == null) {
+                    unresolvedDab();
+                    return;
                 }
-                Diag.put("radio.tune", st.label());
+                Rpc.call(b, RAD, RAD_DAB_TUNE, p -> writeDabStation(p, d));
+            } else {
+                Rpc.call(b, RAD, RAD_TUNE, p -> {
+                    p.writeInt(1);             // not null
+                    p.writeInt(st.khz);
+                    p.writeInt(0);
+                    p.writeInt(st.band);
+                    p.writeString(null);       // RadioRds absent
+                });
             }
+            bandFromCallback = st.band;
+            Diag.put("radio.tune", st.label());
         }));
     }
 
@@ -2996,7 +3165,8 @@ public final class MediaClient {
     private void rememberDab(Station d) {
         if (d == null || d.name.trim().isEmpty() || d.sid == 0) return;
         List<Station> cur = dabList;
-        for (Station st : cur) if (st.sid == d.sid && st.name.equalsIgnoreCase(d.name)) return;
+        String identity = d.identityKey();
+        for (Station st : cur) if (identity.equals(st.identityKey())) return;
         List<Station> out = new ArrayList<>(cur);
         out.add(d);
         java.util.Collections.sort(out, (x, y) -> x.name.compareToIgnoreCase(y.name));
@@ -3088,19 +3258,22 @@ public final class MediaClient {
                 : String.format(java.util.Locale.ROOT, "FM %s %.2f MHz (%d)", st.label(), st.khz / 1000f, st.khz);
         tapLast = asked + " · row " + (row + 1) + " of " + rows;
         Diag.put("radio.tap", "tapped " + tapLast + " · tune sent");
-        tune(st);
+        final long generation = requestTune(st);
+        if (generation < 0) return;
         Handler h = bg;
-        if (h != null) h.postDelayed(() -> tapCheck(st, seq, false), TAP_CHECK_MS);
+        if (h != null) h.postDelayed(() -> tapCheck(st, seq, generation, false), TAP_CHECK_MS);
     }
 
     /** Station on air read from the service (FM: frequency; DAB: service) and equal/different from the tapped one. */
-    private void tapCheck(Station st, int seq, boolean retried) {
-        if (seq != tapSeq) return;   // another tap meanwhile: the last one wins
+    private void tapCheck(Station st, int seq, long generation, boolean retried) {
+        if (seq != tapSeq || !playbackIntent.isCurrent(generation)) return;   // another intent/tap meanwhile: the last one wins
         String now;
         boolean same;
         if (st.band == BAND_DAB) {
             Station d = dabCurrent;
-            same = d != null && (st.sid != 0 ? d.sid == st.sid : d.name.equalsIgnoreCase(st.name));
+            Station target = st.forTune(dabList);
+            if (target == null) return;
+            same = d != null && d.identityKey().equals(target.identityKey());
             now = d == null ? "no DAB station" : "DAB " + d.name + " (service " + d.sid + ")";
         } else {
             Station cur = null;
@@ -3112,16 +3285,18 @@ public final class MediaClient {
             }
             if (cur != null) fmCurrent = cur;
             Station f = fmCurrent;
-            same = f != null && f.khz == st.khz;
+            same = f != null && f.identityKey().equals(st.identityKey());
             now = f == null ? "not read" : String.format(java.util.Locale.ROOT, "FM %.2f MHz (%d)", f.khz / 1000f, f.khz);
         }
+        // The tuner read can block while the driver selects another source.
+        if (seq != tapSeq || !playbackIntent.isCurrent(generation)) return;
         String line = "tapped " + tapLast + " · on air after 2 s: " + now + " · same " + (same ? "yes" : "no") + " · retried "
                 + (retried ? "yes" : "no");
         if (!same && !retried) {
             Diag.put("radio.tap", line + " → retrying once with the direct tune");
-            tune(st);
+            queueTune(st, generation);
             Handler h = bg;
-            if (h != null) h.postDelayed(() -> tapCheck(st, seq, true), TAP_CHECK_MS);
+            if (h != null) h.postDelayed(() -> tapCheck(st, seq, generation, true), TAP_CHECK_MS);
             return;
         }
         Diag.put("radio.tap", line);
@@ -3135,6 +3310,7 @@ public final class MediaClient {
 
     /** Search on the given band (built-in radio screen: the band shown there, also when the home shows another source). */
     public void searchStations(int band) {
+        final long generation = playbackIntent.change();
         markRadioByUser();
         // upstream 0.6.7: it is a user tap: the search is always sent to the service, even with the radio on air (the
         // 0.6.5 rule is for automatic requests). The "search in progress" label lasts at most 60 s.
@@ -3144,7 +3320,7 @@ public final class MediaClient {
         scanStartedSeen = false;
         dabEventsAtScan = dabEventAt;
         scanning = true;
-        post(() -> radioRetry("search", 0, () -> {
+        post(() -> radioRetry("search", 0, generation, () -> {
             try {
                 IBinder b = radio.binder();
                 if (b == null) throw new RemoteException("radio service not connected");
@@ -3261,16 +3437,10 @@ public final class MediaClient {
     /** Adds or removes a list station from the favorites. @return true if it is now among the favorites */
     public boolean toggleFavorite(Station st) {
         List<Station> list = new ArrayList<>(favorites);
-        for (int i = 0; i < list.size(); i++) {
-            Station f = list.get(i);
-            boolean same = st.band == BAND_DAB ? f.band == BAND_DAB && (f.sid == st.sid || f.key.equals(st.key))
-                    : f.band != BAND_DAB && f.khz == st.khz;
-            if (same) {
-                list.remove(i);
-                saveFavorites(list);
-                post(this::poll);
-                return false;
-            }
+        if (st.removeFrom(list)) {
+            saveFavorites(list);
+            post(this::poll);
+            return false;
         }
         Station c = new Station();
         c.band = st.band;
@@ -3294,8 +3464,7 @@ public final class MediaClient {
     /** true if the list station is already among the favorites. */
     public boolean isFavorite(Station st) {
         for (Station f : favorites) {
-            if (st.band == BAND_DAB ? f.band == BAND_DAB && (f.sid == st.sid || f.key.equals(st.key))
-                    : f.band != BAND_DAB && f.khz == st.khz) return true;
+            if (f.identityKey().equals(st.identityKey())) return true;
         }
         return false;
     }
@@ -3336,50 +3505,13 @@ public final class MediaClient {
      */
     public Boolean toggleCurrentFavorite() {
         State s = last;
-        if (s.source != SRC_RADIO || s.stationKey.isEmpty()) return null;
-        List<Station> list = new ArrayList<>(favorites);
-        for (int i = 0; i < list.size(); i++) {
-            if (list.get(i).key.equals(s.stationKey)) {
-                list.remove(i);
-                saveFavorites(list);
-                post(this::poll);
-                return false;
-            }
-        }
-        Station st;
-        if (s.radioBand == BAND_DAB) {
-            Station d = currentDab(s.title);
-            if (d == null || d.sid == 0) return null;
-            st = new Station();
-            st.band = BAND_DAB;
-            st.pty = d.pty;
-            st.name = d.name.isEmpty() ? s.title : d.name;
-            st.sid = d.sid;
-            st.ensemble = d.ensemble;
-            st.eid = d.eid;
-            st.index = d.index;
-            st.type = d.type;
-            st.channel = d.channel;
-        } else {
-            Station f = fmCurrent;
-            if (f == null || f.khz <= 0) return null;
-            st = new Station();
-            st.band = f.band;
-            st.khz = f.khz;
-            st.name = freqLike(s.title) || s.title.equals(s.radioFreq + " " + s.radioUnit) ? "" : s.title;
-        }
-        st.key = s.stationKey;
-        st.logo = null;   // fork: the following poll loads the thumbnail (the full logo / DAB art is not kept around)
-        list.add(st);
-        saveFavorites(list);
-        post(this::poll);
-        return true;
+        if (s.source != SRC_RADIO || s.radioStation == null) return null;
+        return toggleFavorite(s.radioStation);
     }
 
     public void removeFavorite(Station st) {
         List<Station> list = new ArrayList<>(favorites);
-        list.remove(st);
-        for (int i = list.size() - 1; i >= 0; i--) if (list.get(i).key.equals(st.key)) list.remove(i);
+        if (!st.removeFrom(list)) return;
         saveFavorites(list);
         post(this::poll);
     }
@@ -3397,7 +3529,9 @@ public final class MediaClient {
     /** Dispatch once on release, only to the same track and session that accepted the gesture. */
     public void seekTo(State track, long ms) {
         if (track == null || !track.canSeek()) return;
+        final long generation = playbackIntent.change();
         post(() -> {
+            if (!playbackIntent.isCurrent(generation)) return;
             if (!track.sameTrack(last)) return;
             MediaController c = track.seekSession;
             if (c != browserFor(track.source).controller && c != allgoWatch.controller) return;
@@ -3412,8 +3546,10 @@ public final class MediaClient {
     }
 
     public void playPause() {
+        final long generation = playbackIntent.change();
         if (last.source == SRC_RADIO) markRadioByUser();
         post(() -> {
+            if (!playbackIntent.isCurrent(generation)) return;
             State s = last;
             try {
                 if (s.source == SRC_CARPLAY || s.source == SRC_AAUTO) {
@@ -3426,10 +3562,10 @@ public final class MediaClient {
                     MediaController.TransportControls tc = b == null ? null : b.controls();
                     if (s.source == SRC_RADIO && !s.playing) {
                         // 0.4.2 (point 11b): Play on the radio = same real start as the source (not just play)
-                        startRadio("Play button");
+                        startRadio("Play button", generation);
                     } else if (s.source == SRC_BT && !s.playing) {
                         // Bluetooth resume like the original home: audio focus and A2DP are handled by the Media app
-                        startBt("Play button");
+                        startBt("Play button", generation);
                         btCommandResult("play", true);
                     } else if (tc != null) {
                         if (s.playing) tc.pause();
@@ -3575,31 +3711,24 @@ public final class MediaClient {
     // CarPlay / Android Auto: navigation directions from the remote session
     // ------------------------------------------------------------------------------------------
 
-    private final MediaController.Callback remoteCallback = new MediaController.Callback() {
-        @Override
-        public void onSessionEvent(String event, Bundle extras) {
-            readDirections(extras);
-        }
+    private MediaController.Callback remoteCallback(MediaController owner) {
+        return new MediaController.Callback() {
+            @Override public void onSessionEvent(String event, Bundle extras) {
+                if (owner == remote.controller) readDirections(extras, false);
+            }
 
-        @Override
-        public void onExtrasChanged(Bundle extras) {
-            readDirections(extras);
-        }
+            @Override public void onExtrasChanged(Bundle extras) {
+                if (owner == remote.controller) readDirections(extras, false);
+            }
 
-        @Override
-        public void onPlaybackStateChanged(PlaybackState state) {
-            post(MediaClient.this::poll);
-        }
+            @Override public void onPlaybackStateChanged(PlaybackState state) {
+                if (owner == remote.controller) post(MediaClient.this::poll);
+            }
 
-        @Override
-        public void onMetadataChanged(MediaMetadata metadata) {
-            post(MediaClient.this::poll);
-        }
+            @Override public void onMetadataChanged(MediaMetadata metadata) {
+                if (owner == remote.controller) post(MediaClient.this::poll);
+            }
 
-        @Override
-        public void onSessionDestroyed() {
-            tbt = null;
-            remote.retry(5000);
-        }
-    };
+        };
+    }
 }

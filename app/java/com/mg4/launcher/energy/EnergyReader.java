@@ -5,6 +5,8 @@ import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.Looper;
 
+import com.mg4.launcher.svc.PollLoop;
+
 import java.util.Locale;
 
 /**
@@ -45,6 +47,7 @@ final class EnergyReader {
         HandlerThread t = new HandlerThread("mg4-energy-reader");
         t.start();
         work = new Handler(t.getLooper());
+        tick = new PollLoop(work, this::poll);
     }
 
     String backendName() {
@@ -67,36 +70,33 @@ final class EnergyReader {
         if (started) return;
         started = true;
         car.start();
-        work.postDelayed(tick, 800);
+        tick.restart(800);
     }
 
     void setListener(Listener l) {
         listener = l;
-        if (l != null) {
-            work.removeCallbacks(tick);
-            work.post(tick);
-        }
+        if (l != null) refresh();
     }
 
-    /** Immediate re-read (after a command). */
+    /** Immediate re-read (after a command) replaces any pending periodic read. */
     void refresh() {
-        work.removeCallbacks(tick);
-        work.post(tick);
+        tick.restart(0);
     }
 
-    private final Runnable tick = new Runnable() {
-        @Override
-        public void run() {
-            try {
-                EnergyState s = readNow();
-                Listener l = listener;
-                if (l != null) main.post(() -> l.onState(s));
-            } catch (Throwable e) {
-                EnergyStore.event(ctx, "reading: error " + e);
-            }
-            work.postDelayed(this, listener != null ? 2000 : ChargeLog.pollMs(last));
+    private final PollLoop tick;
+
+    private long poll() {
+        try {
+            EnergyState s = readNow();
+            Listener l = listener;
+            if (l != null) main.post(() -> {
+                if (listener == l) l.onState(s);
+            });
+        } catch (Throwable e) {
+            EnergyStore.event(ctx, "reading: error " + e);
         }
-    };
+        return listener != null ? 2000 : ChargeLog.pollMs(last);
+    }
 
     /** Reads now (worker thread). */
     EnergyState readNow() {

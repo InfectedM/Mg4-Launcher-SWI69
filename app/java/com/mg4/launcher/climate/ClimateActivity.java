@@ -364,29 +364,28 @@ public final class ClimateActivity extends Activity {
                     ClimateStore.event(this, "windscreen/rear window buttons " + (v ? "shown" : "hidden"));
                 }), true);
 
-        // ---- automatic climate: the settings of the original climate app, read from and written to the car
-        // (if the car does not provide them the section is not shown; each item only if there is a value)
+        // The launcher preference is available even if the car exposes no AUTO settings.
         HvacClient.State st = last;
-        boolean any = st.autoLevel >= 0 || st.econLink >= 0 || st.defrostLink >= 0;
-        if (any) {
-            s.label(L.s(R.string.cl_s_auto_section));
-            LinearLayout ca = s.card();
-            if (st.autoLevel >= 0) {
-                int sel = st.autoLevel == HvacClient.AUTO_LOW ? 0 : st.autoLevel == HvacClient.AUTO_MEDIUM ? 1 : 2;
-                s.row(ca, L.s(R.string.cl_s_auto_level), L.s(R.string.cl_s_auto_level_sub),
-                        s.choices(new String[]{L.s(R.string.cl_v_level_low), L.s(R.string.cl_v_level_medium), L.s(R.string.cl_v_level_high)}, sel, i -> {
-                            int v = i == 0 ? HvacClient.AUTO_LOW : i == 1 ? HvacClient.AUTO_MEDIUM : HvacClient.AUTO_HIGH;
-                            setting("AUTO intensity", HvacClient.SET_AUTO_LEVEL, v);
-                        }), st.econLink < 0 && st.defrostLink < 0);
-            }
-            if (st.econLink >= 0) {
-                s.row(ca, L.s(R.string.cl_s_econ_link), L.s(R.string.cl_s_econ_link_sub),
-                        s.toggle(st.econLink == 1, v -> setting("follow ECO", HvacClient.SET_ECON_LINK, v ? 1 : 2)), st.defrostLink < 0);
-            }
-            if (st.defrostLink >= 0) {
-                s.row(ca, L.s(R.string.cl_s_defrost_link), L.s(R.string.cl_s_defrost_link_sub),
-                        s.toggle(st.defrostLink == 0, v -> setting("automatic rear defrost", HvacClient.SET_DEFROST_LINK, v ? 0 : 1)), true);
-            }
+        s.label(L.s(R.string.cl_s_auto_section));
+        LinearLayout ca = s.card();
+        s.row(ca, L.s(R.string.cl_s_keep_ac_off), L.s(R.string.cl_s_keep_ac_off_sub),
+                s.toggle(ClimateStore.keepAcOff(this), v -> ClimateStore.setKeepAcOff(this, v)),
+                st.autoLevel < 0 && st.econLink < 0 && st.defrostLink < 0);
+        if (st.autoLevel >= 0) {
+            int sel = st.autoLevel == HvacClient.AUTO_LOW ? 0 : st.autoLevel == HvacClient.AUTO_MEDIUM ? 1 : 2;
+            s.row(ca, L.s(R.string.cl_s_auto_level), L.s(R.string.cl_s_auto_level_sub),
+                    s.choices(new String[]{L.s(R.string.cl_v_level_low), L.s(R.string.cl_v_level_medium), L.s(R.string.cl_v_level_high)}, sel, i -> {
+                        int v = i == 0 ? HvacClient.AUTO_LOW : i == 1 ? HvacClient.AUTO_MEDIUM : HvacClient.AUTO_HIGH;
+                        setting("AUTO intensity", HvacClient.SET_AUTO_LEVEL, v);
+                    }), st.econLink < 0 && st.defrostLink < 0);
+        }
+        if (st.econLink >= 0) {
+            s.row(ca, L.s(R.string.cl_s_econ_link), L.s(R.string.cl_s_econ_link_sub),
+                    s.toggle(st.econLink == 1, v -> setting("follow ECO", HvacClient.SET_ECON_LINK, v ? 1 : 2)), st.defrostLink < 0);
+        }
+        if (st.defrostLink >= 0) {
+            s.row(ca, L.s(R.string.cl_s_defrost_link), L.s(R.string.cl_s_defrost_link_sub),
+                    s.toggle(st.defrostLink == 0, v -> setting("automatic rear defrost", HvacClient.SET_DEFROST_LINK, v ? 0 : 1)), true);
         }
 
         // ---- opening of the climate

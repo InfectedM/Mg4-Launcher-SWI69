@@ -92,11 +92,13 @@ final class EnergyView extends FrameLayout {
     private Runnable dlgOk;
     private Runnable dlgNo;
     private String dlgNoLabel, dlgYesLabel;
-    /** 0 normal, 2 red (Delete). */
+    private static final int SCHEDULE_CONFIRM = 3;
+    /** 0 normal, 2 red (Delete), 3 schedule confirmation. */
     private int dlgStyle;
     private boolean dlgTall;
     // time editor (0 = closed, 1 = start, 2 = end)
-    private int timeEdit, editH, editM;
+    private int timeEdit, editH, editM, firstTime;
+    private EnergyState editOrigin, testOrigin;
     // message
     private String banner;
     private long bannerUntil;
@@ -216,7 +218,8 @@ final class EnergyView extends FrameLayout {
 
     private boolean autoTestReady() {
         return EnergyStore.autoTest(ctx) && EnergyGuard.verified(ctx) && !EnergyCheck.busy() && !EnergyCommands.busy()
-                && dlgTitle == null && timeEdit == 0 && blocked() == 0 && !st.plugged() && !st.discharging()
+                && dlgTitle == null && timeEdit == 0 && EnergyCommands.checkTest(st) == 0
+                && (autoTestAt == 0 || testOrigin.sameSession(st))
                 && EnergyCheck.installKey(ctx).equals(EnergyStore.diagDone(ctx))
                 && !EnergyCheck.installKey(ctx).equals(EnergyStore.autoTestDone(ctx));
     }
@@ -231,6 +234,7 @@ final class EnergyView extends FrameLayout {
             return;
         }
         if (!autoTestReady()) return;
+        testOrigin = st;
         autoTestAt = SystemClock.uptimeMillis() + AUTOTEST_WAIT_MS;
         diagOpen = true;
         diagView = 1;
@@ -261,7 +265,7 @@ final class EnergyView extends FrameLayout {
         EnergyStore.setAutoTestDone(ctx, EnergyCheck.installKey(ctx));
         diagOpen = true;
         diagView = 1;
-        EnergyCheck.test(ctx);
+        EnergyCheck.test(ctx, testOrigin);
         invalidate();
     }
 
@@ -300,6 +304,8 @@ final class EnergyView extends FrameLayout {
     }
 
     void pauseAnim() {
+        autoTestAt = 0;
+        removeCallbacks(autoTestTick);
         anim.pause();
     }
 
@@ -493,9 +499,13 @@ final class EnergyView extends FrameLayout {
             ui.chip(cur[i], 1206 + i * 166, 548, 150, 56, shown(Cmd.CURRENT, st.currentCode) == i + 1, can && prof(Cmd.CURRENT) == 0);
             zones.add(new Zone(1206 + i * 166, 548, 1356 + i * 166, 604, Z_CURRENT, i + 1));
         }
-        boolean stop = st.charging() || st.ctrl == 1;
-        boolean btn = can && prof(Cmd.CHARGE) == 0 && (stop || st.plugged() && !st.discharging());
-        ui.button(T.s(stop ? R.string.nrg_r_stop : R.string.nrg_r_start), 1206, 624, 660, 56, true, btn);
+        Transfer action = st.action();
+        boolean stop = action == Transfer.STOP && !st.discharging();
+        boolean btn = can && prof(Cmd.CHARGE) == 0 && EnergyCommands.checkCar(st, Cmd.CHARGE, stop ? 2 : 1, 0) == 0;
+        String label = action == Transfer.UNKNOWN ? T.s(R.string.nrg_st_unknown)
+                : action == Transfer.PREPARING ? T.s(R.string.cb_preparing)
+                : T.s(stop ? R.string.nrg_r_stop : R.string.nrg_r_start);
+        ui.button(label, 1206, 624, 660, 56, true, btn);
         zones.add(new Zone(1206, 624, 1866, 680, Z_CHARGE, stop ? 2 : 1));
     }
 
@@ -568,16 +578,17 @@ final class EnergyView extends FrameLayout {
         boolean can = blocked() == 0;
         boolean on = st.resCtrl == 1 || st.resCtrl == 3;
         boolean cont = st.resCtrl == 3;
+        boolean editable = can && (on || st.scheduleOff()) && prof(Cmd.SCHEDULE) == 0;
         ui.highlight(CL, CT, 1180, CB);
         ui.textFit(T.s(R.string.nrg_p_title), 284, 84, 34, 740, ui.text, EnergyUi.BOLD);
         ui.textFit(T.s(R.string.nrg_p_sub), 284, 122, 24, 740, ui.sub, EnergyUi.REG);
         ui.toggle(1060, 54, on, can && st.resCtrl >= 0 && prof(Cmd.SCHEDULE) == 0);
         zones.add(new Zone(1040, 40, 1164, 116, Z_SCHED, on ? 2 : 1));
 
-        timeBox(284, 160, T.s(R.string.nrg_p_start), hm(st.resStH, st.resStM), on);
+        timeBox(284, 160, T.s(R.string.nrg_p_start), hm(st.resStH, st.resStM), editable);
         zones.add(new Zone(284, 160, 664, 356, Z_START_T, 0));
         ui.textC("→", 716, 270, 56, ui.sub, EnergyUi.REG);
-        timeBox(776, 160, T.s(R.string.nrg_p_end), cont ? T.s(R.string.nrg_p_until_limit) : hm(st.resSpH, st.resSpM), on && !cont);
+        timeBox(776, 160, T.s(R.string.nrg_p_end), cont ? T.s(R.string.nrg_p_until_limit) : hm(st.resSpH, st.resSpM), editable && !cont);
         zones.add(new Zone(776, 160, 1156, 356, Z_STOP_T, 0));
 
         ui.textFit(T.s(R.string.nrg_p_continue), 284, 410, 28, 740, on ? ui.text : ui.sub, EnergyUi.MED);
@@ -857,9 +868,14 @@ final class EnergyView extends FrameLayout {
         ui.textFit(T.s(R.string.nrg_v_time), 284, 466, 24, 380, ui.sub, EnergyUi.REG);
         ui.text(st.dischRange > 0 ? st.dischRange + " " + unit() : "--", 680, 430, 48, ui.text, EnergyUi.BOLD);
         ui.textFit(T.s(R.string.nrg_v_range), 680, 466, 24, 340, ui.sub, EnergyUi.REG);
-        boolean stop = st.v2x == 1 || st.status == 13;
-        boolean btn = can && prof(Cmd.V2L) == 0 && (stop || st.status == 11);
-        ui.button(T.s(stop ? R.string.nrg_v_stop : R.string.nrg_v_start), 284, 584, 724, 72, true, btn);
+        Transfer action = st.action();
+        boolean stop = action == Transfer.STOP && st.discharging();
+        boolean btn = can && prof(Cmd.V2L) == 0 && EnergyCommands.checkCar(st, Cmd.V2L, stop ? 2 : 1, 0) == 0;
+        String label = action == Transfer.UNKNOWN ? T.s(R.string.nrg_st_unknown)
+                : action == Transfer.PREPARING ? T.s(R.string.cb_preparing)
+                : action == Transfer.LOW_CHARGE ? T.s(R.string.nrg_c_err_v2l_soc)
+                : T.s(stop ? R.string.nrg_v_stop : R.string.nrg_v_start);
+        ui.button(label, 284, 584, 724, 72, true, btn);
         zones.add(new Zone(284, 584, 1008, 656, Z_V2L, stop ? 2 : 1));
 
         ui.panel(1064, CT, CR, CB);
@@ -1140,8 +1156,64 @@ final class EnergyView extends FrameLayout {
 
     private void card(String title, String text) {
         ui.panel(520, 200, 1400, 530);
+        if (dlgStyle == SCHEDULE_CONFIRM) {
+            ui.textFit(title, 560, 264, 32, 800, ui.sub, EnergyUi.MED);
+            ui.textC(text, 960, 367, 64, ui.text, EnergyUi.BOLD);
+            return;
+        }
         float y = ui.wrap(title, 560, 270, 34, 800, 44, ui.text, EnergyUi.BOLD);
         if (text != null) ui.wrap(text, 560, y + 10, 24, 800, 34, ui.sub, EnergyUi.REG);
+    }
+
+    private void beginTimeEdit(int which) {
+        int why = blocked();
+        if (why == 0) why = prof(Cmd.SCHEDULE);
+        if (why == 0 && (st.resCtrl < 0 || st.resCtrl > 3)) why = R.string.nrg_c_err_changed;
+        if (why != 0) {
+            showBanner(T.s(why));
+            return;
+        }
+        editOrigin = st;
+        firstTime = -1;
+        editTime(which);
+    }
+
+    private void editTime(int which) {
+        timeEdit = which;
+        editH = Math.max(0, which == 1 ? editOrigin.resStH : editOrigin.resSpH);
+        editM = Math.max(0, which == 1 ? editOrigin.resStM : editOrigin.resSpM);
+        invalidate();
+    }
+
+    private void saveTime() {
+        int which = timeEdit;
+        timeEdit = 0;
+        EnergyState origin = editOrigin;
+        if (!EnergyCommands.matchesChoice(origin, st, Cmd.SCHEDULE_WINDOW)) {
+            topBanner(T.s(R.string.nrg_c_err_changed));
+            return;
+        }
+        if (!origin.scheduleOff()) {
+            quiet(which == 1 ? Cmd.SCHEDULE_START : Cmd.SCHEDULE_STOP, editH, editM, origin);
+            return;
+        }
+        // While disabled, keep both edits local until the driver confirms the complete window.
+        int selected = editH * 60 + editM;
+        if (firstTime < 0) {
+            firstTime = selected;
+            editTime(3 - which);
+            return;
+        }
+        int start = which == 1 ? selected : firstTime;
+        int end = which == 2 ? selected : firstTime;
+        int why = EnergyCommands.check(ctx, st, Cmd.SCHEDULE_WINDOW, start, end);
+        if (why != 0) {
+            topBanner(T.s(why));
+            return;
+        }
+        String hours = hm(start / 60, start % 60) + " – " + hm(end / 60, end % 60);
+        dialog(T.s(R.string.nrg_p_title), hours, null, T.s(R.string.btn_activate), SCHEDULE_CONFIRM,
+                () -> quiet(Cmd.SCHEDULE_WINDOW, start, end, origin), null);
     }
 
     private void timeEditor() {
@@ -1160,7 +1232,7 @@ final class EnergyView extends FrameLayout {
         zones.add(new Zone(mx - 90, 200, mx + 90, 264, Z_T_UP_M, 0));
         zones.add(new Zone(mx - 90, 410, mx + 90, 474, Z_T_DN_M, 0));
         ui.button(T.s(R.string.nrg_d_cancel), 560, 510, 380, 72, false, true);
-        ui.button(T.s(R.string.nrg_d_save), 980, 510, 380, 72, true, true);
+        ui.button(T.s(editOrigin.scheduleOff() ? R.string.nrg_p_next_step : R.string.nrg_d_save), 980, 510, 380, 72, true, true);
         zones.add(new Zone(560, 510, 940, 582, Z_DLG_CANCEL, 0));
         zones.add(new Zone(980, 510, 1360, 582, Z_DLG_OK, 0));
     }
@@ -1205,7 +1277,12 @@ final class EnergyView extends FrameLayout {
      * not accept, the control goes back to the value read.
      */
     private void quiet(Cmd cmd, int a, int b) {
-        int why = EnergyCheck.busy() ? R.string.nrg_dg_busy : EnergyCommands.busy() ? R.string.nrg_d_sending
+        quiet(cmd, a, b, st);
+    }
+
+    private void quiet(Cmd cmd, int a, int b, EnergyState origin) {
+        int why = !EnergyCommands.matchesChoice(origin, st, cmd) ? R.string.nrg_c_err_changed
+                : EnergyCheck.busy() ? R.string.nrg_dg_busy : EnergyCommands.busy() ? R.string.nrg_d_sending
                 : EnergyCommands.check(ctx, st, cmd, a, b);
         if (why != 0) {
             if (cmd == Cmd.LIMIT) EnergyCommands.limitLog(ctx, "before " + EnergyCommands.limitTxt(st.limitCode) + " · chosen "
@@ -1216,7 +1293,8 @@ final class EnergyView extends FrameLayout {
         }
         pendCmd = cmd;
         pendA = a;
-        EnergyCommands.run(ctx, cmd, a, b, (ok, msg) -> {
+        EnergyCar car = EnergyReader.get(ctx).car();
+        EnergyCommands.run(ctx, cmd, a, b, origin, () -> car.current(origin), (ok, msg) -> {
             pendCmd = null;
             topBanner(msg);
         });
@@ -1240,7 +1318,8 @@ final class EnergyView extends FrameLayout {
                 : (start ? R.string.cb_charge_start_title : R.string.cb_charge_stop_title);
         int msg = v2l ? (start ? R.string.cb_v2l_start_msg : R.string.cb_v2l_stop_msg)
                 : (start ? R.string.cb_charge_start_msg : R.string.cb_charge_stop_msg);
-        confirm(T.s(title), T.s(msg), T.s(start ? R.string.cb_start : R.string.cb_stop), () -> quiet(cmd, a, 0));
+        EnergyState origin = st;
+        confirm(T.s(title), T.s(msg), T.s(start ? R.string.cb_start : R.string.cb_stop), () -> quiet(cmd, a, 0, origin));
     }
 
     /** Value being sent, shown on the control until the car answers; otherwise the one read. */
@@ -1343,30 +1422,17 @@ final class EnergyView extends FrameLayout {
                 confirmed(Cmd.CHARGE, z.arg);
                 break;
             case Z_SCHED:
-                quiet(Cmd.SCHEDULE, z.arg, 0);
+                if (st.scheduleOff() && !st.validWindow() && z.arg == 1) {
+                    beginTimeEdit(1);
+                } else quiet(Cmd.SCHEDULE, z.arg, 0);
                 break;
             case Z_CONTINUE:
                 if (st.resCtrl == 1 || st.resCtrl == 3) quiet(Cmd.SCHEDULE, z.arg, 0);
                 break;
             case Z_START_T:
-            case Z_STOP_T: {
-                if (!(st.resCtrl == 1 || st.resCtrl == 3)) {   // as the original app: times only with the schedule on
-                    showBanner(T.s(R.string.nrg_p_need_on));
-                    break;
-                }
-                if (z.id == Z_STOP_T && st.resCtrl == 3) break;
-                int why = EnergyCommands.check(ctx, st, Cmd.SCHEDULE_START, 0, 0);
-                if (why == R.string.nrg_c_err_same_time) why = 0;   // checked again with the chosen time
-                if (why != 0) {
-                    showBanner(T.s(why));
-                    break;
-                }
-                timeEdit = z.id == Z_START_T ? 1 : 2;
-                editH = Math.max(0, timeEdit == 1 ? st.resStH : st.resSpH);
-                editM = Math.max(0, timeEdit == 1 ? st.resStM : st.resSpM);
-                invalidate();
+            case Z_STOP_T:
+                if (z.id != Z_STOP_T || st.resCtrl != 3) beginTimeEdit(z.id == Z_START_T ? 1 : 2);
                 break;
-            }
             case Z_HEAT:
                 if (st.heat >= 0) quiet(Cmd.HEAT, z.arg, 0);
                 break;
@@ -1392,7 +1458,8 @@ final class EnergyView extends FrameLayout {
                 break;
             case Z_DIAG_TEST: {
                 if (EnergyCheck.busy()) break;
-                int w = blocked();
+                EnergyState origin = st;
+                int w = EnergyCommands.checkTest(origin);
                 if (w != 0) {
                     showBanner(T.s(w));
                     break;
@@ -1400,7 +1467,8 @@ final class EnergyView extends FrameLayout {
                 confirm(T.s(R.string.nrg_dg_q_test), T.s(R.string.nrg_dg_q_test_text), null, () -> {
                     diagOpen = true;
                     diagView = 1;
-                    EnergyCheck.test(ctx);
+                    if (origin.sameSession(st) && EnergyCommands.checkTest(st) == 0) EnergyCheck.test(ctx, origin);
+                    else topBanner(T.s(R.string.nrg_c_err_changed));
                 });
                 dlgTall = true;
                 break;
@@ -1477,9 +1545,7 @@ final class EnergyView extends FrameLayout {
             }
             case Z_DLG_OK:
                 if (timeEdit != 0) {
-                    int which = timeEdit;
-                    timeEdit = 0;
-                    quiet(which == 1 ? Cmd.SCHEDULE_START : Cmd.SCHEDULE_STOP, editH, editM);
+                    saveTime();
                 } else {
                     Runnable r = dlgOk;
                     closeDialog();

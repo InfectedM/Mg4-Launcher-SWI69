@@ -13,14 +13,9 @@ final class Stations {
         return s.band == MediaClient.BAND_DAB;
     }
 
-    /** Same station: FM by frequency, DAB by service (and ensemble when both have it); names only without ids. */
+    /** Same identity as the cockpit, the tuner and the saved favorites. */
     static boolean same(Station a, Station b) {
-        if (a == null || b == null || dab(a) != dab(b)) return false;
-        if (dab(a)) {
-            if (a.sid != 0 && b.sid != 0) return a.sid == b.sid && (a.eid == 0 || b.eid == 0 || a.eid == b.eid);
-            return !a.name.isEmpty() && a.name.equalsIgnoreCase(b.name);
-        }
-        return a.khz == b.khz;
+        return a != null && b != null && a.identityKey().equals(b.identityKey());
     }
 
     /** Frequency "101,5" (FM) or DAB channel. */

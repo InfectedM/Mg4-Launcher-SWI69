@@ -83,6 +83,17 @@ public final class ClimateStore {
         sp(c).edit().putBoolean("defrostTiles", on).apply();
     }
 
+    /** Restore manual A/C OFF only after a temperature adjustment made by the launcher. */
+    static boolean keepAcOff(Context c) {
+        return sp(c).getBoolean("keepAcOff", false);
+    }
+
+    static void setKeepAcOff(Context c, boolean on) {
+        sp(c).edit().putBoolean("keepAcOff", on).apply();
+        CarAdapterBackend.cancelAcRestore();
+        event(c, "keep A/C off after temperature changes " + (on ? "enabled" : "disabled"));
+    }
+
     /** Animated air on the climate screen (on by default). */
     public static boolean animatedAir(Context c) {
         return sp(c).getBoolean("animatedAir", true);
@@ -387,6 +398,7 @@ public final class ClimateStore {
                 .append(" · right-hand drive: ").append(rightHand(c) ? "yes" : "no").append('\n');
         sb.append("close the shade: ").append(closeShade(c) ? "yes" : "no")
                 .append(" · swipe to close: ").append(swipeName(swipeMode(c))).append('\n');
+        sb.append("keep A/C off after temperature changes: ").append(keepAcOff(c) ? "yes" : "no").append('\n');
         int js = joystick(c);
         sb.append("joystick commands: ").append(js == JOY_OFF ? "off" : "right joystick")
                 .append(" (").append(Joystick.mapText(c, JOY_RIGHT)).append(joyFactory(c) ? ", factory" : ", paired by hand").append(')')

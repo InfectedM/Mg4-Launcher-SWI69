@@ -72,6 +72,11 @@
     <string name="set_tpms_sub" formatted="false">Sotto le ruote dell\'auto disegnata</string>
     <string name="set_tpms_title" formatted="false">Pressione pneumatici (TPMS)</string>
     <string name="set_updates" formatted="false">AGGIORNAMENTI</string>
+    <string name="upd_beta" formatted="false">Scarica versioni beta</string>
+    <string name="upd_beta_sub" formatted="false">Le versioni di prova possono contenere errori. Il download è automatico tramite Wi-Fi. Scegli tu quando installarle.</string>
+    <string name="upd_beta_ready">Beta %s scaricata. Pronta per l’installazione.</string>
+    <string name="news_v059_beta" formatted="false">In Sistema → Aggiornamenti puoi attivare il download delle versioni beta tramite Wi-Fi.</string>
+    <string name="news_v059_ac" formatted="false">Nelle impostazioni del clima puoi mantenere l’A/C spento quando cambi la temperatura. Rimossa la scelta dell’A/C all’avvio.</string>
     <string name="theme_auto" formatted="false">Automatico</string>
     <string name="theme_day" formatted="false">Giorno</string>
     <string name="theme_night" formatted="false">Notte</string>
@@ -186,6 +191,7 @@
     <string name="upd_download_failed">Download non riuscito: %s</string>
     <string name="upd_invalid_apk">Il file scaricato non è un APK valido (%d byte)</string>
     <string name="upd_wrong_package" formatted="false">Il file scaricato non è un aggiornamento del launcher</string>
+    <string name="upd_park_required" formatted="false">Installazione rinviata. Metti l’auto in P prima di aggiornare.</string>
     <string name="upd_installing">Installazione di %s… il launcher si riavvierà da solo</string>
     <string name="upd_install_failed">Installazione non riuscita: %s</string>
     <string name="upd_new_version" formatted="false">nuova versione</string>
@@ -341,6 +347,7 @@
     <string name="tile_pedal" formatted="false">Pedale freno</string>
     <string name="recirc_in" formatted="false">Interno</string>
     <string name="recirc_out" formatted="false">Esterno</string>
+    <string name="drive_speed_unknown" formatted="false">Velocità non disponibile. Impossibile verificare che l’auto sia ferma.</string>
     <string name="drive_stopped" formatted="false">Si cambia solo ad auto ferma</string>
     <string name="set_inside_none" formatted="false">Non disponibile: l\'auto non la manda allo schermo. Il valore «ambiente» che si leggeva prima era in realtà la temperatura esterna</string>
     <string name="newsg_1" formatted="false">Nuovo pulsante Guida nella barra: LKA, One Pedal, assistente (Spento/ACC/TJA) e pedale del freno (Comfort/Medium/Sport) in un unico riquadro</string>
@@ -773,6 +780,9 @@
     <string name="news_v0411_2" formatted="false">Le impostazioni vengono trasferite automaticamente ai nuovi nomi interni: non si perde nulla</string>
     <string name="news_v053_1" formatted="false">Radio: alle stazioni FM senza nome RDS si può dare un nome (tocco sul riquadro o tocco lungo nell\'elenco) per vederne il logo</string>
     <string name="news_v053_2" formatted="false">Logo PT: Rádio Maria e nomi RDS abbreviati (RENASCEN, COMERCIA, OBSERVAD…)</string>
+    <string name="news_v059_1" formatted="false">Il cassetto delle app riutilizza le icone e si apre più velocemente.</string>
+    <string name="news_v059_2" formatted="false">Climatizzazione e profili annullano i comandi in attesa se la connessione si interrompe.</string>
+    <string name="news_v059_3" formatted="false">La radio distingue le preferite con lo stesso nome. Gli aggiornamenti verificano il file APK prima di installarlo.</string>
     <string name="news_v058_1" formatted="false">Il gestore file e Task Manager sono di nuovo visibili nel menu delle app.</string>
     <string name="news_v057_1" formatted="false">Il panorama segue il sole e il meteo. Durante il recupero di energia appare un flusso turchese sotto l’auto.</string>
     <string name="news_v057_2" formatted="false">Android Auto si apre a schermo intero. La prossima manovra appare sopra l’auto se disponibile.</string>
@@ -865,6 +875,8 @@
     <string name="cl_s_defrost_tiles" formatted="false">Tasti Parabrezza e Lunotto</string>
     <string name="cl_s_defrost_tiles_sub" formatted="false">Nella fila in basso (l\'auto ha già i tasti fisici)</string>
     <string name="cl_s_auto_section" formatted="false">Clima automatico</string>
+    <string name="cl_s_keep_ac_off" formatted="false">Mantieni A/C spento</string>
+    <string name="cl_s_keep_ac_off_sub" formatted="false">Se l’A/C era spento, lo spegne di nuovo dopo una modifica della temperatura. Esclusi AUTO e disappannamento del parabrezza.</string>
     <string name="cl_s_auto_level" formatted="false">Intensità di AUTO</string>
     <string name="cl_s_auto_level_sub" formatted="false">Quanta aria in automatico; si cambia anche toccando AUTO quando è acceso</string>
     <string name="cl_s_econ_link" formatted="false">Segui la modalità di guida ECO</string>
@@ -950,6 +962,7 @@ Si ferma da solo se l\'auto si muove o se esci da questa schermata. Non toccare 
     <string name="cl_s_never" formatted="false">Mai</string>
     <string name="cl_p_settings_later" formatted="false">Le impostazioni si aprono da MG4 Clima a schermo intero</string>
     <string name="cl_b_ok" formatted="false">OK</string>
+    <string name="rd_dab_unknown" formatted="false">Stazione DAB non identificata. Aggiorna la lista e seleziona la stazione.</string>
     <string name="rd_gen_0" formatted="false">Notizie</string>
     <string name="rd_gen_1" formatted="false">Sport</string>
     <string name="rd_gen_2" formatted="false">Parlato e cultura</string>
@@ -1078,7 +1091,7 @@ Si ferma da solo se l\'auto si muove o se esci da questa schermata. Non toccare 
     <string name="nrg_r_stop" formatted="false">Termina ricarica</string>
     <string name="nrg_dur_hm">%1$d h %2$d min</string>
     <string name="nrg_dur_m">%1$d min</string>
-    <string name="nrg_p_need_on" formatted="false">Accendi prima la ricarica programmata: gli orari valgono solo quando è accesa</string>
+    <string name="nrg_p_next_step" formatted="false">Avanti</string>
     <string name="nrg_p_title" formatted="false">Ricarica programmata</string>
     <string name="nrg_p_sub" formatted="false">Carica ogni giorno in questa fascia oraria</string>
     <string name="nrg_p_start" formatted="false">Inizio</string>
@@ -1152,7 +1165,10 @@ Si ferma da solo se l\'auto si muove o se esci da questa schermata. Non toccare 
     <string name="nrg_c_err_not_plugged" formatted="false">Collega il cavo di ricarica</string>
     <string name="nrg_c_err_charging" formatted="false">È in corso una ricarica</string>
     <string name="nrg_c_err_no_v2l_plug" formatted="false">Collega l\'adattatore V2L</string>
-    <string name="nrg_c_err_v2l_soc" formatted="false">La batteria è già sotto la soglia</string>
+    <string name="nrg_c_err_v2l_soc" formatted="false">La carica deve superare il limite V2L</string>
+    <string name="nrg_c_err_changed" formatted="false">Stato cambiato o non disponibile. Controlla e riprova.</string>
+    <string name="nrg_c_window_unconfirmed" formatted="false">Orario non confermato. Controlla inizio, fine e modalità.</string>
+    <string name="nrg_c_stop_unconfirmed" formatted="false">Arresto non confermato</string>
     <string name="nrg_dg_title" formatted="false">Autodiagnosi</string>
     <string name="nrg_dg_sub_testing" formatted="false">Prova dei comandi in corso: non spostare l\'auto</string>
     <string name="nrg_dg_running" formatted="false">Autodiagnosi in corso…</string>

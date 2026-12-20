@@ -1,18 +1,27 @@
 #!/usr/bin/env bash
 # Builds MG4 Launcher (SWI69) without Gradle: aapt2 -> javac -> D8 -> signing (v1+v2).
-# Usage: ./build.sh            (version from version.properties)
+# Usage: ./build.sh            (signed APK, version from version.properties)
+#        ./build.sh --check    (unsigned build and JVM tests, no signing material required)
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 T="$ROOT/tools"
 APP="$ROOT/app"
 OUT="$ROOT/build"
+CHECK=false
+if [[ $# == 1 && $1 == --check ]]; then
+  CHECK=true
+  OUT="$OUT/check"
+elif [[ $# != 0 ]]; then
+  echo "Usage: ./build.sh [--check]" >&2
+  exit 2
+fi
 ANDROID_JAR="$T/android.jar"
 KEY_ALIAS=platform
 SIGNING_DIR="$HOME/.mg4-signing"
 KEYSTORE="$SIGNING_DIR/$KEY_ALIAS.p12"
 PASSWORD_FILE="$SIGNING_DIR/$KEY_ALIAS.pass"
-if [[ ! -r "$KEYSTORE" || ! -r "$PASSWORD_FILE" ]]; then
+if ! "$CHECK" && [[ ! -r "$KEYSTORE" || ! -r "$PASSWORD_FILE" ]]; then
   echo "Missing local signing files for $KEY_ALIAS in $SIGNING_DIR" >&2
   exit 1
 fi
@@ -72,7 +81,7 @@ if [ ! -f "$T/d8.jar" ]; then
 fi
 
 SIGN_CP="$T/d8.jar"
-if ! unzip -l "$T/d8.jar" 'com/android/apksig/ApkSigner.class' >/dev/null 2>&1; then
+if ! "$CHECK" && ! unzip -l "$T/d8.jar" 'com/android/apksig/ApkSigner.class' >/dev/null 2>&1; then
   if [ ! -f "$T/apksig.jar" ]; then
     echo "==> tools/apksig.jar missing: downloading apksig $APKSIG_VERSION from Google Maven"
     if curl -fsSL --retry 3 -o "$TMP_DL/apksig.jar" "$APKSIG_URL" \
@@ -119,13 +128,34 @@ grep -v -E '^(Picked up JAVA_TOOL_OPTIONS|Note: )' "$OUT/javac.log" || true
 
 echo "==> dex (D8)"
 find "$OUT/classes" -name '*.class' > "$OUT/classes.txt"
-java -cp "$T/d8.jar" com.android.tools.r8.D8 --release --min-api 26 \
-  --lib "$ANDROID_JAR" --output "$OUT/dex" @"$OUT/classes.txt" 2>&1 | grep -v 'Picked up JAVA_TOOL_OPTIONS' || true
-test -f "$OUT/dex/classes.dex" || { echo "D8 failed"; exit 1; }
+if java -cp "$T/d8.jar" com.android.tools.r8.D8 --release --min-api 26 \
+  --lib "$ANDROID_JAR" --output "$OUT/dex" @"$OUT/classes.txt" > "$OUT/d8.log" 2>&1; then
+  grep -v 'Picked up JAVA_TOOL_OPTIONS' "$OUT/d8.log" || true
+else
+  status=$?
+  cat "$OUT/d8.log" >&2
+  echo "D8 failed (exit $status)" >&2
+  exit "$status"
+fi
+test -s "$OUT/dex/classes.dex" || { echo "D8 did not produce classes.dex"; exit 1; }
 
 echo "==> package"
 cp "$OUT/base.apk" "$OUT/unsigned.apk"
 (cd "$OUT/dex" && zip -q -X "$OUT/unsigned.apk" classes*.dex)
+
+if "$CHECK"; then
+  echo "==> JVM regression tests"
+  mkdir -p "$OUT/tests"
+  find "$ROOT/tests" -name '*.java' > "$OUT/tests.txt"
+  javac -nowarn -encoding UTF-8 --release 8 -cp "$OUT/classes:$ANDROID_JAR" -d "$OUT/tests" @"$OUT/tests.txt"
+  for test in "$ROOT"/tests/*Test.java; do
+    package=$(sed -n 's/^package \([^;]*\);/\1/p' "$test")
+    name=$(basename "$test" .java)
+    echo "==> $name"
+    java -cp "$OUT/tests:$OUT/classes:$ANDROID_JAR" "$package.$name"
+  done
+  exit 0
+fi
 
 echo "==> signing"
 javac -nowarn -d "$OUT/tools" -cp "$SIGN_CP" "$T/src/Sign.java"

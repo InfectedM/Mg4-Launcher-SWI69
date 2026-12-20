@@ -72,6 +72,11 @@
     <string name="set_tpms_sub" formatted="false">Under the wheels of the drawn car</string>
     <string name="set_tpms_title" formatted="false">Tyre pressure (TPMS)</string>
     <string name="set_updates" formatted="false">UPDATES</string>
+    <string name="upd_beta" formatted="false">Download beta versions</string>
+    <string name="upd_beta_sub" formatted="false">Test versions may contain bugs. They download automatically over Wi-Fi. You choose when to install.</string>
+    <string name="upd_beta_ready">Beta %s downloaded. Ready to install.</string>
+    <string name="news_v059_beta" formatted="false">Turn on beta downloads over Wi-Fi in System → Updates.</string>
+    <string name="news_v059_ac" formatted="false">Climate settings can keep A/C off when you adjust the temperature. The startup A/C setting has been removed.</string>
     <string name="theme_auto" formatted="false">Automatic</string>
     <string name="theme_day" formatted="false">Day</string>
     <string name="theme_night" formatted="false">Night</string>
@@ -186,6 +191,7 @@
     <string name="upd_download_failed">Download failed: %s</string>
     <string name="upd_invalid_apk">The downloaded file is not a valid APK (%d bytes)</string>
     <string name="upd_wrong_package" formatted="false">The downloaded file is not a launcher update</string>
+    <string name="upd_park_required" formatted="false">Installation postponed. Park the car in P before updating.</string>
     <string name="upd_installing">Installing %s… the launcher will restart by itself</string>
     <string name="upd_install_failed">Installation failed: %s</string>
     <string name="upd_new_version" formatted="false">new version</string>
@@ -341,6 +347,7 @@
     <string name="tile_pedal" formatted="false">Brake pedal</string>
     <string name="recirc_in" formatted="false">Inside</string>
     <string name="recirc_out" formatted="false">Outside</string>
+    <string name="drive_speed_unknown" formatted="false">Speed unavailable. Cannot confirm the car is stopped.</string>
     <string name="drive_stopped" formatted="false">Can only be changed with the car stopped</string>
     <string name="set_inside_none" formatted="false">Not available: the car does not send it to the screen. The «ambient» value read before was actually the outside temperature</string>
     <string name="newsg_1" formatted="false">New Driving button in the bar: LKA, One Pedal, assistant (Off/ACC/TJA) and brake pedal (Comfort/Medium/Sport) in a single panel</string>
@@ -773,6 +780,9 @@
     <string name="news_v0411_2" formatted="false">Settings are moved automatically to the new internal names: nothing is lost</string>
     <string name="news_v053_1" formatted="false">Radio: FM stations without an RDS name can be named (tap the artwork or long-press in the list) to show their logo</string>
     <string name="news_v053_2" formatted="false">PT logos: Rádio Maria and short RDS names (RENASCEN, COMERCIA, OBSERVAD…)</string>
+    <string name="news_v059_1" formatted="false">The app drawer reuses icons to open faster.</string>
+    <string name="news_v059_2" formatted="false">Climate controls and profiles cancel pending commands when the connection drops.</string>
+    <string name="news_v059_3" formatted="false">The radio distinguishes favourites with the same name. The updater checks the APK before installation.</string>
     <string name="news_v058_1" formatted="false">The file manager and Task Manager are visible in the app drawer again.</string>
     <string name="news_v057_1" formatted="false">The scenery follows sunlight and weather. A turquoise flow under the car shows energy recovery.</string>
     <string name="news_v057_2" formatted="false">Android Auto opens full screen. The next turn appears above the car when available.</string>
@@ -865,6 +875,8 @@
     <string name="cl_s_defrost_tiles" formatted="false">Windscreen and Rear window buttons</string>
     <string name="cl_s_defrost_tiles_sub" formatted="false">In the bottom row (the car already has physical buttons)</string>
     <string name="cl_s_auto_section" formatted="false">Automatic climate</string>
+    <string name="cl_s_keep_ac_off" formatted="false">Keep A/C off</string>
+    <string name="cl_s_keep_ac_off_sub" formatted="false">If A/C was off, it switches back off after a temperature change. Excludes AUTO and windscreen defrost.</string>
     <string name="cl_s_auto_level" formatted="false">AUTO intensity</string>
     <string name="cl_s_auto_level_sub" formatted="false">How much air in automatic mode; also changes by tapping AUTO when it is on</string>
     <string name="cl_s_econ_link" formatted="false">Follow ECO drive mode</string>
@@ -950,6 +962,7 @@ It stops by itself if the car moves or you leave this screen. Don\'t touch the c
     <string name="cl_s_never" formatted="false">Never</string>
     <string name="cl_p_settings_later" formatted="false">Settings open from MG4 Climate in full screen</string>
     <string name="cl_b_ok" formatted="false">OK</string>
+    <string name="rd_dab_unknown" formatted="false">Could not identify the DAB station. Refresh the list and select the station.</string>
     <string name="rd_gen_0" formatted="false">News</string>
     <string name="rd_gen_1" formatted="false">Sport</string>
     <string name="rd_gen_2" formatted="false">Talk and culture</string>
@@ -1078,7 +1091,7 @@ It stops by itself if the car moves or you leave this screen. Don\'t touch the c
     <string name="nrg_r_stop" formatted="false">Stop charging</string>
     <string name="nrg_dur_hm">%1$d h %2$d min</string>
     <string name="nrg_dur_m">%1$d min</string>
-    <string name="nrg_p_need_on" formatted="false">Turn scheduled charging on first: the times only apply when it is on</string>
+    <string name="nrg_p_next_step" formatted="false">Next</string>
     <string name="nrg_p_title" formatted="false">Scheduled charging</string>
     <string name="nrg_p_sub" formatted="false">Charges every day in this time window</string>
     <string name="nrg_p_start" formatted="false">Start</string>
@@ -1152,7 +1165,10 @@ It stops by itself if the car moves or you leave this screen. Don\'t touch the c
     <string name="nrg_c_err_not_plugged" formatted="false">Plug in the charging cable</string>
     <string name="nrg_c_err_charging" formatted="false">Charging is in progress</string>
     <string name="nrg_c_err_no_v2l_plug" formatted="false">Plug in the V2L adapter</string>
-    <string name="nrg_c_err_v2l_soc" formatted="false">The battery is already below the level</string>
+    <string name="nrg_c_err_v2l_soc" formatted="false">Charge must be above the V2L limit</string>
+    <string name="nrg_c_err_changed" formatted="false">State changed or unavailable. Check and try again.</string>
+    <string name="nrg_c_window_unconfirmed" formatted="false">Schedule not confirmed. Check the start, end and mode.</string>
+    <string name="nrg_c_stop_unconfirmed" formatted="false">Stop not confirmed</string>
     <string name="nrg_dg_title" formatted="false">Self-check</string>
     <string name="nrg_dg_sub_testing" formatted="false">Command test running: do not move the car</string>
     <string name="nrg_dg_running" formatted="false">Self-check running…</string>

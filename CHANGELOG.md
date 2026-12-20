@@ -4,6 +4,21 @@
 
 Cada entrada descreve a versão indicada. Os menus e comandos de versões antigas podem ter mudado.
 
+## 0.5.9-beta.1 (fork InfectedM)
+
+- **Versões beta** · A opção **Definições → Sistema → Atualizações → Descarregar versões beta** vem desligada. Ao ativá-la, o launcher procura betas e descarrega por Wi-Fi o APK de uma nova versão de teste. A instalação requer confirmação com o carro em P. Desativar a opção elimina as betas em espera e mantém a versão instalada.
+- **Manter o A/C desligado** · Nova opção em **Climatização → Definições → Climatização automática**. Se o carro ligar o A/C ao ajustar a temperatura, o launcher repõe o estado desligado após o último toque. O modo AUTO, o desembaciamento e as escolhas manuais têm prioridade.
+- **Climatização ao ligar** · Retirada a predefinição de A/C para evitar comandos em duplicado. A temperatura, a ventilação, a direção do ar, o ECO e a recirculação mantêm as escolhas guardadas.
+- **ACC/TJA e arranque** · O toque manual tem prioridade sobre o pedido automático ainda por enviar. Mudar o modo ou a regeneração para «Manter» cancela a repetição pendente. «Aplicar agora» continua a aplicar a climatização depois de escolhido um perfil manual.
+- **Perfis e condução** · O regresso ao launcher deixa de repetir o perfil de arranque. Uma alteração ao perfil, à viagem ou à ligação do telefone invalida os pedidos anteriores. Os comandos que exigem confirmação de imobilidade passam a verificar a velocidade. A câmara acompanha a troca rápida de pisca e o fecho automático dos vidros respeita a intervenção manual.
+- **Cockpit e energia** · Ao perder a ligação, o cockpit retira leituras antigas e fecha confirmações inválidas. Os atalhos de carga e V2L partilham as regras do ecrã Energia. A paragem aguarda a resposta da bateria e o agendamento exige a gravação completa do horário.
+- **Carga programada** · É possível editar os dois horários com a programação desligada. A ativação confirma o intervalo escolhido na mesma ligação à bateria. O diagnóstico interrompe as escritas se perder a confirmação de que o cabo está desligado e avisa quando não consegue confirmar a reposição dos valores.
+- **Climatização** · A barra e o ecrã completo usam os mesmos limites calibrados e recuperam o último nível manual ao sair de AUTO. Desligar cancela os pedidos de ventilação pendentes. A calibração requer uma leitura de velocidade válida.
+- **Áudio e rádio** · A música pode retomar na viagem seguinte mesmo quando o ecrã se manteve ligado. Mudar de fonte cancela tentativas de reprodução anteriores. Favoritas com o mesmo nome distinguem-se pela frequência ou pelo serviço DAB. Se uma favorita DAB antiga for ambígua, o launcher pede uma nova seleção.
+- **Android Auto** · O diagnóstico local indica se chegaram dados de navegação e por que motivo a faixa ficou oculta. A ausência de indicações do Google Maps e Waze continua por esclarecer no MG4.
+- **Atualizações** · «Esperar pelo Wi-Fi» mantém o pedido quando o Android recria o ecrã. Uma falha numa das fontes de versões deixa de anular a outra resposta válida. O launcher verifica a retoma da transferência, o tamanho, o pacote, a versão e o SHA-256 quando fornecido. As condições para instalar voltam a ser verificadas antes da instalação.
+- **Desempenho e testes** · O launcher reutiliza ligações e ícones, evita leituras e atualizações visuais repetidas e cancela reordenações interrompidas. A compilação local e a integração contínua verificam os testes de regressão e as falhas do D8.
+
 ## 0.5.8 (fork InfectedM)
 - O gestor de ficheiros e o Task Manager voltam a aparecer em «Outras aplicações». O filtro oculta apenas os atalhos com o nome exato «ACTUALIZAR» ou «Atualizar».
 

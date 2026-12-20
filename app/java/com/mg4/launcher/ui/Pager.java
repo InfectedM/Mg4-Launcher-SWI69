@@ -13,10 +13,6 @@ import android.view.ViewGroup;
  * (e.g. the app grid that scrolls vertically).
  */
 public final class Pager extends ViewGroup {
-    public interface Listener {
-        void onPageChanged(int page);
-    }
-
     private final int slop;
     private final int minFling;
     private float downX, downY, lastX;
@@ -25,17 +21,17 @@ public final class Pager extends ViewGroup {
     private int page;
     private float offset;          // 0 = page 0, width = page 1, ...
     private ValueAnimator anim;
-    private Listener listener;
+    private Runnable prepareApps;
+
+    public void setPrepareApps(Runnable prepare) {
+        prepareApps = prepare;
+    }
 
     public Pager(Context c) {
         super(c);
         ViewConfiguration vc = ViewConfiguration.get(c);
         slop = vc.getScaledTouchSlop() * 2;
         minFling = vc.getScaledMinimumFlingVelocity() * 4;
-    }
-
-    public void setListener(Listener l) {
-        listener = l;
     }
 
     public int page() {
@@ -55,7 +51,8 @@ public final class Pager extends ViewGroup {
     protected void onLayout(boolean changed, int l, int t, int r, int b) {
         int w = r - l;
         for (int i = 0; i < getChildCount(); i++) getChildAt(i).layout(i * w, 0, (i + 1) * w, b - t);
-        offset = page * w;
+        // The asynchronous drawer may finish measuring halfway through a swipe.
+        if (!dragging && (anim == null || !anim.isRunning())) offset = page * w;
         apply();
     }
 
@@ -70,20 +67,16 @@ public final class Pager extends ViewGroup {
     /** Goes to the given page, with animation. */
     public void show(int p, boolean animate) {
         p = Math.max(0, Math.min(getChildCount() - 1, p));
-        boolean changedPage = p != page;
+        if (p == 1 && prepareApps != null) prepareApps.run();
         page = p;
         float target = p * getWidth();
         if (anim != null) anim.cancel();
-        final int newPage = p;
         if (!animate || getWidth() == 0 || Math.abs(offset - target) < 1) {
             offset = target;
             apply();
             layers(false);
-            if (changedPage && listener != null) listener.onPageChanged(newPage);
         } else {
-            // 0.4.2 (point 7c): smooth animation: "fast then slow" curve, duration proportional to the distance to cover,
-            // pages drawn as images (hardware layers) during the movement; the App page reload
-            // happens at the end of the animation, not during it (it was the cause of the stutter)
+            // The drawer can finish loading while the hardware layers are moving.
             float frac = Math.min(1f, Math.abs(offset - target) / Math.max(1f, getWidth()));
             anim = ValueAnimator.ofFloat(offset, target);
             anim.setDuration(Math.max(160, Math.round(300 * frac)));
@@ -104,7 +97,6 @@ public final class Pager extends ViewGroup {
                 public void onAnimationEnd(android.animation.Animator a) {
                     if (cancelled) return;
                     layers(false);
-                    if (changedPage && listener != null) listener.onPageChanged(newPage);
                 }
             });
             layers(true);
@@ -143,6 +135,7 @@ public final class Pager extends ViewGroup {
                 float dx = e.getX() - downX, dy = e.getY() - downY;
                 if (!dragging && Math.abs(dx) > slop && Math.abs(dx) > Math.abs(dy) * 1.5f) {
                     dragging = true;
+                    if (page == 0 && dx < 0 && prepareApps != null) prepareApps.run();
                     layers(true);
                     lastX = e.getX();
                     getParent().requestDisallowInterceptTouchEvent(true);
@@ -169,8 +162,12 @@ public final class Pager extends ViewGroup {
                 apply();
                 return true;
             }
-            case MotionEvent.ACTION_UP:
-            case MotionEvent.ACTION_CANCEL: {
+            case MotionEvent.ACTION_CANCEL:
+                dragging = false;
+                recycle();
+                show(page, false);
+                return true;
+            case MotionEvent.ACTION_UP: {
                 int target = page;
                 if (vt != null) {
                     vt.computeCurrentVelocity(1000);
@@ -201,6 +198,15 @@ public final class Pager extends ViewGroup {
             vt.recycle();
             vt = null;
         }
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        if (anim != null) anim.cancel();
+        dragging = false;
+        recycle();
+        layers(false);
+        super.onDetachedFromWindow();
     }
 
     @Override

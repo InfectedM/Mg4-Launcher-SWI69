@@ -9,6 +9,29 @@ import java.util.Locale;
 final class EnergyState {
     long at;
     boolean connected;
+    Object bmsSession;
+
+    boolean sameSession(EnergyState other) {
+        return connected && bmsSession != null && other != null && other.connected && bmsSession == other.bmsSession;
+    }
+
+    boolean sameTimes(EnergyState other) {
+        return resStH == other.resStH && resStM == other.resStM && resSpH == other.resSpH && resSpM == other.resSpM;
+    }
+
+    boolean sameSchedule(EnergyState other) {
+        return resCtrl == other.resCtrl && sameTimes(other);
+    }
+
+    boolean scheduleOff() {
+        return resCtrl == 0 || resCtrl == 2;
+    }
+
+    boolean validWindow() {
+        return resStH >= 0 && resStH < 24 && resStM >= 0 && resStM < 60
+                && resSpH >= 0 && resSpH < 24 && resSpM >= 0 && resSpM < 60
+                && (resStH != resSpH || resStM != resSpM);
+    }
 
     // ---- battery and charging
     float soc = Float.NaN;            // displayed %
@@ -18,6 +41,7 @@ final class EnergyState {
     int limitCode = -1;               // CHRG_TRGT_SOC 1..7 = 40..100 %
     int currentCode = -1;             // ALTNG_CHRG_CRNT 1..4 = 6, 8, 16 A, max
     int ctrl = -1;                    // CHRG_CTRL 1 charging, 2 stopped, 3 preparing
+    int plug = -1;                    // socket sensor: 0 connected, 1 disconnected
     int lock = -1;                    // ELEC_CLCK_CTRL 1 locked, 2 unlocked
     int door = -1;                    // charging flap 0 closed, 1 open
     int remainMin = -1;               // minutes to the end of charging (-1 = not valid)
@@ -80,12 +104,12 @@ final class EnergyState {
 
     /** Charging cable plugged in (BMS state: 1–5, 7–10, 12; 16 wireless). */
     boolean plugged() {
-        return status >= 1 && status <= 5 || status >= 7 && status <= 10 || status == 12 || status == 16;
+        return Transfer.plugged(status);
     }
 
     /** Charging in progress (as the original Energy app: 1, 3, 10, 12, 16). */
     boolean charging() {
-        return status == 1 || status == 3 || status == 10 || status == 12 || status == 16;
+        return Transfer.charging(status);
     }
 
     boolean dcCharging() {
@@ -98,7 +122,7 @@ final class EnergyState {
 
     /** V2L discharge connected or running (11, 13, 14, 15). */
     boolean discharging() {
-        return status == 11 || status == 13 || status == 14 || status == 15;
+        return Transfer.v2l(status);
     }
 
     /** Power in kW (positive), NaN if it cannot be computed. */
@@ -107,11 +131,13 @@ final class EnergyState {
         return Math.abs(packV * packA) / 1000f;
     }
 
-    /** Car stopped: speed read below 1 km/h and, if the gear is readable, in P. */
+    Transfer action() {
+        return connected ? Transfer.action(status, ctrl, v2x, plug, soc, v2xPercent(v2xLimitCode)) : Transfer.UNKNOWN;
+    }
+
+    /** Require confirmed Park. A measured speed can veto it. */
     boolean stoppedInPark() {
-        boolean slow = !Float.isNaN(speedKmh) && speedKmh < 1f;
-        if (gearKnown) return parked && (Float.isNaN(speedKmh) || slow);
-        return slow;
+        return gearKnown && parked && (Float.isNaN(speedKmh) || speedKmh >= 0 && speedKmh < 1f);
     }
 
     /** Car moving (above 3 km/h). */

@@ -103,6 +103,8 @@ final class OrderList {
                 case MotionEvent.ACTION_CANCEL: {
                     for (int i = 0; i < box.getChildCount(); i++) box.getChildAt(i).setTranslationY(0);
                     row.setElevation(0);
+                    v.getParent().requestDisallowInterceptTouchEvent(false);
+                    if (e.getActionMasked() == MotionEvent.ACTION_CANCEL) return true;
                     int to = target[0], from = start[0];
                     if (to != from) box.post(() -> {
                         box.removeView(row);

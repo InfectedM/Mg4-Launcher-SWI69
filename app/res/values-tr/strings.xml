@@ -72,6 +72,11 @@
     <string name="set_tpms_sub" formatted="false">Çizili aracın tekerleklerinin altında</string>
     <string name="set_tpms_title" formatted="false">Lastik basıncı (TPMS)</string>
     <string name="set_updates" formatted="false">GÜNCELLEMELER</string>
+    <string name="upd_beta" formatted="false">Beta sürümlerini indir</string>
+    <string name="upd_beta_sub" formatted="false">Deneme sürümleri hata içerebilir. Wi-Fi üzerinden otomatik olarak indirilir. Ne zaman kurulacağına siz karar verirsiniz.</string>
+    <string name="upd_beta_ready">Beta %s indirildi. Kuruluma hazır.</string>
+    <string name="news_v059_beta" formatted="false">Sistem → Güncellemeler bölümünden beta sürümlerini Wi-Fi üzerinden indirmeyi açabilirsiniz.</string>
+    <string name="news_v059_ac" formatted="false">Sıcaklığı değiştirirken A/C kapalı kalabilir. Başlangıçtaki A/C ayarı kaldırıldı.</string>
     <string name="theme_auto" formatted="false">Otomatik</string>
     <string name="theme_day" formatted="false">Gündüz</string>
     <string name="theme_night" formatted="false">Gece</string>
@@ -186,6 +191,7 @@
     <string name="upd_download_failed">İndirme başarısız: %s</string>
     <string name="upd_invalid_apk">İndirilen dosya geçerli bir APK değil (%d bayt)</string>
     <string name="upd_wrong_package" formatted="false">İndirilen dosya bir başlatıcı güncellemesi değil</string>
+    <string name="upd_park_required" formatted="false">Kurulum ertelendi. Güncellemeden önce aracı P konumuna alın.</string>
     <string name="upd_installing">%s yükleniyor… başlatıcı kendiliğinden yeniden başlayacak</string>
     <string name="upd_install_failed">Yükleme başarısız: %s</string>
     <string name="upd_new_version" formatted="false">yeni sürüm</string>
@@ -341,6 +347,7 @@
     <string name="tile_pedal" formatted="false">Fren pedalı</string>
     <string name="recirc_in" formatted="false">İç</string>
     <string name="recirc_out" formatted="false">Dış</string>
+    <string name="drive_speed_unknown" formatted="false">Hız bilgisi yok. Aracın durduğu doğrulanamadı.</string>
     <string name="drive_stopped" formatted="false">Yalnızca araç dururken değiştirilebilir</string>
     <string name="set_inside_none" formatted="false">Mevcut değil: araç bunu ekrana göndermiyor. Önceden okunan «ortam» değeri aslında dış sıcaklıktı</string>
     <string name="newsg_1" formatted="false">Çubukta yeni Sürüş düğmesi: LKA, One Pedal, asistan (Kapalı/ACC/TJA) ve fren pedalı (Comfort/Medium/Sport) tek panelde</string>
@@ -773,6 +780,9 @@
     <string name="news_v0411_2" formatted="false">Ayarlar yeni dahili adlara otomatik olarak aktarılır: hiçbir şey kaybolmaz</string>
     <string name="news_v053_1" formatted="false">Radyo: RDS adı olmayan FM istasyonlarına ad verilebilir (görsele dokun veya listede uzun bas), böylece logoları görünür</string>
     <string name="news_v053_2" formatted="false">PT logoları: Rádio Maria ve kısa RDS adları (RENASCEN, COMERCIA, OBSERVAD…)</string>
+    <string name="news_v059_1" formatted="false">Uygulama menüsü simgeleri yeniden kullanarak daha hızlı açılır.</string>
+    <string name="news_v059_2" formatted="false">Bağlantı kesilirse klima ve profiller bekleyen komutları iptal eder.</string>
+    <string name="news_v059_3" formatted="false">Radyo aynı adlı favorileri ayırt eder. Güncellemeden önce APK doğrulanır.</string>
     <string name="news_v058_1" formatted="false">Dosya yöneticisi ve Task Manager uygulama menüsünde tekrar görünüyor.</string>
     <string name="news_v057_1" formatted="false">Manzara güneşe ve hava durumuna göre değişir. Aracın altındaki turkuaz akış enerji geri kazanımını gösterir.</string>
     <string name="news_v057_2" formatted="false">Android Auto tam ekran açılır. Varsa bir sonraki manevra aracın üzerinde görünür.</string>
@@ -865,6 +875,8 @@
     <string name="cl_s_defrost_tiles" formatted="false">Ön cam ve Arka cam düğmeleri</string>
     <string name="cl_s_defrost_tiles_sub" formatted="false">Alt sırada (araçta zaten fiziksel düğmeler var)</string>
     <string name="cl_s_auto_section" formatted="false">Otomatik klima</string>
+    <string name="cl_s_keep_ac_off" formatted="false">A/C kapalı kalsın</string>
+    <string name="cl_s_keep_ac_off_sub" formatted="false">A/C kapalıysa sıcaklık ayarından sonra tekrar kapanır. AUTO ve ön cam buğu giderme sırasında devre dışıdır.</string>
     <string name="cl_s_auto_level" formatted="false">AUTO yoğunluğu</string>
     <string name="cl_s_auto_level_sub" formatted="false">Otomatikte ne kadar hava; AUTO açıkken AUTO\'ya dokunarak da değişir</string>
     <string name="cl_s_econ_link" formatted="false">ECO sürüş modunu takip et</string>
@@ -950,6 +962,7 @@ Araç hareket ederse veya bu ekrandan çıkarsan kendiliğinden durur. Test sır
     <string name="cl_s_never" formatted="false">Asla</string>
     <string name="cl_p_settings_later" formatted="false">Ayarlar MG4 Klima tam ekrandayken açılır</string>
     <string name="cl_b_ok" formatted="false">Tamam</string>
+    <string name="rd_dab_unknown" formatted="false">DAB istasyonu belirlenemedi. Listeyi yenileyip istasyonu seçin.</string>
     <string name="rd_gen_0" formatted="false">Haber</string>
     <string name="rd_gen_1" formatted="false">Spor</string>
     <string name="rd_gen_2" formatted="false">Söyleşi ve kültür</string>
@@ -1078,7 +1091,7 @@ Araç hareket ederse veya bu ekrandan çıkarsan kendiliğinden durur. Test sır
     <string name="nrg_r_stop" formatted="false">Şarjı durdur</string>
     <string name="nrg_dur_hm">%1$d sa %2$d dk</string>
     <string name="nrg_dur_m">%1$d dk</string>
-    <string name="nrg_p_need_on" formatted="false">Önce programlı şarjı aç: saatler yalnızca açıkken geçerli</string>
+    <string name="nrg_p_next_step" formatted="false">İleri</string>
     <string name="nrg_p_title" formatted="false">Planlı şarj</string>
     <string name="nrg_p_sub" formatted="false">Her gün bu saat aralığında şarj eder</string>
     <string name="nrg_p_start" formatted="false">Başlangıç</string>
@@ -1152,7 +1165,10 @@ Araç hareket ederse veya bu ekrandan çıkarsan kendiliğinden durur. Test sır
     <string name="nrg_c_err_not_plugged" formatted="false">Şarj kablosunu tak</string>
     <string name="nrg_c_err_charging" formatted="false">Şarj sürüyor</string>
     <string name="nrg_c_err_no_v2l_plug" formatted="false">V2L adaptörünü tak</string>
-    <string name="nrg_c_err_v2l_soc" formatted="false">Batarya zaten eşiğin altında</string>
+    <string name="nrg_c_err_v2l_soc" formatted="false">Şarj V2L sınırının üzerinde olmalıdır</string>
+    <string name="nrg_c_err_changed" formatted="false">Durum değişti veya bilinmiyor. Kontrol edip tekrar deneyin.</string>
+    <string name="nrg_c_window_unconfirmed" formatted="false">Plan doğrulanmadı. Başlangıcı, bitişi ve modu kontrol edin.</string>
+    <string name="nrg_c_stop_unconfirmed" formatted="false">Durdurma onaylanmadı</string>
     <string name="nrg_dg_title" formatted="false">Otomatik kontrol</string>
     <string name="nrg_dg_sub_testing" formatted="false">Komut testi sürüyor: aracı hareket ettirme</string>
     <string name="nrg_dg_running" formatted="false">Otomatik kontrol sürüyor…</string>

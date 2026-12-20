@@ -12,12 +12,12 @@ import android.widget.TextView;
 public final class Confirm {
     private Confirm() {}
 
-    public static void show(FrameLayout root, Theme t, String title, String msg, String cancel, String ok, Runnable onOk) {
-        show(root, t, title, msg, cancel, ok, onOk, null);
+    public static View show(FrameLayout root, Theme t, String title, String msg, String cancel, String ok, Runnable onOk) {
+        return show(root, t, title, msg, cancel, ok, onOk, null);
     }
 
     /** 0.4.2: like show, with an action on the secondary button too (e.g. OK of a remote notice). */
-    public static void show(FrameLayout root, Theme t, String title, String msg, String cancel, String ok, Runnable onOk, Runnable onCancel) {
+    public static View show(FrameLayout root, Theme t, String title, String msg, String cancel, String ok, Runnable onOk, Runnable onCancel) {
         Context c = root.getContext();
         FrameLayout dim = new Scrim(c);
         dim.setBackgroundColor(t.day ? 0x66000000 : 0xB3000000);
@@ -43,6 +43,7 @@ public final class Confirm {
         card.addView(btns, Ui.margins(new LinearLayout.LayoutParams(-1, -2), 0, Ui.dp(c, 28), 0, 0));
         dim.addView(card, new FrameLayout.LayoutParams(Ui.dp(c, 980), -2, Gravity.CENTER));
         open(root, dim);
+        return dim;
     }
 
     public interface OnText {
@@ -115,7 +116,7 @@ public final class Confirm {
      * Choice among a few values (e.g. charge limit, current): title, explanation, one button per value
      * (the current one highlighted) and "Cancel". Tapping a value closes and applies it.
      */
-    public static void pick(FrameLayout root, Theme t, String title, String msg, String[] options, int selected, String cancel, OnPick onPick) {
+    public static View pick(FrameLayout root, Theme t, String title, String msg, String[] options, int selected, String cancel, OnPick onPick) {
         Context c = root.getContext();
         FrameLayout dim = new Scrim(c);
         dim.setBackgroundColor(t.day ? 0x66000000 : 0xB3000000);
@@ -152,6 +153,7 @@ public final class Confirm {
         card.addView(btns, Ui.margins(new LinearLayout.LayoutParams(-1, -2), 0, Ui.dp(c, 24), 0, 0));
         dim.addView(card, new FrameLayout.LayoutParams(Ui.dp(c, 1080), -2, Gravity.CENTER));
         open(root, dim);
+        return dim;
     }
 
     /** 0.4.2: choice from a long list (e.g. the app for the top-right button): scrolling rows. */
@@ -196,7 +198,7 @@ public final class Confirm {
     }
 
     /** 0.4.2 (point 7d): picking a time with − / + buttons for hours (1 h) and minutes (5 min). */
-    public static void time(FrameLayout root, Theme t, String title, int hour, int minute, String cancel, String ok, OnTime onSet) {
+    public static View time(FrameLayout root, Theme t, String title, int hour, int minute, String cancel, String ok, OnTime onSet) {
         Context c = root.getContext();
         final int[] v = {Math.max(0, Math.min(23, hour)), Math.max(0, Math.min(59, minute)) / 5 * 5};
         FrameLayout dim = new Scrim(c);
@@ -252,6 +254,7 @@ public final class Confirm {
         card.addView(btns, Ui.margins(new LinearLayout.LayoutParams(-1, -2), 0, Ui.dp(c, 20), 0, 0));
         dim.addView(card, new FrameLayout.LayoutParams(Ui.dp(c, 640), -2, Gravity.CENTER));
         open(root, dim);
+        return dim;
     }
 
     public interface OnMulti {

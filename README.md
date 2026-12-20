@@ -2,16 +2,16 @@
 
 O **MG4 Launcher** reúne os comandos de condução, a climatização, o rádio e a gestão de energia no ecrã inicial do MG4 com **SWI69 Color Radio**. O cockpit adapta-se à condução, ao estacionamento e ao carregamento.
 
-[![Transferir APK 0.5.8](https://img.shields.io/badge/Transferir_APK-0.5.8-00674F?style=for-the-badge&logo=android&logoColor=white)](https://github.com/InfectedM/Mg4-Launcher-SWI69/releases/download/v0.5.8/MG4Launcher-SWI69-0.5.8.apk)
-[Notas da versão](https://github.com/InfectedM/Mg4-Launcher-SWI69/releases/tag/v0.5.8) · [Histórico completo](CHANGELOG.md)
+[![Transferir APK 0.5.9 Beta 1](https://img.shields.io/badge/Transferir_APK-0.5.9_Beta_1-00674F?style=for-the-badge&logo=android&logoColor=white)](releases/MG4Launcher-SWI69-0.5.9-beta.1.apk?raw=true)
+[Notas da versão](CHANGELOG.md#059-beta1-fork-infectedm) · [Histórico completo](CHANGELOG.md)
 
 ![Cockpit diurno com autonomia, pressão dos pneus, rádio FM e atalhos de condução](screenshots/0.5.8/conducao.png)
 
-**Na versão 0.5.8**, o gestor de ficheiros e o Task Manager voltam a aparecer em [Outras aplicações](#barra-inferior-e-aplicações). Se estás na 0.5.7, podes [atualizar pelo launcher](#atualizações) sem abrir o gestor de ficheiros.
+**A 0.5.9 Beta 1** permite [receber versões de teste](#atualizações) e manter o A/C desligado ao ajustar a temperatura. O cockpit retira os valores que deixam de chegar do carro e fecha as confirmações que perderam validade. A barra de climatização usa os limites do ecrã completo. Uma nova escolha de áudio cancela as tentativas anteriores e as favoritas do rádio distinguem estações com o mesmo nome.
 
 [Compatibilidade](#compatibilidade) · [Instalação](#instalação) · [Cockpit](#cockpit) · [Android Auto e CarPlay](#android-auto-e-carplay) · [Climatização e energia](#climatização-e-energia) · [Rádio e multimédia](#rádio-e-multimédia) · [Definições](#definições) · [Recuperação](#recuperação) · [Diagnóstico](#diagnóstico) · [Compilação](#compilação)
 
-*Capturas da 0.5.8 em português, num emulador a 1920 × 720. Os dados do veículo, as aplicações, a meteorologia e as sessões multimédia são exemplos simulados. A leitura da regeneração ainda precisa de validação no carro.*
+*Capturas da 0.5.8 e do menu de atualizações da 0.5.9 Beta 1 em português, num emulador a 1920 × 720. Os dados do veículo, as aplicações, a meteorologia e as sessões multimédia são exemplos simulados. A leitura da regeneração ainda precisa de validação no carro.*
 
 > [!WARNING]
 > Para remover o launcher, usa **Definições → Sistema → Desinstalar MG4 Launcher**. Esta opção repõe o início MG antes de remover a aplicação. A desinstalação pelo menu Apps do Android pode deixar o carro sem ecrã inicial. Se o ecrã ficar em «Smartphone starting», consulta a [recuperação](#recuperação).
@@ -40,7 +40,7 @@ Se a resposta vier vazia ou indicar outro prefixo, confirma o firmware antes de 
 
 ## Instalação
 
-Faz a instalação com o carro estacionado. **Se já usas este fork**, começa por [procurar atualizações](#atualizações). Para uma primeira instalação, transfere o ficheiro `MG4Launcher-SWI69-0.5.8.apk` da [release 0.5.8](https://github.com/InfectedM/Mg4-Launcher-SWI69/releases/tag/v0.5.8).
+Faz a instalação com o carro estacionado. Podes instalar o [APK 0.5.9 Beta 1](releases/MG4Launcher-SWI69-0.5.9-beta.1.apk?raw=true) por cima da 0.5.8 deste fork. A 0.5.8 ainda não tem a opção de [receber versões beta](#atualizações). Para experimentar esta primeira beta, instala o APK manualmente.
 
 ### Por pen USB
 
@@ -57,7 +57,7 @@ Na pasta onde guardaste o APK, verifica se o carro aparece como dispositivo auto
 
 ```bash
 adb devices
-adb install -r -f MG4Launcher-SWI69-0.5.8.apk
+adb install -r -f MG4Launcher-SWI69-0.5.9-beta.1.apk
 adb shell cmd package set-home-activity com.mg4.launcher/.MainActivity
 adb shell am start -n com.mg4.launcher/.MainActivity
 ```
@@ -66,14 +66,22 @@ Se o botão **Início** continuar a abrir o ecrã MG, verifica **Definições �
 
 ### Atualizações
 
-No carro, abre **Definições → Sistema → Atualizações → Verificar**. É necessária uma ligação à internet. O launcher também verifica periodicamente se há versões novas e apresenta as opções **Atualizar** e **Mais tarde**.
+Abre **Definições → Sistema → Atualizações**. O launcher procura apenas versões estáveis por predefinição, mesmo após instalares uma beta manualmente.
 
-O atualizador consulta [`releases/latest.json`](releases/latest.json) na `main` deste fork. Uma versão marcada como mínima obrigatória pode instalar-se automaticamente com o carro parado. O modo oficina suspende as atualizações.
+- Ativa **Descarregar versões beta** para procurar de imediato a versão mais recente, incluindo versões de teste. As betas podem ter falhas.
+- Quando há uma beta mais recente, o launcher descarrega o APK por Wi-Fi e verifica a assinatura. A instalação precisa da tua confirmação. Com o carro parado em P, toca em **Instalar**.
+- Para voltar a receber apenas versões estáveis, desativa a opção. O launcher remove a beta em espera e mantém a versão instalada até sair uma versão estável mais recente.
 
-Para conferir o ficheiro da 0.5.8 num computador, executa `sha256sum MG4Launcher-SWI69-0.5.8.apk`. O [APK no repositório](releases/MG4Launcher-SWI69-0.5.8.apk) e o da release têm o mesmo SHA-256.
+![Descarregar versões beta nas definições do sistema, desligado por predefinição](screenshots/0.5.9-beta.1/atualizacoes.png)
+
+Para procurar atualizações manualmente, liga o carro à internet e toca em **Verificar**. O launcher também verifica periodicamente se há versões novas e apresenta as opções **Atualizar** e **Mais tarde**. Uma versão estável marcada como mínima obrigatória pode instalar-se automaticamente com o carro em P. O modo oficina suspende a instalação.
+
+A verificação manual consulta o [manifesto de versões](releases/latest.json) na `main` e as releases do GitHub. Se uma das fontes falhar, pode usar a outra. Antes de instalar, o launcher verifica o tamanho, o pacote, a versão e o SHA-256 quando disponível. Volta a verificar se o carro está em P e se o modo oficina está desligado antes de entregar o APK ao Android.
+
+Para conferir o ficheiro num computador, executa `sha256sum MG4Launcher-SWI69-0.5.9-beta.1.apk` e compara o resultado com o valor abaixo.
 
 ```text
-a8663e099f0f491c522bd010f8feb9954926bfaf1d0d64f0f7c344f48ccc304d
+289c1c83085f86302856e62b97ca93c89c9af7830f0d6793a086430c7f3c173a
 ```
 
 ## Cockpit
@@ -146,6 +154,8 @@ Durante chamadas e em marcha-atrás, a projeção no painel fica suspensa. Se o 
 
 > [!NOTE]
 > **Indicações de navegação no cockpit** · Nos testes no MG4, a próxima manobra não apareceu no launcher com o Google Maps nem com o Waze via Android Auto. Para consultar a rota, abre o Android Auto em ecrã inteiro. A causa continua por confirmar.
+>
+> A partir da 0.5.9 Beta 1, **Guardar registo** inclui `carplay.tbt.remote`, `carplay.tbt.allgo` e `home.guidance`. Estes campos indicam a origem, o número de eventos, os tipos de dados recebidos e a razão para ocultar a faixa. O diagnóstico de navegação omite o texto das ruas e dos destinos. Para investigar uma rota, guarda o registo com o carro estacionado, antes de desligar o telefone.
 
 A faixa acima do carro depende dos dados de navegação que o serviço de projeção do veículo disponibiliza. Quando recebe esses dados, o launcher pode mostrar a distância à próxima manobra, a rua e a hora prevista de chegada em condução ou em P. A faixa fica oculta durante o carregamento e em marcha-atrás.
 
@@ -157,9 +167,15 @@ A faixa acima do carro depende dos dados de navegação que o serviço de proje�
 
 **Climatização.** O A/C e a recirculação ficam dentro deste ecrã, junto de AUTO, ECO, distribuição do ar e desembaciamento. Na roda dentada podes escolher o tablier, as animações do ar, as legendas e o fecho automático. Também podes configurar o joystick do volante e o botão flutuante sobre a projeção.
 
+**Manter o A/C desligado.** Ativa esta opção em **Climatização → Definições → Climatização automática**. Se o A/C estava desligado e o carro o ligar ao ajustar a temperatura, o launcher volta a desligá-lo cerca de 700 ms após o último ajuste. Funciona na barra inferior, no ecrã de climatização, com o joystick, no painel flutuante e ao aplicar a temperatura de arranque. A opção vem desativada, só atua em modo manual e respeita o botão do A/C e o desembaciamento dianteiro. Os ajustes feitos na aplicação original da MG ficam de fora.
+
 A substituição da app original depende do serviço de acessibilidade `ClimateGuard`. Se a versão da app MG for desconhecida, abre **Climatização → Definições → Ferramentas** e segue a verificação antes de ativar a substituição.
 
 **Energia.** Toca no carro para consultar a carga, programar horários, ajustar o limite e a corrente AC ou ver consumos e estatísticas. A descarga para equipamentos externos (V2L) depende do veículo. Em **Barra e botões → Botões de carregamento** podes acrescentar comandos rápidos, incluindo iniciar ou parar e desbloquear a tomada.
+
+Em **Energia → Programa**, podes editar o início e o fim mesmo com a programação desligada. Confirma o intervalo completo em **Ativar**. Se o horário mudar ou a ligação à bateria for interrompida, volta a verificar os valores antes de repetir o pedido.
+
+O teste de comandos de Energia exige que o carro esteja ligado, parado em P e com o cabo desligado. Se o teste for interrompido e aparecer um aviso de reposição, verifica no ecrã os valores que ficaram definidos, incluindo o horário.
 
 A animação de carga usa um pacote da cor escolhida em **Definições → Carro**. A informação de carga continua disponível sem a animação.
 
@@ -200,6 +216,7 @@ Mantém o dedo na imagem do carro ou toca na roda dentada da gaveta de aplicaç�
 As opções de **Vidros** e **Ao ligar** podem enviar comandos ao carro sem um novo toque. Ambas vêm desligadas.
 
 - **Aplicar ao ligar** executa as escolhas uma vez quando o carro entra em READY após pelo menos dez minutos fora desse estado. Uma paragem curta não conta como novo arranque. Com o carro parado, usa **Aplicar agora** e consulta **Última aplicação** para confirmar o resultado.
+- **Climatização ao ligar** mantém as opções de temperatura, ventilação, direção do ar, ECO e recirculação. A atualização elimina a antiga escolha de A/C do perfil e preserva a preferência **Manter o A/C desligado** do Clima.
 - **Perfis de condução** permitem associar um perfil a um telemóvel. A aplicação automática exige P e dá prioridade ao perfil do telefone sobre o de arranque. Uma seleção manual tem prioridade sobre ambos.
 - **ACC/TJA** segue o ciclo Desligado → ACC → TJA → Desligado. O botão e os perfis manuais permitem mudar o modo em andamento. Em marcha-atrás ou sem leitura válida da marcha, o launcher bloqueia o comando. A confirmação demora cerca de um segundo. Num perfil manual, volta a aplicar as restantes opções com o carro parado.
 - **ACC/TJA no arranque** aguarda uma leitura em READY, em P e abaixo de 1 km/h. Sair de READY, alterar o perfil ou escolher o modo à mão cancela a alteração pendente. Um perfil ativado por Bluetooth mantém o ACC/TJA e o LKA.
@@ -273,7 +290,9 @@ python3 tools/i18n.py
 ./build.sh
 ```
 
-A versão vem de [`version.properties`](version.properties). Para a 0.5.8, o resultado é `build/MG4Launcher-0.5.8.apk`, assinado com os esquemas v1 e v2.
+Para compilar e executar os testes locais sem uma chave de assinatura, usa `./build.sh --check`. A verificação produz um APK sem assinatura em `build/check/unsigned.apk` e corre também nos pedidos de integração.
+
+A versão vem de [`version.properties`](version.properties). Para a 0.5.9 Beta 1, o resultado é `build/MG4Launcher-0.5.9-beta.1.apk`, assinado com os esquemas v1 e v2.
 
 Edita os textos em [`tools/i18n.py`](tools/i18n.py) e [`tools/i18n_pl.py`](tools/i18n_pl.py). O gerador atualiza os recursos de português, inglês, italiano, espanhol, alemão, francês, turco e polaco. Evita editar diretamente os ficheiros `strings.xml` gerados.
 
@@ -298,13 +317,15 @@ Este fork independente parte do [MG4 Launcher SWI69](https://github.com/ernestom
 |---|---|
 | Climatização, rádio e energia | [MG4 Clima](https://github.com/ernestomicco2026-cell/HVAC-Clima-MG4), [MG4 Radio](https://github.com/ernestomicco2026-cell/MG4-Radio) e [MG4 Energia](https://github.com/ernestomicco2026-cell/MG4-Energy) de Ernesto Micco |
 | Fecho automático dos vidros | [WinClose](https://github.com/Skittle6938/winclose) de Skittle6938 |
-| Comandos de condução, aquecimento da bateria, arranque e controlo dos vidros | [MG4Control](https://github.com/SliDeeN/MG4Control) de SliDeeN |
+| Comandos de condução, aquecimento da bateria, arranque, controlo dos vidros e [preservação do A/C desligado](https://github.com/SliDeeN/MG4Control/issues/208) | [MG4Control](https://github.com/SliDeeN/MG4Control) de SliDeeN |
 
 Os comandos dos vidros e do aquecimento da bateria foram reescritos em Java para este fork. O mérito da descoberta do funcionamento destes sistemas pertence aos autores dos projetos de referência. Podes [apoiar o autor do launcher original](https://paypal.me/ErnestoMicco?locale.x=it_IT&country.x=IT).
 
 A imagem do carro deriva de uma fotografia oficial MG. As marcas e imagens pertencem aos respetivos proprietários. Este projeto é independente, sem afiliação ou aprovação da MG Motor ou da SAIC Motor.
 
 ## Versões
+
+[0.5.9 Beta 1](CHANGELOG.md#059-beta1-fork-infectedm) · Canal beta opcional, controlo do A/C ao ajustar a temperatura e correções nos perfis, na carga e na multimédia.
 
 [0.5.8](https://github.com/InfectedM/Mg4-Launcher-SWI69/releases/tag/v0.5.8) · O gestor de ficheiros e o Task Manager voltam a aparecer na gaveta de aplicações.
 

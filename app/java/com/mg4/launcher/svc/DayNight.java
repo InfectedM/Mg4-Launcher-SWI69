@@ -58,7 +58,7 @@ public final class DayNight {
     private final Handler h = new Handler(Looper.getMainLooper());
     /** Readings (CarService, position) are done on this thread, never on the main thread. */
     private final Handler work;
-    private Listener listener;
+    private volatile Listener listener;
     private Boolean applied;            // automatic theme applied (true = day)
     private Boolean pending;
     private long pendingSince;
@@ -76,6 +76,7 @@ public final class DayNight {
         android.os.HandlerThread t = new android.os.HandlerThread("mg4-theme");
         t.start();
         work = new Handler(t.getLooper());
+        tick = new PollLoop(work, () -> evaluate(false), TICK_MS);
         // uiMode change also with the launcher in the background (the activity only hears it in front)
         try {
             ctx.registerComponentCallbacks(new android.content.ComponentCallbacks() {
@@ -112,9 +113,10 @@ public final class DayNight {
     }
 
     public void start(Listener l) {
+        boolean active = listener != null;
         listener = l;
-        work.removeCallbacks(tick);
-        work.post(tick);
+        if (active) return; // the existing sensor and poll loop now report to the new home
+        tick.restart(0);
         work.post(this::startLightSensor);
         // another app (or the SAIC system) may put its theme back a few seconds after ours
         work.postDelayed(() -> checkDrift("check 30 s after start"), 30_000);
@@ -123,18 +125,13 @@ public final class DayNight {
     }
 
     public void stop() {
+        tick.stop();
         work.removeCallbacksAndMessages(null);
         stopLightSensor();
         listener = null;
     }
 
-    private final Runnable tick = new Runnable() {
-        @Override
-        public void run() {
-            evaluate(false);
-            work.postDelayed(this, TICK_MS);
-        }
-    };
+    private final PollLoop tick;
 
     /** The system changed uiMode: re-evaluate right away and again after the confirmation time. */
     public void onConfigurationChanged() {
@@ -169,8 +166,14 @@ public final class DayNight {
             return;
         }
         applyNow(target, "immediate: " + why);
-        Listener l = listener;
-        if (l != null) h.post(() -> l.onThemeChange(target));
+        notifyThemeChange(target);
+    }
+
+    private void notifyThemeChange(boolean target) {
+        Listener current = listener;
+        if (current != null) h.post(() -> {
+            if (listener == current) current.onThemeChange(target);
+        });
     }
 
     /** Automatic theme to apply now (on the first call it is computed right away, without waiting). */
@@ -199,17 +202,14 @@ public final class DayNight {
         } else if (tunnel) {
             pending = null;
             applyNow(target, "tunnel (light sensor, 10 s)");
-            Listener l = listener;
-            if (l != null) h.post(() -> l.onThemeChange(target));
+            notifyThemeChange(target);
         } else if (pending == null || pending != target) {
             pending = target;
             pendingSince = now;
         } else if (now - pendingSince >= CONFIRM_MS && now - appliedAt >= MIN_GAP_MS) {
             pending = null;
             applyNow(target, "confirmed after 60 s");
-            Listener l = listener;
-            // the home is rebuilt on the main thread
-            if (l != null) h.post(() -> l.onThemeChange(target));
+            notifyThemeChange(target);
         }
         writeDiag();
         if (now - candidatesAt > CANDIDATES_EVERY_MS || candidatesAt == 0) {

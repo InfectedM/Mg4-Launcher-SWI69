@@ -39,6 +39,7 @@ public final class SettingsView extends FrameLayout {
 
         Updater updater();
 
+        void setBetaUpdates(boolean on);
 
         /** The language changed: rebuild the whole interface. */
         void languageChanged();
@@ -81,6 +82,11 @@ public final class SettingsView extends FrameLayout {
     private static Updater.Release lastRelease;
     private static long lastQuietCheck;
     private static String lastStatus;
+    private final Updater.Listener updateListener = (text, r, busy) -> {
+        if (r != null) lastRelease = r;
+        lastStatus = text;
+        refreshUpdateViews(busy);
+    };
 
     private final Theme t;
     private final Prefs prefs;
@@ -95,7 +101,7 @@ public final class SettingsView extends FrameLayout {
 
     // views updated continuously
     private TextView diagText, logSaveSub, updSub;
-    private View logSaveBtn, updCheckBtn, updInstallBtn;
+    private View logSaveBtn, updCheckBtn, updInstallBtn, betaToggle;
 
     public SettingsView(Context c, Theme t, Prefs prefs, Host host) {
         super(c);
@@ -166,15 +172,12 @@ public final class SettingsView extends FrameLayout {
         }
 
         Updater up = host.updater();
-        up.setListener((text, r, busy) -> {
-            if (r != null) lastRelease = r;
-            lastStatus = text;
-            refreshUpdateViews(busy);
-        });
         if (SystemClock.elapsedRealtime() - lastQuietCheck > QUIET_CHECK_MS || lastQuietCheck == 0) {
             lastQuietCheck = SystemClock.elapsedRealtime();
             up.checkSilent(prefs.updateRepo(), prefs.githubToken(), r -> {
-                if (r != null) lastRelease = r;
+                if (!isAttachedToWindow()) return;
+                lastRelease = r;
+                if (!up.isBusy()) lastStatus = null;
                 refreshUpdateViews(up.isBusy());
             });
         }
@@ -286,9 +289,12 @@ public final class SettingsView extends FrameLayout {
             updSub.setVisibility(VISIBLE);
             updSub.setText(lastStatus != null ? lastStatus
                     : lastRelease == null ? L.s(R.string.upd_unknown)
+                    : host.updater().betaReady(lastRelease) ? L.f(R.string.upd_beta_ready, lastRelease.tag)
                     : lastRelease.newer ? L.f(R.string.upd_new, lastRelease.tag)
                     : L.s(R.string.upd_current));
             updCheckBtn.setEnabled(!busy);
+            betaToggle.setEnabled(!busy);
+            betaToggle.setAlpha(busy ? 0.5f : 1f);
             updCheckBtn.setAlpha(busy ? 0.5f : 1f);
             boolean canInstall = !busy && lastRelease != null && lastRelease.newer && lastRelease.apkUrl != null;
             updInstallBtn.setVisibility(canInstall ? VISIBLE : GONE);
@@ -608,7 +614,6 @@ public final class SettingsView extends FrameLayout {
                 new String[]{keep, L.s(R.string.air_face), L.s(R.string.air_face_feet), L.s(R.string.air_feet), L.s(R.string.air_feet_glass),
                         L.s(R.string.air_glass), L.s(R.string.air_face_glass), L.s(R.string.air_all)},
                 new int[]{Prefs.KEEP, 0, 1, 2, 3, 4, 6, 5});
-        startChoices(c, col, "A/C", com.mg4.launcher.svc.StartProfile.AC, new String[]{keep, on, off}, new int[]{Prefs.KEEP, 1, 0});
         startChoices(c, col, "ECO", com.mg4.launcher.svc.StartProfile.ECO, new String[]{keep, on, off}, new int[]{Prefs.KEEP, 1, 0});
         startChoices(c, col, L.s(R.string.tile_recirc), com.mg4.launcher.svc.StartProfile.RECIRC,
                 new String[]{keep, L.s(R.string.recirc_in), L.s(R.string.recirc_out), "Auto"}, new int[]{Prefs.KEEP, 0, 1, 2});
@@ -1348,8 +1353,8 @@ public final class SettingsView extends FrameLayout {
         card.addView(row(c, L.s(R.string.set_charge_pick), L.s(R.string.set_charge_pick_sub2), spacer0(c), false));
         card.addView(OrderList.build(c, t, order, names, on, Prefs.CB_MAX, out -> {
             prefs.setChargeBar(out);
+            shortcutsChanged = true;
             com.mg4.launcher.svc.Diag.put("charge.bar", "chosen: " + (out.isEmpty() ? "none (row hidden)" : android.text.TextUtils.join(", ", out)));
-            host.settingsChanged(false);
         }));
         return card;
     }
@@ -1878,9 +1883,18 @@ public final class SettingsView extends FrameLayout {
         btns.addView(updInstallBtn, Ui.margins(Ui.lp(-2, tp(60)), 0, 0, dp(12), 0));
         updCheckBtn = button(c, L.s(R.string.btn_check), v -> up.check(prefs.updateRepo(), prefs.githubToken()));
         btns.addView(updCheckBtn, Ui.lp(-2, tp(60)));
-        LinearLayout ur = row(c, "MG4 Launcher " + up.currentVersion(), "", btns, true);
+        LinearLayout ur = row(c, "MG4 Launcher " + up.currentVersion(), "", btns, false);
         updSub = (TextView) ((ViewGroup) ur.getChildAt(0)).getChildAt(1);
         card.addView(ur);
+        betaToggle = toggle(c, prefs.betaUpdates(), on -> {
+            host.setBetaUpdates(on);
+            lastRelease = null;
+            lastStatus = null;
+            lastQuietCheck = 0;
+            refreshUpdateViews(up.isBusy());
+            up.check(prefs.updateRepo(), prefs.githubToken());
+        });
+        card.addView(row(c, L.s(R.string.upd_beta), L.s(R.string.upd_beta_sub), betaToggle, true));
         col.addView(card, topFull(14));
 
         col.addView(label(c, L.s(R.string.set_diag_section)), top(30));
@@ -2443,6 +2457,7 @@ public final class SettingsView extends FrameLayout {
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
+        host.updater().setListener(updateListener);
         refreshTick.run();
         com.mg4.launcher.svc.LogoPacks.get(getContext()).addListener(logoListener);
     }
@@ -2462,7 +2477,7 @@ public final class SettingsView extends FrameLayout {
             keptY = curScroll.getScrollY();
             keptAt = SystemClock.uptimeMillis();
         }
-        host.updater().setListener(null);
+        host.updater().removeListener(updateListener);
         com.mg4.launcher.svc.LogoPacks.get(getContext()).removeListener(logoListener);
     }
 }

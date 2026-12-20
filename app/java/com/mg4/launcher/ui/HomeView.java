@@ -12,6 +12,10 @@ import android.widget.TextView;
 
 import com.mg4.launcher.L;
 import com.mg4.launcher.R;
+import com.mg4.launcher.energy.EnergyCar.Cmd;
+import com.mg4.launcher.energy.EnergyCommands;
+import com.mg4.launcher.energy.Transfer;
+import static com.mg4.launcher.ui.CockpitState.transfer;
 import com.mg4.launcher.svc.Diag;
 import com.mg4.launcher.svc.CarFeatures;
 import com.mg4.launcher.svc.MediaClient;
@@ -73,7 +77,8 @@ public final class HomeView extends LinearLayout {
     private View limitBtn, currentBtn, startBtn, unlockBtn, schedBtn;
     private TextView schedVal;
     private TextView limitVal, currentVal, startLabel, startVal, unlockVal;
-    private VehicleClient.State lastVehicle = new VehicleClient.State();
+    private static final VehicleClient.State UNAVAILABLE = new VehicleClient.State();
+    private VehicleClient.State lastVehicle = UNAVAILABLE;
     private Bars.Progress battery;
     private CarView car;
     private ChargeAnimView chargeAnim;
@@ -138,8 +143,11 @@ public final class HomeView extends LinearLayout {
     private LinearLayout srcRow;
     private FrameLayout art;
     /** upstream 0.4.8: name of the app that is playing ("Playing app" source), updated at every media state. */
-    private static String appLabel = "";
-    private String srcSignature = "";
+    private String appLabel = "";
+    private MediaClient.State shownMedia;
+    private boolean shownUsbBoth;
+    private int styledSource = -1, styledFit = -1, styledBand = Integer.MIN_VALUE;
+    private int shownNavContent = -1;
     private int pendingSource, pendingBand;
     private long pendingSourceUntil, pendingBandUntil;
     private TextView mTitle, mSub, mMeta, mPos, mDur, artFreq, artUnit, artBand;
@@ -178,7 +186,7 @@ public final class HomeView extends LinearLayout {
     private ImageView miniArt;
 
     private int acTemp = -1;
-    private int fanLevel = -1, fanMin = 1, fanMax = 11;
+    private int fanLevel = -1;
     private long localTempUntil, localFanUntil;
     private TextView fanTv, outTv, inTv;
     private VehicleClient.State lastInsideState;
@@ -209,6 +217,7 @@ public final class HomeView extends LinearLayout {
         this.vehicle = vehicle;
         this.media = media;
         this.nav = nav;
+        lastNav = nav.last();
         setOrientation(VERTICAL);
         setBackgroundColor(this.t.bg);
         int pad = dp(8);
@@ -449,6 +458,15 @@ public final class HomeView extends LinearLayout {
         sources.setFillViewport(true);
         srcRow.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
         sources.addView(srcRow, new FrameLayout.LayoutParams(-2, -1));
+        sources.addOnLayoutChangeListener((v, l, top, r, b, ol, ot, or, ob) -> {
+            if (r - l > or - ol && srcFit > 0) {
+                srcFit = 0;
+                srcCompact = false;
+                applySrcFit();
+                styleSources(styledSource);
+            }
+            if (r - l != or - ol) fitSources();
+        });
         header.addView(sources, Ui.lpWeight(0, tp(SRC_H), 1));
         header.addView(topRightBox, Ui.margins(Ui.lp(-2, tp(SRC_H)), dp(10), 0, 0, 0));
         if (rhd) header.addView(commands);
@@ -706,13 +724,47 @@ public final class HomeView extends LinearLayout {
         }
     }
 
-    /** Battery heating button: same toggle as the Drive group tile (the launcher never turns it on by itself). */
+    private View vehicleDialog;
+    private VehicleClient.State dialogOrigin;
+    private Cmd dialogCommand;
+
+    private void watchDialog(Cmd cmd, View dialog) {
+        dialogCommand = cmd;
+        dialogOrigin = lastVehicle;
+        vehicleDialog = dialog;
+    }
+
+    private void checkDialog(VehicleClient.State current) {
+        if (vehicleDialog == null) return;
+        if (vehicleDialog.getParent() != null) {
+            if (vehicle.sameConnection(dialogOrigin, dialogCommand != null)
+                    && CockpitState.sameChoice(dialogCommand, dialogOrigin, current)) return;
+            Confirm.dismiss(vehicleDialog);
+        }
+        vehicleDialog = null;
+        dialogOrigin = null;
+    }
+
+    /** Keep the intent shown to the driver. EnergyCommands takes a new reading before writing. */
+    private void chargeCommand(Cmd cmd, int a, int b) {
+        chargeCommand(cmd, a, b, lastVehicle);
+    }
+
+    private void chargeCommand(Cmd cmd, int a, int b, VehicleClient.State origin) {
+        if (!isAttachedToWindow() || origin == null) return;
+        Context app = getContext().getApplicationContext();
+        VehicleClient client = vehicle;
+        if (!client.sameConnection(origin, true) || !CockpitState.sameChoice(cmd, origin, client.last())) {
+            android.widget.Toast.makeText(app, L.s(R.string.nrg_c_err_changed), android.widget.Toast.LENGTH_LONG).show();
+            return;
+        }
+        EnergyCommands.run(app, cmd, a, b, client, origin, (ok, message) ->
+                android.widget.Toast.makeText(app, message, android.widget.Toast.LENGTH_LONG).show());
+    }
+
     private void heatToggle() {
-        VehicleClient.State s = lastVehicle;
-        if (s == null || s.batHeat < 0) return;
-        com.mg4.launcher.svc.Diag.put("charge.batteryHeating", "tap on the charging bar · was " + (s.batHeat == 1 ? "on" : "off"));
-        // same confirmed command as the Driving tile (re-read, hold, "refused" toast)
-        DriveItems.toggleBatteryHeat(getContext(), vehicle, "charging bar");
+        int heat = lastVehicle.bmsHeat;
+        if (heat == 0 || heat == 1) chargeCommand(Cmd.HEAT, heat == 0 ? 2 : 1, 0);
     }
 
     /**
@@ -780,11 +832,12 @@ public final class HomeView extends LinearLayout {
 
     private void styleChargeButtons(VehicleClient.State s) {
         if (chargeRow == null) return;
-        boolean ok = s.connected;
-        // upstream 0.6.0: battery heating button only if the car has it; on = whole button red, white text
-        boolean heatOn = s.batHeat == 1;
-        heatBtn.setVisibility(s.batHeat >= 0 ? VISIBLE : GONE);
-        heatVal.setText(s.batHeat < 0 ? "—" : L.s(heatOn ? R.string.on : R.string.off));
+        boolean ok = s.connected && s.bmsAvailable;
+        if (!ok) s = UNAVAILABLE;
+        boolean heatOn = s.bmsHeat == 0;
+        heatBtn.setVisibility(s.bmsHeat >= 0 ? VISIBLE : GONE);
+        enable(heatBtn, ok && s.bmsHeat >= 0);
+        heatVal.setText(s.bmsHeat < 0 ? "—" : L.s(heatOn ? R.string.on : R.string.off));
         heatBtn.setBackground(Ui.pressable(getContext(), heatOn ? PowerOff.DANGER : t.chip, 14, t));
         ((TextView) ((ViewGroup) heatBtn).getChildAt(0)).setTextColor(heatOn ? 0xFFFFFFFF : t.sub);
         heatVal.setTextColor(heatOn ? 0xFFFFFFFF : t.text);
@@ -792,25 +845,18 @@ public final class HomeView extends LinearLayout {
         enable(limitBtn, ok && s.chargeLimitCode >= 1);
         currentVal.setText(s.currentLimit >= 1 ? VehicleClient.CURRENT_LABELS[s.currentLimit - 1] : "—");
         enable(currentBtn, ok && s.currentLimit >= 1);
-        int mode = VehicleClient.plugMode(s);
-        boolean v2l = mode == 2;
-        int ctrl = v2l ? s.dischargeControl : s.chargeControl;
-        startLabel.setText(L.s(v2l ? R.string.cb_v2l : R.string.cb_charge));
-        boolean running = v2l ? ctrl == VehicleClient.CTRL_START || VehicleClient.isDischarging(s.chargingStatus)
-                : ctrl == VehicleClient.CTRL_START;
-        boolean preparing = ctrl == VehicleClient.CTRL_PREPARING;
-        String val;
-        if (mode == 0) val = L.s(R.string.cb_unplugged);
-        else if (preparing) val = L.s(R.string.cb_preparing);
-        else val = L.s(running ? R.string.cb_stop : R.string.cb_start);
-        startVal.setText(val);
-        // like the original: command possible only with the battery ready and the cable/socket connected
-        boolean can = ok && mode != 0 && !preparing && s.bmsAvailable;
-        enable(startBtn, can);
+        Transfer action = transfer(s);
+        boolean running = action == Transfer.STOP;
+        startLabel.setText(L.s(Transfer.v2l(s.bmsStatus) ? R.string.cb_v2l : R.string.cb_charge));
+        boolean can = action.available();
+        startVal.setText(action == Transfer.UNPLUGGED ? L.s(R.string.cb_unplugged)
+                : action == Transfer.PREPARING ? L.s(R.string.cb_preparing)
+                : action == Transfer.LOW_CHARGE ? L.s(R.string.cb_limit) + " " + s.dischargeLimit + "%"
+                : can ? L.s(running ? R.string.cb_stop : R.string.cb_start) : "—");
+        enable(startBtn, can || action == Transfer.LOW_CHARGE);
         startBtn.setBackground(Ui.pressable(getContext(), can && running ? t.text : t.chip, 14, t));
         startLabel.setTextColor(can && running ? t.panel : t.sub);
         startVal.setTextColor(can && running ? t.panel : t.text);
-        // 0.4.0 (point 6): always visible and clickable; if the state is unknown it explains why
         if (schedBtn != null) {
             schedBtn.setVisibility(s.schedMode >= 1 ? VISIBLE : GONE);
             schedVal.setText(s.schedMode == 2 || s.schedMode < 1 ? L.s(R.string.sched_off)
@@ -818,6 +864,7 @@ public final class HomeView extends LinearLayout {
                     : hm(s.schedStartH, s.schedStartM) + " – " + hm(s.schedEndH, s.schedEndM));
             enable(schedBtn, ok);
         }
+        enable(unlockBtn, ok && s.chargeLock > 0);
         unlockVal.setText(s.chargeLock == 1 ? L.s(R.string.cb_unlock_locked) : s.chargeLock == 2 ? L.s(R.string.cb_unlock_unlocked) : "—");
         chargeGaps();
     }
@@ -835,8 +882,8 @@ public final class HomeView extends LinearLayout {
             Confirm.notice(host.overlay(), t, L.s(R.string.cb_unlock_title), "", new String[]{L.s(R.string.cb_unlock_unlocked)}, L.s(R.string.btn_ok), null);
             return;
         }
-        Confirm.show(host.overlay(), t, L.s(R.string.cb_unlock_title), L.s(R.string.cb_unlock_msg),
-                L.s(R.string.btn_cancel), L.s(R.string.cb_unlock), () -> vehicle.unlockChargingSocket());
+        watchDialog(Cmd.UNLOCK, Confirm.show(host.overlay(), t, L.s(R.string.cb_unlock_title), L.s(R.string.cb_unlock_msg),
+                L.s(R.string.btn_cancel), L.s(R.string.cb_unlock), () -> chargeCommand(Cmd.UNLOCK, 2, 0)));
     }
 
     private static String hm(int h, int m) {
@@ -850,56 +897,48 @@ public final class HomeView extends LinearLayout {
         String[] opts = {L.s(R.string.sched_off), hm(s.schedStartH, s.schedStartM) + " – " + hm(s.schedEndH, s.schedEndM),
                 L.s(R.string.sched_to_limit), L.s(R.string.sched_time)};
         int sel = s.schedMode == 2 ? 0 : s.schedMode == 1 ? 1 : 2;
-        Confirm.pick(host.overlay(), t, L.s(R.string.cb_sched_title), L.s(R.string.cb_sched_msg), opts, sel, L.s(R.string.btn_cancel), i -> {
-            if (i == 3) pickScheduleTimes();
-            else vehicle.setScheduleMode(i == 0 ? 2 : i == 1 ? 1 : 3);
-        });
+        watchDialog(Cmd.SCHEDULE, Confirm.pick(host.overlay(), t, L.s(R.string.cb_sched_title), L.s(R.string.cb_sched_msg), opts, sel, L.s(R.string.btn_cancel), i -> {
+            if (i == 3) pickScheduleTimes(s);
+            else chargeCommand(Cmd.SCHEDULE, i == 0 ? 2 : i == 1 ? 1 : 3, 0, s);
+        }));
     }
 
-    private void pickScheduleTimes() {
-        VehicleClient.State s = lastVehicle;
-        Confirm.time(host.overlay(), t, L.s(R.string.sched_start), s.schedStartH, s.schedStartM, L.s(R.string.btn_cancel), L.s(R.string.btn_ok),
-                (sh, sm) -> Confirm.time(host.overlay(), t, L.s(R.string.sched_end), s.schedEndH, s.schedEndM, L.s(R.string.btn_cancel), L.s(R.string.btn_ok),
-                        (eh, em) -> {
-                            vehicle.setScheduleTimes(sh, sm, eh, em);
-                            if (lastVehicle.schedMode == 2) vehicle.setScheduleMode(1);   // setting a time turns it on
-                        }));
+    private void pickScheduleTimes(VehicleClient.State s) {
+        watchDialog(Cmd.SCHEDULE_WINDOW, Confirm.time(host.overlay(), t, L.s(R.string.sched_start), s.schedStartH, s.schedStartM, L.s(R.string.btn_cancel), L.s(R.string.btn_ok),
+                (sh, sm) -> watchDialog(Cmd.SCHEDULE_WINDOW, Confirm.time(host.overlay(), t, L.s(R.string.sched_end), s.schedEndH, s.schedEndM, L.s(R.string.btn_cancel), L.s(R.string.btn_ok),
+                        (eh, em) -> chargeCommand(Cmd.SCHEDULE_WINDOW, sh * 60 + sm, eh * 60 + em, s)))));
     }
 
     private void pickLimit() {
         VehicleClient.State s = lastVehicle;
-        Confirm.pick(host.overlay(), t, L.s(R.string.cb_limit_title), L.s(R.string.cb_limit_msg), LIMIT_LABELS,
-                s.chargeLimitCode - 1, L.s(R.string.btn_cancel), i -> vehicle.setChargeLimitCode(i + 1));
+        watchDialog(Cmd.LIMIT, Confirm.pick(host.overlay(), t, L.s(R.string.cb_limit_title), L.s(R.string.cb_limit_msg), LIMIT_LABELS,
+                s.chargeLimitCode - 1, L.s(R.string.btn_cancel), i -> chargeCommand(Cmd.LIMIT, i + 1, 0)));
     }
 
     private void pickCurrent() {
         VehicleClient.State s = lastVehicle;
-        Confirm.pick(host.overlay(), t, L.s(R.string.cb_current_title), L.s(R.string.cb_current_msg), VehicleClient.CURRENT_LABELS,
-                s.currentLimit - 1, L.s(R.string.btn_cancel), i -> vehicle.setCurrentLimit(i + 1));
+        watchDialog(Cmd.CURRENT, Confirm.pick(host.overlay(), t, L.s(R.string.cb_current_title), L.s(R.string.cb_current_msg), VehicleClient.CURRENT_LABELS,
+                s.currentLimit - 1, L.s(R.string.btn_cancel), i -> chargeCommand(Cmd.CURRENT, i + 1, 0)));
     }
 
     private void startStop() {
         VehicleClient.State s = lastVehicle;
-        int mode = VehicleClient.plugMode(s);
-        if (mode == 0) return;
-        boolean v2l = mode == 2;
-        int ctrl = v2l ? s.dischargeControl : s.chargeControl;
-        boolean running = v2l ? ctrl == VehicleClient.CTRL_START || VehicleClient.isDischarging(s.chargingStatus)
-                : ctrl == VehicleClient.CTRL_START;
-        if (v2l && !running && s.dischargeLimit > 0 && s.soc >= 0 && s.dischargeLimit > s.soc) {
-            // like the original: the discharge limit is above the current battery level, V2L would not start
-            Confirm.show(host.overlay(), t, L.s(R.string.cb_v2l_title), L.f(R.string.cb_v2l_low, s.dischargeLimit + "%"),
+        Transfer action = transfer(s);
+        if (action == Transfer.LOW_CHARGE) {
+            Confirm.show(host.overlay(), t, L.s(R.string.cb_v2l_title), L.s(R.string.nrg_c_err_v2l_soc),
                     L.s(R.string.btn_cancel), L.s(R.string.cb_open_energy), () -> host.openEnergy("DischargeManagementFragment"));
             return;
         }
+        if (!action.available()) return;
+        boolean v2l = Transfer.v2l(s.bmsStatus), running = action == Transfer.STOP;
         int title = v2l ? (running ? R.string.cb_v2l_stop_title : R.string.cb_v2l_start_title)
                 : (running ? R.string.cb_charge_stop_title : R.string.cb_charge_start_title);
         int msg = v2l ? (running ? R.string.cb_v2l_stop_msg : R.string.cb_v2l_start_msg)
                 : (running ? R.string.cb_charge_stop_msg : R.string.cb_charge_start_msg);
-        Confirm.show(host.overlay(), t, L.s(title), L.s(msg), L.s(R.string.btn_cancel), L.s(running ? R.string.cb_stop : R.string.cb_start), () -> {
-            if (v2l) vehicle.setDischarging(!running);
-            else vehicle.setCharging(!running);
-        });
+        Cmd cmd = v2l ? Cmd.V2L : Cmd.CHARGE;
+        watchDialog(cmd, Confirm.show(host.overlay(), t, L.s(title), L.s(msg), L.s(R.string.btn_cancel),
+                L.s(running ? R.string.cb_stop : R.string.cb_start),
+                () -> chargeCommand(cmd, running ? 2 : 1, 0)));
     }
 
     /** 0.4.2 (point 3): inside temperature back as an option (Settings › Home); "--" if the car does not provide it. */
@@ -921,7 +960,10 @@ public final class HomeView extends LinearLayout {
     public void onVehicle(VehicleClient.State s) {
         IndicatorCam.onGear(s.gear);
         boolean revBefore = reverse();
-        if (s.connected) lastVehicle = s;
+        if (!s.connected) s = UNAVAILABLE;
+        lastVehicle = s;
+        checkDialog(s);
+        updateReadings(s);
         updateContext(s);
         updateComfort(s);
         if (cameraBtn != null) {
@@ -930,6 +972,9 @@ public final class HomeView extends LinearLayout {
             if (cameraBtn.getVisibility() != vis) cameraBtn.setVisibility(vis);
         }
         if (!s.connected) {
+            if (popup != null) popup.close();
+            if (powerRow != null) onPower(Float.NaN, Float.NaN);
+            styleChargeButtons(s);
             rangeTv.setText("—");
             socTv.setText("—");
             rangeUnitTv.setText(prefs.socBig() ? "%" : Units.miles(prefs, s.distUnit) ? "mi" : "km");
@@ -984,10 +1029,45 @@ public final class HomeView extends LinearLayout {
         statusIcon.setImageResource(VehicleClient.isDischarging(s.chargingStatus) ? R.drawable.ic_plug : R.drawable.ic_bolt);
         statusIcon.setColorFilter(t.battery);
         styleChargeButtons(s);
-        if (s.acTemp > 0 && SystemClock.uptimeMillis() > localTempUntil) {
+        // Position lamps light the lenses without projecting a dipped beam.
+        figureBeam = figure && s.highBeam == 1 ? 3 : s.lowBeam == 1 || s.lightSwitch == 1 ? 2 : s.sideLight == 3 ? 1 : 0;
+        car.setFigure(figureBeam, figure ? s.lever : 0);
+        // 0.4.4 (from SWI68 1.0.4): charging animation on the drawn car
+        updateChargeAnim(s);
+        // 0.4.2 (point 7d): charge limit only if the car supports it (or by choice)
+        if (limitBtn != null) {
+            limitBtn.setVisibility(s.chargeLimitShown ? VISIBLE : GONE);
+            chargeGaps();
+        }
+        styleDrive(s);
+        if (popup != null) popup.refresh(s);
+    }
+
+    /** Refresh each instrument even if only one of the vehicle services is available. */
+    private void updateReadings(VehicleClient.State s) {
+        boolean climate = CockpitState.climateKnown(s);
+        long now = SystemClock.uptimeMillis();
+        if (!climate || s.acTemp <= 0) {
+            acTemp = -1;
+            localTempUntil = 0;
+            tempTv.setText("—");
+        } else if (now >= localTempUntil || s.acTemp == acTemp) {
             acTemp = s.acTemp;
+            localTempUntil = 0;
             tempTv.setText(tempLabel(acTemp));
         }
+        if (!climate || s.fanLevel < 0) {
+            fanLevel = -1;
+            localFanUntil = 0;
+            fanTv.setText("—");
+        } else if (now >= localFanUntil || s.fanLevel == fanLevel || s.hvacPower == 0) {
+            fanLevel = s.fanLevel;
+            localFanUntil = 0;
+            fanTv.setText(fanLabel(fanLevel));
+        }
+        // Provisional taps stay dim until a readback confirms or replaces them.
+        tempTv.setAlpha(localTempUntil == 0 ? 1f : .65f);
+        fanTv.setAlpha(localFanUntil == 0 ? 1f : .65f);
         boolean outOk = s.outsideTemp > -60 && s.outsideTemp < 70;
         outIcon.setVisibility(outOk ? VISIBLE : GONE);
         // like the SWI68: number and unit only ("12°C"), without the "esterni" label
@@ -1002,19 +1082,9 @@ public final class HomeView extends LinearLayout {
         if (inShow && !outOk) outIcon.setVisibility(VISIBLE);
         weather.setOutside(outOk ? s.outsideTemp : Float.NaN);
         showTpms(s.tireBar, s.tyreUnitCluster);
-        // Position lamps light the lenses without projecting a dipped beam.
-        figureBeam = figure && s.highBeam == 1 ? 3 : s.lowBeam == 1 || s.lightSwitch == 1 ? 2 : s.sideLight == 3 ? 1 : 0;
-        car.setFigure(figureBeam, figure ? s.lever : 0);
         if (figure) {
             setTyreTemp(tpmsFront, s.tireTemp[0], s.tireTemp[1]);
             setTyreTemp(tpmsRear, s.tireTemp[2], s.tireTemp[3]);
-        }
-        // 0.4.4 (from SWI68 1.0.4): charging animation on the drawn car
-        updateChargeAnim(s);
-        // 0.4.2 (point 7d): charge limit only if the car supports it (or by choice)
-        if (limitBtn != null) {
-            limitBtn.setVisibility(s.chargeLimitShown ? VISIBLE : GONE);
-            chargeGaps();
         }
         // 0.4.2 (point 9): heating buttons only if the car has them (or by choice)
         if (!grouped) {
@@ -1022,12 +1092,6 @@ public final class HomeView extends LinearLayout {
             seatRightBtn.setVisibility(s.seatRight >= 0 ? VISIBLE : GONE);
             wheelBtn.setVisibility(s.wheelHeat >= 0 ? VISIBLE : GONE);
         }
-        if (s.fanLevel >= 0 && SystemClock.uptimeMillis() > localFanUntil) {
-            fanLevel = s.fanLevel;
-            fanTv.setText(fanLabel(fanLevel));
-        }
-        fanMin = s.fanMin;
-        fanMax = s.fanMax;
         if (!grouped) {
             styleHeat(seatLeftBtn, s.seatLeft);
             styleHeat(seatRightBtn, s.seatRight);
@@ -1036,8 +1100,6 @@ public final class HomeView extends LinearLayout {
         frontFogBtn.setVisibility(s.hasFrontFog ? VISIBLE : GONE);
         styleToggle(frontFogBtn, s.frontFog, t.fogFront);
         styleToggle(rearFogBtn, s.rearFog, t.warn);
-        styleDrive(s);
-        if (popup != null) popup.refresh(s);
     }
 
     /** Status text: only while charging or discharging (type · power · remaining time), otherwise empty. */
@@ -1229,7 +1291,7 @@ public final class HomeView extends LinearLayout {
             handle.setContentDescription(L.s(R.string.tab_media));
             handle.setOnClickListener(v -> {
                 showTabsNow();
-                updateTabsAutoHide();
+                updateTabsAutoHide(true);
             });
             handle.setVisibility(GONE);
             FrameLayout.LayoutParams hl = new FrameLayout.LayoutParams(dp(30), dp(40), Gravity.BOTTOM | Gravity.START);
@@ -1437,6 +1499,7 @@ public final class HomeView extends LinearLayout {
         String name = m.deviceType == MediaClient.DEV_AAUTO ? "Android Auto" : "CarPlay";
         int icon;   // -1 = projection app, -2 = panel navigator, otherwise a drawable
         int content = panelContent(m);
+        shownNavContent = content;
         String distance = "", road = "", arrival = "";
         if (remote) {
             distance = m.tbtDistance;
@@ -1457,6 +1520,12 @@ public final class HomeView extends LinearLayout {
         boolean guiding = (remote || local) && (!distance.isEmpty() || !road.isEmpty() || !arrival.isEmpty())
                 && (cockpitMode == ContextMode.DRIVE || cockpitMode == ContextMode.PARK || showingProjection)
                 && cockpitMode != ContextMode.CHARGE && !reverse();
+        String reason = guiding ? (remote ? "visible: phone" : "visible: local")
+                : reverse() ? "hidden: reverse" : cockpitMode == ContextMode.CHARGE ? "hidden: charging"
+                : !remote && !local ? (phone ? "hidden: no active guidance" : "hidden: no session")
+                : distance.isEmpty() && road.isEmpty() && arrival.isEmpty() ? "hidden: no guidance fields"
+                : "hidden: cockpit mode";
+        Diag.putQuiet("home.guidance", reason);
         showGuidance(guiding);
         if (guiding) {
             guideDistance.setText(distance);
@@ -1489,7 +1558,8 @@ public final class HomeView extends LinearLayout {
         if (tabsBox != null && !tabsHidden) tabsBox.setVisibility(show || quickShown > 0 ? VISIBLE : GONE);
         fitFavorites();
         if (!show) {
-            logNavButton("hidden (no phone, not navigating)");
+            logNavButton(showingProjection ? "hidden: projection panel" : auto ? "hidden: Android Auto shortcut in sidebar"
+                    : phone ? "hidden: phone connected" : "hidden: no phone or local navigation");
             return;
         }
         navBtnText.setText(text);
@@ -1563,6 +1633,7 @@ public final class HomeView extends LinearLayout {
     private String navTarget;
     private View tabsHandle;
     private boolean tabsHidden;
+    private final MediaUi.Tabs tabsTimer = new MediaUi.Tabs();
     private static final long TABS_HIDE_MS = 3000;
     private final Runnable hideTabs = this::hideTabsNow;
     /**
@@ -1653,14 +1724,14 @@ public final class HomeView extends LinearLayout {
                     : m.deviceType == MediaClient.DEV_AAUTO ? "Android Auto" : m.deviceType == MediaClient.DEV_CARPLAY ? "CarPlay" : "";
             if (!label.contentEquals(mapLabel.getText())) mapLabel.setText(label);
         }
-        updateTabsAutoHide();
+        updateTabsAutoHide(false);
     }
 
     private void removePanelWindow(NavWindow w) {
         if (w.getParent() != null) ((ViewGroup) w.getParent()).removeView(w);
         if (aaWin == w) aaWin = null;
         if (mapWin == w) mapWin = null;
-        updateTabsAutoHide();
+        updateTabsAutoHide(false);
     }
 
     private void startAaWindow(MediaClient.State m) {
@@ -1755,14 +1826,14 @@ public final class HomeView extends LinearLayout {
         return mapShown() && (aaWin != null || mapWin != null);
     }
 
-    private void updateTabsAutoHide() {
+    private void updateTabsAutoHide(boolean interaction) {
         if (tabsBox == null || tabsHandle == null) return;
+        boolean eligible = appInMap() && (!showingProjection || quickShown > 0);
+        NavWindow window = eligible ? (aaWin != null ? aaWin : mapWin) : null;
+        if (!tabsTimer.changed(window, interaction)) return;
         removeCallbacks(hideTabs);
-        if (appInMap() && (!showingProjection || quickShown > 0)) {
-            if (!tabsHidden) postDelayed(hideTabs, TABS_HIDE_MS);
-        } else if (tabsHidden) {
-            showTabsNow();
-        }
+        if (tabsHidden) showTabsNow();
+        if (eligible) postDelayed(hideTabs, TABS_HIDE_MS);
     }
 
     private void hideTabsNow() {
@@ -1828,7 +1899,10 @@ public final class HomeView extends LinearLayout {
     /** A touch on the home postpones the keep-alive of the app in the panel (the focus is not stolen while in use). */
     @Override
     public boolean dispatchTouchEvent(android.view.MotionEvent ev) {
-        if (mapFrame != null && ev.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) NavWindow.launcherTouched();
+        if (mapFrame != null && ev.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) {
+            NavWindow.launcherTouched();
+            if (!tabsHidden) updateTabsAutoHide(true);
+        }
         return super.dispatchTouchEvent(ev);
     }
 
@@ -1990,6 +2064,8 @@ public final class HomeView extends LinearLayout {
     }
 
     private void styleBands(int band) {
+        if (styledBand == band) return;
+        styledBand = band;
         int sel = band == MediaClient.BAND_DAB ? 1 : band == MediaClient.BAND_FM ? 0 : -1;
         for (int i = 0; i < bandChips.length; i++) {
             bandChips[i].setBackground(i == sel ? Ui.round(t.text, dp(14)) : Ui.pressable(getContext(), 0, 14, t));
@@ -1997,7 +2073,7 @@ public final class HomeView extends LinearLayout {
         }
     }
 
-    private static String sourceLabel(int src) {
+    private String sourceLabel(int src) {
         switch (src) {
             case MediaClient.SRC_RADIO: return L.s(R.string.src_radio);
             // 0.4.3 (point 5): with the second port in use the two sources are called "USB 1" and "USB 2"
@@ -2012,8 +2088,15 @@ public final class HomeView extends LinearLayout {
         }
     }
 
-    /** Source buttons: recreated only if the list changes, then the highlight is updated. */
+    /** Source settings and theme changes rebuild HomeView. Progress updates only expire a pending tap. */
     private void showSources(MediaClient.State m) {
+        boolean usbBoth = MediaClient.usbBoth;
+        if (!MediaUi.sameSources(shownMedia, m, shownUsbBoth, usbBoth)) rebuildSources(m);
+        shownUsbBoth = usbBoth;
+        styleSources(SystemClock.uptimeMillis() < pendingSourceUntil ? pendingSource : m.source);
+    }
+
+    private void rebuildSources(MediaClient.State m) {
         Context c = getContext();
         // 1.0.4 (issue #28): only the sources chosen in the settings. CarPlay/Android Auto are not here: they have their
         // own original icon in the bottom bar.
@@ -2021,42 +2104,35 @@ public final class HomeView extends LinearLayout {
         for (int src : m.sources) if (!isProjection(src) && prefs.sourceShown(src)) shownSrc.add(src);
         if (shownSrc.isEmpty()) for (int src : m.sources) if (!isProjection(src)) shownSrc.add(src);
         if (m.deviceType == MediaClient.DEV_CARPLAY) shownSrc.add(MediaClient.SRC_CARPLAY);
-        StringBuilder sig = new StringBuilder();
-        for (int src : shownSrc) sig.append(src).append(',');
-        if (!sig.toString().equals(srcSignature)) {
-            srcSignature = sig.toString();
-            srcRow.removeAllViews();
-            // always start with normal labels and spacing; fitSources() tightens the spacing if there is no room
-            srcCompact = false;
-            srcFit = 0;
-            boolean compact = false;
-            for (int i = 0; i < shownSrc.size(); i++) {
-                final int src = shownSrc.get(i);
-                TextView b = Ui.text(c, sourceLabel(src), ts(19.5f), t.sub, Ui.MEDIUM);
-                b.setGravity(Gravity.CENTER_VERTICAL);
-                b.setPadding(tp(compact ? 16 : 20), 0, tp(compact ? 18 : 24), 0);
-                b.setCompoundDrawablePadding(dp(11));
-                b.setClickable(true);
-                b.setTag(src);
-                b.setContentDescription(sourceLabel(src));
-                b.setOnClickListener(v -> {
-                    // with CarPlay connected the iPhone audio goes through CarPlay, not Bluetooth: explain that
-                    if (src == MediaClient.SRC_BT && media.last().deviceType == MediaClient.DEV_CARPLAY) {
-                        Confirm.notice(host.overlay(), t, L.s(R.string.carplay_bt_title), L.s(R.string.carplay_bt_msg),
-                                new String[0], L.s(R.string.btn_ok), null);
-                    }
-                    pendingSource = src;
-                    pendingSourceUntil = SystemClock.uptimeMillis() + 3000;
-                    styleSources(src);
-                    if (isProjection(src)) media.projectionAudio(src);
-                    else media.selectSource(src);
-                });
-                srcRow.addView(b, Ui.margins(Ui.lp(-2, -1), i == 0 ? 0 : dp(8), 0, 0, 0));
-            }
+        styledFit = -1;
+        srcRow.removeAllViews();
+        // always start with normal labels and spacing; fitSources() tightens the spacing if there is no room
+        srcCompact = false;
+        srcFit = 0;
+        boolean compact = false;
+        for (int i = 0; i < shownSrc.size(); i++) {
+            final int src = shownSrc.get(i);
+            TextView b = Ui.text(c, sourceLabel(src), ts(19.5f), t.sub, Ui.MEDIUM);
+            b.setGravity(Gravity.CENTER_VERTICAL);
+            b.setPadding(tp(compact ? 16 : 20), 0, tp(compact ? 18 : 24), 0);
+            b.setCompoundDrawablePadding(dp(11));
+            b.setClickable(true);
+            b.setTag(src);
+            b.setContentDescription(sourceLabel(src));
+            b.setOnClickListener(v -> {
+                // with CarPlay connected the iPhone audio goes through CarPlay, not Bluetooth: explain that
+                if (src == MediaClient.SRC_BT && media.last().deviceType == MediaClient.DEV_CARPLAY) {
+                    Confirm.notice(host.overlay(), t, L.s(R.string.carplay_bt_title), L.s(R.string.carplay_bt_msg),
+                            new String[0], L.s(R.string.btn_ok), null);
+                }
+                pendingSource = src;
+                pendingSourceUntil = SystemClock.uptimeMillis() + 3000;
+                styleSources(src);
+                if (isProjection(src)) media.projectionAudio(src);
+                else media.selectSource(src);
+            });
+            srcRow.addView(b, Ui.margins(Ui.lp(-2, -1), i == 0 ? 0 : dp(8), 0, 0, 0));
         }
-        int shown = SystemClock.uptimeMillis() < pendingSourceUntil ? pendingSource : m.source;
-        styleSources(shown);
-        srcRow.post(this::fitSources);
     }
 
     /**
@@ -2101,21 +2177,26 @@ public final class HomeView extends LinearLayout {
     }
 
     private void styleSources(int selected) {
+        if (styledSource == selected && styledFit == srcFit) return;
+        styledSource = selected;
+        styledFit = srcFit;
         for (int i = 0; i < srcRow.getChildCount(); i++) {
             TextView b = (TextView) srcRow.getChildAt(i);
             int src = (Integer) b.getTag();
             boolean on = src == selected;
-            // 1.0.4: each button has its own background (chip) and a light border (track); the selected one stays filled as before
-            b.setBackground(on ? Ui.round(t.accent, dp(14)) : sourceBg());
-            b.setTextColor(on ? t.onAccent : t.text);
-            boolean compact = srcCompact;
-            b.setText(compact && !on ? "" : sourceLabel(src));
-            b.setCompoundDrawablePadding(compact && !on ? 0 : dp(srcFit == 0 ? 11 : 7));
-            android.graphics.drawable.Drawable d = getContext().getDrawable(sourceIcon(src)).mutate();
-            d.setTint(on ? t.onAccent : t.text);
-            d.setBounds(0, 0, tp(25), tp(25));
-            b.setCompoundDrawables(d, null, null, null);
+            if (b.getBackground() == null || b.isSelected() != on) {
+                b.setSelected(on);
+                b.setBackground(on ? Ui.round(t.accent, dp(14)) : sourceBg());
+                b.setTextColor(on ? t.onAccent : t.text);
+                android.graphics.drawable.Drawable d = getContext().getDrawable(sourceIcon(src)).mutate();
+                d.setTint(on ? t.onAccent : t.text);
+                d.setBounds(0, 0, tp(25), tp(25));
+                b.setCompoundDrawables(d, null, null, null);
+            }
+            b.setText(srcCompact && !on ? "" : sourceLabel(src));
+            b.setCompoundDrawablePadding(srcCompact && !on ? 0 : dp(srcFit == 0 ? 11 : 7));
         }
+        srcRow.post(this::fitSources);
     }
 
     /** Background of an unselected source button: chip + 1.5 dp track-colored border, corners 14, touch effect. */
@@ -2186,13 +2267,14 @@ public final class HomeView extends LinearLayout {
     }
 
     private void showFavorites(MediaClient.State m) {
-        StringBuilder sig = new StringBuilder(m.stationKey);
-        for (MediaClient.Station st : m.favorites) sig.append('|').append(st.key).append(st.logo != null ? '+' : '-');
+        String active = m.radioStation == null ? "" : m.radioStation.identityKey();
+        StringBuilder sig = new StringBuilder(active);
+        for (MediaClient.Station st : m.favorites) sig.append('|').append(st.identityKey()).append(st.logo != null ? '+' : '-');
         if (sig.toString().equals(favSignature)) return;
         favSignature = sig.toString();
         favRow.removeAllViews();
         for (MediaClient.Station st : m.favorites) {
-            favRow.addView(stationTile(getContext(), st, st.key.equals(m.stationKey)), Ui.margins(new LayoutParams(-2, -2), 0, 0, dp(8), 0));
+            favRow.addView(stationTile(getContext(), st, st.identityKey().equals(active)), Ui.margins(new LayoutParams(-2, -2), 0, 0, dp(8), 0));
         }
     }
 
@@ -2270,30 +2352,51 @@ public final class HomeView extends LinearLayout {
             artUnit.setText(m.radioUnit);
             mMeta.setText(dab ? band + (m.radioUnit.isEmpty() ? "" : " · " + m.radioUnit)
                     : band + (m.radioFreq.isEmpty() ? "" : " · " + m.radioFreq + " " + m.radioUnit));
-            styleBands(SystemClock.uptimeMillis() < pendingBandUntil ? pendingBand : m.radioBand);
-            showFavorites(m);
         } else {
             mMeta.setText(sourceLabel(m.source).toUpperCase(L.locale()));
         }
-        boolean hasProgress = !radio && m.durationMs > 0;
-        progressRow.setVisibility(hasProgress ? VISIBLE : GONE);
-        if (hasProgress) {
+        progressRow.setVisibility(!radio && m.durationMs > 0 ? VISIBLE : GONE);
+        if (m.durationMs > 0) mDur.setText(time(m.durationMs));
+    }
+
+    private void updateProgress(MediaClient.State m) {
+        if (m.durationMs > 0) {
             long pos = Math.max(0, m.positionMs);
             mProgress.setValue(m.positionMs >= 0 ? pos / (float) m.durationMs : 0);
             mPos.setText(m.positionMs >= 0 ? time(pos) : "");
-            mDur.setText(time(m.durationMs));
         }
-        playIcon.setImageResource(m.playing ? R.drawable.ic_pause : R.drawable.ic_play);
     }
 
     public void onMedia(MediaClient.State m) {
         boolean radio = m.source == MediaClient.SRC_RADIO;
+        boolean phoneMusic = m.source == MediaClient.SRC_AAUTO || m.source == MediaClient.SRC_BT;
+        boolean trackChanged = !MediaUi.sameTrackDetails(shownMedia, m) || shownUsbBoth != MediaClient.usbBoth;
+        boolean phoneChanged = !MediaUi.samePhone(shownMedia, m);
+        appLabel = m.appLabel;
+        showSources(m);
+        if (shownMedia == null || trackChanged || shownMedia.playing != m.playing) bindPlayer(m, radio, phoneMusic);
+        if (phoneMusic) phonePlayer.updatePosition(m);
+        else if (radio) {
+            styleBands(SystemClock.uptimeMillis() < pendingBandUntil ? pendingBand : m.radioBand);
+            showFavorites(m);
+        } else updateProgress(m);
+
+        boolean favorites = radio && !m.favorites.isEmpty();
+        if ((favScroll.getVisibility() == VISIBLE) != favorites) {
+            favScroll.setVisibility(favorites ? VISIBLE : GONE);
+            fitFavorites();
+        }
+        shownMedia = m;
+        // Visibility, calls and reverse can change independently of the track.
+        updatePanel(m);
+        if (phoneChanged || shownNavContent != panelContent(m)) updateNavButton();
+        if (phoneChanged) bindPhone(m);
+    }
+
+    private void bindPlayer(MediaClient.State m, boolean radio, boolean phoneMusic) {
         art.setClickable(m.source != MediaClient.SRC_AAUTO);
         art.setContentDescription(art.isClickable() ? L.s(R.string.open_source_app) : null);
-        appLabel = m.appLabel;
         if (side != null) side.onMedia(m, sourceLabel(m.source), sourceIcon(m.source));
-        showSources(m);
-        boolean phoneMusic = m.source == MediaClient.SRC_AAUTO || m.source == MediaClient.SRC_BT;
         standardPlayer.setVisibility(phoneMusic ? GONE : VISIBLE);
         phonePlayer.setVisibility(phoneMusic ? VISIBLE : GONE);
         if (phoneMusic) {
@@ -2302,6 +2405,7 @@ public final class HomeView extends LinearLayout {
         } else {
             phonePlayer.clear();
             bindStandardPlayer(m, radio);
+            playIcon.setImageResource(m.playing ? R.drawable.ic_pause : R.drawable.ic_play);
         }
         // FM/DAB is available only in the radio workspace.
         if ((bandBox.getVisibility() == VISIBLE) != radio) {
@@ -2311,7 +2415,6 @@ public final class HomeView extends LinearLayout {
         }
         // with little vertical space (large controls or large bar) the "FM · 101,5 MHz" row makes room for the band
         mMeta.setVisibility(radio && (big || Ui.K > 1.05f) ? GONE : VISIBLE);
-        favScroll.setVisibility(radio && !m.favorites.isEmpty() ? VISIBLE : GONE);
         miniPlayIcon.setImageResource(m.playing ? R.drawable.ic_pause : R.drawable.ic_play);
         miniTitle.setText(m.title);
         miniSub.setText(sourceLabel(m.source) + (m.subtitle.isEmpty() ? "" : " · " + m.subtitle));
@@ -2328,10 +2431,10 @@ public final class HomeView extends LinearLayout {
             miniShown = null;
         }
 
-        // CarPlay / Android Auto: the tab appears only with the phone connected
+    }
+
+    private void bindPhone(MediaClient.State m) {
         boolean phone = m.deviceType != 0;
-        updatePanel(m);   // phase 4
-        updateNavButton();
         if (topMode == 0) tabPhone.setVisibility(phone ? VISIBLE : GONE);
         if (projBtn != null) {
             projBtn.setVisibility(phone ? VISIBLE : GONE);
@@ -2711,7 +2814,10 @@ public final class HomeView extends LinearLayout {
         fanBox.setBackground(Ui.pressable(c, 0, 16, t));
         fanBox.setOnClickListener(v -> host.launch(com.mg4.launcher.apps.MgApps.HVAC_PKG, com.mg4.launcher.apps.MgApps.HVAC_CLS));
         fanBox.setOnLongClickListener(v -> {
-            vehicle.setHvacPower(vehicle.last().hvacPower != 1);
+            VehicleClient.State current = vehicle.last();
+            if (!CockpitState.climateKnown(current)) return true;
+            localFanUntil = localTempUntil = 0;
+            vehicle.setHvacPower(current.hvacPower == 0);
             return true;
         });
         fanGroup.addView(fanBox, new LayoutParams(-2, arrow));
@@ -2967,6 +3073,7 @@ public final class HomeView extends LinearLayout {
         Integer prev = (Integer) v.getTag();
         if (prev != null && prev == state) return;
         v.setTag(state);
+        v.setEnabled(state >= 0);
         v.setAlpha(state < 0 ? 0.45f : 1f);
         float rad = big ? 24 : 20 * Ui.K;
         if (onColor != 0) {
@@ -3290,10 +3397,7 @@ public final class HomeView extends LinearLayout {
 
     /** Phase 5: Custom power / steering tile (only with the car stopped and in Custom). */
     private void customTap(int item) {
-        if (!VehicleClient.stopped()) {
-            android.widget.Toast.makeText(getContext(), L.s(R.string.drive_stopped), android.widget.Toast.LENGTH_LONG).show();
-            return;
-        }
+        if (!checkStopped()) return;
         vehicle.cycleCustom(item);
     }
 
@@ -3305,8 +3409,10 @@ public final class HomeView extends LinearLayout {
         String[] names = new String[list.size()];
         for (int i = 0; i < list.size(); i++)
             names[i] = com.mg4.launcher.svc.DriveProfiles.title(list.get(i), L.f(R.string.prf_default_name, i + 1));
-        Confirm.pick(host.overlay(), t, L.s(R.string.prf_title), L.s(R.string.prf_pick_msg), names,
-                com.mg4.launcher.svc.DriveProfiles.lastApplied(), L.s(R.string.btn_cancel), i -> profileApply(getContext(), i));
+        watchDialog(null, Confirm.pick(host.overlay(), t, L.s(R.string.prf_title), L.s(R.string.prf_pick_msg), names,
+                com.mg4.launcher.svc.DriveProfiles.lastApplied(), L.s(R.string.btn_cancel), i -> {
+                    if (vehicle.sameConnection(lastVehicle, false)) profileApply(getContext(), i);
+                }));
     }
 
     /** Applies a profile by hand and says how it went (also used by the settings). */
@@ -3328,17 +3434,24 @@ public final class HomeView extends LinearLayout {
         });
     }
 
+    private boolean checkStopped() {
+        float speed = VehicleClient.speedKmh();
+        if (VehicleClient.stopped(speed)) return true;
+        int why = Float.isFinite(speed) ? R.string.drive_stopped : R.string.drive_speed_unknown;
+        android.widget.Toast.makeText(getContext(), L.s(why), android.widget.Toast.LENGTH_LONG).show();
+        return false;
+    }
+
     private void pedalTap() {
-        if (!VehicleClient.stopped()) {
-            android.widget.Toast.makeText(getContext(), L.s(R.string.drive_stopped), android.widget.Toast.LENGTH_LONG).show();
-            return;
-        }
+        if (!checkStopped()) return;
         vehicle.cyclePedal();
     }
 
     @Override
     protected void onDetachedFromWindow() {
         if (com.mg4.launcher.svc.AaConnect.homeRetry == aaRetry) com.mg4.launcher.svc.AaConnect.homeRetry = null;
+        removeCallbacks(hideTabs);
+        tabsTimer.changed(null, false);
         super.onDetachedFromWindow();
         weather.detach();
         wireless.detach();
@@ -3690,6 +3803,7 @@ public final class HomeView extends LinearLayout {
                         state = level < 0 ? -1 : level > 0 ? 1 : 0;
                 }
                 boolean on = state == 1;
+                v.setEnabled(s.connected && state >= 0);
                 v.setAlpha(state < 0 ? 0.45f : 1f);
                 float rad = dp(big ? 24 : 20 * Ui.K);
                 TextView nm = (TextView) tag[2], st = (TextView) tag[3];
@@ -3808,17 +3922,20 @@ public final class HomeView extends LinearLayout {
         }
     }
 
-    private static String tempLabel(int v) {
-        if (v <= VehicleClient.TEMP_MIN) return "LO";
-        if (v >= VehicleClient.TEMP_MAX) return "HI";
+    private String tempLabel(int v) {
+        if (v <= lastVehicle.tempMin) return "LO";
+        if (v >= lastVehicle.tempMax) return "HI";
         return v + "°";
     }
 
     private void changeTemp(int delta) {
-        if (acTemp <= 0) acTemp = vehicle.last().acTemp;
-        if (acTemp <= 0) return;
-        acTemp = Math.max(VehicleClient.TEMP_MIN, Math.min(VehicleClient.TEMP_MAX, acTemp + delta));
-        localTempUntil = SystemClock.uptimeMillis() + 4000;
+        VehicleClient.State current = vehicle.last();
+        if (!CockpitState.climateKnown(current) || current.acTemp <= 0 || acTemp <= 0) return;
+        int next = vehicle.nextDriverTemp(acTemp, delta);
+        if (next == acTemp) return;
+        acTemp = next;
+        localTempUntil = SystemClock.uptimeMillis() + 1500;
+        tempTv.setAlpha(.65f);
         tempTv.setText(tempLabel(acTemp));
         vehicle.setDriverTemp(acTemp);
     }
@@ -3829,19 +3946,18 @@ public final class HomeView extends LinearLayout {
         return String.valueOf(v);
     }
 
-    /** Like the original: from off or automatic the first tap starts from the minimum/maximum. */
     private void changeFan(int delta) {
-        if (fanLevel < 0) fanLevel = vehicle.last().fanLevel;
-        int cur = fanLevel;
-        int next;
-        if (cur == VehicleClient.FAN_AUTO) next = delta > 0 ? fanMax : fanMax - 1;
-        else if (cur <= 0) next = delta > 0 ? fanMin : 0;
-        else next = cur + delta;
-        if (next < fanMin) next = VehicleClient.FAN_OFF;
-        if (next > fanMax) next = fanMax;
-        if (next == cur) return;
+        VehicleClient.State current = vehicle.last();
+        if (!CockpitState.climateKnown(current) || current.fanLevel < 0 || fanLevel < 0) return;
+        if (current.hvacPower == 0) {
+            if (delta > 0) vehicle.setHvacPower(true);
+            return;
+        }
+        int next = vehicle.nextFanLevel(fanLevel, delta);
+        if (next == fanLevel) return;
         fanLevel = next;
-        localFanUntil = SystemClock.uptimeMillis() + 4000;
+        localFanUntil = SystemClock.uptimeMillis() + 1500;
+        fanTv.setAlpha(.65f);
         fanTv.setText(fanLabel(fanLevel));
         vehicle.setFanLevel(fanLevel);
     }

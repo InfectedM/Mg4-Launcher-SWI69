@@ -40,6 +40,8 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
             | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
             | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION;
 
+    private final Object serviceToken = new Object();
+    private LauncherServices services;
     private Prefs prefs;
     private AppCatalog catalog;
     private VehicleClient vehicle;
@@ -71,35 +73,27 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
             root = new FrameLayout(this);
             setContentView(root);
             showWrongFirmware();
-            root.postDelayed(saveDiag, 15000);
+            uiTasks.postDelayed(saveDiag, 15000);
             return;
         }
         com.mg4.launcher.svc.BlackBox.start(this);   // phase 5: black box, local only (if accessibility did not start it already)
         catalog = new AppCatalog(this);
-        vehicle = new VehicleClient(this);
-        conn = new com.mg4.launcher.svc.ConnClient(this);
-        conn.setListener(st -> {
-            if (home != null) home.onConn(st);
-        });
-        media = new MediaClient(this);
-        media.setVehicle(vehicle);   // upstream 0.5.0: the resume starts only with the car really on
+        services = LauncherServices.get(this);
+        vehicle = services.vehicle;
+        conn = services.conn;
+        media = services.media;
         nav = new NavClient(this);
-        updater = new Updater(this);
+        updater = services.updater;
         // 0.4.3: Feature check (read only) and automatic check 60 s after the start of a new version
-        com.mg4.launcher.svc.SelfCheck.bind(vehicle, media);
         // upstream 0.6.0/0.6.9: weather next to the temperature, phone wireless charging icon
         com.mg4.launcher.svc.Weather.start(this);
-        com.mg4.launcher.svc.WirelessCharge.start(vehicle);
         // upstream 0.4.8/0.6.9/0.7.0: original camera kept available, reverse gear safety net (always a camera in R)
-        com.mg4.launcher.svc.RetroNet.start(this, vehicle);
-        com.mg4.launcher.svc.DriveProfiles.start(this, vehicle);   // phase 5: drive profiles (phone link)
         com.mg4.launcher.svc.OrigCamera.ensureAsync(this, "launcher start");
         // upstream 0.6.x: car colour for the other MG4 apps (Settings.Global mg4_car_color), only if different
         com.mg4.launcher.svc.CarColorShare.publish(this, Prefs.CAR_COLORS[prefs.carColorIndex()]);
         com.mg4.launcher.svc.SelfCheck.scheduleAfterUpdate(this, updater.currentVersion());
         // 1.0.4 (point F): charging animation pack for the chosen color (in the background, if enabled)
-        android.os.Handler later = new android.os.Handler(android.os.Looper.getMainLooper());
-        later.postDelayed(() -> {
+        uiTasks.postDelayed(() -> {
             if (!isDestroyed() && prefs.chargeAnim())
                 new Thread(() -> com.mg4.launcher.svc.ChargePack.ensure(this, Prefs.CAR_COLORS[prefs.carColorIndex()], false), "mg4-anim-start").start();
         }, 45_000);
@@ -118,80 +112,10 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
         hideBarsSoon(0);
         build();
         // first start after an update: "What's new" popup (only once per version)
-        root.postDelayed(this::showNewsIfUpdated, 1500);
+        uiTasks.postDelayed(this::showNewsIfUpdated, 1500);
 
-        vehicle.setListener(s -> {
-            if (home != null) home.onVehicle(s);
-            // driving side read from the car only after the CarService starts: if it changes, the home is rebuilt
-            if (home != null && Prefs.DRIVE_AUTO.equals(prefs.driveSide())) {
-                Boolean known = com.mg4.launcher.svc.CarFeatures.knownRhd(this);
-                if (known != null && known != home.isRightHand()) {
-                    boolean wasSettings = settings != null;
-                    build();
-                    if (wasSettings) openSettings();
-                }
-            }
-        });
-        media.setListener(s -> {
-            if (home != null) {
-                home.onMedia(s);
-                // SWI69: directions only come from CarPlay / Android Auto (phone data in the media state)
-                home.onNav(nav.last());
-            }
-        });
-        nav.setListener(s -> {
-            if (home != null) home.onNav(s);
-        });
-        // 0.4.3: automatic theme same as SWI68 0.4.3 (chain of sources, locked uiMode ignored, 60 s confirmation)
-        com.mg4.launcher.svc.DayNight.get(this).start(day -> {
-            if (!Prefs.THEME_AUTO.equals(prefs.themeMode()) || theme == null || theme.day == day || isFinishing()) return;
-            com.mg4.launcher.svc.Diag.put("theme.rebuilt", (day ? "day" : "night") + " (change confirmed)");
-            IconStyler.clearCache();
-            boolean wasSettings = settings != null;
-            build();
-            if (wasSettings) openSettings();
-        });
-        // 0.4.2 (point 6): after reversing, the previous app is reopened the way the launcher buttons open it
-        com.mg4.launcher.svc.RetroReturn.setOpener(new com.mg4.launcher.svc.RetroReturn.Opener() {
-            @Override
-            public boolean available(String pkg) {
-                if (pkg.startsWith("com.allgo.")) return media.last().deviceType != 0;
-                return getPackageManager().getLaunchIntentForPackage(pkg) != null;
-            }
-
-            @Override
-            public boolean reopen(String pkg) {
-                if (pkg.startsWith("com.allgo.")) return media.openProjection();
-                Intent li = getPackageManager().getLaunchIntentForPackage(pkg);
-                if (li == null) return false;
-                try {
-                    startActivity(li.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-                    return true;
-                } catch (Exception e) {
-                    return false;
-                }
-            }
-        });
-        // connect to the services after the first draw: the home appears right away, already at its final size
-        root.post(() -> {
-            vehicle.start();
-            conn.start();
-            media.start();
-            // SWI69: no MG navigator (navigation via CarPlay / Android Auto): the navigation service is not used
-            com.mg4.launcher.svc.DongleWatch.get(this, media).start();
-            // Windows (fork): automatic closing when leaving the car, always runs in the background
-            com.mg4.launcher.svc.Windows.get(this).start();
-            com.mg4.launcher.svc.EmbedCheck.log(this);
-            // phase 5 (upstream 0.4.7): automatic full diagnostics, once per version (read only, kept in the launcher)
-            com.mg4.launcher.svc.DeepCheck.onPowerOn(this, "launcher start");
-            // 0.4.2 (point 11a): at car power-on the last audio source actually used is resumed
-            // upstream 0.4.6 (point 0b): media.start always written, even when the resume is not done
-            if (android.os.SystemClock.elapsedRealtime() < 5 * 60_000L) media.resumeLastSource("power-on (launcher start)");
-            else com.mg4.launcher.svc.MediaClient.powerOnSkipped("launcher started " + android.os.SystemClock.elapsedRealtime() / 60_000
-                    + " min after power-on (update or restart in the middle of a trip)");
-        });
         // 0.4.2 (point 2): size of the SystemUI lights indicator window (if the space changes, the home is redrawn)
-        root.postDelayed(probeLight, 12_000);
+        uiTasks.postDelayed(probeLight, 12_000);
         // start at power-on: accessibility service, workshop expiry, default home reconfirmation
         com.mg4.launcher.svc.StartGuard.markProcess();
         com.mg4.launcher.svc.HomeMode.checkExpiry(getApplicationContext());
@@ -209,7 +133,7 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
         com.mg4.launcher.svc.CrashGuard.install(this);
         com.mg4.launcher.svc.BootAccessibility.watchList(this);
         // 0.9.6: 10 minutes without crashes → the lifesaver resets (safe start can resume at the next power-on)
-        root.postDelayed(() -> com.mg4.launcher.svc.CrashGuard.reset(getApplicationContext()), 10 * 60_000L);
+        uiTasks.postDelayed(() -> com.mg4.launcher.svc.CrashGuard.reset(getApplicationContext()), 10 * 60_000L);
 
         IntentFilter f = new IntentFilter();
         f.addAction(Intent.ACTION_PACKAGE_ADDED);
@@ -225,13 +149,11 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
         tf.addAction(Intent.ACTION_TIME_CHANGED);
         tf.addAction(Intent.ACTION_TIMEZONE_CHANGED);
         registerReceiver(clockTick, tf);
-        root.postDelayed(saveDiag, 15000);
-        // 0.4.2 (point 12): first update and notice check 2 minutes after start (system stable), then every 6 hours
-        root.postDelayed(autoCheck, 120_000);
+        uiTasks.postDelayed(saveDiag, 15000);
         IntentFilter sf = new IntentFilter(Intent.ACTION_SCREEN_OFF);
         sf.addAction(Intent.ACTION_SCREEN_ON);
         registerReceiver(screen, sf);
-        root.postDelayed(this::logoPacksTick, 20_000);
+        uiTasks.postDelayed(this::logoPacksTick, 20_000);
     }
 
     // ---- workshop mode: if the launcher is opened during workshop mode, ask whether to turn it off ----------
@@ -268,22 +190,23 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
     private final Runnable autoCheck = new Runnable() {
         @Override
         public void run() {
+            if (!services.owns(serviceToken)) return;
             if (!com.mg4.launcher.svc.HomeMode.workshop(getApplicationContext())) {
                 final boolean first = firstAutoCheck;
                 firstAutoCheck = false;
                 updater.autoCheck(L.resolve(prefs.language()), new Updater.Auto() {
                     @Override
                     public void onNewVersion(Updater.Release r) {
-                        showUpdatePopup(r);
+                        if (services.owns(serviceToken)) showUpdatePopup(r);
                     }
 
                     @Override
                     public void onNotices(java.util.List<Updater.Notice> list) {
-                        showNotices(list, first);
+                        if (services.owns(serviceToken)) showNotices(list, first);
                     }
                 });
             }
-            root.postDelayed(this, CHECK_EVERY);
+            uiTasks.postDelayed(this, CHECK_EVERY);
         }
     };
 
@@ -362,7 +285,7 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
         SettingsView.openAt(SettingsView.SEC_SYSTEM);
         closeSettings();
         openSettings();
-        if (r != null) updater.install(r, prefs.githubToken());
+        if (updater.accepts(r)) updater.install(r, prefs.githubToken());
         else updater.check(prefs.updateRepo(), prefs.githubToken());
     }
 
@@ -400,8 +323,9 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
     private final Runnable hidePopup = () -> hideUpdatePopup();
 
     private void showUpdatePopup(Updater.Release r) {
-        if (r != null) lastFound = r;
-        if (r == null || updPopup != null || !prefs.updatePopup()) return;
+        if (!updater.accepts(r)) return;
+        lastFound = r;
+        if (updPopup != null || !prefs.updatePopup()) return;
         if (r.tag.equals(prefs.dismissedUpdate()) || updater.isBusy()) return;
         Theme t = theme;
         LinearLayout card = Ui.row(this);
@@ -434,12 +358,12 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
         card.setAlpha(0f);
         card.setTranslationY(-dp(30));
         card.animate().alpha(1f).translationY(0).setDuration(280).start();
-        root.removeCallbacks(hidePopup);
-        root.postDelayed(hidePopup, POPUP_SHOW);
+        uiTasks.removeCallbacks(hidePopup);
+        uiTasks.postDelayed(hidePopup, POPUP_SHOW);
     }
 
     private void hideUpdatePopup() {
-        root.removeCallbacks(hidePopup);
+        uiTasks.removeCallbacks(hidePopup);
         View v = updPopup;
         updPopup = null;
         if (v == null) return;
@@ -532,6 +456,10 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
     /** What's new in each version (texts in all languages in strings.xml). */
     private static int[] newsFor(String ver) {
         switch (ver) {
+            case "0.5.9-beta.1":
+                return new int[]{R.string.news_v059_beta, R.string.news_v059_ac, R.string.news_v059_3};
+            case "0.5.9":
+                return new int[]{R.string.news_v059_1, R.string.news_v059_2, R.string.news_v059_3};
             case "0.5.8":
                 return new int[]{R.string.news_v058_1};
             case "0.5.7":
@@ -615,7 +543,7 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
         @Override
         public void run() {
             new Thread(() -> Diag.save(MainActivity.this), "mg4-diag").start();
-            root.postDelayed(this, 15000);
+            uiTasks.postDelayed(this, 15000);
         }
     };
 
@@ -641,7 +569,7 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
     // front and focused, they are hidden once. Without a call everything as before (immediately, or after 2.5 s in the
     // visibility listener). Settings.Global.policy_control is never touched.
     private static final long CALL_POLL_MS = 2000L;
-    private final android.os.Handler callBars = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final android.os.Handler uiTasks = new android.os.Handler(android.os.Looper.getMainLooper());
     private boolean waitingCall;
     private final Runnable hideBars = new Runnable() {
         @Override
@@ -652,7 +580,7 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
                     waitingCall = true;
                     Diag.put("window.call", "bars left alone during the call");
                 }
-                callBars.postDelayed(this, CALL_POLL_MS);
+                uiTasks.postDelayed(this, CALL_POLL_MS);
                 return;
             }
             if (!hasWindowFocus()) return;   // when focus comes back onWindowFocusChanged calls hideBarsSoon again
@@ -666,7 +594,7 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
 
     /** Hides the bars in delay ms (0 = now); during a call waits for it to end. */
     private void hideBarsSoon(long delay) {
-        callBars.removeCallbacks(hideBars);
+        uiTasks.removeCallbacks(hideBars);
         if (delay <= 0 && !inCall()) {
             // as before: immediately (also in onCreate, before the first draw)
             if (waitingCall) {
@@ -676,7 +604,7 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
             goFullscreen();
             return;
         }
-        callBars.postDelayed(hideBars, inCall() ? CALL_POLL_MS : delay);
+        uiTasks.postDelayed(hideBars, inCall() ? CALL_POLL_MS : delay);
     }
 
     /** Call in progress or ringing (Bluetooth calls go through Android Telecom and change the audio mode). */
@@ -699,7 +627,7 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
     protected void onPause() {
         inFront = false;
         com.mg4.launcher.svc.NetGate.setAsker(null);
-        callBars.removeCallbacks(hideBars);
+        uiTasks.removeCallbacks(hideBars);
         super.onPause();
     }
 
@@ -746,7 +674,7 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
         Ui.K = prefs.uiScaleFactor();
         root.setBackgroundColor(theme.bg);
         root.removeAllViews();
-        root.removeCallbacks(hidePopup);
+        uiTasks.removeCallbacks(hidePopup);
         updPopup = null;
         int keepPage = pager != null ? pager.page() : 0;
         pager = new Pager(this);
@@ -754,69 +682,139 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
         apps = new AppsView(this, theme, catalog, prefs, this);
         pager.addView(home);
         pager.addView(apps);
-        pager.setListener(p -> {
-            if (p == 1) apps.reload();
-        });
+        pager.setPrepareApps(apps::prepare);
         root.addView(pager, new FrameLayout.LayoutParams(-1, -1));
         settings = null;
         pager.show(keepPage, false);
         home.onVehicle(vehicle.last());
         home.onConn(conn.last());
         home.onMedia(media.last());
-        home.onNav(nav.last());
         getWindow().setStatusBarColor(theme.bg);
         root.requestApplyInsets();
     }
+
+    /** Rebind the shared services if Android brings an older home task back to the front. */
+    private void attachHome() {
+        conn.setListener(st -> {
+            if (home != null) home.onConn(st);
+        });
+        vehicle.setListener(s -> {
+            if (home != null) home.onVehicle(s);
+            // driving side read from the car only after the CarService starts: if it changes, the home is rebuilt
+            if (home != null && Prefs.DRIVE_AUTO.equals(prefs.driveSide())) {
+                Boolean known = com.mg4.launcher.svc.CarFeatures.knownRhd(this);
+                if (known != null && known != home.isRightHand()) {
+                    boolean wasSettings = settings != null;
+                    build();
+                    if (wasSettings) openSettings();
+                }
+            }
+        });
+        media.setListener(s -> {
+            if (home != null) home.onMedia(s);
+        });
+        nav.setListener(s -> {
+            if (home != null) home.onNav(s);
+        });
+        // 0.4.3: automatic theme same as SWI68 0.4.3 (chain of sources, locked uiMode ignored, 60 s confirmation)
+        com.mg4.launcher.svc.DayNight.get(this).start(day -> {
+            if (!Prefs.THEME_AUTO.equals(prefs.themeMode()) || theme == null || theme.day == day || isFinishing()) return;
+            com.mg4.launcher.svc.Diag.put("theme.rebuilt", (day ? "day" : "night") + " (change confirmed)");
+            IconStyler.clearCache();
+            boolean wasSettings = settings != null;
+            build();
+            if (wasSettings) openSettings();
+        });
+        // 0.4.2 (point 6): after reversing, the previous app is reopened the way the launcher buttons open it
+        com.mg4.launcher.svc.RetroReturn.setOpener(new com.mg4.launcher.svc.RetroReturn.Opener() {
+            @Override
+            public boolean available(String pkg) {
+                if (pkg.startsWith("com.allgo.")) return media.last().deviceType != 0;
+                return getPackageManager().getLaunchIntentForPackage(pkg) != null;
+            }
+
+            @Override
+            public boolean reopen(String pkg) {
+                if (pkg.startsWith("com.allgo.")) return media.openProjection();
+                Intent li = getPackageManager().getLaunchIntentForPackage(pkg);
+                if (li == null) return false;
+                try {
+                    startActivity(li.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                    return true;
+                } catch (Exception e) {
+                    return false;
+                }
+            }
+        });
+        uiTasks.removeCallbacks(autoCheck);
+        // 0.4.2 (point 12): first update and notice check 2 minutes after start (system stable), then every 6 hours
+        uiTasks.postDelayed(autoCheck, 120_000);
+    }
+
+    private final Runnable connectServices = () -> {
+        if (!services.startOnce(serviceToken)) return;
+        // Windows (fork): automatic closing when leaving the car, always runs in the background
+        com.mg4.launcher.svc.Windows.get(this).start();
+        com.mg4.launcher.svc.EmbedCheck.log(this);
+        // phase 5 (upstream 0.4.7): automatic full diagnostics, once per version (read only, kept in the launcher)
+        com.mg4.launcher.svc.DeepCheck.onPowerOn(this, "launcher start");
+        // 0.4.2 (point 11a): at car power-on the last audio source actually used is resumed
+        // upstream 0.4.6 (point 0b): media.start always written, even when the resume is not done
+        if (android.os.SystemClock.elapsedRealtime() < 5 * 60_000L) media.resumeLastSource("power-on (launcher start)");
+        else com.mg4.launcher.svc.MediaClient.powerOnSkipped("launcher started " + android.os.SystemClock.elapsedRealtime() / 60_000
+                + " min after power-on (update or restart in the middle of a trip)");
+    };
 
     @Override
     protected void onStart() {
         super.onStart();
         if (wrongFirmware) return;
-        // the service connections stay active; only the periodic reads are resumed here
-        vehicle.resume();
-        conn.resume();
-        com.mg4.launcher.svc.WirelessCharge.resume();
+        if (services.claim(serviceToken)) attachHome();
+        services.resume(serviceToken);
+        root.post(connectServices);
         if (home != null) home.updateClock();
-        media.resume();
     }
 
     @Override
     protected void onStop() {
-        if (home != null) home.pauseChargeAnim();   // 1.0.4: animation stopped with the launcher in the background
+        if (home != null) home.pauseChargeAnim();
+        if (!wrongFirmware) {
+            root.removeCallbacks(connectServices);
+            services.pause(serviceToken);
+        }
         super.onStop();
-        if (wrongFirmware) return;
-        vehicle.pause();
-        conn.pause();
-        com.mg4.launcher.svc.WirelessCharge.pause();
-        media.pause();
     }
 
     @Override
     protected void onDestroy() {
-        callBars.removeCallbacks(hideBars);
-        super.onDestroy();
-        root.removeCallbacks(saveDiag);
-        if (wrongFirmware) return;
-        root.removeCallbacks(autoCheck);
-        root.removeCallbacks(hidePopup);
-        root.removeCallbacks(probeLight);
-        com.mg4.launcher.svc.DayNight.get(this).stop();
-        com.mg4.launcher.svc.RetroReturn.setOpener(null);
-        try {
+        uiTasks.removeCallbacksAndMessages(null);
+        if (!wrongFirmware) {
+            root.removeCallbacks(connectServices);
+            if (services.release(serviceToken)) {
+                com.mg4.launcher.svc.DayNight.get(this).stop();
+                com.mg4.launcher.svc.RetroReturn.setOpener(null);
+            }
+            nav.setListener(null);
             unregisterReceiver(screen);
-        } catch (Exception ignored) {
-        }
-        vehicle.stop();
-        conn.stop();
-        try {
             unregisterReceiver(clockTick);
-        } catch (Exception ignored) {
-        }
-        media.stop();
-        try {
             unregisterReceiver(packages);
-        } catch (Exception ignored) {
         }
+        super.onDestroy();
+        releaseAccessibilityRoots(getApplicationContext());
+    }
+
+    // On API 28 ViewLocationHolder keeps its root after recycling. Its process-wide pool
+    // retained an entire destroyed cockpit in the emulator. Traverse 32 application-only
+    // views to replace every slot without touching the displayed accessibility tree.
+    private static FrameLayout accessibilityScratch;
+
+    private static void releaseAccessibilityRoots(android.content.Context app) {
+        if (android.os.Build.VERSION.SDK_INT != android.os.Build.VERSION_CODES.P) return;
+        if (accessibilityScratch == null) {
+            accessibilityScratch = new FrameLayout(app);
+            for (int i = 0; i < 32; i++) accessibilityScratch.addView(new View(app));
+        }
+        accessibilityScratch.addChildrenForAccessibility(new java.util.ArrayList<>());
     }
 
     @Override
@@ -912,8 +910,11 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
     private final BroadcastReceiver packages = new BroadcastReceiver() {
         @Override
         public void onReceive(Context c, Intent i) {
-            IconStyler.clearCache();
-            if (apps != null) apps.reload();
+            IconStyler.invalidate(i.getData() == null ? null : i.getData().getSchemeSpecificPart());
+            if (apps != null) {
+                apps.invalidateCatalog();
+                if (pager.page() == 1) apps.prepare();
+            }
         }
     };
 
@@ -1149,6 +1150,13 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
     }
 
     // --- SettingsView.Host --------------------------------------------------------------------
+
+    @Override
+    public void setBetaUpdates(boolean on) {
+        updater.setBetaUpdates(on);
+        lastFound = null;
+        hideUpdatePopup();
+    }
 
     @Override
     public void closeSettings() {

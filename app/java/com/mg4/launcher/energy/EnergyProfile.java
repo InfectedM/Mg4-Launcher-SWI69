@@ -98,6 +98,7 @@ final class EnergyProfile {
             case CURRENT: return F_CURRENT;
             case CHARGE: return F_CTRL;
             case SCHEDULE:
+            case SCHEDULE_WINDOW:
             case SCHEDULE_START:
             case SCHEDULE_STOP: return F_SCHED;
             case HEAT: return F_HEAT;

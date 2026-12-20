@@ -34,12 +34,14 @@ final class Commands {
         toaster.toast(s);
     }
 
-    private int pendTemp = -1, pendFan = -1, lastManualFan = 4;
+    private int pendTemp = -1, pendFan = -1;
     private long pendTempAt, pendFanAt;
 
     void onState(HvacClient.State s) {
+        if (s.auto == 1 && (last == null || last.auto != 1)) pendFan = -1;
         last = s;
-        if (s.fan >= 1 && s.fan <= 11) lastManualFan = s.fan;
+        if (s.connected) ClimateLimits.observeFan(s.power, s.auto, s.fan, s.fanMax);
+        if (!s.connected || !s.on()) pendTemp = pendFan = -1;
     }
 
     void command(String id) {
@@ -60,6 +62,7 @@ final class Commands {
         long now = android.os.SystemClock.elapsedRealtime();
         switch (id) {
             case "power":
+                pendTemp = pendFan = -1;
                 press("power", HvacClient.SET_POWER_PRESS);
                 break;
             case "temp-":
@@ -67,7 +70,8 @@ final class Commands {
                 int base = now - pendTempAt < 1500 && pendTemp > 0 ? pendTemp : s.temp;
                 if (base < s.tempMin || base > s.tempMax) base = 22;
                 // without LO / HI that can be set (calibration) it stops at the numeric minimum / maximum
-                int tt = id.equals("temp+") ? Math.min(s.setMax(), base + 1) : Math.max(s.setMin(), base - 1);
+                int tt = ClimateLimits.nextTemperature(base, id.equals("temp+") ? 1 : -1,
+                        s.tempMin, s.tempMax, s.noLo, s.noHi);
                 if (tt == base) return;
                 pendTemp = tt;
                 pendTempAt = now;
@@ -76,28 +80,30 @@ final class Commands {
             }
             case "fan-":
             case "fan+": {
-                int min = Math.max(1, s.fanMin), max = Math.min(11, s.fanMax);
+                int min = 1, max = ClimateLimits.fanMax(s.fanMax);
                 // as the original app: "fan +" with the climate off turns it back on with the power command (the car
                 // goes back to how it was), "fan −" at the lowest speed turns the climate off
                 if (!s.on()) {
                     if (id.equals("fan+")) press("power (fan +)", HvacClient.SET_POWER_PRESS);
                     break;
                 }
-                int base = now - pendFanAt < 1500 && pendFan > 0 ? pendFan
-                        : s.fan >= min && s.fan <= max ? s.fan : lastManualFan;   // from AUTO it starts at the last level
-                boolean fromAuto = s.fan == HvacClient.FAN_AUTO && now - pendFanAt >= 1500;
-                if (!fromAuto && id.equals("fan-") && base <= min && now - pendFanAt >= 1500) {
-                    press("power off (fan − at the minimum)", HvacClient.SET_POWER_PRESS);
-                    break;
+                boolean pending = now - pendFanAt < 1500 && pendFan > 0;
+                int base = pending ? pendFan : ClimateLimits.fanLevel(s.power, s.auto, s.fan, max);
+                if (base != HvacClient.FAN_AUTO && (base < min || base > max)) return;
+                int f = ClimateLimits.nextFanLevel(base, id.equals("fan+") ? 1 : -1,
+                        ClimateLimits.manualFan(max), max);
+                if (f == ClimateLimits.FAN_OFF) {
+                    if (!pending) press("power off (fan − at the minimum)", HvacClient.SET_POWER_PRESS);
+                    return;
                 }
-                int f = fromAuto ? base : id.equals("fan+") ? Math.min(max, base + 1) : Math.max(min, base - 1);
-                if (f == base && !fromAuto) return;
+                if (f == base) return;
                 pendFan = f;
                 pendFanAt = now;
                 send("fan", HvacClient.SET_AIR_VOLUME, f);
                 break;
             }
             case "auto":
+                pendFan = -1;
                 // with AUTO already on the button changes the intensity, as in the original's settings:
                 // low → medium → high → low (AUTO is left by touching the fan, as in the original app)
                 if (s.on() && s.auto == 1 && s.autoLevel >= 0) {

@@ -75,13 +75,16 @@ public final class Prefs {
     }
 
     /** Integer setting of the start profile ("startMode", "startRegen", "startPower", "startTemp", "startAuto",
-     *  "startFan", "startAc", "startEco", "startRecirc"); KEEP if not set. */
+     *  "startFan", "startAir", "startEco", "startRecirc"); KEEP if not set. */
     public int startInt(String key) {
         return sp.getInt(key, KEEP);
     }
 
     public void setStartInt(String key, int v) {
+        if (v == startInt(key)) return;
         sp.edit().putInt(key, v).apply();
+        if (com.mg4.launcher.svc.StartProfile.MODE.equals(key) || com.mg4.launcher.svc.StartProfile.REGEN.equals(key))
+            com.mg4.launcher.svc.DriveProfiles.drivingChanged();
     }
 
     /** Last moment (wall clock) the car was seen in READY, to tell a new start from a short stop. */
@@ -216,6 +219,15 @@ public final class Prefs {
 
     public void setUpdateRepo(String r) {
         sp.edit().putString("ghRepo", r == null || r.trim().isEmpty() ? DEFAULT_REPO : r.trim()).apply();
+    }
+
+    /** Installing a beta by hand never opts the driver into subsequent beta downloads. */
+    public boolean betaUpdates() {
+        return sp.getBoolean("betaUpdates", false);
+    }
+
+    public void setBetaUpdates(boolean on) {
+        sp.edit().putBoolean("betaUpdates", on).apply();
     }
 
     /** Read-only GitHub token: needed because the repository is private. */

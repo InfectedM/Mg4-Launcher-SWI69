@@ -5,6 +5,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 
+import com.mg4.launcher.climate.CarAdapterBackend;
 import com.mg4.launcher.climate.HvacClient;
 
 import java.util.ArrayList;
@@ -78,6 +79,7 @@ public final class QuickDefrost {
     /** Opens a light climate client, waits for it (up to 10 s), runs the steps, closes it. */
     private static void withClimate(String what, Steps body) {
         busy = true;
+        CarAdapterBackend.cancelAcRestore();
         Context c = app;
         new Thread(() -> {
             HvacClient hv = new HvacClient(c);
