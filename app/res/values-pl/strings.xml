@@ -75,6 +75,9 @@
     <string name="upd_beta" formatted="false">Pobieraj wersje beta</string>
     <string name="upd_beta_sub" formatted="false">Wersje testowe mogą zawierać błędy. Pobierają się automatycznie przez Wi-Fi. Ty decydujesz, kiedy je zainstalować.</string>
     <string name="upd_beta_ready">Pobrano wersję beta %s. Możesz ją zainstalować.</string>
+    <string name="news_v059_b2_1" formatted="false">Radio, systemy wspomagania i ustawienia oznaczają wybrane opcje tym samym kolorem.</string>
+    <string name="news_v059_b2_2" formatted="false">Tryb jazdy i rekuperacja są czytelniejsze. Strzałki wskazują panele wspomagania i komfortu.</string>
+    <string name="news_v059_b2_3" formatted="false">Dolny pasek wyróżnia ogrzewanie foteli i kierownicy oraz dopasowuje odtwarzacz do dostępnego miejsca.</string>
     <string name="news_v059_beta" formatted="false">W sekcji System → Aktualizacje możesz włączyć pobieranie wersji beta przez Wi-Fi.</string>
     <string name="news_v059_ac" formatted="false">Klimatyzacja może pozostać wyłączona po zmianie temperatury. Usunięto ustawienie A/C przy uruchamianiu.</string>
     <string name="theme_auto" formatted="false">Automatyczny</string>

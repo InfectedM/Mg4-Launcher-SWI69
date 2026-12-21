@@ -2,16 +2,16 @@
 
 O **MG4 Launcher** reúne os comandos de condução, a climatização, o rádio e a gestão de energia no ecrã inicial do MG4 com **SWI69 Color Radio**. O cockpit adapta-se à condução, ao estacionamento e ao carregamento.
 
-[![Transferir APK 0.5.9 Beta 1](https://img.shields.io/badge/Transferir_APK-0.5.9_Beta_1-00674F?style=for-the-badge&logo=android&logoColor=white)](releases/MG4Launcher-SWI69-0.5.9-beta.1.apk?raw=true)
-[Notas da versão](CHANGELOG.md#059-beta1-fork-infectedm) · [Histórico completo](CHANGELOG.md)
+[![Transferir APK 0.5.9 Beta 2](https://img.shields.io/badge/Transferir_APK-0.5.9_Beta_2-00674F?style=for-the-badge&logo=android&logoColor=white)](releases/MG4Launcher-SWI69-0.5.9-beta.2.apk?raw=true)
+[Notas da versão](CHANGELOG.md#059-beta2-fork-infectedm) · [Histórico completo](CHANGELOG.md) · [Versão estável](https://github.com/InfectedM/Mg4-Launcher-SWI69/releases/latest)
 
-![Cockpit diurno com autonomia, pressão dos pneus, rádio FM e atalhos de condução](screenshots/0.5.8/conducao.png)
+![Cockpit diurno com autonomia, pressão dos pneus, rádio FM e atalhos de condução](screenshots/0.5.9-beta.2/estacionamento.png)
 
-**A 0.5.9 Beta 1** permite [receber versões de teste](#atualizações) e manter o A/C desligado ao ajustar a temperatura. O cockpit retira os valores que deixam de chegar do carro e fecha as confirmações que perderam validade. A barra de climatização usa os limites do ecrã completo. Uma nova escolha de áudio cancela as tentativas anteriores e as favoritas do rádio distinguem estações com o mesmo nome.
+**A 0.5.9 Beta 2** dá mais destaque ao modo de condução e à regeneração. As setas na coluna do condutor indicam os painéis de Assistência e Conforto. O rádio, as assistências e as definições usam turquesa para identificar a seleção. A barra destaca os aquecimentos ativos a laranja e adapta o leitor ao espaço disponível.
 
 [Compatibilidade](#compatibilidade) · [Instalação](#instalação) · [Cockpit](#cockpit) · [Android Auto e CarPlay](#android-auto-e-carplay) · [Climatização e energia](#climatização-e-energia) · [Rádio e multimédia](#rádio-e-multimédia) · [Definições](#definições) · [Recuperação](#recuperação) · [Diagnóstico](#diagnóstico) · [Compilação](#compilação)
 
-*Capturas da 0.5.8 e do menu de atualizações da 0.5.9 Beta 1 em português, num emulador a 1920 × 720. Os dados do veículo, as aplicações, a meteorologia e as sessões multimédia são exemplos simulados. A leitura da regeneração ainda precisa de validação no carro.*
+*Capturas da interface da 0.5.9 Beta 2 e de alguns ecrãs da 0.5.8 num emulador a 1920 × 720. Os dados do veículo, as aplicações, a meteorologia e as sessões multimédia são exemplos simulados. A leitura da regeneração ainda precisa de validação no carro.*
 
 > [!WARNING]
 > Para remover o launcher, usa **Definições → Sistema → Desinstalar MG4 Launcher**. Esta opção repõe o início MG antes de remover a aplicação. A desinstalação pelo menu Apps do Android pode deixar o carro sem ecrã inicial. Se o ecrã ficar em «Smartphone starting», consulta a [recuperação](#recuperação).
@@ -40,7 +40,10 @@ Se a resposta vier vazia ou indicar outro prefixo, confirma o firmware antes de 
 
 ## Instalação
 
-Faz a instalação com o carro estacionado. Podes instalar o [APK 0.5.9 Beta 1](releases/MG4Launcher-SWI69-0.5.9-beta.1.apk?raw=true) por cima da 0.5.8 deste fork. A 0.5.8 ainda não tem a opção de [receber versões beta](#atualizações). Para experimentar esta primeira beta, instala o APK manualmente.
+Faz a instalação com o carro estacionado em P.
+
+- **Se já tens a 0.5.9 Beta 1**, liga o carro ao Wi-Fi, abre **Definições → Sistema → Atualizações**, ativa **Descarregar versões beta** e toca em **Verificar**. Quando a transferência terminar, toca em **Instalar**.
+- **Se tens a 0.5.8 deste fork**, instala o [APK 0.5.9 Beta 2](releases/MG4Launcher-SWI69-0.5.9-beta.2.apk?raw=true) por cima da versão atual. A opção de [receber versões beta](#atualizações) está disponível a partir da Beta 1.
 
 ### Por pen USB
 
@@ -57,7 +60,7 @@ Na pasta onde guardaste o APK, verifica se o carro aparece como dispositivo auto
 
 ```bash
 adb devices
-adb install -r -f MG4Launcher-SWI69-0.5.9-beta.1.apk
+adb install -r -f MG4Launcher-SWI69-0.5.9-beta.2.apk
 adb shell cmd package set-home-activity com.mg4.launcher/.MainActivity
 adb shell am start -n com.mg4.launcher/.MainActivity
 ```
@@ -72,21 +75,21 @@ Abre **Definições → Sistema → Atualizações**. O launcher procura apenas 
 - Quando há uma beta mais recente, o launcher descarrega o APK por Wi-Fi e verifica a assinatura. A instalação precisa da tua confirmação. Com o carro parado em P, toca em **Instalar**.
 - Para voltar a receber apenas versões estáveis, desativa a opção. O launcher remove a beta em espera e mantém a versão instalada até sair uma versão estável mais recente.
 
-![Descarregar versões beta nas definições do sistema, desligado por predefinição](screenshots/0.5.9-beta.1/atualizacoes.png)
+![Descarregar versões beta nas definições do sistema, desligado por predefinição](screenshots/0.5.9-beta.2/atualizacoes.png)
 
 Para procurar atualizações manualmente, liga o carro à internet e toca em **Verificar**. O launcher também verifica periodicamente se há versões novas e apresenta as opções **Atualizar** e **Mais tarde**. Uma versão estável marcada como mínima obrigatória pode instalar-se automaticamente com o carro em P. O modo oficina suspende a instalação.
 
 A verificação manual consulta o [manifesto de versões](releases/latest.json) na `main` e as releases do GitHub. Se uma das fontes falhar, pode usar a outra. Antes de instalar, o launcher verifica o tamanho, o pacote, a versão e o SHA-256 quando disponível. Volta a verificar se o carro está em P e se o modo oficina está desligado antes de entregar o APK ao Android.
 
-Para conferir o ficheiro num computador, executa `sha256sum MG4Launcher-SWI69-0.5.9-beta.1.apk` e compara o resultado com o valor abaixo.
+Para conferir o ficheiro num computador, executa `sha256sum MG4Launcher-SWI69-0.5.9-beta.2.apk` e compara o resultado com o valor abaixo.
 
 ```text
-289c1c83085f86302856e62b97ca93c89c9af7830f0d6793a086430c7f3c173a
+2e7bd4313e176baeba98e47f758a17a40a45883871de86966d9b568102fc3537
 ```
 
 ## Cockpit
 
-![Cockpit noturno em P com os atalhos Apps e Energia e as favoritas do rádio](screenshots/0.5.8/noite.png)
+![Cockpit noturno em P com os atalhos Apps e Energia e as favoritas do rádio](screenshots/0.5.9-beta.2/noite.png)
 
 [Vídeo do cockpit](https://github.com/InfectedM/Mg4-Launcher-SWI69/releases/download/v0.5.7/MG4-regeneracao.mp4) · [Regeneração em detalhe](https://github.com/InfectedM/Mg4-Launcher-SWI69/releases/download/v0.5.7/MG4-regeneracao-detalhe.mp4) · Vídeos da versão 0.5.7
 
@@ -101,7 +104,7 @@ Para conferir o ficheiro num computador, executa `sha256sum MG4Launcher-SWI69-0.
 
 | Estacionado | A carregar |
 |---|---|
-| ![Cockpit em P com os atalhos Apps e Energia](screenshots/0.5.8/estacionamento.png) | ![Carregamento a 7,1 kW com tempo restante e limite de 90%](screenshots/0.5.8/carga.png) |
+| ![Cockpit em P com os atalhos Apps e Energia](screenshots/0.5.9-beta.2/estacionamento.png) | ![Carregamento a 7,1 kW com tempo restante e limite de 90%](screenshots/0.5.9-beta.2/carga.png) |
 
 O cenário acompanha a altura do sol ao longo do dia. Com a meteorologia ativa em **Definições → Início**, o fundo também acompanha as condições apresentadas ao lado da temperatura exterior. Sem informação meteorológica, mantém a variação da luz ao longo do dia.
 
@@ -115,7 +118,7 @@ Em andamento para a frente, um fluxo turquesa das rodas para o centro do carro i
 
 | Assistência à condução | Conforto |
 |---|---|
-| ![Painel de assistência com LKA, One Pedal, ACC e resposta do pedal do travão](screenshots/0.5.8/assistencia.png) | ![Banco do condutor no nível 2, volante aquecido e banco do passageiro desligado](screenshots/0.5.8/conforto.png) |
+| ![Painel de assistência com LKA, One Pedal, ACC e resposta do pedal do travão](screenshots/0.5.9-beta.2/assistencia.png) | ![Banco do condutor no nível 2, volante aquecido e banco do passageiro desligado](screenshots/0.5.9-beta.2/conforto.png) |
 
 | Comando | Utilização |
 |---|---|
@@ -136,11 +139,15 @@ Para escolher os comandos visíveis, abre **Definições → Barra e botões →
 
 Podes misturar aplicações instaladas com atalhos para Telefone, Rádio, câmara 360°, Energia, Apps, definições e projeção. O atalho da projeção só aparece com o telemóvel ligado. O espaço do minileitor também pode mostrar contactos favoritos ou aplicações. A disponibilidade desse espaço depende do tamanho e do agrupamento dos comandos.
 
+Com os comandos de aquecimento separados, a barra realça a laranja cada banco e o volante quando estão ligados. Quando o espaço é reduzido, o leitor dá prioridade a reproduzir ou pausar e passar à faixa seguinte.
+
+![Barra com o banco do condutor e o volante aquecidos e o leitor compacto à direita](screenshots/0.5.9-beta.2/barra.png)
+
 **Desliza para a esquerda** no cockpit para abrir a gaveta. A secção **Carro** reúne os comandos e as aplicações do veículo. Em **Outras aplicações** aparecem os restantes atalhos disponíveis no Android, incluindo o gestor de ficheiros e o Task Manager, se instalados. A secção desaparece quando está vazia.
 
 | Gaveta de aplicações | Editar a visibilidade |
 |---|---|
-| ![Aplicações do carro e atalhos de exemplo para calendário, gestor de ficheiros e Task Manager](screenshots/0.5.8/apps.png) | ![Modo de edição com marcas nos atalhos visíveis e botão Concluído](screenshots/0.5.8/editar.png) |
+| ![Aplicações do carro e outras aplicações disponíveis no emulador](screenshots/0.5.9-beta.2/apps.png) | ![Modo de edição com marcas nos atalhos visíveis e botão Concluído](screenshots/0.5.9-beta.2/editar.png) |
 
 Para recuperar um atalho oculto, toca em **Editar**, seleciona a aplicação e toca em **Concluído**. A gaveta filtra os nomes exatos «ACTUALIZAR» e «Atualizar», mesmo no modo de edição. Para desinstalar uma aplicação instalada por ti, mantém o dedo sobre o ícone fora do modo de edição. A opção só aparece quando o Android o permite.
 
@@ -183,7 +190,7 @@ A animação de carga usa um pacote da cor escolhida em **Definições → Carro
 
 | Android Auto com capa | Bluetooth sem capa |
 |---|---|
-| ![Leitor diurno com capa e barra interativa](screenshots/0.5.8/android-auto.png) | ![Leitor noturno com disco de vinil](screenshots/0.5.8/bluetooth.png) |
+| ![Leitor diurno com capa e barra interativa](screenshots/0.5.9-beta.2/android-auto.png) | ![Leitor noturno com disco de vinil](screenshots/0.5.9-beta.2/bluetooth.png) |
 
 O leitor mostra a fonte, o artista e até duas linhas para o título. Quando o telemóvel envia a duração, podes acompanhar o progresso da música. Se a barra tiver um cursor, toca ou arrasta para mudar de posição.
 
@@ -292,7 +299,7 @@ python3 tools/i18n.py
 
 Para compilar e executar os testes locais sem uma chave de assinatura, usa `./build.sh --check`. A verificação produz um APK sem assinatura em `build/check/unsigned.apk` e corre também nos pedidos de integração.
 
-A versão vem de [`version.properties`](version.properties). Para a 0.5.9 Beta 1, o resultado é `build/MG4Launcher-0.5.9-beta.1.apk`, assinado com os esquemas v1 e v2.
+A versão vem de [`version.properties`](version.properties). Para a 0.5.9 Beta 2, o resultado é `build/MG4Launcher-0.5.9-beta.2.apk`, assinado com os esquemas v1 e v2.
 
 Edita os textos em [`tools/i18n.py`](tools/i18n.py) e [`tools/i18n_pl.py`](tools/i18n_pl.py). O gerador atualiza os recursos de português, inglês, italiano, espanhol, alemão, francês, turco e polaco. Evita editar diretamente os ficheiros `strings.xml` gerados.
 
@@ -324,6 +331,8 @@ Os comandos dos vidros e do aquecimento da bateria foram reescritos em Java para
 A imagem do carro deriva de uma fotografia oficial MG. As marcas e imagens pertencem aos respetivos proprietários. Este projeto é independente, sem afiliação ou aprovação da MG Motor ou da SAIC Motor.
 
 ## Versões
+
+[0.5.9 Beta 2](CHANGELOG.md#059-beta2-fork-infectedm) · Botões e cores uniformizados, comandos de condução mais legíveis e leitor adaptável na barra inferior.
 
 [0.5.9 Beta 1](CHANGELOG.md#059-beta1-fork-infectedm) · Canal beta opcional, controlo do A/C ao ajustar a temperatura e correções nos perfis, na carga e na multimédia.
 

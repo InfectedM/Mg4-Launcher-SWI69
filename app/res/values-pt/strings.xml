@@ -75,6 +75,9 @@
     <string name="upd_beta" formatted="false">Descarregar versões beta</string>
     <string name="upd_beta_sub" formatted="false">As versões de teste podem ter falhas. A transferência é automática por Wi-Fi. Tu decides quando instalar.</string>
     <string name="upd_beta_ready">Beta %s descarregada. Pronta a instalar.</string>
+    <string name="news_v059_b2_1" formatted="false">O rádio, as assistências e as definições usam a mesma cor para as opções selecionadas.</string>
+    <string name="news_v059_b2_2" formatted="false">O modo de condução e a regeneração estão mais legíveis. As setas indicam os painéis de Assistência e Conforto.</string>
+    <string name="news_v059_b2_3" formatted="false">A barra destaca o aquecimento dos bancos e do volante e adapta o leitor ao espaço disponível.</string>
     <string name="news_v059_beta" formatted="false">Em Sistema → Atualizações podes ativar a transferência de versões beta por Wi-Fi.</string>
     <string name="news_v059_ac" formatted="false">No Clima podes manter o A/C desligado ao ajustar a temperatura. Retirámos a predefinição de A/C do arranque.</string>
     <string name="theme_auto" formatted="false">Automático</string>

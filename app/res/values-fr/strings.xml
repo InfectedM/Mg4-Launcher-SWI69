@@ -75,6 +75,9 @@
     <string name="upd_beta" formatted="false">Télécharger les versions bêta</string>
     <string name="upd_beta_sub" formatted="false">Les versions de test peuvent contenir des erreurs. Le téléchargement est automatique en Wi-Fi. Vous choisissez quand les installer.</string>
     <string name="upd_beta_ready">Bêta %s téléchargée. Prête à installer.</string>
+    <string name="news_v059_b2_1" formatted="false">La radio, les aides à la conduite et les réglages utilisent la même couleur pour les options sélectionnées.</string>
+    <string name="news_v059_b2_2" formatted="false">Le mode de conduite et la récupération sont plus lisibles. Des flèches indiquent les volets Assistance et Confort.</string>
+    <string name="news_v059_b2_3" formatted="false">La barre met en évidence le chauffage des sièges et du volant et adapte le lecteur à la place disponible.</string>
     <string name="news_v059_beta" formatted="false">Activez le téléchargement des versions bêta en Wi-Fi dans Système → Mises à jour.</string>
     <string name="news_v059_ac" formatted="false">Le menu Climatisation permet de garder la climatisation coupée lors du réglage de la température. Le réglage A/C au démarrage a été retiré.</string>
     <string name="theme_auto" formatted="false">Automatique</string>

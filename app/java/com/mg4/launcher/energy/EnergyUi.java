@@ -24,14 +24,12 @@ final class EnergyUi {
     final boolean day;
     final int bg, panel, chip, track, text, sub, glow, shadow, battery, warm, warmBg, overlay;
 
-    /** Red for the actions that delete (as Confirm.DANGER of the launcher). */
-    static final int DANGER = 0xFFE5484D;
+    static final int DANGER = Theme.DANGER;
 
     final int accent;
     private final android.graphics.drawable.GradientDrawable gradient;
 
-    EnergyUi(Theme source) {
-        Theme t = Theme.cockpit(source.day);
+    EnergyUi(Theme t) {
         gradient = t.mediaBackground();
         gradient.setCornerRadius(28);
         accent = t.accent;

@@ -75,6 +75,9 @@
     <string name="upd_beta" formatted="false">Download beta versions</string>
     <string name="upd_beta_sub" formatted="false">Test versions may contain bugs. They download automatically over Wi-Fi. You choose when to install.</string>
     <string name="upd_beta_ready">Beta %s downloaded. Ready to install.</string>
+    <string name="news_v059_b2_1" formatted="false">Radio, driver assistance and settings now use the same colour for selected options.</string>
+    <string name="news_v059_b2_2" formatted="false">Drive mode and regeneration are easier to read. Arrows mark the Assistance and Comfort panels.</string>
+    <string name="news_v059_b2_3" formatted="false">The bottom bar highlights seat and steering wheel heating and adapts the player to the available space.</string>
     <string name="news_v059_beta" formatted="false">Turn on beta downloads over Wi-Fi in System → Updates.</string>
     <string name="news_v059_ac" formatted="false">Climate settings can keep A/C off when you adjust the temperature. The startup A/C setting has been removed.</string>
     <string name="theme_auto" formatted="false">Automatic</string>

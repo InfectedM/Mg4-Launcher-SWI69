@@ -75,6 +75,9 @@
     <string name="upd_beta" formatted="false">Descargar versiones beta</string>
     <string name="upd_beta_sub" formatted="false">Las versiones de prueba pueden contener errores. Se descargan por Wi-Fi automáticamente. Tú decides cuándo instalarlas.</string>
     <string name="upd_beta_ready">Beta %s descargada. Lista para instalar.</string>
+    <string name="news_v059_b2_1" formatted="false">La radio, las asistencias y los ajustes usan el mismo color para las opciones seleccionadas.</string>
+    <string name="news_v059_b2_2" formatted="false">El modo de conducción y la regeneración se leen mejor. Las flechas señalan los paneles de asistencia y confort.</string>
+    <string name="news_v059_b2_3" formatted="false">La barra resalta la calefacción de los asientos y del volante y adapta el reproductor al espacio disponible.</string>
     <string name="news_v059_beta" formatted="false">Activa la descarga de versiones beta por Wi-Fi en Sistema → Actualizaciones.</string>
     <string name="news_v059_ac" formatted="false">Puedes mantener el A/C apagado al ajustar la temperatura. Se ha eliminado la opción de A/C al arrancar.</string>
     <string name="theme_auto" formatted="false">Automático</string>

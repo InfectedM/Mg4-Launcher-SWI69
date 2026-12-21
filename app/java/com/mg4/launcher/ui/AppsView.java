@@ -85,7 +85,7 @@ public final class AppsView extends LinearLayout {
 
     public AppsView(Context c, Theme theme, AppCatalog catalog, Prefs prefs, Host host) {
         super(c);
-        this.t = Theme.cockpit(theme.day);
+        this.t = theme;
         this.catalog = catalog;
         this.host = host;
         this.prefs = prefs;
@@ -103,13 +103,13 @@ public final class AppsView extends LinearLayout {
         // swipe right (or press the Home key) to go back to the home
         head.addView(Ui.text(c, L.s(R.string.apps_title), 36, t.text, Ui.MEDIUM), Ui.margins(Ui.lp(-2, -2), dp(20), 0, 0, 0));
         head.addView(Ui.spacer(c));
-        editBtn = Ui.text(c, L.s(R.string.edit), 19, t.text, Ui.MEDIUM);
+        editBtn = Ui.text(c, L.s(R.string.edit), Ui.ts(20), t.text, Ui.MEDIUM);
         editBtn.setGravity(Gravity.CENTER);
-        editBtn.setPadding(dp(26), 0, dp(26), 0);
+        editBtn.setPadding(Ui.tp(c, 26), 0, Ui.tp(c, 26), 0);
         editBtn.setClickable(true);
         editBtn.setContentDescription(L.s(R.string.edit_desc));
         editBtn.setOnClickListener(v -> setEditing(!editing));
-        head.addView(editBtn, Ui.margins(Ui.lp(-2, dp(60)), 0, 0, dp(12), 0));
+        head.addView(editBtn, Ui.margins(Ui.lp(-2, Ui.tp(c, 60)), 0, 0, dp(12), 0));
         head.addView(Ui.iconButton(c, t, R.drawable.ic_gear, t.text, t.chip, 60, 28, 16, L.s(R.string.settings_desc),
                 v -> host.openSettings()));
         addView(head);
@@ -126,8 +126,7 @@ public final class AppsView extends LinearLayout {
     private void setEditing(boolean on) {
         editing = on;
         editBtn.setText(L.s(on ? R.string.done : R.string.edit));
-        editBtn.setTextColor(on ? t.onAccent : t.text);
-        editBtn.setBackground(Ui.pressable(getContext(), on ? t.accent : t.chip, 16, t));
+        Ui.choice(editBtn, t, on, t.chip);
         if (carApps != null) render();
     }
 

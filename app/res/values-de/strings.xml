@@ -75,6 +75,9 @@
     <string name="upd_beta" formatted="false">Betaversionen herunterladen</string>
     <string name="upd_beta_sub" formatted="false">Testversionen können Fehler enthalten. Sie werden über WLAN automatisch geladen. Du entscheidest, wann du sie installierst.</string>
     <string name="upd_beta_ready">Beta %s heruntergeladen. Bereit zur Installation.</string>
+    <string name="news_v059_b2_1" formatted="false">Radio, Fahrassistenz und Einstellungen zeigen ausgewählte Optionen in derselben Farbe an.</string>
+    <string name="news_v059_b2_2" formatted="false">Fahrmodus und Rekuperation sind besser lesbar. Pfeile kennzeichnen die Menüs für Assistenz und Komfort.</string>
+    <string name="news_v059_b2_3" formatted="false">Die untere Leiste hebt Sitz- und Lenkradheizung hervor und passt den Player an den verfügbaren Platz an.</string>
     <string name="news_v059_beta" formatted="false">Unter System → Updates kannst du Betaversionen automatisch über WLAN laden.</string>
     <string name="news_v059_ac" formatted="false">In den Klimaeinstellungen kannst du A/C bei Temperaturänderungen ausgeschaltet lassen. Die A/C-Vorgabe beim Start entfällt.</string>
     <string name="theme_auto" formatted="false">Automatisch</string>

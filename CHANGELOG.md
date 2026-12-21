@@ -4,6 +4,16 @@
 
 Cada entrada descreve a versão indicada. Os menus e comandos de versões antigas podem ter mudado.
 
+## 0.5.9-beta.2 (fork InfectedM)
+
+- **Cockpit** · O modo de condução e a regeneração aparecem em maior destaque. Uma seta distingue os botões que abrem os painéis de Assistência e Conforto. Os atalhos Apps e Energia têm o ícone e o texto centrados em conjunto.
+- **Dia e noite** · O rádio, as favoritas, as assistências e as definições usam a mesma cor de seleção. Os botões da gaveta de aplicações, dos diálogos e das listas têm um aspeto e uma resposta ao toque mais consistentes.
+- **Barra inferior** · Os atalhos individuais dos bancos e do volante acendem a laranja com o aquecimento ligado. Os bancos mostram o nível selecionado. O leitor ajusta o espaço para o título e os botões de reprodução conforme os atalhos visíveis.
+- **Volante à direita** · Os grupos da barra trocam de lado para aproximar a temperatura e o ventilador do condutor. As setas de ajuste mantêm o sentido e os comandos dos bancos mantêm a posição de cada banco.
+- **Definições** · A cor do carro selecionada tem um contorno próprio. Os interruptores e o indicador de versão são mais legíveis nos dois temas.
+
+Quem já tem a Beta 1 pode [ativar as versões beta e instalar por Wi-Fi](README.md#atualizações). A Beta 2 mantém a assinatura da Beta 1 e as preferências guardadas.
+
 ## 0.5.9-beta.1 (fork InfectedM)
 
 - **Versões beta** · A opção **Definições → Sistema → Atualizações → Descarregar versões beta** vem desligada. Ao ativá-la, o launcher procura betas e descarrega por Wi-Fi o APK de uma nova versão de teste. A instalação requer confirmação com o carro em P. Desativar a opção elimina as betas em espera e mantém a versão instalada.

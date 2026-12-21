@@ -2,8 +2,11 @@ package com.mg4.launcher.ui;
 
 import android.content.Context;
 import android.content.res.ColorStateList;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
 import android.graphics.PorterDuff;
+import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
@@ -54,9 +57,43 @@ public final class Ui {
 
     /** Background with press effect (ripple) inside a rounded shape. */
     public static Drawable pressable(Context c, int color, float radiusDp, Theme t) {
+        return pressable(c, color, radiusDp, t, Color.TRANSPARENT);
+    }
+
+    static Drawable pressable(Context c, int color, float radiusDp, Theme t, int border) {
         int r = dp(c, radiusDp);
-        int ripple = t.day ? 0x22000000 : 0x33FFFFFF;
-        return new RippleDrawable(ColorStateList.valueOf(ripple), Color.alpha(color) == 0 ? null : round(color, r), round(Color.WHITE, r));
+        boolean lightSurface = color != Theme.DANGER && (color == t.accent ? !t.day : t.day);
+        int ripple = lightSurface ? 0x22000000 : 0x33FFFFFF;
+        GradientDrawable face = Color.alpha(color) == 0 ? null : round(color, r);
+        if (face != null && border != Color.TRANSPARENT) face.setStroke(dp(c, 2), border);
+        return new RippleDrawable(ColorStateList.valueOf(ripple), face, round(Color.WHITE, r));
+    }
+
+    /** A selected option has the same contrast and press feedback as a primary action. */
+    static void choice(TextView button, Theme t, boolean selected, int idleColor) {
+        button.setSelected(selected);
+        button.setTextColor(selected ? t.onAccent : t.text);
+        button.setBackground(pressable(button.getContext(), selected ? t.accent : idleColor, 16 * K, t));
+    }
+
+    /** Settings and reorder lists share the track and thumb, including intermediate animation positions. */
+    static void drawSwitch(View view, Canvas canvas, Theme t, Paint paint, RectF bounds, float pos) {
+        float w = view.getWidth(), h = view.getHeight(), pad = h * 4f / 44f;
+        boolean on = pos >= 0.5f;
+        float stroke = on ? 0 : dp(view.getContext(), 2);
+        bounds.set(stroke / 2, stroke / 2, w - stroke / 2, h - stroke / 2);
+        paint.setStyle(Paint.Style.FILL);
+        paint.setColor(on ? t.accent : t.chip);
+        canvas.drawRoundRect(bounds, h / 2, h / 2, paint);
+        if (!on) {
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(stroke);
+            paint.setColor(t.sub);
+            canvas.drawRoundRect(bounds, h / 2, h / 2, paint);
+            paint.setStyle(Paint.Style.FILL);
+        }
+        paint.setColor(on ? t.onAccent : t.sub);
+        canvas.drawCircle(h / 2 + pos * (w - h), h / 2, h / 2 - pad, paint);
     }
 
     public static TextView text(Context c, String s, float sizeSp, int color, Typeface tf) {

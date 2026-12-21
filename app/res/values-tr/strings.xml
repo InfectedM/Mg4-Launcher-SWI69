@@ -75,6 +75,9 @@
     <string name="upd_beta" formatted="false">Beta sürümlerini indir</string>
     <string name="upd_beta_sub" formatted="false">Deneme sürümleri hata içerebilir. Wi-Fi üzerinden otomatik olarak indirilir. Ne zaman kurulacağına siz karar verirsiniz.</string>
     <string name="upd_beta_ready">Beta %s indirildi. Kuruluma hazır.</string>
+    <string name="news_v059_b2_1" formatted="false">Radyo, sürüş desteği ve ayarlarda seçili seçenekler artık aynı renkte gösteriliyor.</string>
+    <string name="news_v059_b2_2" formatted="false">Sürüş modu ve geri kazanım artık daha kolay okunuyor. Oklar, Destek ve Konfor panellerini gösteriyor.</string>
+    <string name="news_v059_b2_3" formatted="false">Alt çubuk, koltuk ve direksiyon ısıtmasını vurgular ve oynatıcıyı kullanılabilir alana göre ayarlar.</string>
     <string name="news_v059_beta" formatted="false">Sistem → Güncellemeler bölümünden beta sürümlerini Wi-Fi üzerinden indirmeyi açabilirsiniz.</string>
     <string name="news_v059_ac" formatted="false">Sıcaklığı değiştirirken A/C kapalı kalabilir. Başlangıçtaki A/C ayarı kaldırıldı.</string>
     <string name="theme_auto" formatted="false">Otomatik</string>

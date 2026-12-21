@@ -136,9 +136,9 @@ public final class Confirm {
         for (int i = 0; i < options.length; i++) {
             final int idx = i;
             boolean on = i == selected;
-            TextView b = Ui.text(c, options[i], Ui.ts(24), on ? t.panel : t.text, Ui.MEDIUM);
+            TextView b = Ui.text(c, options[i], Ui.ts(24), t.text, Ui.MEDIUM);
             b.setGravity(Gravity.CENTER);
-            b.setBackground(on ? Ui.round(t.text, Ui.tp(c, 18)) : Ui.pressable(c, t.chip, 18 * Ui.K, t));
+            Ui.choice(b, t, on, t.chip);
             b.setClickable(true);
             b.setOnClickListener(v -> {
                 if (!dismiss(dim)) return;
@@ -286,8 +286,7 @@ public final class Confirm {
         TextView[] chips = new TextView[options.length];
         Runnable paint = () -> {
             for (int i = 0; i < chips.length; i++) {
-                chips[i].setTextColor(on[i] ? t.panel : t.text);
-                chips[i].setBackground(on[i] ? Ui.round(t.text, Ui.tp(c, 14)) : Ui.pressable(c, t.chip, 14 * Ui.K, t));
+                Ui.choice(chips[i], t, on[i], t.chip);
             }
         };
         LinearLayout grid = Ui.column(c);
@@ -359,8 +358,7 @@ public final class Confirm {
         Runnable paint = () -> {
             for (int i = 0; i < chips.length; i++) {
                 boolean sel = on.contains(i);
-                chips[i].setTextColor(sel ? t.panel : t.text);
-                chips[i].setBackground(sel ? Ui.round(t.text, Ui.tp(c, 14)) : Ui.pressable(c, t.chip, 14 * Ui.K, t));
+                Ui.choice(chips[i], t, sel, t.chip);
             }
         };
         LinearLayout grid = Ui.column(c);
@@ -455,10 +453,10 @@ public final class Confirm {
     }
 
     private static TextView button(Context c, Theme t, String text, boolean primary, View.OnClickListener l) {
-        TextView b = Ui.text(c, text, Ui.ts(20), primary ? t.panel : t.text, Ui.MEDIUM);
+        TextView b = Ui.text(c, text, Ui.ts(20), primary ? t.onAccent : t.text, Ui.MEDIUM);
         b.setGravity(Gravity.CENTER);
         b.setPadding(Ui.tp(c, 28), 0, Ui.tp(c, 28), 0);
-        b.setBackground(Ui.pressable(c, primary ? t.text : t.chip, 16 * Ui.K, t));
+        b.setBackground(Ui.pressable(c, primary ? t.accent : t.chip, 16 * Ui.K, t));
         b.setClickable(true);
         b.setOnClickListener(l);
         return b;

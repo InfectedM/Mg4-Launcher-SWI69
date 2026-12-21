@@ -119,7 +119,7 @@ final class OrderList {
         };
     }
 
-    /** Switch drawn like the settings ones (on = text colour, off = track with a t.sub outline). */
+    /** Same track and thumb as the switches in Settings. */
     private static final class Switch extends View {
         private final Theme t;
         boolean on;
@@ -140,27 +140,7 @@ final class OrderList {
 
         @Override
         protected void onDraw(Canvas cv) {
-            float w = getWidth(), h = getHeight(), pad = h * 4f / 44f, d = h - 2 * pad;
-            if (on) {
-                r.set(0, 0, w, h);
-                p.setStyle(Paint.Style.FILL);
-                p.setColor(t.text);
-                cv.drawRoundRect(r, h / 2, h / 2, p);
-            } else {
-                float sw = Ui.dp(getContext(), 2);
-                r.set(sw / 2, sw / 2, w - sw / 2, h - sw / 2);
-                p.setStyle(Paint.Style.FILL);
-                p.setColor(t.chip);
-                cv.drawRoundRect(r, h / 2, h / 2, p);
-                p.setStyle(Paint.Style.STROKE);
-                p.setStrokeWidth(sw);
-                p.setColor(t.sub);
-                cv.drawRoundRect(r, h / 2, h / 2, p);
-                p.setStyle(Paint.Style.FILL);
-            }
-            p.setColor(on ? t.panel : t.sub);
-            float cx = on ? w - pad - d / 2 : pad + d / 2;
-            cv.drawCircle(cx, h / 2, d / 2, p);
+            Ui.drawSwitch(this, cv, t, p, r, on ? 1f : 0f);
         }
     }
 }
