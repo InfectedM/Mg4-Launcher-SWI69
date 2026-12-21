@@ -75,6 +75,9 @@
     <string name="upd_beta" formatted="false">Download beta versions</string>
     <string name="upd_beta_sub" formatted="false">Test versions may contain bugs. They download automatically over Wi-Fi. You choose when to install.</string>
     <string name="upd_beta_ready">Beta %s downloaded. Ready to install.</string>
+    <string name="news_v059_b3_1" formatted="false">Adjust the temperature, fan and A/C without leaving Android Auto or CarPlay.</string>
+    <string name="news_v059_b3_2" formatted="false">Choose “Swipe from top” in climate settings, then swipe down from the mark at the top.</string>
+    <string name="news_v059_b3_3" formatted="false">The panel closes after 6 seconds or when you tap the map. You can still use the floating button.</string>
     <string name="news_v059_b2_1" formatted="false">Radio, driver assistance and settings now use the same colour for selected options.</string>
     <string name="news_v059_b2_2" formatted="false">Drive mode and regeneration are easier to read. Arrows mark the Assistance and Comfort panels.</string>
     <string name="news_v059_b2_3" formatted="false">The bottom bar highlights seat and steering wheel heating and adapts the player to the available space.</string>
@@ -959,6 +962,10 @@ It stops by itself if the car moves or you leave this screen. Don\'t touch the c
     <string name="cl_s_joy_conflict" formatted="false">Another app uses the joystick</string>
     <string name="cl_s_joy_conflict_sub">%1$s can take the same steering-wheel keys: turn the joystick off in the other app to use it with MG4 Climate</string>
     <string name="cl_s_proj" formatted="false">Climate during Android Auto and CarPlay</string>
+    <string name="cl_s_proj_button" formatted="false">Floating button</string>
+    <string name="cl_s_proj_swipe" formatted="false">Swipe from top</string>
+    <string name="cl_s_proj_off_sub" formatted="false">The button opens the climate screen. The gesture shows quick controls over the map.</string>
+    <string name="cl_s_proj_swipe_sub" formatted="false">Swipe down from the centre of the top edge to adjust temperature, fan and A/C. The panel closes after 6 seconds of inactivity.</string>
     <string name="cl_s_proj_sub" formatted="false">With Android Auto or CarPlay in front a round button opens MG4 Climate; drag it where it does not get in the way</string>
     <string name="cl_s_autoclose" formatted="false">Close automatically after</string>
     <string name="cl_s_autoclose_sub" formatted="false">Seconds without touches or joystick keys; then it goes back to where you opened it</string>

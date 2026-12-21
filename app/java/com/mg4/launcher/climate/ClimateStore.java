@@ -285,13 +285,16 @@ public final class ClimateStore {
         sp(c).edit().putString("range_" + version, b.toString()).apply();
     }
 
-    /** Zone to open the climate from the top bar during Android Auto / CarPlay (off by default). */
-    public static boolean projectionZone(Context c) {
-        return sp(c).getBoolean("projectionZone", false);
+    /** Keep the existing switch and saved button position when upgrading from the two-state setting. */
+    static int projectionAccess(Context c) {
+        SharedPreferences p = sp(c);
+        if (p.getBoolean("projectionSwipe", false)) return ProjectionZone.SWIPE;
+        return p.getBoolean("projectionZone", false) ? ProjectionZone.BUTTON : ProjectionZone.OFF;
     }
 
-    public static void setProjectionZone(Context c, boolean on) {
-        sp(c).edit().putBoolean("projectionZone", on).apply();
+    static void setProjectionAccess(Context c, int mode) {
+        sp(c).edit().putBoolean("projectionZone", mode == ProjectionZone.BUTTON)
+                .putBoolean("projectionSwipe", mode == ProjectionZone.SWIPE).apply();
     }
 
     /** Position of the floating climate button during Android Auto / CarPlay (x, y in px; -1 = default). */

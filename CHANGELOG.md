@@ -4,6 +4,14 @@
 
 Cada entrada descreve a versão indicada. Os menus e comandos de versões antigas podem ter mudado.
 
+## 0.5.9-beta.3 (fork InfectedM)
+
+- **Climatização durante o Android Auto e o CarPlay** · O novo **Gesto superior** abre um painel de temperatura, ventilação e A/C sobre a projeção em ecrã inteiro. Respeita a opção **Manter o A/C desligado** ao ajustar a temperatura.
+- **Acesso opcional** · Escolhe **Desligado**, **Botão flutuante** ou **Gesto superior** nas definições da climatização. A atualização mantém a escolha e a posição do botão.
+- **Fecho do painel** · Toca em **×** ou fora do painel. Um toque no mapa chega à navegação. O painel também fecha após seis segundos sem interação e sai do ecrã durante chamadas, em marcha-atrás ou quando a câmara é ativada.
+
+Quem já tem a Beta 1 ou a Beta 2 pode [atualizar por Wi-Fi](README.md#atualizações). O novo gesto foi testado no emulador com projeção e serviços do carro simulados. Falta a validação no MG4.
+
 ## 0.5.9-beta.2 (fork InfectedM)
 
 - **Cockpit** · O modo de condução e a regeneração aparecem em maior destaque. Uma seta distingue os botões que abrem os painéis de Assistência e Conforto. Os atalhos Apps e Energia têm o ícone e o texto centrados em conjunto.

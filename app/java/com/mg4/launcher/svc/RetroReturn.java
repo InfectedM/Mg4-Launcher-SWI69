@@ -47,6 +47,11 @@ public final class RetroReturn {
         return cameraFront != null ? cameraFront : current == null ? "" : current;
     }
 
+    /** Includes the interval after a SAIC camera announcement, before its window appears. */
+    public static synchronized boolean cameraActive() {
+        return inReverse;
+    }
+
     private static String cameraFront;
 
     public static boolean isCamera(String pkg) {

@@ -442,11 +442,16 @@ public final class ClimateActivity extends Activity {
                     ClimateStore.event(this, "ready window " + (v ? "on" : "off"));
                 }), false);
         // climate during Android Auto and CarPlay (off by default)
-        s.row(c1, L.s(R.string.cl_s_proj), L.s(R.string.cl_s_proj_sub),
-                s.toggle(ClimateStore.projectionZone(this), v -> {
-                    ClimateStore.setProjectionZone(this, v);
-                    ProjectionZone.refresh(this);
-                    ClimateStore.event(this, "climate.projection: option " + (v ? "on" : "off"));
+        int access = ClimateStore.projectionAccess(this);
+        int hint = access == ProjectionZone.SWIPE ? R.string.cl_s_proj_swipe_sub
+                : access == ProjectionZone.BUTTON ? R.string.cl_s_proj_sub : R.string.cl_s_proj_off_sub;
+        s.row(c1, L.s(R.string.cl_s_proj), L.s(hint),
+                s.choices(new String[]{L.s(R.string.cl_s_swipe_off), L.s(R.string.cl_s_proj_button),
+                        L.s(R.string.cl_s_proj_swipe)}, access, mode -> {
+                    ClimateStore.setProjectionAccess(this, mode);
+                    ProjectionZone.refresh();
+                    ClimateStore.event(this, "climate.projection: option " + ProjectionZone.modeName(mode));
+                    settings();
                 }), false);
         s.row(c1, L.s(R.string.cl_s_shade), L.s(R.string.cl_s_shade_sub),
                 s.toggle(ClimateStore.closeShade(this), v -> {

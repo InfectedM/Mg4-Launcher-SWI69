@@ -456,6 +456,8 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
     /** What's new in each version (texts in all languages in strings.xml). */
     private static int[] newsFor(String ver) {
         switch (ver) {
+            case "0.5.9-beta.3":
+                return new int[]{R.string.news_v059_b3_1, R.string.news_v059_b3_2, R.string.news_v059_b3_3};
             case "0.5.9-beta.2":
                 return new int[]{R.string.news_v059_b2_1, R.string.news_v059_b2_2, R.string.news_v059_b2_3};
             case "0.5.9-beta.1":
@@ -536,7 +538,10 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
         int[] ids = newsFor(ver);
         String[] items = new String[ids.length];
         for (int i = 0; i < ids.length; i++) items[i] = L.s(ids[i]);
-        com.mg4.launcher.ui.Confirm.notice(root, theme, L.f(R.string.news_title, ver), L.s(R.string.news_sub), items,
+        String subtitle = "0.5.9-beta.3".equals(ver)
+                ? L.s(R.string.climate) + " → " + L.s(R.string.cl_s_title) + " → " + L.s(R.string.cl_s_opening)
+                : L.s(R.string.news_sub);
+        com.mg4.launcher.ui.Confirm.notice(root, theme, L.f(R.string.news_title, ver), subtitle, items,
                 L.s(R.string.btn_ok), null);
     }
 

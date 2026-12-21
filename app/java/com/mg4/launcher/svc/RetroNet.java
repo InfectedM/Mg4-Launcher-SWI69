@@ -130,6 +130,13 @@ public final class RetroNet {
         return reversing;
     }
 
+    /** Worker only. The first periodic gear check is delayed at startup, and an overlay can open sooner. */
+    public static boolean reverseNow() {
+        VehicleClient v = vehicle;
+        return reversing || (v != null && v.gearState() == REVERSE)
+                || VehicleClient.gear() == VehicleClient.GEAR_REVERSE;
+    }
+
     static void gear(int g) {
         Context c = app;
         Handler hh = h;

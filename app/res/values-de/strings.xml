@@ -75,6 +75,9 @@
     <string name="upd_beta" formatted="false">Betaversionen herunterladen</string>
     <string name="upd_beta_sub" formatted="false">Testversionen können Fehler enthalten. Sie werden über WLAN automatisch geladen. Du entscheidest, wann du sie installierst.</string>
     <string name="upd_beta_ready">Beta %s heruntergeladen. Bereit zur Installation.</string>
+    <string name="news_v059_b3_1" formatted="false">Temperatur, Gebläse und A/C lassen sich direkt in Android Auto oder CarPlay einstellen.</string>
+    <string name="news_v059_b3_2" formatted="false">Wähle „Von oben wischen“ in den Klimaeinstellungen und ziehe die Markierung oben nach unten.</string>
+    <string name="news_v059_b3_3" formatted="false">Nach 6 Sekunden oder beim Tippen auf die Karte schließt sich das Bedienfeld. Die schwebende Taste bleibt verfügbar.</string>
     <string name="news_v059_b2_1" formatted="false">Radio, Fahrassistenz und Einstellungen zeigen ausgewählte Optionen in derselben Farbe an.</string>
     <string name="news_v059_b2_2" formatted="false">Fahrmodus und Rekuperation sind besser lesbar. Pfeile kennzeichnen die Menüs für Assistenz und Komfort.</string>
     <string name="news_v059_b2_3" formatted="false">Die untere Leiste hebt Sitz- und Lenkradheizung hervor und passt den Player an den verfügbaren Platz an.</string>
@@ -959,6 +962,10 @@ Stoppt von selbst, wenn das Auto fährt oder du diesen Bildschirm verlässt. Wä
     <string name="cl_s_joy_conflict" formatted="false">Eine andere App nutzt den Joystick</string>
     <string name="cl_s_joy_conflict_sub">%1$s kann dieselben Lenkradtasten übernehmen: schalte den Joystick in der anderen App aus, um ihn mit MG4 Klima zu nutzen</string>
     <string name="cl_s_proj" formatted="false">Klima während Android Auto und CarPlay</string>
+    <string name="cl_s_proj_button" formatted="false">Schwebende Taste</string>
+    <string name="cl_s_proj_swipe" formatted="false">Von oben wischen</string>
+    <string name="cl_s_proj_off_sub" formatted="false">Die Taste öffnet die Klimaansicht. Die Geste zeigt die wichtigsten Bedienelemente über der Karte.</string>
+    <string name="cl_s_proj_swipe_sub" formatted="false">Wische in der Mitte vom oberen Rand nach unten, um Temperatur, Gebläse und A/C einzustellen. Nach 6 Sekunden ohne Berührung schließt sich das Bedienfeld.</string>
     <string name="cl_s_proj_sub" formatted="false">Mit Android Auto oder CarPlay im Vordergrund öffnet ein runder Knopf MG4 Klima; zieh ihn dorthin, wo er nicht stört</string>
     <string name="cl_s_autoclose" formatted="false">Automatisch schließen nach</string>
     <string name="cl_s_autoclose_sub" formatted="false">Sekunden ohne Berührung oder Joystick-Tasten; danach geht es dorthin zurück, wo du es geöffnet hast</string>

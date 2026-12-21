@@ -75,6 +75,9 @@
     <string name="upd_beta" formatted="false">Scarica versioni beta</string>
     <string name="upd_beta_sub" formatted="false">Le versioni di prova possono contenere errori. Il download è automatico tramite Wi-Fi. Scegli tu quando installarle.</string>
     <string name="upd_beta_ready">Beta %s scaricata. Pronta per l’installazione.</string>
+    <string name="news_v059_b3_1" formatted="false">Regola temperatura, ventola e A/C senza uscire da Android Auto o CarPlay.</string>
+    <string name="news_v059_b3_2" formatted="false">Scegli «Gesto dall’alto» nelle impostazioni del clima e trascina verso il basso la barra in alto.</string>
+    <string name="news_v059_b3_3" formatted="false">Il pannello si chiude dopo 6 secondi o quando tocchi la mappa. Il pulsante mobile resta disponibile.</string>
     <string name="news_v059_b2_1" formatted="false">Radio, assistenza alla guida e impostazioni usano lo stesso colore per le opzioni selezionate.</string>
     <string name="news_v059_b2_2" formatted="false">Modalità di guida e recupero sono più leggibili. Le frecce indicano i pannelli Assistenza e Comfort.</string>
     <string name="news_v059_b2_3" formatted="false">La barra evidenzia il riscaldamento dei sedili e del volante e adatta il lettore allo spazio disponibile.</string>
@@ -959,6 +962,10 @@ Si ferma da solo se l\'auto si muove o se esci da questa schermata. Non toccare 
     <string name="cl_s_joy_conflict" formatted="false">Un\'altra app usa il joystick</string>
     <string name="cl_s_joy_conflict_sub">%1$s può prendere gli stessi tasti del volante: disattiva il joystick nell\'altra app per usarlo con MG4 Clima</string>
     <string name="cl_s_proj" formatted="false">Clima durante Android Auto e CarPlay</string>
+    <string name="cl_s_proj_button" formatted="false">Pulsante mobile</string>
+    <string name="cl_s_proj_swipe" formatted="false">Gesto dall’alto</string>
+    <string name="cl_s_proj_off_sub" formatted="false">Il pulsante apre la schermata del clima. Il gesto mostra i comandi rapidi sopra la mappa.</string>
+    <string name="cl_s_proj_swipe_sub" formatted="false">Scorri verso il basso dal centro del bordo superiore per regolare temperatura, ventola e A/C. Il pannello si chiude dopo 6 secondi di inattività.</string>
     <string name="cl_s_proj_sub" formatted="false">Con Android Auto o CarPlay davanti compare un pulsante tondo che apre MG4 Clima; trascinalo dove non dà fastidio</string>
     <string name="cl_s_autoclose" formatted="false">Chiudi da solo dopo</string>
     <string name="cl_s_autoclose_sub" formatted="false">Secondi senza tocchi né tasti del joystick; poi torna dove l\'avevi aperto</string>

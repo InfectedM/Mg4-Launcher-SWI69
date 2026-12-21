@@ -281,13 +281,13 @@ public final class ClimateGuard extends AccessibilityService {
         applyFilter(ClimateStore.joystick(this) != ClimateStore.JOY_OFF);
         main.postDelayed(this::prepareCover, 25_000);
         ReturnTo.bind(this);   // Android Auto / CarPlay session (AllGo) for the return on closing
-        ProjectionZone.attach(this);
         if (bg == null) {
             android.os.HandlerThread th = new android.os.HandlerThread("mg4-climate-guard");
             th.start();
             bg = new android.os.Handler(th.getLooper());
             bg.postDelayed(powerPoll, 20_000);
         }
+        ProjectionZone.attach(this, bg);
         // the other built-in screens replaced through this same service (no second accessibility service)
         com.mg4.launcher.radio.RadioGuard.attach(this);   // radio: replacement and automatic check
         com.mg4.launcher.energy.EnergyGuard.onServiceConnected(this);   // energy: background reading
@@ -299,9 +299,13 @@ public final class ClimateGuard extends AccessibilityService {
         com.mg4.launcher.radio.RadioGuard.detach();
         edgesOff();
         hideCover("service closed");
-        ProjectionZone.hide(this, "service closed");
+        ProjectionZone.detach(this);
+        mainH.removeCallbacksAndMessages(null);
         filterOn = false;
-        if (bg != null) bg.removeCallbacksAndMessages(null);
+        if (bg != null) {
+            bg.removeCallbacksAndMessages(null);
+            bg.getLooper().quitSafely();
+        }
         if (hvac != null) hvac.stop();
         super.onDestroy();
     }
@@ -337,12 +341,22 @@ public final class ClimateGuard extends AccessibilityService {
     @Override
     public void onAccessibilityEvent(AccessibilityEvent e) {
         if (e == null || e.getEventType() != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return;
+        if (e.getPackageName() == null) {
+            // Pie sends anonymous pane events for the shade, including when it closes without
+            // sending the underlying projection activity another foreground event.
+            int changes = e.getContentChangeTypes();
+            if ((changes & AccessibilityEvent.CONTENT_CHANGE_TYPE_PANE_APPEARED) != 0) {
+                ProjectionZone.systemPane(this, true);
+            } else if ((changes & AccessibilityEvent.CONTENT_CHANGE_TYPE_PANE_DISAPPEARED) != 0) {
+                ProjectionZone.systemPane(this, false);
+            }
+            return;
+        }
         if (isSysUi(e.getPackageName())) {
             onSysUi(e);
             return;
         }
         CharSequence pk = e.getPackageName(), cls = e.getClassName();
-        if (pk == null) return;
         // an app in the launcher's right panel (Android Auto / CarPlay on a virtual display) is not in front: the
         // floating climate button must not appear over the home. Checked again shortly after, in case it really came
         // to the main display (AllGo brought it full screen while the panel still held it)
