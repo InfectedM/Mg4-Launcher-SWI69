@@ -75,6 +75,9 @@
     <string name="upd_beta" formatted="false">Scarica versioni beta</string>
     <string name="upd_beta_sub" formatted="false">Le versioni di prova possono contenere errori. Il download è automatico tramite Wi-Fi. Scegli tu quando installarle.</string>
     <string name="upd_beta_ready">Beta %s scaricata. Pronta per l’installazione.</string>
+    <string name="news_v059_b6_1" formatted="false">All’avvio, il launcher controlla lo stato READY ogni 250 ms per un massimo di 30 secondi, anche se è aperta un’altra app.</string>
+    <string name="news_v059_b6_2" formatted="false">Se l’auto è ancora in P e ferma, il launcher prova ad applicare la modalità di guida e il recupero di energia scelti.</string>
+    <string name="news_v059_b6_3" formatted="false">La diagnostica indica la posizione del cambio e la velocità alla prima lettura di READY.</string>
     <string name="news_v059_b5_1" formatted="false">All’avvio, il launcher prova ad applicare la modalità di guida e la rigenerazione appena l’auto entra in READY in P.</string>
     <string name="news_v059_b5_2" formatted="false">Dopo quattro secondi controlla i valori. Se esci da P o cambi una delle due impostazioni a mano, annulla il nuovo tentativo.</string>
     <string name="news_v059_b5_3" formatted="false">Il launcher cerca di nuovo le indicazioni dopo la connessione ad Android Auto. La diagnostica omette vie e destinazioni.</string>

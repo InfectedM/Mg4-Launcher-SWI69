@@ -27,6 +27,7 @@ public final class StartDriveTest {
     }
 
     public static void main(String[] args) {
+        readyWatch();
         Target user = Target.early(2, 1, -1, Collections.emptyList());
         check(user.enabled() && user.mode == 2 && user.regen == 1, "Eco and medium");
         check(!new Target(Prefs.KEEP, Prefs.KEEP, null).enabled(), "leave both alone");
@@ -72,5 +73,40 @@ public final class StartDriveTest {
         moved.observe(-1, 1);
         check(!canWrite(moved, 4000, 1, 4, 0), "motion between polls cancels automatic retry");
         System.out.println("StartDrive: " + checks + " checks passed");
+    }
+
+    private static void readyWatch() {
+        DrivePolicy.ReadyWatch watch = new DrivePolicy.ReadyWatch();
+        check(!watch.waiting(0), "idle before the first parked reading");
+        check(!watch.arm(-1, 1, 0) && !watch.arm(0, -1, 0) && !watch.arm(0, 3, 0),
+                "unknown state or neutral does not open a watch");
+        check(!watch.arm(1, 1, 0), "already READY belongs to the normal poll");
+
+        // 22:07:12 OFF in P. READY was seen by a different service at :17.
+        // Model a short P interval, followed by the normal poll in N at :19.
+        DrivePolicy trips = new DrivePolicy();
+        trips.observe(0, 0, 0, 0);
+        check(trips.due(0, 0, 0), "initial OFF is eligible");
+        check(!trips.due(0, 10_000, 9000), "do not watch a recent restart");
+        check(watch.arm(0, 1, 0), "OFF in P arms one watch");
+        check(!watch.arm(0, 1, 2000), "the next poll cannot postpone the watch");
+        long period = DrivePolicy.ReadyWatch.INTERVAL_MS;
+        long detected = (5001 / period + 1) * period;
+        check(watch.waiting(detected) && detected < 5500, "detect the short first P between polls");
+        check(trips.observe(1, detected, detected, 0), "watch observes first READY");
+        watch.ready();
+        check(!watch.waiting(detected + 1), "stop immediately after READY");
+        check(!trips.observe(1, 7000, 7000, detected), "full poll in N cannot schedule a second start");
+        check(!trips.due(8000, 8000, detected), "no watch while READY");
+        check(watch.arm(0, 1, 8000), "watch can be reused for a new OFF period");
+        check(!watch.waiting(8000 + DrivePolicy.ReadyWatch.DURATION_MS), "expires even across sleep");
+        check(!watch.arm(0, 1, 40_000) && !watch.waiting(40_001), "no continuous polling while charging");
+        check(watch.arm(0, 1, 40_000 + DrivePolicy.NEW_START_MS), "resume after a long OFF gap");
+        check(!trips.observe(1, 41_000 + DrivePolicy.NEW_START_MS, 0, 0), "watch alone cannot invent a trip");
+        long shutdown = 42_000 + DrivePolicy.NEW_START_MS;
+        trips.observe(0, shutdown, 0, 0);
+        check(!trips.due(shutdown, 0, 0), "no watch at shutdown");
+        check(!trips.due(shutdown + DrivePolicy.NEW_START_MS - 1, 0, 0), "no watch at a short stop");
+        check(trips.due(shutdown + DrivePolicy.NEW_START_MS, 0, 0), "eligible after ten minutes OFF");
     }
 }

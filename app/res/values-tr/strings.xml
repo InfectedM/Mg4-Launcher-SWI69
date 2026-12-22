@@ -75,6 +75,9 @@
     <string name="upd_beta" formatted="false">Beta sürümlerini indir</string>
     <string name="upd_beta_sub" formatted="false">Deneme sürümleri hata içerebilir. Wi-Fi üzerinden otomatik olarak indirilir. Ne zaman kurulacağına siz karar verirsiniz.</string>
     <string name="upd_beta_ready">Beta %s indirildi. Kuruluma hazır.</string>
+    <string name="news_v059_b6_1" formatted="false">Başlatıcı, açılışta başka bir uygulama açık olsa bile en çok 30 saniye boyunca her 250 ms’de bir READY durumunu kontrol eder.</string>
+    <string name="news_v059_b6_2" formatted="false">Araç hâlâ P konumunda ve duruyorsa başlatıcı seçtiğiniz sürüş modunu ve enerji geri kazanımını uygulamayı dener.</string>
+    <string name="news_v059_b6_3" formatted="false">Tanılama kaydı, READY durumu ilk algılandığında vites konumunu ve hızı gösterir.</string>
     <string name="news_v059_b5_1" formatted="false">Araç P konumunda READY durumuna geçer geçmez başlatıcı sürüş modunu ve enerji geri kazanımını uygulamayı dener.</string>
     <string name="news_v059_b5_2" formatted="false">Dört saniye sonra değerleri kontrol eder. P konumundan çıkarsanız veya bir ayarı elle değiştirirseniz ikinci deneme iptal edilir.</string>
     <string name="news_v059_b5_3" formatted="false">Android Auto bağlandığında yol tarifleri yeniden kontrol edilir. Navigasyon tanı kayıtlarında sokak adları ve hedefler yer almaz.</string>

@@ -75,6 +75,9 @@
     <string name="upd_beta" formatted="false">Pobieraj wersje beta</string>
     <string name="upd_beta_sub" formatted="false">Wersje testowe mogą zawierać błędy. Pobierają się automatycznie przez Wi-Fi. Ty decydujesz, kiedy je zainstalować.</string>
     <string name="upd_beta_ready">Pobrano wersję beta %s. Możesz ją zainstalować.</string>
+    <string name="news_v059_b6_1" formatted="false">Przy uruchamianiu aplikacja sprawdza stan READY co 250 ms przez maksymalnie 30 sekund, nawet gdy na ekranie jest inna aplikacja.</string>
+    <string name="news_v059_b6_2" formatted="false">Jeśli samochód nadal stoi w pozycji P, aplikacja próbuje ustawić wybrany tryb jazdy i poziom rekuperacji.</string>
+    <string name="news_v059_b6_3" formatted="false">Diagnostyka pokazuje położenie wybieraka i prędkość w chwili pierwszego wykrycia stanu READY.</string>
     <string name="news_v059_b5_1" formatted="false">Przy uruchamianiu aplikacja próbuje ustawić tryb jazdy i rekuperację, gdy tylko samochód przejdzie w stan READY w pozycji P.</string>
     <string name="news_v059_b5_2" formatted="false">Po czterech sekundach sprawdza ustawienia. Wyjście z P lub ręczna zmiana ustawień anuluje ponowną próbę.</string>
     <string name="news_v059_b5_3" formatted="false">Po połączeniu z Android Auto aplikacja ponownie sprawdza wskazówki. Diagnostyka nawigacji pomija nazwy ulic i miejsca docelowe.</string>

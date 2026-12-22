@@ -75,6 +75,9 @@
     <string name="upd_beta" formatted="false">Download beta versions</string>
     <string name="upd_beta_sub" formatted="false">Test versions may contain bugs. They download automatically over Wi-Fi. You choose when to install.</string>
     <string name="upd_beta_ready">Beta %s downloaded. Ready to install.</string>
+    <string name="news_v059_b6_1" formatted="false">At startup, the launcher checks for READY every 250 ms for up to 30 seconds, even with another app on screen.</string>
+    <string name="news_v059_b6_2" formatted="false">If the car is still stopped in P, the launcher tries to apply your drive mode and regeneration settings.</string>
+    <string name="news_v059_b6_3" formatted="false">Diagnostics show the gear and speed when the launcher first detected READY.</string>
     <string name="news_v059_b5_1" formatted="false">At startup, the launcher tries to apply your drive mode and regeneration as soon as the car enters READY in P.</string>
     <string name="news_v059_b5_2" formatted="false">It checks the values after four seconds. Leaving P or changing either setting manually cancels the retry.</string>
     <string name="news_v059_b5_3" formatted="false">The launcher checks for directions again after Android Auto connects. Navigation diagnostics omit streets and destinations.</string>

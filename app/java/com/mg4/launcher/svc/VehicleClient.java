@@ -258,6 +258,7 @@ public final class VehicleClient {
             bg = new Handler(thread.getLooper());
             bg.post(() -> CarAdapterBackend.loadLimits(ctx));
             loop = new PollLoop(bg, this::poll, 2000);
+            readyLoop = new PollLoop(bg, this::checkStartReady, DrivePolicy.ReadyWatch.INTERVAL_MS);
             powerLoop = new PollLoop(bg, this::readPower, POWER_MS);
         }
         hub.start();
@@ -268,10 +269,11 @@ public final class VehicleClient {
 
     public void stop() {
         pause();
+        if (readyLoop != null) readyLoop.stop();
         hub.stop();
     }
 
-    /** Suspends the readings (launcher not visible) without disconnecting from the services. */
+    /** Suspend UI reads. The short start watch survives another activity covering HOME. */
     public void pause() {
         running = false;
         if (bg != null) {
@@ -287,7 +289,8 @@ public final class VehicleClient {
         restartPower();
     }
 
-    private PollLoop loop;
+    private PollLoop loop, readyLoop;
+    private final DrivePolicy.ReadyWatch readyWatch = new DrivePolicy.ReadyWatch();
 
     /** Phase 5 (full diagnostics): sub-service of the hub by code, null if unavailable (read-only use). */
     public IBinder subService(int code) {
@@ -447,7 +450,33 @@ public final class VehicleClient {
         main.post(() -> {
             if (listener != null) listener.onVehicleState(s);
         });
-        StartProfile.onVehicle(ctx, this, s);
+        observeStart(s, false);
+    }
+
+    private void observeStart(State s, boolean quick) {
+        boolean due = StartProfile.onVehicle(ctx, this, s, quick);
+        if (s.ready == 1) {
+            readyWatch.ready();
+            readyLoop.stop();
+        } else if (due && readyWatch.arm(s.ready, s.gear, elapsedRealtime()) && StartProfile.hasEarlyTarget(ctx)) {
+            readyLoop.restart(DrivePolicy.ReadyWatch.INTERVAL_MS);
+        }
+    }
+
+    /** Probe only EPTRDY between full reads. A positive hint needs a fresh service,
+     * READY, gear and speed sample. Never publish this partial state to the cockpit. */
+    private void checkStartReady() {
+        if (!readyWatch.waiting(elapsedRealtime()) || !DriveProfiles.currentClient(this)) {
+            readyLoop.stop();
+            return;
+        }
+        if (readReadyNow() != 1) return;
+        State sample = new State();
+        readCarState(sample);
+        if (sample.ready != 1) return;
+        sample.speedKmh = speedKmh();
+        if (readyWatch.waiting(elapsedRealtime())) observeStart(sample, true);
+        else readyLoop.stop();
     }
 
     private boolean loopSupported = true;
@@ -660,6 +689,14 @@ public final class VehicleClient {
     private void readChargeSignals(State s) {
         s.plugProp = chargePlugNow();
         s.speedKmh = speedKmh();
+        readCarState(s);
+        Diag.putQuiet("car.ready", "ready " + s.ready + " (" + s.readySource + ") · gear " + gearName(s.gear));
+        // phase 5 (upstream 0.5.4): black box, only changes of gear, speed (to 10 km/h), READY and ignition
+        int ign = readIgnition();
+        BlackBox.vehicle(s.gear, s.speedKmh, s.ready, ign == Integer.MIN_VALUE ? -1 : ign);
+    }
+
+    private void readCarState(State s) {
         try {
             IBinder st = sub(BIND_STATE);
             if (st == null) {
@@ -678,10 +715,6 @@ public final class VehicleClient {
         } catch (Exception e) {
             s.readySource = "SENSOR_EPTRDY error " + e.getClass().getSimpleName();
         }
-        Diag.putQuiet("car.ready", "ready " + s.ready + " (" + s.readySource + ") · gear " + gearName(s.gear));
-        // phase 5 (upstream 0.5.4): black box, only changes of gear, speed (to 10 km/h), READY and ignition
-        int ign = readIgnition();
-        BlackBox.vehicle(s.gear, s.speedKmh, s.ready, ign == Integer.MIN_VALUE ? -1 : ign);
     }
 
     /** Gear name from the car state service, for the logs. */

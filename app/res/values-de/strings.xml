@@ -75,6 +75,9 @@
     <string name="upd_beta" formatted="false">Betaversionen herunterladen</string>
     <string name="upd_beta_sub" formatted="false">Testversionen können Fehler enthalten. Sie werden über WLAN automatisch geladen. Du entscheidest, wann du sie installierst.</string>
     <string name="upd_beta_ready">Beta %s heruntergeladen. Bereit zur Installation.</string>
+    <string name="news_v059_b6_1" formatted="false">Beim Start prüft der Launcher bis zu 30 Sekunden lang alle 250 ms den READY-Status, auch wenn eine andere App im Vordergrund ist.</string>
+    <string name="news_v059_b6_2" formatted="false">Steht das Fahrzeug noch in P, versucht der Launcher, den gewählten Fahrmodus und die Rekuperation einzustellen.</string>
+    <string name="news_v059_b6_3" formatted="false">Die Diagnose zeigt Fahrstufe und Geschwindigkeit beim ersten Erkennen von READY.</string>
     <string name="news_v059_b5_1" formatted="false">Beim Start versucht der Launcher, Fahrmodus und Rekuperation anzuwenden, sobald das Auto in P den Zustand READY erreicht.</string>
     <string name="news_v059_b5_2" formatted="false">Nach vier Sekunden prüft der Launcher die Werte. Wenn du P verlässt oder eine Einstellung manuell änderst, entfällt der zweite Versuch.</string>
     <string name="news_v059_b5_3" formatted="false">Nach der Verbindung mit Android Auto prüft der Launcher erneut, ob Abbiegehinweise vorliegen. Die Diagnose speichert keine Straßen oder Ziele.</string>

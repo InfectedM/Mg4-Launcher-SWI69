@@ -26,12 +26,41 @@ final class DrivePolicy {
             return false;
         }
         if (ready != 1) return false;
-        boolean start = !seenReady
-                ? previousReadyWall == 0 || wall - previousReadyWall >= NEW_START_MS
-                : offSince != NO_EXIT && elapsed - offSince >= NEW_START_MS;
+        boolean start = due(elapsed, wall, previousReadyWall);
         seenReady = true;
         offSince = NO_EXIT;
         return start;
+    }
+
+    /** Would a READY reading now count as a new trip? Never consume the transition here. */
+    boolean due(long elapsed, long wall, long previousReadyWall) {
+        return !seenReady
+                ? previousReadyWall == 0 || wall - previousReadyWall >= NEW_START_MS
+                : offSince != NO_EXIT && elapsed - offSince >= NEW_START_MS;
+    }
+
+    /** One short watch per parked OFF period. Normal polls must not keep extending it
+     * while charging. A long gap can reopen the watch, but cannot create a trip. */
+    static final class ReadyWatch {
+        static final long INTERVAL_MS = 250, DURATION_MS = 30_000;
+        private long lastOff = -1, until = -1;
+
+        boolean arm(int ready, int gear, long now) {
+            if (ready != 0 || gear != CAR_STATE_P) return false;
+            boolean first = lastOff < 0 || now - lastOff >= NEW_START_MS;
+            lastOff = now;
+            if (!first) return false;
+            until = now + DURATION_MS;
+            return true;
+        }
+
+        boolean waiting(long now) {
+            return now < until;
+        }
+
+        void ready() {
+            lastOff = until = -1;
+        }
     }
 
     /** A task may already have left the Handler queue when its caller stops waiting. */

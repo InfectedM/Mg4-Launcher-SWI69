@@ -456,6 +456,8 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
     /** What's new in each version (texts in all languages in strings.xml). */
     private static int[] newsFor(String ver) {
         switch (ver) {
+            case "0.5.9-beta.6":
+                return new int[]{R.string.news_v059_b6_1, R.string.news_v059_b6_2, R.string.news_v059_b6_3};
             case "0.5.9-beta.5":
                 return new int[]{R.string.news_v059_b5_1, R.string.news_v059_b5_2, R.string.news_v059_b5_3};
             case "0.5.9-beta.4":
@@ -543,7 +545,9 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
         String[] items = new String[ids.length];
         for (int i = 0; i < ids.length; i++) items[i] = L.s(ids[i]);
         String subtitle;
-        if ("0.5.9-beta.5".equals(ver)) {
+        if ("0.5.9-beta.6".equals(ver)) {
+            subtitle = L.s(R.string.set_menu_title) + " → " + L.s(R.string.sec_start) + " → " + L.s(R.string.start_last);
+        } else if ("0.5.9-beta.5".equals(ver)) {
             subtitle = L.s(R.string.set_menu_title) + " → " + L.s(R.string.sec_start) + " · Android Auto";
         } else if ("0.5.9-beta.4".equals(ver)) {
             subtitle = L.s(R.string.climate) + " · " + L.s(R.string.src_radio) + " · " + L.s(R.string.app_energy);

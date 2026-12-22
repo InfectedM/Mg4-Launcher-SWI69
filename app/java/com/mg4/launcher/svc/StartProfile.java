@@ -44,32 +44,43 @@ public final class StartProfile {
 
     private StartProfile() {}
 
-    /** From VehicleClient after every reading (vehicle thread). */
-    static synchronized void onVehicle(Context c, VehicleClient v, VehicleClient.State s) {
-        if (!DriveProfiles.currentClient(v)) return;
+    /** Both reads run on the vehicle thread. Only full polls service pending ACC requests.
+     * Return true while OFF if a fresh trip is due, so shutdown does not start a watch. */
+    static synchronized boolean onVehicle(Context c, VehicleClient v, VehicleClient.State s, boolean quick) {
+        if (!DriveProfiles.currentClient(v)) return false;
         if (activeDrive != null) activeDrive.observe(s.gear, s.speedKmh);
         long wall = System.currentTimeMillis(), elapsed = SystemClock.elapsedRealtime();
         Prefs p = new Prefs(c);
-        boolean newStart = starts.observe(s.ready, elapsed, wall, p.lastReadyAt());
+        long previous = p.lastReadyAt();
+        boolean newStart = starts.observe(s.ready, elapsed, wall, previous);
         if (s.ready == 1 && (lastSaved == 0 || elapsed - lastSaved > 30_000 || newStart)) {
             lastSaved = elapsed;
             p.setLastReadyAt(wall);
         }
         if (!newStart) {
             if (starts.leftReady()) DriveProfiles.cancelStartAcc();
-            else DriveProfiles.checkStartAcc(c, v, s);
-            return;
+            else if (!quick) DriveProfiles.checkStartAcc(c, v, s);
+            return s.ready == 0 && p.startEnabled() && starts.due(elapsed, wall, previous);
         }
         DriveProfiles.newStart();
         if (!p.startEnabled()) {
             Diag.put(TAG, "new start · off in the settings");
-            return;
+            return false;
         }
-        apply(c, v, false);
+        Diag.put("start.ready", (quick ? "quick check" : "vehicle poll") + " · gear " + VehicleClient.gearName(s.gear)
+                + " · speed " + (Float.isFinite(s.speedKmh) ? s.speedKmh + " km/h" : "unavailable"));
+        schedule(c, v, s);
+        return false;
     }
 
     /** Applies now (also from the "Apply now" button). */
     public static void apply(Context c, VehicleClient v, boolean applyNow) {
+        schedule(c, v, applyNow ? null : v.last());
+    }
+
+    /** The first READY sample can be newer than the last full cockpit snapshot. */
+    private static void schedule(Context c, VehicleClient v, VehicleClient.State firstReady) {
+        boolean applyNow = firstReady == null;
         String why = applyNow ? "button in the settings" : "car start";
         // Handler delays use uptime. A head unit sleep must not revive an old request.
         DrivePolicy.Attempt pending = new DrivePolicy.Attempt(SystemClock.elapsedRealtime(), DELAY_MS + 5000);
@@ -78,10 +89,7 @@ public final class StartProfile {
             if (busy) return;
             busy = true;
             activeDrive = drive;
-            if (drive != null) {
-                VehicleClient.State state = v.last();
-                drive.observe(state.gear, state.speedKmh);
-            }
+            if (drive != null) drive.observe(firstReady.gear, firstReady.speedKmh);
             if (thread == null) {
                 thread = new HandlerThread("mg4-start");
                 thread.start();
@@ -146,11 +154,20 @@ public final class StartProfile {
         }
     }
 
+    private static Target earlyTarget(Context c) {
+        Prefs p = new Prefs(c);
+        return Target.early(p.startInt(MODE), p.startInt(REGEN), DriveProfiles.startIndex(c), DriveProfiles.load(c));
+    }
+
+    static boolean hasEarlyTarget(Context c) {
+        Target target = earlyTarget(c);
+        return target != null && target.enabled();
+    }
+
     /** Send while the car is still in its first P, without blocking the vehicle poll.
      * Leave selection to the normal Bluetooth path if a linked profile could take precedence. */
     private static void beginDriving(Context c, Request request) {
-        Prefs p = new Prefs(c);
-        Target target = Target.early(p.startInt(MODE), p.startInt(REGEN), DriveProfiles.startIndex(c), DriveProfiles.load(c));
+        Target target = earlyTarget(c);
         if (target == null) {
             Diag.put("start.drive", "waiting for phone profile selection");
             return;

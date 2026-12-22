@@ -75,6 +75,9 @@
     <string name="upd_beta" formatted="false">Descarregar versões beta</string>
     <string name="upd_beta_sub" formatted="false">As versões de teste podem ter falhas. A transferência é automática por Wi-Fi. Tu decides quando instalar.</string>
     <string name="upd_beta_ready">Beta %s descarregada. Pronta a instalar.</string>
+    <string name="news_v059_b6_1" formatted="false">Ao ligar, o launcher procura o sinal READY a cada 250 ms durante até 30 segundos, mesmo com outra aplicação no ecrã.</string>
+    <string name="news_v059_b6_2" formatted="false">Se o carro ainda estiver parado em P, o launcher tenta aplicar o modo de condução e a regeneração que escolheste.</string>
+    <string name="news_v059_b6_3" formatted="false">O diagnóstico regista a posição da caixa e a velocidade quando o launcher deteta READY pela primeira vez.</string>
     <string name="news_v059_b5_1" formatted="false">Ao arrancar, o launcher tenta aplicar o modo de condução e a regeneração assim que o carro entra em READY, ainda em P.</string>
     <string name="news_v059_b5_2" formatted="false">Quatro segundos depois, confirma os valores. Se saíres de P ou mudares uma destas opções à mão, cancela a nova tentativa.</string>
     <string name="news_v059_b5_3" formatted="false">O launcher volta a procurar indicações após a ligação ao Android Auto. O diagnóstico de navegação omite ruas e destinos.</string>

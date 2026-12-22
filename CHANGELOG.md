@@ -4,6 +4,14 @@
 
 Cada entrada descreve a versão indicada. Os menus e comandos de versões antigas podem ter mudado.
 
+## 0.5.9-beta.6 (fork InfectedM)
+
+- **Ao ligar** · Para aplicar o modo de condução e a regeneração antes de uma saída rápida de P, o launcher procura READY a cada 250 ms durante até 30 segundos. A leitura continua se outra aplicação ocupar o ecrã.
+- **Perfis** · A leitura rápida exige um novo arranque, o carro em P antes de READY e pelo menos uma escolha de condução que já possa ser aplicada. Cada comando continua a exigir READY, P e velocidade inferior a 1 km/h.
+- **Diagnóstico** · O campo `start.ready` regista a origem da primeira leitura de READY, a posição da caixa e a velocidade. O resultado continua disponível em **Definições → Ao ligar → Última aplicação**.
+
+A compilação 65 foi testada com sinais simulados. Falta validar o arranque no MG4. Mantém-se a limitação das [indicações do Android Auto](README.md#android-auto-e-carplay).
+
 ## 0.5.9-beta.5 (fork InfectedM)
 
 - **Ao ligar** · O launcher tenta aplicar o modo de condução e a regeneração logo que confirma READY em P, abaixo de 1 km/h. Antes, a espera de quatro segundos podia fazer com que o carro já tivesse saído de P quando chegava a altura de enviar os comandos.
