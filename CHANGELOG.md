@@ -4,6 +4,15 @@
 
 Cada entrada descreve a versão indicada. Os menus e comandos de versões antigas podem ter mudado.
 
+## 0.5.9-beta.5 (fork InfectedM)
+
+- **Ao ligar** · O launcher tenta aplicar o modo de condução e a regeneração logo que confirma READY em P, abaixo de 1 km/h. Antes, a espera de quatro segundos podia fazer com que o carro já tivesse saído de P quando chegava a altura de enviar os comandos.
+- **Confirmação** · Ao fim de quatro segundos, o launcher lê os valores do carro. Se o carro tiver reposto os valores de origem, pode tentar de novo uma vez. Sair de P, iniciar a marcha ou escolher manualmente o modo, a regeneração ou o One Pedal cancela essa tentativa.
+- **Perfis** · Se um perfil associado a um telemóvel puder alterar as escolhas de condução, o launcher aguarda a seleção do perfil. Mantêm-se as regras de arranque da climatização e do ACC/TJA.
+- **Diagnóstico** · Em **Definições → Ao ligar → Última aplicação**, o motivo de bloqueio distingue uma posição diferente de P, uma leitura indisponível e um conflito entre os sensores.
+
+As betas anteriores podem [atualizar por Wi-Fi](README.md#atualizações). O arranque foi testado com dados simulados. Falta a validação no MG4.
+
 ## 0.5.9-beta.4 (fork InfectedM)
 
 - **Climatização** · A temperatura e a ventilação têm áreas de toque maiores. O aquecimento de cada banco e do volante aparece a laranja quando está ativo. O tablier desenhado ganhou contraste no modo diurno.

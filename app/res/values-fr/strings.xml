@@ -75,6 +75,9 @@
     <string name="upd_beta" formatted="false">Télécharger les versions bêta</string>
     <string name="upd_beta_sub" formatted="false">Les versions de test peuvent contenir des erreurs. Le téléchargement est automatique en Wi-Fi. Vous choisissez quand les installer.</string>
     <string name="upd_beta_ready">Bêta %s téléchargée. Prête à installer.</string>
+    <string name="news_v059_b5_1" formatted="false">Au démarrage, le lanceur essaie d’appliquer le mode de conduite et la récupération d’énergie dès que la voiture passe en READY en position P.</string>
+    <string name="news_v059_b5_2" formatted="false">Il vérifie les valeurs après quatre secondes. Quitter P ou modifier un réglage à la main annule la seconde tentative.</string>
+    <string name="news_v059_b5_3" formatted="false">Si une commande est bloquée, le dernier résultat en indique la raison.</string>
     <string name="news_v059_b4_1" formatted="false">Les commandes de température et de ventilation sont plus grandes. Le chauffage des sièges et du volant s’affiche en orange quand il est activé.</string>
     <string name="news_v059_b4_2" formatted="false">La radio reprend les commandes de lecture de l’écran d’accueil. La station en cours est mise en évidence dans les favoris.</string>
     <string name="news_v059_b4_3" formatted="false">Dans Énergie, la limite de charge reste visible au-dessus du curseur pendant le réglage.</string>

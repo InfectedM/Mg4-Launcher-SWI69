@@ -975,11 +975,13 @@ public final class VehicleClient {
     }
 
     /** Read again on a worker, never trust the values from when a profile was selected. */
-    String profileBlock(boolean automatic) {
+    String profileBlock(boolean automatic, DrivePolicy.StartDrive startDrive) {
         int ready = automatic ? readReadyNow() : -1;
         int carStateGear = automatic ? readGearNow() : -1;
         int vehicleGear = automatic ? gear() : Integer.MIN_VALUE;
-        return DrivePolicy.block(automatic, ready, carStateGear, vehicleGear, speedKmh());
+        float speed = speedKmh();
+        if (startDrive != null) startDrive.observe(carStateGear, speed);
+        return DrivePolicy.block(automatic, ready, carStateGear, vehicleGear, speed);
     }
 
     /** VehicleProperty GEAR_SELECTION / CURRENT_GEAR (VehicleGear: 2 reverse, 4 park). */
@@ -1099,6 +1101,7 @@ public final class VehicleClient {
         if (bg == null || opdBusy) return;
         int cur = predicted(K_OPD, last.opd);
         if (cur < 0) return;
+        DriveProfiles.drivingChanged();
         opdBusy = true;
         hold(K_OPD, cur == 1 ? 0 : 1);
         bg.post(() -> {
@@ -1354,14 +1357,21 @@ public final class VehicleClient {
         return new int[]{m == Integer.MIN_VALUE ? -1 : m, r == Integer.MIN_VALUE ? -1 : r};
     }
 
-    /** Check the trip, motion and deadline at every write, including One Pedal and retries. */
-    boolean writeProfileSync(int mode, int regen, DriveProfiles.Request request) {
-        return onVehicle(fresh -> {
-            BooleanSupplier permitted = () -> request.drivingAllowed() && fresh.getAsBoolean();
+    /** Check every write, including One Pedal and retries. Return null on success or the
+     * reason at the time of the write, without sampling a possibly different gear later. */
+    String writeProfileSync(int mode, int regen, DriveProfiles.Request request) {
+        String[] blocked = {null};
+        int result = onVehicle(fresh -> {
+            BooleanSupplier permitted = () -> {
+                blocked[0] = request.drivingBlock();
+                return blocked[0] == null && fresh.getAsBoolean();
+            };
             if (mode != com.mg4.launcher.ui.Prefs.KEEP && !writeDriveMode(mode, permitted)) return 0;
             if (regen != com.mg4.launcher.ui.Prefs.KEEP && !writeRegen(regen, permitted)) return 0;
             return 1;
-        }) == 1;
+        });
+        if (result == 1) return null;
+        return result == 0 && blocked[0] != null ? blocked[0] : "command not confirmed";
     }
 
     /** Next drive mode from the bar: Eco → Normal → Sport → Eco. */

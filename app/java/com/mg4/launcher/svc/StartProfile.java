@@ -11,6 +11,7 @@ import com.mg4.launcher.ui.Prefs;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -25,7 +26,7 @@ import java.util.Locale;
 public final class StartProfile {
     private static final String TAG = "start.profile";
     private static final DrivePolicy starts = new DrivePolicy();
-    /** Wait after READY before writing: the car sets its own defaults while it gets ready. */
+    /** Recheck driving once the car has set its defaults. Other items keep their original delay. */
     private static final long DELAY_MS = 4000;
 
     // keys of the settings (Prefs.startInt)
@@ -37,6 +38,7 @@ public final class StartProfile {
 
     private static long lastSaved;
     private static boolean busy;
+    private static DrivePolicy.StartDrive activeDrive;
     private static HandlerThread thread;
     private static Handler h;
 
@@ -45,6 +47,7 @@ public final class StartProfile {
     /** From VehicleClient after every reading (vehicle thread). */
     static synchronized void onVehicle(Context c, VehicleClient v, VehicleClient.State s) {
         if (!DriveProfiles.currentClient(v)) return;
+        if (activeDrive != null) activeDrive.observe(s.gear, s.speedKmh);
         long wall = System.currentTimeMillis(), elapsed = SystemClock.elapsedRealtime();
         Prefs p = new Prefs(c);
         boolean newStart = starts.observe(s.ready, elapsed, wall, p.lastReadyAt());
@@ -68,9 +71,17 @@ public final class StartProfile {
     /** Applies now (also from the "Apply now" button). */
     public static void apply(Context c, VehicleClient v, boolean applyNow) {
         String why = applyNow ? "button in the settings" : "car start";
+        // Handler delays use uptime. A head unit sleep must not revive an old request.
+        DrivePolicy.Attempt pending = new DrivePolicy.Attempt(SystemClock.elapsedRealtime(), DELAY_MS + 5000);
+        DrivePolicy.StartDrive drive = applyNow ? null : new DrivePolicy.StartDrive(pending);
         synchronized (StartProfile.class) {
             if (busy) return;
             busy = true;
+            activeDrive = drive;
+            if (drive != null) {
+                VehicleClient.State state = v.last();
+                drive.observe(state.gear, state.speedKmh);
+            }
             if (thread == null) {
                 thread = new HandlerThread("mg4-start");
                 thread.start();
@@ -78,11 +89,17 @@ public final class StartProfile {
             }
         }
         Context app = c.getApplicationContext();
-        Diag.put(TAG, why + " · applying in " + DELAY_MS / 1000 + " s");
-        Request request = new Request(v, applyNow, false, null);
-        // Handler delays use uptime. A head unit sleep must not revive an old request.
-        DrivePolicy.Attempt pending = new DrivePolicy.Attempt(SystemClock.elapsedRealtime(), DELAY_MS + 5000);
+        Diag.put(TAG, why + " · scheduled");
+        Request request = new Request(v, applyNow, drive);
         long accRevision = VehicleClient.ACC.revision();
+        if (drive != null) h.post(() -> {
+            try {
+                if (drive.blocked(SystemClock.elapsedRealtime()) == null && request.current())
+                    beginDriving(app, request);
+            } catch (Exception e) {
+                Diag.error("start.drive", "first attempt failed: " + e.getClass().getSimpleName());
+            }
+        });
         h.postDelayed(() -> {
             StringBuilder log = new StringBuilder();
             try {
@@ -97,19 +114,58 @@ public final class StartProfile {
                 new Prefs(app).setStartLast(line);
                 Diag.put(TAG, line);
                 synchronized (StartProfile.class) {
+                    activeDrive = null;
                     busy = false;
                 }
             }
         }, DELAY_MS);
     }
 
+    /** A named profile overrides the two individual settings independently. */
+    static final class Target {
+        final int mode, regen;
+
+        Target(int mode, int regen, DriveProfiles.Profile profile) {
+            this.mode = profile != null && profile.mode != Prefs.KEEP ? profile.mode : mode;
+            this.regen = profile != null && profile.regen != Prefs.KEEP ? profile.regen : regen;
+        }
+
+        boolean enabled() {
+            return mode != Prefs.KEEP || regen != Prefs.KEEP;
+        }
+
+        /** Until Bluetooth settles, only send settings that cannot be overridden by a phone. */
+        static Target early(int mode, int regen, int index, List<DriveProfiles.Profile> list) {
+            Target start = new Target(mode, regen, index >= 0 && index < list.size() ? list.get(index) : null);
+            for (DriveProfiles.Profile profile : list) {
+                if (profile.phone.isEmpty()) continue;
+                Target phone = new Target(mode, regen, profile);
+                if (phone.mode != start.mode || phone.regen != start.regen) return null;
+            }
+            return start;
+        }
+    }
+
+    /** Send while the car is still in its first P, without blocking the vehicle poll.
+     * Leave selection to the normal Bluetooth path if a linked profile could take precedence. */
+    private static void beginDriving(Context c, Request request) {
+        Prefs p = new Prefs(c);
+        Target target = Target.early(p.startInt(MODE), p.startInt(REGEN), DriveProfiles.startIndex(c), DriveProfiles.load(c));
+        if (target == null) {
+            Diag.put("start.drive", "waiting for phone profile selection");
+            return;
+        }
+        if (!target.enabled() || DriveProfiles.outranked(DriveProfiles.WHY_START)) return;
+        request.startDrive.attempted(target.mode, target.regen);
+        String failure = request.client.writeProfileSync(target.mode, target.regen, request);
+        Diag.put("start.drive", "mode " + target.mode + " · regeneration " + target.regen
+                + (failure == null ? " · sent in P" : " · " + failure));
+    }
+
     private static void run(Context c, Request request, StringBuilder log, long accRevision) throws Exception {
         VehicleClient v = request.client;
         Prefs p = new Prefs(c);
-        int mode = p.startInt(MODE), regen = p.startInt(REGEN);
-        // phase 5: drive profile at the start (the one linked to the phone connected now, otherwise the chosen one).
-        // Its drive mode / regeneration win over the ones above where they are set; they still go through the
-        // confirmed path below, then the profile's other items (Custom, pedal, LKA, ACC/TJA).
+        // A connected phone takes precedence over the selected start profile.
         PhoneSessions.Link link = DriveProfiles.phoneLink();
         int prf = DriveProfiles.phoneProfile(c, link);
         int why = DriveProfiles.WHY_PHONE;
@@ -126,7 +182,7 @@ public final class StartProfile {
         } else {
             request = phoneRequest;
         }
-        java.util.List<DriveProfiles.Profile> list = DriveProfiles.load(c);
+        List<DriveProfiles.Profile> list = DriveProfiles.load(c);
         if (prf >= list.size()) prf = -1;
         // a profile chosen by hand (or the phone's) already applied in this start wins: its drive mode / regeneration
         // are not overwritten here (applySync would skip the profile's other items anyway)
@@ -134,13 +190,14 @@ public final class StartProfile {
             add(log, "cancelled: profile changed");
             return;
         }
-        if (DriveProfiles.outranked(why)) {
+        boolean skipDriving = DriveProfiles.outranked(why);
+        if (skipDriving) {
             add(log, "driving skipped: higher priority profile");
             if (!request.explicit) return;
             // "Apply now" still controls the cabin independently of driving precedence.
-            mode = regen = Prefs.KEEP;
             prf = -1;
         }
+        Target target = new Target(p.startInt(MODE), p.startInt(REGEN), prf >= 0 ? list.get(prf) : null);
         if (prf >= 0) {
             DriveProfiles.Profile dp = list.get(prf);
             if (!phoneSelected && dp.acc != Prefs.KEEP) {
@@ -151,28 +208,33 @@ public final class StartProfile {
                     log.append("ACC/TJA pending READY in P · ");
                 }
             }
-            if (dp.mode != Prefs.KEEP) mode = dp.mode;
-            if (dp.regen != Prefs.KEEP) regen = dp.regen;
         }
-        if (mode != Prefs.KEEP || regen != Prefs.KEEP) driving(request, mode, regen, log);
+        if (!skipDriving && target.enabled()) driving(request, target.mode, target.regen, log);
         if (prf >= 0) DriveProfiles.applySync(c, prf, why, true, log, request);
         int power = p.startInt(POWER);
         if (power != Prefs.KEEP) climate(c, p, power == 1, log, request);
     }
 
     /**
-     * Drive mode and regeneration on the vehicle thread, then checked once after 2 s (one retry). Also used by
+     * Read the early write back first, even if the driver has left P. All writes, including the
+     * single retry, require fresh permission. Wait 2 s after a new write. Also used by
      * {@link DriveProfiles}. True if the car reads back what was wanted.
      */
     static boolean driving(Request request, int mode, int regen, StringBuilder log) throws InterruptedException {
         VehicleClient v = request.client;
+        boolean readFirst = request.startDrive != null && request.startDrive.needsReadback(mode, regen);
         for (int attempt = 0; attempt < 2; attempt++) {
-            if (!v.writeProfileSync(mode, regen, request)) {
-                add(log, "drive settings cancelled or not confirmed");
-                return false;
+            if (attempt != 0 || !readFirst) {
+                String failure = v.writeProfileSync(mode, regen, request);
+                if (failure != null) {
+                    add(log, "drive settings: " + failure);
+                    return false;
+                }
+                Thread.sleep(2000); // profile worker only, not the vehicle thread
             }
-            Thread.sleep(2000); // profile worker only, not the vehicle thread
             int[] r = v.readDrivingSync();
+            if (readFirst && attempt == 0)
+                Diag.put("start.drive", "readback · mode " + r[0] + " · regeneration " + r[1]);
             boolean okMode = mode == Prefs.KEEP || (r[0] == mode);
             boolean okRegen = regen == Prefs.KEEP || (r[1] == regen || (regen == VehicleClient.REGEN_ONE_PEDAL && v.last().opd == 1));
             if (okMode && okRegen || attempt == 1) {

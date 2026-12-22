@@ -52,6 +52,41 @@ final class DrivePolicy {
         }
     }
 
+    /** Only the first stop in P belongs to the start. Returning to P after a manoeuvre
+     * must not re-arm a queued drive change. Missing readings still block each write
+     * in block(), but allow the services to finish connecting. */
+    static final class StartDrive {
+        private final Attempt window;
+        private volatile boolean departed;
+        private boolean attempted;
+        private int mode, regen;
+
+        StartDrive(Attempt window) {
+            this.window = window;
+        }
+
+        void observe(int gear, float speed) {
+            if ((gear > CAR_STATE_P && gear <= 11) || (Float.isFinite(speed) && speed >= 1f)) departed = true;
+        }
+
+        String blocked(long now) {
+            if (departed) return "left P or moved since READY";
+            return window.fresh(now) ? null : "start expired";
+        }
+
+        // A failed call may still have set the mode before regeneration was blocked.
+        // Read both back before spending the single retry. Only used on the start worker.
+        void attempted(int mode, int regen) {
+            this.mode = mode;
+            this.regen = regen;
+            attempted = true;
+        }
+
+        boolean needsReadback(int mode, int regen) {
+            return attempted && this.mode == mode && this.regen == regen;
+        }
+    }
+
     /** The manual pedal and Custom tiles use the original 3 km/h threshold. */
     static boolean stopped(float speed) {
         return speed >= 0f && speed < 3f;
@@ -64,8 +99,11 @@ final class DrivePolicy {
         if (speed >= 1f) return "moving";
         if (!automatic) return null;
         if (ready != 1) return "READY not confirmed";
-        if (carStateGear != CAR_STATE_P) return "CarState P not confirmed";
-        if (vehicleGear != Integer.MIN_VALUE && vehicleGear != VEHICLE_GEAR_P) return "gear conflict";
+        if (carStateGear < 0 || carStateGear > 11) return "CarState gear unavailable";
+        if (carStateGear == 0) return "CarState between gears";
+        if (carStateGear != CAR_STATE_P) return "CarState not in P (gear " + carStateGear + ")";
+        if (vehicleGear != Integer.MIN_VALUE && vehicleGear != VEHICLE_GEAR_P)
+            return "gear conflict (CarState P, VehicleGear " + vehicleGear + ")";
         return null;
     }
 }

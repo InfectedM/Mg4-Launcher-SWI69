@@ -75,6 +75,9 @@
     <string name="upd_beta" formatted="false">Download beta versions</string>
     <string name="upd_beta_sub" formatted="false">Test versions may contain bugs. They download automatically over Wi-Fi. You choose when to install.</string>
     <string name="upd_beta_ready">Beta %s downloaded. Ready to install.</string>
+    <string name="news_v059_b5_1" formatted="false">At startup, the launcher tries to apply your drive mode and regeneration as soon as the car enters READY in P.</string>
+    <string name="news_v059_b5_2" formatted="false">It checks the values after four seconds. Leaving P or changing either setting manually cancels the retry.</string>
+    <string name="news_v059_b5_3" formatted="false">If a command is blocked, the last result shows why.</string>
     <string name="news_v059_b4_1" formatted="false">Temperature and fan controls are larger. Heated seats and the steering wheel light up in orange when active.</string>
     <string name="news_v059_b4_2" formatted="false">The radio uses the same playback controls as the home screen. The current station is highlighted in your favourites.</string>
     <string name="news_v059_b4_3" formatted="false">In Energy, the charge limit stays visible above the slider as you adjust it.</string>

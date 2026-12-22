@@ -285,16 +285,23 @@ public final class DriveProfiles {
         final VehicleClient client;
         final boolean explicit;
         final boolean manualProfile;
+        final DrivePolicy.StartDrive startDrive;
         private final long ticket, drivingTicket;
         private final PhoneSessions.Link phone;
 
         Request(VehicleClient client, boolean explicit, boolean manualProfile, PhoneSessions.Link phone) {
-            this(client, explicit, manualProfile, phone, revision, drivingRevision);
+            this(client, explicit, manualProfile, phone, revision, drivingRevision, null);
         }
 
-        private Request(VehicleClient client, boolean explicit, boolean manualProfile, PhoneSessions.Link phone, long ticket, long drivingTicket) {
+        Request(VehicleClient client, boolean explicit, DrivePolicy.StartDrive startDrive) {
+            this(client, explicit, false, null, revision, drivingRevision, startDrive);
+        }
+
+        private Request(VehicleClient client, boolean explicit, boolean manualProfile, PhoneSessions.Link phone,
+                        long ticket, long drivingTicket, DrivePolicy.StartDrive startDrive) {
             this.ticket = ticket;
             this.drivingTicket = drivingTicket;
+            this.startDrive = startDrive;
             this.client = client;
             this.explicit = explicit;
             this.manualProfile = manualProfile;
@@ -303,7 +310,7 @@ public final class DriveProfiles {
 
         Request forPhone(PhoneSessions.Link link) {
             // Retain the original trip/profile revision when the start task selects a phone.
-            return new Request(client, explicit, manualProfile, link, ticket, drivingTicket);
+            return new Request(client, explicit, manualProfile, link, ticket, drivingTicket, startDrive);
         }
 
         boolean current() {
@@ -314,12 +321,16 @@ public final class DriveProfiles {
 
         String blocked() {
             if (!current()) return "obsolete profile";
-            String reason = client.profileBlock(!manualProfile);
+            String reason = client.profileBlock(!manualProfile, startDrive);
             return current() ? reason : "obsolete profile";
         }
 
-        boolean drivingAllowed() {
-            return allowed() && (manualProfile || drivingTicket == drivingRevision);
+        String drivingBlock() {
+            String reason = blocked();
+            if (reason == null && !manualProfile && drivingTicket != drivingRevision) reason = "driving selection changed";
+            if (reason == null && startDrive != null) reason = startDrive.blocked(android.os.SystemClock.elapsedRealtime());
+            if (reason != null) Diag.put(TAG, "not sent: " + reason);
+            return reason;
         }
 
         boolean allowed() {
