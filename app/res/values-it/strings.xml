@@ -77,7 +77,7 @@
     <string name="upd_beta_ready">Beta %s scaricata. Pronta per l’installazione.</string>
     <string name="news_v059_b5_1" formatted="false">All’avvio, il launcher prova ad applicare la modalità di guida e la rigenerazione appena l’auto entra in READY in P.</string>
     <string name="news_v059_b5_2" formatted="false">Dopo quattro secondi controlla i valori. Se esci da P o cambi una delle due impostazioni a mano, annulla il nuovo tentativo.</string>
-    <string name="news_v059_b5_3" formatted="false">Se un comando viene bloccato, puoi vedere il motivo nel risultato dell’ultima applicazione.</string>
+    <string name="news_v059_b5_3" formatted="false">Il launcher cerca di nuovo le indicazioni dopo la connessione ad Android Auto. La diagnostica omette vie e destinazioni.</string>
     <string name="news_v059_b4_1" formatted="false">I comandi della temperatura e della ventola sono più grandi. Il riscaldamento dei sedili e del volante si illumina in arancione.</string>
     <string name="news_v059_b4_2" formatted="false">La radio usa gli stessi comandi di riproduzione della schermata iniziale. La stazione attiva è evidenziata tra i preferiti.</string>
     <string name="news_v059_b4_3" formatted="false">In Energia, il limite di carica rimane visibile sopra il cursore mentre lo regoli.</string>

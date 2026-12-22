@@ -77,7 +77,7 @@
     <string name="upd_beta_ready">Beta %s heruntergeladen. Bereit zur Installation.</string>
     <string name="news_v059_b5_1" formatted="false">Beim Start versucht der Launcher, Fahrmodus und Rekuperation anzuwenden, sobald das Auto in P den Zustand READY erreicht.</string>
     <string name="news_v059_b5_2" formatted="false">Nach vier Sekunden prüft der Launcher die Werte. Wenn du P verlässt oder eine Einstellung manuell änderst, entfällt der zweite Versuch.</string>
-    <string name="news_v059_b5_3" formatted="false">Wird ein Befehl blockiert, zeigt das letzte Ergebnis den Grund an.</string>
+    <string name="news_v059_b5_3" formatted="false">Nach der Verbindung mit Android Auto prüft der Launcher erneut, ob Abbiegehinweise vorliegen. Die Diagnose speichert keine Straßen oder Ziele.</string>
     <string name="news_v059_b4_1" formatted="false">Die Tasten für Temperatur und Gebläse sind größer. Sitz- und Lenkradheizung leuchten orange, wenn sie eingeschaltet sind.</string>
     <string name="news_v059_b4_2" formatted="false">Das Radio hat die gleichen Wiedergabetasten wie der Startbildschirm. Der aktuelle Sender ist in den Favoriten hervorgehoben.</string>
     <string name="news_v059_b4_3" formatted="false">Unter Energie bleibt das Ladelimit beim Einstellen über dem Schieberegler sichtbar.</string>

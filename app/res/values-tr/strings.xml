@@ -77,7 +77,7 @@
     <string name="upd_beta_ready">Beta %s indirildi. Kuruluma hazır.</string>
     <string name="news_v059_b5_1" formatted="false">Araç P konumunda READY durumuna geçer geçmez başlatıcı sürüş modunu ve enerji geri kazanımını uygulamayı dener.</string>
     <string name="news_v059_b5_2" formatted="false">Dört saniye sonra değerleri kontrol eder. P konumundan çıkarsanız veya bir ayarı elle değiştirirseniz ikinci deneme iptal edilir.</string>
-    <string name="news_v059_b5_3" formatted="false">Bir komut engellenirse son sonuçta nedenini görebilirsiniz.</string>
+    <string name="news_v059_b5_3" formatted="false">Android Auto bağlandığında yol tarifleri yeniden kontrol edilir. Navigasyon tanı kayıtlarında sokak adları ve hedefler yer almaz.</string>
     <string name="news_v059_b4_1" formatted="false">Sıcaklık ve fan düğmeleri büyüdü. Koltuk ve direksiyon ısıtması açıkken simgeler turuncu yanar.</string>
     <string name="news_v059_b4_2" formatted="false">Radyoda ana ekrandaki oynatma düğmeleri kullanılır. Dinlediğiniz istasyon favorilerde vurgulanır.</string>
     <string name="news_v059_b4_3" formatted="false">Enerji ekranında şarj limitini ayarlarken seçtiğiniz değer kaydırıcının üzerinde görünür.</string>

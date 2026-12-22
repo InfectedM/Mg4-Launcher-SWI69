@@ -20,6 +20,7 @@ import android.os.RemoteException;
 import android.os.SystemClock;
 
 import com.mg4.launcher.R;
+import com.mg4.launcher.svc.ProjectionGuidance.Source;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -281,9 +282,7 @@ public final class MediaClient {
             MediaController old = controller;
             controller = null;
             if (old != null && browserFor(chosen) == this) playbackIntent.change();
-            if (this == remote) {
-                clearDirections("RemoteUI session replaced");
-            }
+            if (this == remote && old != null) guidance.reset();
             meta = null;
             metaAt = 0;
             if (old != null) {
@@ -319,13 +318,9 @@ public final class MediaClient {
                             meta = null;
                             metaAt = 0;
                             controller = c;
-                            if (Browser.this == remote) {
-                                try {
-                                    readDirections(c.getExtras(), false);
-                                } catch (RuntimeException ignored) {
-                                    // Some sessions only supply navigation through subsequent callbacks.
-                                }
-                            }
+                            // The browser often connects before the phone. Probe on the media worker
+                            // once the projection is actually present, never on this UI callback.
+                            if (Browser.this == remote) guidance.refresh();
                             Diag.put("media." + name, "connected");
                             post(MediaClient.this::poll);
                         } catch (Exception e) {
@@ -434,94 +429,58 @@ public final class MediaClient {
     private volatile int chosen;               // source chosen by the user
     /** Invalidates delayed start work across every source when playback intent changes. */
     private final PlaybackIntent playbackIntent = new PlaybackIntent();
-    private volatile Directions tbt;
-    private volatile int tbtSessionDevice;
-    private int remoteEvents, allgoEvents;
+    private final ProjectionGuidance guidance = new ProjectionGuidance(Diag::putQuiet);
 
-    // Decode the remote session on its callback thread. Do not retain or log the phone's Bundle.
-    private static final class Directions {
-        final String road, distance, arrival;
-
-        Directions(Bundle b) {
-            road = field(b, "ROAD_AFTER_JUNCTION");
-            String value = field(b, "DIST_TO_NEXT_JUNCTION");
-            distance = value.isEmpty() || value.startsWith("-") ? ""
-                    : (value + " " + field(b, "DIST_TO_NEXT_JUNCTION_UNIT")).trim();
-            arrival = arrivalTime(b);
-        }
-
-        private static String field(Bundle b, String key) {
-            Object value = b.get(key);
-            return value instanceof CharSequence || value instanceof Number ? value.toString().trim() : "";
-        }
-
-        // Optional hints vary by phone. Never infer arrival from the distance to the next turn.
-        private static String arrivalTime(Bundle b) {
-            for (String key : new String[]{"ESTIMATED_TIME_OF_ARRIVAL", "ARRIVAL_TIME", "ETA"}) {
-                String time = field(b, key);
-                if (time.matches("([01]?[0-9]|2[0-3]):[0-5][0-9]")) return time;
-                if (time.matches("[0-9]{10}|[0-9]{13}")) {
-                    long ms = Long.parseLong(time) * (time.length() == 10 ? 1000L : 1L);
-                    long delta = ms - System.currentTimeMillis();
-                    if (delta >= -60_000 && delta < 86_400_000)
-                        return new java.text.SimpleDateFormat("HH:mm", com.mg4.launcher.L.locale()).format(new java.util.Date(ms));
-                }
-            }
-            return "";
-        }
+    private void readDirections(Source source, Bundle extras, boolean callback) {
+        guidance.sample(source, callback, extras == null ? null : extras::get, com.mg4.launcher.L.locale());
     }
 
-    private synchronized void clearDirections(String why) {
-        tbt = null;
-        remoteEvents = allgoEvents = 0;
-        Diag.putQuiet("carplay.tbt.session", remoteDeviceName(tbtSessionDevice) + ": " + why);
-        Diag.putQuiet("carplay.tbt.remote", "0 events");
-        Diag.putQuiet("carplay.tbt.allgo", "0 events");
+    private void readPlayback(Source source, PlaybackState state, boolean callback) {
+        readDirections(source, state == null ? null : state.getExtras(), callback);
     }
 
-    private synchronized void projectionChanged(int device) {
-        if (device == tbtSessionDevice) return;
-        int previous = tbtSessionDevice;
-        tbtSessionDevice = device;
-        if (previous != 0) clearDirections("phone session changed");
-        else Diag.putQuiet("carplay.tbt.session", remoteDeviceName(device) + ": connected");
-    }
-
-    private synchronized void readDirections(Bundle b, boolean allgo) {
-        String key = allgo ? "carplay.tbt.allgo" : "carplay.tbt.remote";
-        int event = allgo ? ++allgoEvents : ++remoteEvents;
-        String header = (allgo ? "AllGo" : "RemoteUI") + " event " + event + " · ";
+    /** Background snapshots are independent of session callbacks. No Binder calls under the guidance lock. */
+    private void probeController(MediaController owner, boolean allgo) {
+        if (owner == null) return;
+        Source extras = allgo ? Source.ALLGO_EXTRAS : Source.REMOTE_EXTRAS;
+        Source playback = allgo ? Source.ALLGO_PLAYBACK : Source.REMOTE_PLAYBACK;
         try {
-            if (b == null) {
-                Diag.putQuiet(key, header + "extras absent");
-                return;
-            }
-            String types = GuidanceTrace.types(b::get);
-            String outcome;
-            if (allgo) outcome = "observed only";
-            else if (!b.containsKey("IS_TBT_ACTIVE")) outcome = "indicator absent";
-            else {
-                Object active = b.get("IS_TBT_ACTIVE");
-                if (Boolean.TRUE.equals(active) || Integer.valueOf(1).equals(active)) {
-                    Directions d = new Directions(b);
-                    tbt = d;
-                    outcome = d.distance.isEmpty() && d.road.isEmpty() && d.arrival.isEmpty()
-                            ? "active, no usable fields" : "accepted";
-                } else {
-                    tbt = null;
-                    outcome = Boolean.FALSE.equals(active) || Integer.valueOf(0).equals(active)
-                            ? "inactive" : "unsupported indicator";
-                }
-            }
-            Diag.putQuiet(key, header + outcome + " · " + types);
-        } catch (RuntimeException malformed) {
-            Diag.putQuiet(key, header + "discarded malformed extras");
+            Bundle data = owner.getExtras();
+            if (owner != (allgo ? allgoWatch.controller : remote.controller)) return;
+            readDirections(extras, data, false);
+        } catch (RuntimeException unavailable) {
+            guidance.failed(extras);
+        }
+        try {
+            PlaybackState state = owner.getPlaybackState();
+            if (owner != (allgo ? allgoWatch.controller : remote.controller)) return;
+            readPlayback(playback, state, false);
+        } catch (RuntimeException unavailable) {
+            guidance.failed(playback);
+        }
+        // MediaMetadata has no generic typed getter. Only report known key presence.
+        try {
+            MediaMetadata metadata = allgo ? allgoWatch.meta() : remote.meta();
+            guidance.metadata(allgo, metadata == null ? null : metadata::containsKey);
+        } catch (RuntimeException unavailable) {
+            guidance.metadata(allgo, null);
         }
     }
 
-    private static String remoteDeviceName(int device) {
-        return device == DEV_AAUTO ? "AA" : device == DEV_CARPLAY ? "CarPlay" : "none";
+    private void probeDirections(int device, int session, IBinder service) {
+        MediaController first = remote.controller, second = allgoWatch.controller;
+        if (!guidance.probe(device, session, first != null, second != null, SystemClock.elapsedRealtime())) return;
+        probeController(first, false);
+        probeController(second, true);
+        if (device == DEV_AAUTO && service != null) {
+            try {
+                readDirections(Source.STATUS, remoteStatus(service), false);
+            } catch (Exception unavailable) {
+                guidance.failed(Source.STATUS);
+            }
+        }
     }
+
     private final StationLogos logos;
     private volatile List<Station> favorites = new ArrayList<>();
     // radio: data from the IRadioManager callbacks
@@ -559,13 +518,17 @@ public final class MediaClient {
         listener = l;
     }
 
+    private static Bundle remoteStatus(IBinder service) throws RemoteException {
+        return Rpc.call(service, RUI, RUI_GET_STATUS, Rpc.NONE,
+                p -> Rpc.readNullable(p, q -> Bundle.CREATOR.createFromParcel(q)));
+    }
+
     /** Call in progress on CarPlay/Android Auto (Allgo state: com.allgo.extra.CallStatus other than 0). */
     public boolean remoteCallActive() {
         IBinder r = rui.binder();
         if (r == null) return false;
         try {
-            android.os.Bundle b = Rpc.call(r, RUI, RUI_GET_STATUS, Rpc.NONE,
-                    p -> Rpc.readNullable(p, q -> android.os.Bundle.CREATOR.createFromParcel(q)));
+            Bundle b = remoteStatus(r);
             return b != null && b.getInt("com.allgo.extra.CallStatus", 0) != 0;
         } catch (Exception e) {
             return false;
@@ -620,6 +583,7 @@ public final class MediaClient {
 
     public void resume() {
         homeRunning = true;
+        guidance.refresh();
         if (bg == null || running) return;
         running = true;
         loop.restart(0);
@@ -879,12 +843,15 @@ public final class MediaClient {
 
         private MediaController.Callback callbackFor(MediaController owner) {
             return new MediaController.Callback() {
-                private void trace(Bundle extras) {
-                    if (controller == owner && SessionWatch.this == allgoWatch) readDirections(extras, true);
+                @Override public void onExtrasChanged(Bundle extras) {
+                    if (controller == owner && SessionWatch.this == allgoWatch)
+                        readDirections(Source.ALLGO_EXTRAS, extras, true);
                 }
 
-                @Override public void onExtrasChanged(Bundle extras) { trace(extras); }
-                @Override public void onSessionEvent(String event, Bundle extras) { trace(extras); }
+                @Override public void onSessionEvent(String event, Bundle extras) {
+                    if (controller == owner && SessionWatch.this == allgoWatch)
+                        readDirections(Source.ALLGO_EVENT, extras, true);
+                }
 
                 @Override public void onMetadataChanged(MediaMetadata md) {
                     if (controller != owner) return;
@@ -894,7 +861,9 @@ public final class MediaClient {
                 }
 
                 @Override public void onPlaybackStateChanged(PlaybackState state) {
-                    if (controller == owner && started) post(MediaClient.this::poll);
+                    if (controller != owner || !started) return;
+                    if (SessionWatch.this == allgoWatch) readPlayback(Source.ALLGO_PLAYBACK, state, true);
+                    post(MediaClient.this::poll);
                 }
 
                 @Override public void onSessionDestroyed() {
@@ -913,7 +882,7 @@ public final class MediaClient {
             MediaController old = controller;
             if (old == c || old != null && c != null && old.getSessionToken().equals(c.getSessionToken())) return;
             if (old != null) {
-                if (this == allgoWatch) clearDirections("AllGo session replaced");
+                if (this == allgoWatch) guidance.reset();
                 try {
                     old.unregisterCallback(cb);
                 } catch (Exception ignored) {
@@ -926,7 +895,7 @@ public final class MediaClient {
             if (c != null) {
                 try {
                     c.registerCallback(cb, bg);
-                    if (this == allgoWatch) readDirections(c.getExtras(), true);
+                    if (this == allgoWatch) guidance.refresh();
                 } catch (Exception e) {
                     Diag.error("media." + name, e.getClass().getSimpleName());
                 }
@@ -1021,10 +990,11 @@ public final class MediaClient {
     }
 
     /** upstream 0.4.6: media session of the AllGo app (Android Auto or CarPlay), null if none. */
-    private static MediaController allgoSession(List<MediaController> sessions) {
+    private static MediaController allgoSession(List<MediaController> sessions, int device) {
         for (MediaController mc : sessions) {
             String p = mc.getPackageName();
-            if ("com.allgo.app.androidauto".equals(p) || "com.allgo.carplay.service".equals(p)) return mc;
+            if ((device == 0 || device == DEV_AAUTO) && "com.allgo.app.androidauto".equals(p)) return mc;
+            if ((device == 0 || device == DEV_CARPLAY) && "com.allgo.carplay.service".equals(p)) return mc;
         }
         return null;
     }
@@ -1103,7 +1073,7 @@ public final class MediaClient {
             if (!playbackIntent.isCurrent(generation)) return;
             String how;
             try {
-                MediaController a = allgoSession(activeSessions());
+                MediaController a = allgoSession(activeSessions(), 0);
                 if (a != null) {
                     a.getTransportControls().play();
                     how = "play to session " + a.getPackageName();
@@ -1159,6 +1129,7 @@ public final class MediaClient {
         IBinder r = rui.binder();
         String projSrc = "AllGo (code 15)";
         boolean ruiOk = false;
+        int projectionSession = -1;
         if (r != null) {
             try {
                 int[] dev = Rpc.call(r, RUI, RUI_ACTIVE_DEVICE, Rpc.NONE, p -> Rpc.readNullable(p, q -> {
@@ -1171,6 +1142,7 @@ public final class MediaClient {
                     return new int[]{type, session};
                 }));
                 s.deviceType = dev == null ? 0 : dev[0];
+                if (dev != null) projectionSession = dev[1];
                 ruiOk = true;
                 // no phone name in the log (personal data)
                 Diag.put("carplay.device", dev == null ? "none" : ("type " + dev[0] + ", session " + dev[1]));
@@ -1209,8 +1181,8 @@ public final class MediaClient {
         }
         noteApp(app);
         // upstream 0.4.6: AllGo session (title/artist when the RemoteUI session is empty), followed only with a phone
-        projectionChanged(s.deviceType);
-        allgoWatch.follow(s.deviceType != 0 ? allgoSession(sessions) : null);
+        allgoWatch.follow(s.deviceType != 0 ? allgoSession(sessions, s.deviceType) : null);
+        probeDirections(s.deviceType, projectionSession, r);
 
         // source playing (the one whose session is PLAYING)
         int active = 0;
@@ -1255,7 +1227,7 @@ public final class MediaClient {
             Diag.error("media." + sourceName(ctx, shown), e.toString());
         }
 
-        Directions d = tbt;
+        ProjectionGuidance.Directions d = guidance.current();
         if (d != null && s.deviceType != 0) {
             s.tbtActive = true;
             s.tbtDistance = d.distance;
@@ -3714,15 +3686,17 @@ public final class MediaClient {
     private MediaController.Callback remoteCallback(MediaController owner) {
         return new MediaController.Callback() {
             @Override public void onSessionEvent(String event, Bundle extras) {
-                if (owner == remote.controller) readDirections(extras, false);
+                if (owner == remote.controller) readDirections(Source.REMOTE_EVENT, extras, true);
             }
 
             @Override public void onExtrasChanged(Bundle extras) {
-                if (owner == remote.controller) readDirections(extras, false);
+                if (owner == remote.controller) readDirections(Source.REMOTE_EXTRAS, extras, true);
             }
 
             @Override public void onPlaybackStateChanged(PlaybackState state) {
-                if (owner == remote.controller) post(MediaClient.this::poll);
+                if (owner != remote.controller) return;
+                readPlayback(Source.REMOTE_PLAYBACK, state, true);
+                post(MediaClient.this::poll);
             }
 
             @Override public void onMetadataChanged(MediaMetadata metadata) {

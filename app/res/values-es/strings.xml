@@ -77,7 +77,7 @@
     <string name="upd_beta_ready">Beta %s descargada. Lista para instalar.</string>
     <string name="news_v059_b5_1" formatted="false">Al arrancar, el launcher intenta aplicar el modo de conducción y la regeneración en cuanto el coche entra en READY con la posición P.</string>
     <string name="news_v059_b5_2" formatted="false">Comprueba los valores a los cuatro segundos. Si sales de P o cambias un ajuste a mano, cancela el reintento.</string>
-    <string name="news_v059_b5_3" formatted="false">Si se bloquea una orden, el último resultado indica el motivo.</string>
+    <string name="news_v059_b5_3" formatted="false">El launcher vuelve a buscar indicaciones al conectar Android Auto. El diagnóstico de navegación omite calles y destinos.</string>
     <string name="news_v059_b4_1" formatted="false">Los controles de temperatura y ventilación son más grandes. La calefacción de los asientos y del volante se ilumina en naranja al activarse.</string>
     <string name="news_v059_b4_2" formatted="false">La radio usa los mismos controles de reproducción que la pantalla de inicio. La emisora actual se destaca entre las favoritas.</string>
     <string name="news_v059_b4_3" formatted="false">En Energía, el límite de carga permanece visible sobre el control deslizante mientras lo ajustas.</string>

@@ -10,8 +10,9 @@ Cada entrada descreve a versão indicada. Os menus e comandos de versões antiga
 - **Confirmação** · Ao fim de quatro segundos, o launcher lê os valores do carro. Se o carro tiver reposto os valores de origem, pode tentar de novo uma vez. Sair de P, iniciar a marcha ou escolher manualmente o modo, a regeneração ou o One Pedal cancela essa tentativa.
 - **Perfis** · Se um perfil associado a um telemóvel puder alterar as escolhas de condução, o launcher aguarda a seleção do perfil. Mantêm-se as regras de arranque da climatização e do ACC/TJA.
 - **Diagnóstico** · Em **Definições → Ao ligar → Última aplicação**, o motivo de bloqueio distingue uma posição diferente de P, uma leitura indisponível e um conflito entre os sensores.
+- **Android Auto (compilação 64)** · O launcher volta a consultar a navegação depois de o telefone ligar e ao regressar ao cockpit. Procura indicações na sessão multimédia, no estado da reprodução e no serviço de projeção. O [diagnóstico de navegação](README.md#android-auto-e-carplay) distingue leituras e eventos sem registar ruas ou destinos.
 
-As betas anteriores podem [atualizar por Wi-Fi](README.md#atualizações). O arranque foi testado com dados simulados. Falta a validação no MG4.
+Esta compilação substitui a primeira Beta 5 (63). Nas betas anteriores, toca em **Verificar** antes de [atualizar por Wi-Fi](README.md#atualizações). Quem já instalou a compilação 63 pode instalar o novo APK por cima. O arranque e a navegação foram testados com dados simulados. Falta a validação no MG4.
 
 ## 0.5.9-beta.4 (fork InfectedM)
 

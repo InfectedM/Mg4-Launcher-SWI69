@@ -7,7 +7,7 @@ O **MG4 Launcher** reúne os comandos de condução, a climatização, o rádio 
 
 ![Cockpit diurno com autonomia, pressão dos pneus, rádio FM e atalhos de condução](screenshots/0.5.9-beta.2/estacionamento.png)
 
-**A 0.5.9 Beta 5** corrige o atraso na aplicação do modo de condução e da regeneração ao arrancar. O launcher tenta aplicar as escolhas assim que deteta READY em P. Consulta o resultado em [Definições → Ao ligar → Última aplicação](#perfis-e-automatizações).
+**A 0.5.9 Beta 5 (compilação 64)** tenta aplicar o modo de condução e a regeneração logo que deteta READY em P. Consulta o resultado em [Definições → Ao ligar → Última aplicação](#perfis-e-automatizações). Esta revisão também procura [indicações do Android Auto](#android-auto-e-carplay) após a ligação do telefone.
 
 [Compatibilidade](#compatibilidade) · [Instalação](#instalação) · [Cockpit](#cockpit) · [Android Auto e CarPlay](#android-auto-e-carplay) · [Climatização e energia](#climatização-e-energia) · [Rádio e multimédia](#rádio-e-multimédia) · [Definições](#definições) · [Recuperação](#recuperação) · [Diagnóstico](#diagnóstico) · [Compilação](#compilação)
 
@@ -84,7 +84,7 @@ A verificação manual consulta o [manifesto de versões](releases/latest.json) 
 Para conferir o ficheiro num computador, executa `sha256sum MG4Launcher-SWI69-0.5.9-beta.5.apk` e compara o resultado com o valor abaixo.
 
 ```text
-88e087b07cd017b4e3eb73aa14031ab62ccea08abfeac828ef74d4a852c3bd91
+9db344081166eb3763de519151275bd44cb8db8882063e0270ea0d5e7fef289a
 ```
 
 ## Cockpit
@@ -170,9 +170,11 @@ O gesto fica suspenso durante chamadas, em marcha-atrás e com a câmara ativa. 
 [Ver a demonstração do gesto na Beta 3](https://github.com/InfectedM/Mg4-Launcher-SWI69/releases/download/v0.5.9-beta.3/MG4-Clima-Gesto.mp4)
 
 > [!NOTE]
-> **Indicações de navegação no cockpit** · Nos testes no MG4, a próxima manobra não apareceu no launcher com o Google Maps nem com o Waze via Android Auto. Para consultar a rota, abre o Android Auto em ecrã inteiro. A causa continua por confirmar.
+> **Indicações de navegação no cockpit** · A Beta 5 (compilação 64) volta a consultar as indicações quando o telefone liga, cerca de três segundos depois e ao regressar ao launcher. Durante a sessão, repete a leitura a intervalos de cerca de 15 segundos. A faixa depende dos dados que o SWI69 fornece. O teste com uma rota simulada passou no emulador. Falta a confirmação com o Google Maps e o Waze no MG4.
 >
-> A partir da 0.5.9 Beta 1, **Guardar registo** inclui `carplay.tbt.remote`, `carplay.tbt.allgo` e `home.guidance`. Estes campos indicam a origem, o número de eventos, os tipos de dados recebidos e a razão para ocultar a faixa. O diagnóstico de navegação omite o texto das ruas e dos destinos. Os contadores são reiniciados quando a sessão muda. Para investigar uma rota, estaciona em P, mantém o telemóvel ligado e a rota ativa, volta ao cockpit e guarda o registo antes de reiniciar ou desligar a projeção.
+> Se a faixa ficar vazia, estaciona em P, mantém o telemóvel ligado e a rota ativa, volta ao cockpit e aguarda cerca de 20 segundos. Em **Definições → Sistema**, usa **Guardar registo** antes de reiniciar ou desligar a projeção.
+>
+> Os campos `carplay.tbt.*` distinguem as leituras do launcher dos eventos da sessão RemoteUI, da reprodução e da aplicação AllGo. Incluem a consulta do estado da projeção e a presença de campos conhecidos nos metadados. O diagnóstico de navegação omite nomes de ruas e destinos. O campo `home.guidance` explica a visibilidade da faixa.
 
 A faixa acima do carro depende dos dados de navegação que o serviço de projeção do veículo disponibiliza. Quando recebe esses dados, o launcher pode mostrar a distância à próxima manobra, a rua e a hora prevista de chegada em condução ou em P. A faixa fica oculta durante o carregamento e em marcha-atrás.
 
@@ -348,7 +350,7 @@ A imagem do carro deriva de uma fotografia oficial MG. As marcas e imagens perte
 
 ## Versões
 
-[0.5.9 Beta 5](CHANGELOG.md#059-beta5-fork-infectedm) · Modo de condução e regeneração logo ao entrar em READY em P, com confirmação e motivo do bloqueio em «Última aplicação».
+[0.5.9 Beta 5](CHANGELOG.md#059-beta5-fork-infectedm) · Modo de condução e regeneração logo ao entrar em READY em P, com confirmação em «Última aplicação». A compilação 64 amplia o diagnóstico de navegação do Android Auto.
 
 [0.5.9 Beta 4](CHANGELOG.md#059-beta4-fork-infectedm) · Climatização, Rádio e Energia com os mesmos controlos, cores e resposta ao toque do cockpit.
 
