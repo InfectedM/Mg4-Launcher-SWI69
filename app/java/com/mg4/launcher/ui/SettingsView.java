@@ -208,9 +208,7 @@ public final class SettingsView extends FrameLayout {
         for (int i = 0; i < SEC_NAME.length; i++) {
             final int idx = i;
             boolean on = i == section;
-            FrameLayout item = new FrameLayout(c);
-            item.setBackground(Ui.pressable(c, on ? t.chip : 0x00000000, 20, t));
-            item.setClickable(true);
+            FrameLayout item = Ui.settingsItem(c, t, SEC_ICON[i], L.s(SEC_NAME[i]), L.s(SEC_SUB[i]), on, rhd);
             item.setOnClickListener(v -> {
                 if (section == idx && !diagOpen) return;
                 section = idx;
@@ -220,24 +218,6 @@ public final class SettingsView extends FrameLayout {
                 buildMenu();
                 showSection(idx);
             });
-            if (on) {
-                View bar = new View(c);
-                bar.setBackground(Ui.round(t.accent, dp(3)));
-                item.addView(bar, new LayoutParams(dp(5), dp(44), Gravity.CENTER_VERTICAL | (rhd ? Gravity.RIGHT : Gravity.LEFT)));
-            }
-            LinearLayout r = Ui.row(c);
-            r.setPadding(dp(20), 0, dp(20), 0);
-            FrameLayout box = new FrameLayout(c);
-            box.setBackground(Ui.round(on ? t.accent : t.chip, dp(16)));
-            box.addView(Ui.icon(c, SEC_ICON[i], on ? t.onAccent : t.text, 28), new LayoutParams(dp(28), dp(28), Gravity.CENTER));
-            r.addView(box, Ui.lp(dp(52), dp(52)));
-            LinearLayout tx = Ui.column(c);
-            tx.addView(Ui.oneLine(Ui.text(c, L.s(SEC_NAME[i]), 23, t.text, on ? Ui.MEDIUM : Ui.REGULAR)));
-            TextView sub = Ui.oneLine(Ui.text(c, L.s(SEC_SUB[i]), 15, t.sub, Ui.REGULAR));
-            tx.addView(sub, Ui.margins(new LinearLayout.LayoutParams(-2, -2), 0, dp(4), 0, 0));
-            r.addView(tx, Ui.margins(Ui.lpWeight(0, -2, 1), dp(18), 0, 0, 0));
-            item.addView(r, new LayoutParams(-1, -1));
-            item.setContentDescription(L.s(SEC_NAME[i]));
             menuItems.addView(item, Ui.margins(new LinearLayout.LayoutParams(-1, dp(76)), 0, 0, 0, dp(8)));
         }
     }

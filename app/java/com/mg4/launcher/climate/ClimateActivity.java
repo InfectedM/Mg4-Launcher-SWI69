@@ -328,12 +328,34 @@ public final class ClimateActivity extends Activity {
         return sheet;
     }
 
-    private void settings() {
-        Sheet s = sheet().open(L.s(R.string.cl_s_title), null);
-        currentSheet = SETTINGS;
+    private static final int[] SECTIONS = {R.string.cl_s_screen, R.string.cl_s_auto_section,
+            R.string.cl_s_opening, R.string.cl_s_tools};
+    private static final int[] SECTION_ICONS = {R.drawable.ic_palette, R.drawable.ic_fan,
+            R.drawable.ic_open, R.drawable.ic_gear};
+    private static final int[] SECTION_HINTS = {R.string.cl_s_dash, R.string.cl_s_keep_ac_off,
+            R.string.cl_s_proj, R.string.cl_s_diag};
+    private int section;
 
-        // ---- screen
-        s.label(L.s(R.string.cl_s_screen));
+    private void settings() {
+        Sheet s = sheet().openSettings(L.s(SECTIONS[section]));
+        currentSheet = SETTINGS;
+        for (int i = 0; i < SECTIONS.length; i++) {
+            final int index = i;
+            s.section(SECTION_ICONS[i], L.s(SECTIONS[i]), L.s(SECTION_HINTS[i]), i == section, v -> {
+                if (index == section) return;
+                section = index;
+                settings();
+            });
+        }
+        switch (section) {
+            case 0: screenSettings(s); break;
+            case 1: automaticSettings(s); break;
+            case 2: openingSettings(s); break;
+            case 3: toolSettings(s); break;
+        }
+    }
+
+    private void screenSettings(Sheet s) {
         LinearLayout c0 = s.card();
         int ds = ClimateStore.dashStyle(this);
         s.row(c0, L.s(R.string.cl_s_dash), L.s(R.string.cl_s_dash_sub),
@@ -363,10 +385,11 @@ public final class ClimateActivity extends Activity {
                     view.setDefrostTiles(v);
                     ClimateStore.event(this, "windscreen/rear window buttons " + (v ? "shown" : "hidden"));
                 }), true);
+    }
 
+    private void automaticSettings(Sheet s) {
         // The launcher preference is available even if the car exposes no AUTO settings.
         HvacClient.State st = last;
-        s.label(L.s(R.string.cl_s_auto_section));
         LinearLayout ca = s.card();
         s.row(ca, L.s(R.string.cl_s_keep_ac_off), L.s(R.string.cl_s_keep_ac_off_sub),
                 s.toggle(ClimateStore.keepAcOff(this), v -> ClimateStore.setKeepAcOff(this, v)),
@@ -387,9 +410,9 @@ public final class ClimateActivity extends Activity {
             s.row(ca, L.s(R.string.cl_s_defrost_link), L.s(R.string.cl_s_defrost_link_sub),
                     s.toggle(st.defrostLink == 0, v -> setting("automatic rear defrost", HvacClient.SET_DEFROST_LINK, v ? 0 : 1)), true);
         }
+    }
 
-        // ---- opening of the climate
-        s.label(L.s(R.string.cl_s_opening));
+    private void openingSettings(Sheet s) {
         LinearLayout c1 = s.card();
         boolean known = ClimateGuard.originalKnown(this);
         s.row(c1, L.s(R.string.cl_s_replace),
@@ -397,6 +420,18 @@ public final class ClimateActivity extends Activity {
                 s.toggle(ClimateStore.replace(this), v -> {
                     ClimateStore.setReplace(this, v);
                     ClimateStore.event(this, "replacement " + (v ? "on" : "off"));
+                }), false);
+        // climate during Android Auto and CarPlay (off by default)
+        int access = ClimateStore.projectionAccess(this);
+        int hint = access == ProjectionZone.SWIPE ? R.string.cl_s_proj_swipe_sub
+                : access == ProjectionZone.BUTTON ? R.string.cl_s_proj_sub : R.string.cl_s_proj_off_sub;
+        s.row(c1, L.s(R.string.cl_s_proj), L.s(hint),
+                s.choices(new String[]{L.s(R.string.cl_s_swipe_off), L.s(R.string.cl_s_proj_button),
+                        L.s(R.string.cl_s_proj_swipe)}, access, mode -> {
+                    ClimateStore.setProjectionAccess(this, mode);
+                    ProjectionZone.refresh();
+                    ClimateStore.event(this, "climate.projection: option " + ProjectionZone.modeName(mode));
+                    settings();
                 }), false);
         // Off / Automatic (both directions) / Upwards / Downwards
         final int[] swModes = {ClimateStore.SWIPE_OFF, ClimateStore.SWIPE_AUTO, ClimateStore.SWIPE_UP, ClimateStore.SWIPE_DOWN};
@@ -441,27 +476,16 @@ public final class ClimateActivity extends Activity {
                     ClimateStore.setQuickCover(this, v);
                     ClimateStore.event(this, "ready window " + (v ? "on" : "off"));
                 }), false);
-        // climate during Android Auto and CarPlay (off by default)
-        int access = ClimateStore.projectionAccess(this);
-        int hint = access == ProjectionZone.SWIPE ? R.string.cl_s_proj_swipe_sub
-                : access == ProjectionZone.BUTTON ? R.string.cl_s_proj_sub : R.string.cl_s_proj_off_sub;
-        s.row(c1, L.s(R.string.cl_s_proj), L.s(hint),
-                s.choices(new String[]{L.s(R.string.cl_s_swipe_off), L.s(R.string.cl_s_proj_button),
-                        L.s(R.string.cl_s_proj_swipe)}, access, mode -> {
-                    ClimateStore.setProjectionAccess(this, mode);
-                    ProjectionZone.refresh();
-                    ClimateStore.event(this, "climate.projection: option " + ProjectionZone.modeName(mode));
-                    settings();
-                }), false);
         s.row(c1, L.s(R.string.cl_s_shade), L.s(R.string.cl_s_shade_sub),
                 s.toggle(ClimateStore.closeShade(this), v -> {
                     ClimateStore.setCloseShade(this, v);
                     ClimateStore.event(this, "shade closing " + (v ? "on" : "off"));
                     shadeBlock(v);
                 }), true);
+    }
 
-        // ---- tools
-        s.label(L.s(R.string.cl_s_tools));
+    private void toolSettings(Sheet s) {
+        boolean known = ClimateGuard.originalKnown(this);
         LinearLayout c5 = s.card();
         s.row(c5, L.s(R.string.cl_s_orig_app), L.s(R.string.cl_s_orig_app_sub),
                 s.button(L.s(R.string.cl_b_open), v -> openOriginal()), false);
@@ -913,6 +937,16 @@ public final class ClimateActivity extends Activity {
     private void applyTheme() {
         if (view == null) return;
         view.theme();
+        if (sheet != null && sheet.isDay() != view.isDayTheme()) {
+            boolean open = sheet.showing();
+            sheet.close();
+            sheet = null;
+            if (open) {
+                if (SETTINGS.equals(currentSheet)) settings();
+                else if (KEYS.equals(currentSheet)) keyTest();
+                else if (DIAG.equals(currentSheet)) diagnostics();
+            }
+        }
         bannerColors();
         getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(view.BG));
     }

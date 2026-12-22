@@ -75,6 +75,9 @@
     <string name="upd_beta" formatted="false">Betaversionen herunterladen</string>
     <string name="upd_beta_sub" formatted="false">Testversionen können Fehler enthalten. Sie werden über WLAN automatisch geladen. Du entscheidest, wann du sie installierst.</string>
     <string name="upd_beta_ready">Beta %s heruntergeladen. Bereit zur Installation.</string>
+    <string name="news_v059_b4_1" formatted="false">Die Tasten für Temperatur und Gebläse sind größer. Sitz- und Lenkradheizung leuchten orange, wenn sie eingeschaltet sind.</string>
+    <string name="news_v059_b4_2" formatted="false">Das Radio hat die gleichen Wiedergabetasten wie der Startbildschirm. Der aktuelle Sender ist in den Favoriten hervorgehoben.</string>
+    <string name="news_v059_b4_3" formatted="false">Unter Energie bleibt das Ladelimit beim Einstellen über dem Schieberegler sichtbar.</string>
     <string name="news_v059_b3_1" formatted="false">Temperatur, Gebläse und A/C lassen sich direkt in Android Auto oder CarPlay einstellen.</string>
     <string name="news_v059_b3_2" formatted="false">Wähle „Von oben wischen“ in den Klimaeinstellungen und ziehe die Markierung oben nach unten.</string>
     <string name="news_v059_b3_3" formatted="false">Nach 6 Sekunden oder beim Tippen auf die Karte schließt sich das Bedienfeld. Die schwebende Taste bleibt verfügbar.</string>

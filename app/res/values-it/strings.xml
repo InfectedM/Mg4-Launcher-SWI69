@@ -75,6 +75,9 @@
     <string name="upd_beta" formatted="false">Scarica versioni beta</string>
     <string name="upd_beta_sub" formatted="false">Le versioni di prova possono contenere errori. Il download è automatico tramite Wi-Fi. Scegli tu quando installarle.</string>
     <string name="upd_beta_ready">Beta %s scaricata. Pronta per l’installazione.</string>
+    <string name="news_v059_b4_1" formatted="false">I comandi della temperatura e della ventola sono più grandi. Il riscaldamento dei sedili e del volante si illumina in arancione.</string>
+    <string name="news_v059_b4_2" formatted="false">La radio usa gli stessi comandi di riproduzione della schermata iniziale. La stazione attiva è evidenziata tra i preferiti.</string>
+    <string name="news_v059_b4_3" formatted="false">In Energia, il limite di carica rimane visibile sopra il cursore mentre lo regoli.</string>
     <string name="news_v059_b3_1" formatted="false">Regola temperatura, ventola e A/C senza uscire da Android Auto o CarPlay.</string>
     <string name="news_v059_b3_2" formatted="false">Scegli «Gesto dall’alto» nelle impostazioni del clima e trascina verso il basso la barra in alto.</string>
     <string name="news_v059_b3_3" formatted="false">Il pannello si chiude dopo 6 secondi o quando tocchi la mappa. Il pulsante mobile resta disponibile.</string>

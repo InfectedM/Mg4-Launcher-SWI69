@@ -75,6 +75,9 @@
     <string name="upd_beta" formatted="false">Descargar versiones beta</string>
     <string name="upd_beta_sub" formatted="false">Las versiones de prueba pueden contener errores. Se descargan por Wi-Fi automáticamente. Tú decides cuándo instalarlas.</string>
     <string name="upd_beta_ready">Beta %s descargada. Lista para instalar.</string>
+    <string name="news_v059_b4_1" formatted="false">Los controles de temperatura y ventilación son más grandes. La calefacción de los asientos y del volante se ilumina en naranja al activarse.</string>
+    <string name="news_v059_b4_2" formatted="false">La radio usa los mismos controles de reproducción que la pantalla de inicio. La emisora actual se destaca entre las favoritas.</string>
+    <string name="news_v059_b4_3" formatted="false">En Energía, el límite de carga permanece visible sobre el control deslizante mientras lo ajustas.</string>
     <string name="news_v059_b3_1" formatted="false">Ajusta la temperatura, el ventilador y el A/C sin salir de Android Auto o CarPlay.</string>
     <string name="news_v059_b3_2" formatted="false">Elige «Gesto superior» en los ajustes de climatización y desliza la marca superior hacia abajo.</string>
     <string name="news_v059_b3_3" formatted="false">El panel se cierra a los 6 segundos o al tocar el mapa. Puedes seguir usando el botón flotante.</string>

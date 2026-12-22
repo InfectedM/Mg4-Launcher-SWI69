@@ -75,6 +75,9 @@
     <string name="upd_beta" formatted="false">Pobieraj wersje beta</string>
     <string name="upd_beta_sub" formatted="false">Wersje testowe mogą zawierać błędy. Pobierają się automatycznie przez Wi-Fi. Ty decydujesz, kiedy je zainstalować.</string>
     <string name="upd_beta_ready">Pobrano wersję beta %s. Możesz ją zainstalować.</string>
+    <string name="news_v059_b4_1" formatted="false">Przyciski temperatury i nawiewu są większe. Włączone ogrzewanie foteli i kierownicy jest oznaczone na pomarańczowo.</string>
+    <string name="news_v059_b4_2" formatted="false">Radio ma te same przyciski odtwarzania co ekran główny. Bieżąca stacja jest wyróżniona w ulubionych.</string>
+    <string name="news_v059_b4_3" formatted="false">Na ekranie Energia limit ładowania jest widoczny nad suwakiem podczas regulacji.</string>
     <string name="news_v059_b3_1" formatted="false">Ustaw temperaturę, nawiew i klimatyzację bez wychodzenia z Android Auto lub CarPlay.</string>
     <string name="news_v059_b3_2" formatted="false">W ustawieniach klimatyzacji wybierz „Przesuń z góry” i przeciągnij w dół od znacznika u góry ekranu.</string>
     <string name="news_v059_b3_3" formatted="false">Panel zamknie się po 6 sekundach lub po dotknięciu mapy. Pływający przycisk nadal jest dostępny.</string>

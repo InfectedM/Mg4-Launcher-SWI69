@@ -75,6 +75,9 @@
     <string name="upd_beta" formatted="false">Beta sürümlerini indir</string>
     <string name="upd_beta_sub" formatted="false">Deneme sürümleri hata içerebilir. Wi-Fi üzerinden otomatik olarak indirilir. Ne zaman kurulacağına siz karar verirsiniz.</string>
     <string name="upd_beta_ready">Beta %s indirildi. Kuruluma hazır.</string>
+    <string name="news_v059_b4_1" formatted="false">Sıcaklık ve fan düğmeleri büyüdü. Koltuk ve direksiyon ısıtması açıkken simgeler turuncu yanar.</string>
+    <string name="news_v059_b4_2" formatted="false">Radyoda ana ekrandaki oynatma düğmeleri kullanılır. Dinlediğiniz istasyon favorilerde vurgulanır.</string>
+    <string name="news_v059_b4_3" formatted="false">Enerji ekranında şarj limitini ayarlarken seçtiğiniz değer kaydırıcının üzerinde görünür.</string>
     <string name="news_v059_b3_1" formatted="false">Android Auto veya CarPlay’den çıkmadan sıcaklığı, fanı ve klimayı ayarlayın.</string>
     <string name="news_v059_b3_2" formatted="false">Klima ayarlarında «Üstten kaydır» seçeneğini seçin ve üstteki işareti aşağı kaydırın.</string>
     <string name="news_v059_b3_3" formatted="false">Haritaya dokunduğunuzda veya 6 saniye sonra panel kapanır. Yüzen düğmeyi kullanmaya devam edebilirsiniz.</string>

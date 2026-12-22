@@ -4,6 +4,16 @@
 
 Cada entrada descreve a versão indicada. Os menus e comandos de versões antigas podem ter mudado.
 
+## 0.5.9-beta.4 (fork InfectedM)
+
+- **Climatização** · A temperatura e a ventilação têm áreas de toque maiores. O aquecimento de cada banco e do volante aparece a laranja quando está ativo. O tablier desenhado ganhou contraste no modo diurno.
+- **Definições do Clima** · Os atalhos laterais dão acesso a Ecrã, Climatização automática, Abertura da climatização e Ferramentas. A escolha entre gesto e botão flutuante fica visível ao abrir a secção de [Android Auto e CarPlay](README.md#android-auto-e-carplay).
+- **Rádio** · O leitor usa os ícones de reprodução do cockpit. A estação atual fica em destaque na lista e nas favoritas. Mantêm-se a escala FM e os filtros de favoritas, FM e DAB.
+- **Energia** · A coluna lateral destaca a secção aberta. O limite de carga fica acima da barra, separado da autonomia prevista. A potência e a hora prevista de fim de carga ficam ao lado do carro.
+- **Dia e noite** · Os três ecrãs partilham as cores do cockpit, os interruptores, a resposta visual ao toque e o desenho dos botões de fechar.
+
+Quem já tem a Beta 1, 2 ou 3 pode [atualizar por Wi-Fi](README.md#atualizações). As [capturas](README.md#climatização-e-energia) mostram dados simulados no emulador. Falta a validação no MG4.
+
 ## 0.5.9-beta.3 (fork InfectedM)
 
 - **Climatização durante o Android Auto e o CarPlay** · O novo **Gesto superior** abre um painel de temperatura, ventilação e A/C sobre a projeção em ecrã inteiro. Respeita a opção **Manter o A/C desligado** ao ajustar a temperatura.

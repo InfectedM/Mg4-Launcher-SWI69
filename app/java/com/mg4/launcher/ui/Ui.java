@@ -70,17 +70,22 @@ public final class Ui {
     }
 
     /** A selected option has the same contrast and press feedback as a primary action. */
-    static void choice(TextView button, Theme t, boolean selected, int idleColor) {
+    public static void choice(TextView button, Theme t, boolean selected, int idleColor) {
         button.setSelected(selected);
         button.setTextColor(selected ? t.onAccent : t.text);
         button.setBackground(pressable(button.getContext(), selected ? t.accent : idleColor, 16 * K, t));
     }
 
     /** Settings and reorder lists share the track and thumb, including intermediate animation positions. */
-    static void drawSwitch(View view, Canvas canvas, Theme t, Paint paint, RectF bounds, float pos) {
-        float w = view.getWidth(), h = view.getHeight(), pad = h * 4f / 44f;
+    public static void drawSwitch(View view, Canvas canvas, Theme t, Paint paint, RectF bounds, float pos) {
+        drawSwitch(canvas, t, paint, bounds, view.getWidth(), view.getHeight(), dp(view.getContext(), 2), pos);
+    }
+
+    static void drawSwitch(Canvas canvas, Theme t, Paint paint, RectF bounds, float w, float h,
+                           float outline, float pos) {
+        float pad = h * 4f / 44f;
         boolean on = pos >= 0.5f;
-        float stroke = on ? 0 : dp(view.getContext(), 2);
+        float stroke = on ? 0 : outline;
         bounds.set(stroke / 2, stroke / 2, w - stroke / 2, h - stroke / 2);
         paint.setStyle(Paint.Style.FILL);
         paint.setColor(on ? t.accent : t.chip);
@@ -136,6 +141,34 @@ public final class Ui {
         f.setClickable(true);
         f.setOnClickListener(click);
         return f;
+    }
+
+    /** Section link shared by the launcher and the full-screen climate settings. */
+    public static FrameLayout settingsItem(Context c, Theme t, int icon, String name, String description,
+                                           boolean selected, boolean right) {
+        FrameLayout item = new FrameLayout(c);
+        item.setBackground(pressable(c, selected ? t.chip : Color.TRANSPARENT, 20, t));
+        item.setContentDescription(name);
+        item.setSelected(selected);
+        if (selected) {
+            View bar = new View(c);
+            bar.setBackground(round(t.accent, dp(c, 3)));
+            item.addView(bar, new FrameLayout.LayoutParams(dp(c, 5), dp(c, 44),
+                    Gravity.CENTER_VERTICAL | (right ? Gravity.RIGHT : Gravity.LEFT)));
+        }
+        LinearLayout row = row(c);
+        row.setPadding(dp(c, 20), 0, dp(c, 20), 0);
+        FrameLayout box = new FrameLayout(c);
+        box.setBackground(round(selected ? t.accent : t.chip, dp(c, 16)));
+        box.addView(icon(c, icon, selected ? t.onAccent : t.text, 28),
+                new FrameLayout.LayoutParams(dp(c, 28), dp(c, 28), Gravity.CENTER));
+        row.addView(box, lp(dp(c, 52), dp(c, 52)));
+        LinearLayout labels = column(c);
+        labels.addView(oneLine(text(c, name, 23, t.text, selected ? MEDIUM : REGULAR)));
+        labels.addView(oneLine(text(c, description, 15, t.sub, REGULAR)), margins(lp(-2, -2), 0, dp(c, 4), 0, 0));
+        row.addView(labels, margins(lpWeight(0, -2, 1), dp(c, 18), 0, 0, 0));
+        item.addView(row, new FrameLayout.LayoutParams(-1, -1));
+        return item;
     }
 
     public static LinearLayout row(Context c) {

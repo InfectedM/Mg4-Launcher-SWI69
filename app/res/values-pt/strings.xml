@@ -75,6 +75,9 @@
     <string name="upd_beta" formatted="false">Descarregar versões beta</string>
     <string name="upd_beta_sub" formatted="false">As versões de teste podem ter falhas. A transferência é automática por Wi-Fi. Tu decides quando instalar.</string>
     <string name="upd_beta_ready">Beta %s descarregada. Pronta a instalar.</string>
+    <string name="news_v059_b4_1" formatted="false">Os comandos de temperatura e ventilação estão maiores. O aquecimento dos bancos e do volante aparece a laranja quando está ligado.</string>
+    <string name="news_v059_b4_2" formatted="false">O rádio usa os mesmos controlos de reprodução do ecrã inicial. A estação atual fica em destaque nas favoritas.</string>
+    <string name="news_v059_b4_3" formatted="false">Em Energia, o limite de carga fica visível acima da barra enquanto o ajustas.</string>
     <string name="news_v059_b3_1" formatted="false">Ajusta a temperatura, a ventilação e o A/C sem sair do Android Auto ou do CarPlay.</string>
     <string name="news_v059_b3_2" formatted="false">Escolhe «Gesto superior» nas definições da climatização e desliza para baixo a partir da marca no topo.</string>
     <string name="news_v059_b3_3" formatted="false">O painel fecha ao tocar no mapa ou após 6 segundos sem interação. Podes manter o botão flutuante.</string>
