@@ -75,6 +75,9 @@
     <string name="upd_beta" formatted="false">Pobieraj wersje beta</string>
     <string name="upd_beta_sub" formatted="false">Wersje testowe mogą zawierać błędy. Pobierają się automatycznie przez Wi-Fi. Ty decydujesz, kiedy je zainstalować.</string>
     <string name="upd_beta_ready">Pobrano wersję beta %s. Możesz ją zainstalować.</string>
+    <string name="news_v059_b7_1" formatted="false">Nowy przycisk w prawym dolnym rogu otwiera jasność, głośność, Bluetooth, Wi-Fi i tylne światło przeciwmgielne, jeśli jest dostępne.</string>
+    <string name="news_v059_b7_2" formatted="false">Mały odtwarzacz zniknął z dolnego paska. Przycisk jest ukryty, gdy połączono Android Auto lub CarPlay.</string>
+    <string name="news_v059_b7_3" formatted="false">Po wybraniu innego poziomu rekuperacji aplikacja zawsze najpierw wyłącza One Pedal.</string>
     <string name="news_v059_b6_1" formatted="false">Przy uruchamianiu aplikacja sprawdza stan READY co 250 ms przez maksymalnie 30 sekund, nawet gdy na ekranie jest inna aplikacja.</string>
     <string name="news_v059_b6_2" formatted="false">Jeśli samochód nadal stoi w pozycji P, aplikacja próbuje ustawić wybrany tryb jazdy i poziom rekuperacji.</string>
     <string name="news_v059_b6_3" formatted="false">Diagnostyka pokazuje położenie wybieraka i prędkość w chwili pierwszego wykrycia stanu READY.</string>
@@ -437,8 +440,8 @@
     <string name="sched_start" formatted="false">Początek ładowania</string>
     <string name="sched_end" formatted="false">Koniec ładowania</string>
     <string name="set_tile" formatted="false">Pole obok klimatyzacji</string>
-    <string name="set_tile_sub" formatted="false">Na dolnym pasku: muzyka, ulubione z telefonu lub twoje aplikacje</string>
-    <string name="tile_media" formatted="false">Media (jak teraz)</string>
+    <string name="set_tile_sub" formatted="false">Na dolnym pasku: ulubione z telefonu, twoje aplikacje lub nic</string>
+    <string name="tile_media" formatted="false">Nic</string>
     <string name="tile_phone" formatted="false">Ulubione z telefonu</string>
     <string name="tile_apps" formatted="false">Skróty aplikacji</string>
     <string name="tile_connect_phone" formatted="false">Połącz telefon</string>
@@ -840,6 +843,17 @@
     <string name="net_size_unknown" formatted="false">rozmiar nieznany</string>
     <string name="net_what_charge">animacja ładowania „%1$s”</string>
     <string name="net_what_logos">logo stacji radiowych (%1$s)</string>
+    <string name="quick_settings" formatted="false">Szybkie ustawienia</string>
+    <string name="qs_brightness" formatted="false">Jasność</string>
+    <string name="qs_media_volume" formatted="false">Głośność multimediów</string>
+    <string name="qs_phone_volume" formatted="false">Głośność telefonu</string>
+    <string name="qs_bluetooth" formatted="false">Bluetooth</string>
+    <string name="qs_wifi" formatted="false">Wi-Fi</string>
+    <string name="qs_turn_off" formatted="false">Wyłącz</string>
+    <string name="qs_bt_off_title" formatted="false">Wyłączyć Bluetooth?</string>
+    <string name="qs_bt_off_msg" formatted="false">Telefon zostanie rozłączony, a wraz z nim Android Auto i połączenia.</string>
+    <string name="qs_wifi_off_title" formatted="false">Wyłączyć Wi-Fi?</string>
+    <string name="qs_wifi_off_msg" formatted="false">Trwające aktualizacje i pobieranie zostaną przerwane.</string>
     <string name="cl_app_name" formatted="false">MG4 Klimatyzacja</string>
     <string name="cl_a11y_desc" formatted="false">Otwiera ekran MG4 Klimatyzacja, gdy otwierana jest oryginalna aplikacja klimatyzacji. Sprawdza, która aplikacja jest na pierwszym planie, i zamyka panel, który system otwiera po włączeniu klimatyzacji.</string>
     <string name="cl_v_unavailable" formatted="false">Klimatyzacja niedostępna</string>

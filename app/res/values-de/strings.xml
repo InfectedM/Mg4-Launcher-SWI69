@@ -75,6 +75,9 @@
     <string name="upd_beta" formatted="false">Betaversionen herunterladen</string>
     <string name="upd_beta_sub" formatted="false">Testversionen können Fehler enthalten. Sie werden über WLAN automatisch geladen. Du entscheidest, wann du sie installierst.</string>
     <string name="upd_beta_ready">Beta %s heruntergeladen. Bereit zur Installation.</string>
+    <string name="news_v059_b7_1" formatted="false">Die neue Taste unten rechts öffnet Helligkeit, Lautstärken, Bluetooth, WLAN und, falls verfügbar, die Nebelschlussleuchte.</string>
+    <string name="news_v059_b7_2" formatted="false">Der kompakte Player ist nicht mehr in der unteren Leiste. Bei verbundenem Android Auto oder CarPlay ist die Taste ausgeblendet.</string>
+    <string name="news_v059_b7_3" formatted="false">Bei Auswahl einer anderen Rekuperationsstufe schaltet der Launcher One Pedal immer zuerst aus.</string>
     <string name="news_v059_b6_1" formatted="false">Beim Start prüft der Launcher bis zu 30 Sekunden lang alle 250 ms den READY-Status, auch wenn eine andere App im Vordergrund ist.</string>
     <string name="news_v059_b6_2" formatted="false">Steht das Fahrzeug noch in P, versucht der Launcher, den gewählten Fahrmodus und die Rekuperation einzustellen.</string>
     <string name="news_v059_b6_3" formatted="false">Die Diagnose zeigt Fahrstufe und Geschwindigkeit beim ersten Erkennen von READY.</string>
@@ -437,8 +440,8 @@
     <string name="sched_start" formatted="false">Ladebeginn</string>
     <string name="sched_end" formatted="false">Ladeende</string>
     <string name="set_tile" formatted="false">Feld neben der Klimaanlage</string>
-    <string name="set_tile_sub" formatted="false">In der unteren Leiste: Musik, Telefon-Favoriten oder deine Apps</string>
-    <string name="tile_media" formatted="false">Medien (wie bisher)</string>
+    <string name="set_tile_sub" formatted="false">In der unteren Leiste: Telefon-Favoriten, deine Apps oder nichts</string>
+    <string name="tile_media" formatted="false">Nichts</string>
     <string name="tile_phone" formatted="false">Telefon-Favoriten</string>
     <string name="tile_apps" formatted="false">App-Verknüpfungen</string>
     <string name="tile_connect_phone" formatted="false">Telefon verbinden</string>
@@ -840,6 +843,17 @@
     <string name="net_size_unknown" formatted="false">Größe unbekannt</string>
     <string name="net_what_charge">Ladeanimation \"%1$s\"</string>
     <string name="net_what_logos">Senderlogos (%1$s)</string>
+    <string name="quick_settings" formatted="false">Schnelleinstellungen</string>
+    <string name="qs_brightness" formatted="false">Helligkeit</string>
+    <string name="qs_media_volume" formatted="false">Medienlautstärke</string>
+    <string name="qs_phone_volume" formatted="false">Telefonlautstärke</string>
+    <string name="qs_bluetooth" formatted="false">Bluetooth</string>
+    <string name="qs_wifi" formatted="false">WLAN</string>
+    <string name="qs_turn_off" formatted="false">Ausschalten</string>
+    <string name="qs_bt_off_title" formatted="false">Bluetooth ausschalten?</string>
+    <string name="qs_bt_off_msg" formatted="false">Das Telefon wird getrennt, und damit auch Android Auto und Anrufe.</string>
+    <string name="qs_wifi_off_title" formatted="false">WLAN ausschalten?</string>
+    <string name="qs_wifi_off_msg" formatted="false">Laufende Updates und Downloads werden unterbrochen.</string>
     <string name="cl_app_name" formatted="false">MG4 Klima</string>
     <string name="cl_a11y_desc" formatted="false">Öffnet den MG4-Klima-Bildschirm, wenn die Original-Klima-App geöffnet wird. Erkennt die App im Vordergrund und schließt das Feld, das das System beim Einschalten der Klimaanlage öffnet.</string>
     <string name="cl_v_unavailable" formatted="false">Klima nicht verfügbar</string>

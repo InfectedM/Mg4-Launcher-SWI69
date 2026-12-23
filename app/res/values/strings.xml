@@ -75,6 +75,9 @@
     <string name="upd_beta" formatted="false">Download beta versions</string>
     <string name="upd_beta_sub" formatted="false">Test versions may contain bugs. They download automatically over Wi-Fi. You choose when to install.</string>
     <string name="upd_beta_ready">Beta %s downloaded. Ready to install.</string>
+    <string name="news_v059_b7_1" formatted="false">The new button at the bottom right opens brightness, volumes, Bluetooth, Wi-Fi and the rear fog light, if available.</string>
+    <string name="news_v059_b7_2" formatted="false">The compact player is no longer in the bottom bar. The button is hidden while Android Auto or CarPlay is connected.</string>
+    <string name="news_v059_b7_3" formatted="false">When you choose another regeneration level, the launcher always turns One Pedal off before applying it.</string>
     <string name="news_v059_b6_1" formatted="false">At startup, the launcher checks for READY every 250 ms for up to 30 seconds, even with another app on screen.</string>
     <string name="news_v059_b6_2" formatted="false">If the car is still stopped in P, the launcher tries to apply your drive mode and regeneration settings.</string>
     <string name="news_v059_b6_3" formatted="false">Diagnostics show the gear and speed when the launcher first detected READY.</string>
@@ -437,8 +440,8 @@
     <string name="sched_start" formatted="false">Charging start</string>
     <string name="sched_end" formatted="false">Charging end</string>
     <string name="set_tile" formatted="false">Panel next to the climate</string>
-    <string name="set_tile_sub" formatted="false">In the bottom bar: music, phone favourites or your apps</string>
-    <string name="tile_media" formatted="false">Media (as now)</string>
+    <string name="set_tile_sub" formatted="false">In the bottom bar: phone favourites, your apps or nothing</string>
+    <string name="tile_media" formatted="false">Nothing</string>
     <string name="tile_phone" formatted="false">Phone favourites</string>
     <string name="tile_apps" formatted="false">App shortcuts</string>
     <string name="tile_connect_phone" formatted="false">Connect your phone</string>
@@ -840,6 +843,17 @@
     <string name="net_size_unknown" formatted="false">size unknown</string>
     <string name="net_what_charge">charging animation \"%1$s\"</string>
     <string name="net_what_logos">radio logos (%1$s)</string>
+    <string name="quick_settings" formatted="false">Quick settings</string>
+    <string name="qs_brightness" formatted="false">Brightness</string>
+    <string name="qs_media_volume" formatted="false">Media volume</string>
+    <string name="qs_phone_volume" formatted="false">Phone volume</string>
+    <string name="qs_bluetooth" formatted="false">Bluetooth</string>
+    <string name="qs_wifi" formatted="false">Wi-Fi</string>
+    <string name="qs_turn_off" formatted="false">Turn off</string>
+    <string name="qs_bt_off_title" formatted="false">Turn Bluetooth off?</string>
+    <string name="qs_bt_off_msg" formatted="false">The phone will disconnect, and with it Android Auto and calls.</string>
+    <string name="qs_wifi_off_title" formatted="false">Turn Wi-Fi off?</string>
+    <string name="qs_wifi_off_msg" formatted="false">Updates and downloads in progress will stop.</string>
     <string name="cl_app_name" formatted="false">MG4 Climate</string>
     <string name="cl_a11y_desc" formatted="false">Opens the MG4 Climate screen when the original climate app is opened. It reads which app is in the foreground and closes the panel the system opens when the climate turns on.</string>
     <string name="cl_v_unavailable" formatted="false">Climate unavailable</string>

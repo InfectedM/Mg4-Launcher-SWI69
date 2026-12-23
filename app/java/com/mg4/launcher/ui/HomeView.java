@@ -204,6 +204,8 @@ public final class HomeView extends LinearLayout {
     private FrameLayout driveGroup, projBtn;
     private LinearLayout driveDots;
     private View barView;
+    private View quickButton;
+    private QuickSettings quick;
     private GroupPopup popup;
     private ImageView outIcon;
 
@@ -2381,6 +2383,7 @@ public final class HomeView extends LinearLayout {
     }
 
     public void onMedia(MediaClient.State m) {
+        updateQuickButton(m);
         boolean radio = m.source == MediaClient.SRC_RADIO;
         boolean phoneMusic = m.source == MediaClient.SRC_AAUTO || m.source == MediaClient.SRC_BT;
         boolean trackChanged = !MediaUi.sameTrackDetails(shownMedia, m) || shownUsbBoth != MediaClient.usbBoth;
@@ -2887,7 +2890,9 @@ public final class HomeView extends LinearLayout {
 
         // fork: the mini-player (or the favorites/shortcuts replacing it) moves to the end of the bar, on the right; fog and
         // shortcuts stay in the middle, closer to the driver (left-hand drive). With right-hand drive the bar is mirrored.
-        if (showMini) bar.addView(sectionDivider(c));
+        // the mini-player is no longer in the bar (the media card above it already shows and controls the music): the
+        // divider only stays if the favorites or shortcuts take its place
+        if (showMini && !Prefs.TILE_MEDIA.equals(prefs.tileMode())) bar.addView(sectionDivider(c));
         FrameLayout artBox = new FrameLayout(c);
         LinearLayout mt = Ui.column(c);
         int transportSize = big ? 76 : roomy ? 58 : 52;
@@ -2944,12 +2949,64 @@ public final class HomeView extends LinearLayout {
             hs.addView(tileBox, new FrameLayout.LayoutParams(-2, -1));
             bar.addView(hs, Ui.lpWeight(0, -1, 1));
             if (tileIsPhone) com.mg4.launcher.svc.PhoneClient.get(c).start(phoneListener);
-        } else if (showMini) bar.addView(mini, Ui.lpWeight(0, -1, 1));
-        else bar.addView(Ui.spacer(c));
+        } else bar.addView(Ui.spacer(c));   // `mini` stays built but detached: its updates are harmless
 
         if (rhd) mirrorRow(bar);
         barView = bar;
-        return bar;
+        return withQuickSettings(c, bar);
+    }
+
+    /**
+     * The bar followed, at the bottom right corner (also with right-hand drive), by the quick settings button: a square
+     * as tall as the bar. It is hidden while Android Auto or CarPlay is connected.
+     */
+    private View withQuickSettings(Context c, View bar) {
+        LinearLayout row = Ui.row(c);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.addView(bar, Ui.lpWeight(0, -1, 1));
+        int side = big ? dp(BIG_BAR) : tp(100);
+        FrameLayout button = new FrameLayout(c);
+        button.setBackground(Ui.pressable(c, t.panel, 24, t));
+        button.setContentDescription(L.s(R.string.quick_settings));
+        button.setClickable(true);
+        int iconPx = bs(36, BIG_ICON);
+        ImageView glyph = Ui.icon(c, R.drawable.ic_quick_settings, t.text, 24);
+        button.addView(glyph, new FrameLayout.LayoutParams(iconPx, iconPx, Gravity.CENTER));
+        button.setOnClickListener(v -> toggleQuickSettings());
+        row.addView(button, Ui.margins(Ui.lp(side, -1), dp(8), 0, 0, 0));
+        quickButton = button;
+        return row;
+    }
+
+    private void toggleQuickSettings() {
+        if (quick != null && quick.isOpen()) {
+            quick.close();
+            return;
+        }
+        FrameLayout overlay = host.overlay();
+        int[] button = new int[2], top = new int[2];
+        quickButton.getLocationOnScreen(button);
+        overlay.getLocationOnScreen(top);
+        // the panel floats just above the button
+        int inset = Math.max(dp(8), top[1] + overlay.getHeight() - button[1] + dp(10));
+        quick = new QuickSettings(overlay, t, new QuickSettings.Fog() {
+            @Override public int state() {
+                return vehicle.last().rearFog;
+            }
+            @Override public void toggle() {
+                vehicle.toggleRearFog();
+            }
+        }, inset);
+        quick.open();
+    }
+
+    /** The button makes no sense over a projection: Android Auto and CarPlay have their own controls. */
+    private void updateQuickButton(MediaClient.State m) {
+        if (quickButton == null) return;
+        boolean show = QuickSettings.buttonVisible(m.deviceType);
+        if ((quickButton.getVisibility() == VISIBLE) == show) return;
+        quickButton.setVisibility(show ? VISIBLE : GONE);
+        if (!show && quick != null) quick.close();
     }
 
     /**
@@ -3425,6 +3482,7 @@ public final class HomeView extends LinearLayout {
     protected void onDetachedFromWindow() {
         if (com.mg4.launcher.svc.AaConnect.homeRetry == aaRetry) com.mg4.launcher.svc.AaConnect.homeRetry = null;
         removeCallbacks(hideTabs);
+        if (quick != null) quick.close();
         tabsTimer.changed(null, false);
         super.onDetachedFromWindow();
         weather.detach();
@@ -3554,6 +3612,11 @@ public final class HomeView extends LinearLayout {
         String n = name.trim();
         int sp = n.indexOf(' ');
         return sp > 0 && sp < n.length() - 1 ? n.substring(0, sp) : n;
+    }
+
+    /** Home key: closes the quick settings panel, if open. */
+    public void closeQuickSettings() {
+        if (quick != null) quick.close();
     }
 
     /** 0.4.0: closes the Comfort/Drive box, if open (Home key). True if there was one. */

@@ -1353,7 +1353,8 @@ public final class VehicleClient {
 
     /**
      * Writes the regeneration level. One Pedal goes through its own switch (as the One Pedal tile); any other level
-     * first turns One Pedal off, as MG4Control does. Vehicle thread; true if the write was accepted.
+     * first turns One Pedal off, as MG4Control does, whatever the last reading said: a stale reading must not leave the
+     * car in One Pedal. Cars without One Pedal are not touched. Vehicle thread; true if the write was accepted.
      */
     private boolean writeRegen(int value, BooleanSupplier permitted) {
         if (props == null || !props.ready()) return false;
@@ -1361,7 +1362,8 @@ public final class VehicleClient {
         if (value == REGEN_ONE_PEDAL) {
             ok = setOpdNow(1, permitted);
         } else {
-            if (last.opd == 1 && !setOpdNow(0, permitted)) return false;
+            boolean knownOn = last.opd == 1;
+            if ((knownOn || onePedalConfig == 0) && !setOpdNow(0, permitted) && knownOn) return false;
             int area = areaFor(REGEN_LEVEL);
             if (!permitted.getAsBoolean()) return false;
             ok = props.setIntAt(REGEN_LEVEL, area == Integer.MIN_VALUE ? 0x1000000 : area, value);

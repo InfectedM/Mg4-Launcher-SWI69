@@ -75,6 +75,9 @@
     <string name="upd_beta" formatted="false">Beta sürümlerini indir</string>
     <string name="upd_beta_sub" formatted="false">Deneme sürümleri hata içerebilir. Wi-Fi üzerinden otomatik olarak indirilir. Ne zaman kurulacağına siz karar verirsiniz.</string>
     <string name="upd_beta_ready">Beta %s indirildi. Kuruluma hazır.</string>
+    <string name="news_v059_b7_1" formatted="false">Sağ alttaki yeni düğme parlaklığı, ses düzeylerini, Bluetooth’u, Wi-Fi’yi ve varsa arka sis farını açar.</string>
+    <string name="news_v059_b7_2" formatted="false">Küçük oynatıcı artık alt çubukta değil. Android Auto veya CarPlay bağlıyken düğme gizlenir.</string>
+    <string name="news_v059_b7_3" formatted="false">Başka bir geri kazanım düzeyi seçtiğinizde başlatıcı önce One Pedal’ı her zaman kapatır.</string>
     <string name="news_v059_b6_1" formatted="false">Başlatıcı, açılışta başka bir uygulama açık olsa bile en çok 30 saniye boyunca her 250 ms’de bir READY durumunu kontrol eder.</string>
     <string name="news_v059_b6_2" formatted="false">Araç hâlâ P konumunda ve duruyorsa başlatıcı seçtiğiniz sürüş modunu ve enerji geri kazanımını uygulamayı dener.</string>
     <string name="news_v059_b6_3" formatted="false">Tanılama kaydı, READY durumu ilk algılandığında vites konumunu ve hızı gösterir.</string>
@@ -437,8 +440,8 @@
     <string name="sched_start" formatted="false">Şarj başlangıcı</string>
     <string name="sched_end" formatted="false">Şarj bitişi</string>
     <string name="set_tile" formatted="false">Klimanın yanındaki alan</string>
-    <string name="set_tile_sub" formatted="false">Alt çubukta: müzik, telefon favorileri veya uygulamaların</string>
-    <string name="tile_media" formatted="false">Medya (şimdiki gibi)</string>
+    <string name="set_tile_sub" formatted="false">Alt çubukta: telefon favorileri, uygulamaların veya hiçbiri</string>
+    <string name="tile_media" formatted="false">Hiçbiri</string>
     <string name="tile_phone" formatted="false">Telefon favorileri</string>
     <string name="tile_apps" formatted="false">Uygulama kısayolları</string>
     <string name="tile_connect_phone" formatted="false">Telefonu bağla</string>
@@ -840,6 +843,17 @@
     <string name="net_size_unknown" formatted="false">boyut bilinmiyor</string>
     <string name="net_what_charge">\"%1$s\" şarj animasyonu</string>
     <string name="net_what_logos">radyo logoları (%1$s)</string>
+    <string name="quick_settings" formatted="false">Hızlı ayarlar</string>
+    <string name="qs_brightness" formatted="false">Parlaklık</string>
+    <string name="qs_media_volume" formatted="false">Medya sesi</string>
+    <string name="qs_phone_volume" formatted="false">Telefon sesi</string>
+    <string name="qs_bluetooth" formatted="false">Bluetooth</string>
+    <string name="qs_wifi" formatted="false">Wi-Fi</string>
+    <string name="qs_turn_off" formatted="false">Kapat</string>
+    <string name="qs_bt_off_title" formatted="false">Bluetooth kapatılsın mı?</string>
+    <string name="qs_bt_off_msg" formatted="false">Telefon bağlantısı kesilir; Android Auto ve aramalar da kesilir.</string>
+    <string name="qs_wifi_off_title" formatted="false">Wi-Fi kapatılsın mı?</string>
+    <string name="qs_wifi_off_msg" formatted="false">Devam eden güncellemeler ve indirmeler durur.</string>
     <string name="cl_app_name" formatted="false">MG4 Klima</string>
     <string name="cl_a11y_desc" formatted="false">Orijinal klima uygulaması açıldığında MG4 Klima ekranını açar. Ön plandaki uygulamayı okur ve klima açıldığında sistemin açtığı paneli kapatır.</string>
     <string name="cl_v_unavailable" formatted="false">Klima kullanılamıyor</string>

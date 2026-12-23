@@ -4,6 +4,17 @@
 
 Cada entrada descreve a versão indicada. Os menus e comandos de versões antigas podem ter mudado.
 
+## 0.5.9-beta.7 (fork InfectedM)
+
+- **Definições rápidas** · Um botão no canto inferior direito abre um painel com o brilho, o volume de multimédia, o volume do telefone, o Bluetooth e o Wi-Fi. O nevoeiro traseiro aparece quando o carro indica o seu estado. O painel fecha ao tocar fora, com a tecla Início ou após 15 segundos sem interação.
+- **Confirmação** · Antes de desligar o Bluetooth ou o Wi-Fi com uma ligação ativa, o launcher pede confirmação.
+- **Android Auto e CarPlay** · O botão das definições rápidas fica escondido enquanto uma destas projeções estiver ligada.
+- **Barra inferior** · O leitor compacto saiu da barra, porque o painel multimédia já tem os mesmos comandos. Os favoritos do telemóvel e os atalhos de apps continuam disponíveis nesse espaço.
+- **Regeneração** · Ao aplicar um nível diferente de One Pedal, o launcher desliga sempre primeiro o One Pedal nos carros que o têm, mesmo que a última leitura o indicasse desligado.
+- **Diagnóstico** · O campo `quick.system` regista o brilho e os volumes lidos depois de cada ajuste.
+
+A compilação 66 foi testada no emulador. Falta validar no MG4 o efeito do brilho e dos volumes. A falha na aplicação do modo de condução e da regeneração ao ligar continua em investigação: se acontecer, consulta **Definições → Ao ligar → Última aplicação**.
+
 ## 0.5.9-beta.6 (fork InfectedM)
 
 - **Ao ligar** · Para aplicar o modo de condução e a regeneração antes de uma saída rápida de P, o launcher procura READY a cada 250 ms durante até 30 segundos. A leitura continua se outra aplicação ocupar o ecrã.

@@ -2,12 +2,12 @@
 
 O **MG4 Launcher** reúne os comandos de condução, a climatização, o rádio e a gestão de energia no ecrã inicial do MG4 com **SWI69 Color Radio**. O cockpit adapta-se à condução, ao estacionamento e ao carregamento.
 
-[![Transferir APK 0.5.9 Beta 6](https://img.shields.io/badge/Transferir_APK-0.5.9_Beta_6-00674F?style=for-the-badge&logo=android&logoColor=white)](releases/MG4Launcher-SWI69-0.5.9-beta.6.apk?raw=true)
-[Notas da versão](CHANGELOG.md#059-beta6-fork-infectedm) · [Histórico completo](CHANGELOG.md) · [Versão estável](https://github.com/InfectedM/Mg4-Launcher-SWI69/releases/latest)
+[![Transferir APK 0.5.9 Beta 7](https://img.shields.io/badge/Transferir_APK-0.5.9_Beta_7-00674F?style=for-the-badge&logo=android&logoColor=white)](releases/MG4Launcher-SWI69-0.5.9-beta.7.apk?raw=true)
+[Notas da versão](CHANGELOG.md#059-beta7-fork-infectedm) · [Histórico completo](CHANGELOG.md) · [Versão estável](https://github.com/InfectedM/Mg4-Launcher-SWI69/releases/latest)
 
 ![Cockpit diurno com autonomia, pressão dos pneus, rádio FM e atalhos de condução](screenshots/0.5.9-beta.2/estacionamento.png)
 
-**A 0.5.9 Beta 6 (compilação 65)** procura o sinal READY com maior frequência ao ligar o carro. Assim, pode aplicar o modo de condução e a regeneração antes de uma saída rápida de P. Consulta o resultado em [Definições → Ao ligar → Última aplicação](#perfis-e-automatizações).
+**A 0.5.9 Beta 7 (compilação 66)** acrescenta as [definições rápidas](#definições-rápidas): brilho, volumes, Bluetooth, Wi-Fi e nevoeiro traseiro num painel aberto pelo botão no canto inferior direito. Falta validar no MG4 o efeito do brilho e dos volumes.
 
 [Compatibilidade](#compatibilidade) · [Instalação](#instalação) · [Cockpit](#cockpit) · [Android Auto e CarPlay](#android-auto-e-carplay) · [Climatização e energia](#climatização-e-energia) · [Rádio e multimédia](#rádio-e-multimédia) · [Definições](#definições) · [Recuperação](#recuperação) · [Diagnóstico](#diagnóstico) · [Compilação](#compilação)
 
@@ -43,7 +43,7 @@ Se a resposta vier vazia ou indicar outro prefixo, confirma o firmware antes de 
 Faz a instalação com o carro estacionado em P.
 
 - **Se já tens uma beta anterior da 0.5.9**, liga o carro ao Wi-Fi, abre **Definições → Sistema → Atualizações**, ativa **Descarregar versões beta** e toca em **Verificar**. Quando a transferência terminar, toca em **Instalar**.
-- **Se tens a 0.5.8 deste fork**, instala o [APK 0.5.9 Beta 6](releases/MG4Launcher-SWI69-0.5.9-beta.6.apk?raw=true) por cima da versão atual. A opção de [receber versões beta](#atualizações) está disponível a partir da Beta 1.
+- **Se tens a 0.5.8 deste fork**, instala o [APK 0.5.9 Beta 7](releases/MG4Launcher-SWI69-0.5.9-beta.7.apk?raw=true) por cima da versão atual. A opção de [receber versões beta](#atualizações) está disponível a partir da Beta 1.
 
 ### Por pen USB
 
@@ -60,7 +60,7 @@ Na pasta onde guardaste o APK, verifica se o carro aparece como dispositivo auto
 
 ```bash
 adb devices
-adb install -r -f MG4Launcher-SWI69-0.5.9-beta.6.apk
+adb install -r -f MG4Launcher-SWI69-0.5.9-beta.7.apk
 adb shell cmd package set-home-activity com.mg4.launcher/.MainActivity
 adb shell am start -n com.mg4.launcher/.MainActivity
 ```
@@ -81,10 +81,10 @@ Para procurar atualizações manualmente, liga o carro à internet e toca em **V
 
 A verificação manual consulta o [manifesto de versões](releases/latest.json) na `main` e as releases do GitHub. Se uma das fontes falhar, pode usar a outra. Antes de instalar, o launcher verifica o tamanho, o pacote, a versão e o SHA-256 quando disponível. Volta a verificar se o carro está em P e se o modo oficina está desligado antes de entregar o APK ao Android.
 
-Para conferir o ficheiro num computador, executa `sha256sum MG4Launcher-SWI69-0.5.9-beta.6.apk` e compara o resultado com o valor abaixo.
+Para conferir o ficheiro num computador, executa `sha256sum MG4Launcher-SWI69-0.5.9-beta.7.apk` e compara o resultado com o valor abaixo.
 
 ```text
-6d4a90708f6941e35acf26552b30e9995294d09d6e9e47da925ccca8f3e97f09
+30b5e72e6ef351a415fa6a9c1a2c0bc9407cea5c7a4b9fef261b3b52c598e183
 ```
 
 ## Cockpit
@@ -137,11 +137,17 @@ Para escolher os comandos visíveis, abre **Definições → Barra e botões →
 3. Arrasta a pega **≡** para ordenar e escolhe **Normal**, **Grande** ou **Muito grande**.
 4. Fecha as definições para aplicar a disposição.
 
-Podes misturar aplicações instaladas com atalhos para Telefone, Rádio, câmara 360°, Energia, Apps, definições e projeção. O atalho da projeção só aparece com o telemóvel ligado. O espaço do minileitor também pode mostrar contactos favoritos ou aplicações. A disponibilidade desse espaço depende do tamanho e do agrupamento dos comandos.
+Podes misturar aplicações instaladas com atalhos para Telefone, Rádio, câmara 360°, Energia, Apps, definições e projeção. O atalho da projeção só aparece com o telemóvel ligado. O espaço livre da barra pode mostrar contactos favoritos ou aplicações, em **Painel ao lado do clima**. A disponibilidade desse espaço depende do tamanho e do agrupamento dos comandos.
 
-Com os comandos de aquecimento separados, a barra realça a laranja cada banco e o volante quando estão ligados. Quando o espaço é reduzido, o leitor dá prioridade a reproduzir ou pausar e passar à faixa seguinte.
+Com os comandos de aquecimento separados, a barra realça a laranja cada banco e o volante quando estão ligados.
 
-![Barra com o banco do condutor e o volante aquecidos e o leitor compacto à direita](screenshots/0.5.9-beta.2/barra.png)
+### Definições rápidas
+
+Toca no botão do canto inferior direito para ajustar o brilho, o volume de multimédia e o volume do telefone, ou para ligar e desligar o Bluetooth e o Wi-Fi. O nevoeiro traseiro aparece quando o carro indica o seu estado. O launcher pede confirmação antes de cortar uma ligação ativa.
+
+O painel fecha ao tocar fora, com a tecla **Início** ou após 15 segundos sem interação. O botão fica escondido enquanto o Android Auto ou o CarPlay estiver ligado.
+
+### Gaveta de aplicações
 
 **Desliza para a esquerda** no cockpit para abrir a gaveta. A secção **Carro** reúne os comandos e as aplicações do veículo. Em **Outras aplicações** aparecem os restantes atalhos disponíveis no Android, incluindo o gestor de ficheiros e o Task Manager, se instalados. A secção desaparece quando está vazia.
 
@@ -318,7 +324,7 @@ python3 tools/i18n.py
 
 Para compilar e executar os testes locais sem uma chave de assinatura, usa `./build.sh --check`. A verificação produz um APK sem assinatura em `build/check/unsigned.apk` e corre também nos pedidos de integração.
 
-A versão vem de [`version.properties`](version.properties). Para a 0.5.9 Beta 6, o resultado é `build/MG4Launcher-0.5.9-beta.6.apk`, assinado com os esquemas v1 e v2.
+A versão vem de [`version.properties`](version.properties). Para a 0.5.9 Beta 7, o resultado é `build/MG4Launcher-0.5.9-beta.7.apk`, assinado com os esquemas v1 e v2.
 
 Edita os textos em [`tools/i18n.py`](tools/i18n.py) e [`tools/i18n_pl.py`](tools/i18n_pl.py). O gerador atualiza os recursos de português, inglês, italiano, espanhol, alemão, francês, turco e polaco. Evita editar diretamente os ficheiros `strings.xml` gerados.
 
@@ -350,6 +356,8 @@ Os comandos dos vidros e do aquecimento da bateria foram reescritos em Java para
 A imagem do carro deriva de uma fotografia oficial MG. As marcas e imagens pertencem aos respetivos proprietários. Este projeto é independente, sem afiliação ou aprovação da MG Motor ou da SAIC Motor.
 
 ## Versões
+
+[0.5.9 Beta 7](CHANGELOG.md#059-beta7-fork-infectedm) · Painel de definições rápidas, barra inferior sem o leitor compacto e One Pedal desligado antes de aplicar outro nível de regeneração.
 
 [0.5.9 Beta 6](CHANGELOG.md#059-beta6-fork-infectedm) · Deteção mais rápida de READY para aplicar o modo de condução e a regeneração antes de sair de P.
 

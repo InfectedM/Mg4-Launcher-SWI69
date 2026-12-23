@@ -95,6 +95,33 @@ S = {
         "Deneme sürümleri hata içerebilir. Wi-Fi üzerinden otomatik olarak indirilir. Ne zaman kurulacağına siz karar verirsiniz.",
     ),
     "upd_beta_ready": ("Beta %s scaricata. Pronta per l’installazione.", "Beta %s downloaded. Ready to install.", "Beta %s descargada. Lista para instalar.", "Beta %s heruntergeladen. Bereit zur Installation.", "Beta %s descarregada. Pronta a instalar.", "Bêta %s téléchargée. Prête à installer.", "Beta %s indirildi. Kuruluma hazır."),
+    "news_v059_b7_1": (
+        "Il nuovo pulsante in basso a destra apre luminosità, volumi, Bluetooth, Wi-Fi e retronebbia, se disponibile.",
+        "The new button at the bottom right opens brightness, volumes, Bluetooth, Wi-Fi and the rear fog light, if available.",
+        "El nuevo botón de abajo a la derecha abre brillo, volúmenes, Bluetooth, Wi-Fi y antiniebla trasera, si está disponible.",
+        "Die neue Taste unten rechts öffnet Helligkeit, Lautstärken, Bluetooth, WLAN und, falls verfügbar, die Nebelschlussleuchte.",
+        "O novo botão no canto inferior direito abre o brilho, os volumes, o Bluetooth, o Wi-Fi e o nevoeiro traseiro, se disponível.",
+        "Le nouveau bouton en bas à droite ouvre la luminosité, les volumes, le Bluetooth, le Wi-Fi et l’antibrouillard arrière, s’il est disponible.",
+        "Sağ alttaki yeni düğme parlaklığı, ses düzeylerini, Bluetooth’u, Wi-Fi’yi ve varsa arka sis farını açar.",
+    ),
+    "news_v059_b7_2": (
+        "Il lettore compatto non è più nella barra in basso. Il pulsante si nasconde con Android Auto o CarPlay collegato.",
+        "The compact player is no longer in the bottom bar. The button is hidden while Android Auto or CarPlay is connected.",
+        "El reproductor compacto ya no está en la barra inferior. El botón se oculta con Android Auto o CarPlay conectado.",
+        "Der kompakte Player ist nicht mehr in der unteren Leiste. Bei verbundenem Android Auto oder CarPlay ist die Taste ausgeblendet.",
+        "O leitor compacto saiu da barra inferior. O botão fica escondido com o Android Auto ou o CarPlay ligado.",
+        "Le lecteur compact n’est plus dans la barre du bas. Le bouton est masqué quand Android Auto ou CarPlay est connecté.",
+        "Küçük oynatıcı artık alt çubukta değil. Android Auto veya CarPlay bağlıyken düğme gizlenir.",
+    ),
+    "news_v059_b7_3": (
+        "Quando scegli un altro livello di recupero, il launcher disattiva sempre One Pedal prima di applicarlo.",
+        "When you choose another regeneration level, the launcher always turns One Pedal off before applying it.",
+        "Al elegir otro nivel de regeneración, el launcher siempre desactiva One Pedal antes de aplicarlo.",
+        "Bei Auswahl einer anderen Rekuperationsstufe schaltet der Launcher One Pedal immer zuerst aus.",
+        "Ao escolheres outro nível de regeneração, o launcher desliga sempre o One Pedal antes de o aplicar.",
+        "Quand tu choisis un autre niveau de récupération, le lanceur désactive toujours One Pedal avant de l’appliquer.",
+        "Başka bir geri kazanım düzeyi seçtiğinizde başlatıcı önce One Pedal’ı her zaman kapatır.",
+    ),
     "news_v059_b6_1": (
         "All’avvio, il launcher controlla lo stato READY ogni 250 ms per un massimo di 30 secondi, anche se è aperta un’altra app.",
         "At startup, the launcher checks for READY every 250 ms for up to 30 seconds, even with another app on screen.",
@@ -645,8 +672,8 @@ S = {
     'sched_end': ('Fine della ricarica', 'Charging end', 'Fin de la carga', 'Ladeende', 'Fim do carregamento', 'Fin de la charge', 'Şarj bitişi'),
     # --- 0.4.3 (from SWI68 1.0.3 + SWI69) ---
     'set_tile': ('Riquadro accanto al clima', 'Panel next to the climate', 'Recuadro junto al clima', 'Feld neben der Klimaanlage', 'Painel ao lado do clima', 'Encadré à côté de la clim', 'Klimanın yanındaki alan'),
-    'set_tile_sub': ('Nella barra in basso: la musica, i preferiti del telefono o le tue app', 'In the bottom bar: music, phone favourites or your apps', 'En la barra inferior: la música, los favoritos del teléfono o tus apps', 'In der unteren Leiste: Musik, Telefon-Favoriten oder deine Apps', 'Na barra inferior: a música, os favoritos do telemóvel ou as tuas apps', 'Dans la barre du bas : la musique, les favoris du téléphone ou tes applis', 'Alt çubukta: müzik, telefon favorileri veya uygulamaların'),
-    'tile_media': ('Media (come ora)', 'Media (as now)', 'Media (como ahora)', 'Medien (wie bisher)', 'Média (como agora)', 'Média (comme maintenant)', 'Medya (şimdiki gibi)'),
+    'set_tile_sub': ('Nella barra in basso: i preferiti del telefono, le tue app o niente', 'In the bottom bar: phone favourites, your apps or nothing', 'En la barra inferior: los favoritos del teléfono, tus apps o nada', 'In der unteren Leiste: Telefon-Favoriten, deine Apps oder nichts', 'Na barra inferior: os favoritos do telemóvel, as tuas apps ou nada', 'Dans la barre du bas : les favoris du téléphone, tes applis ou rien', 'Alt çubukta: telefon favorileri, uygulamaların veya hiçbiri'),
+    'tile_media': ('Niente', 'Nothing', 'Nada', 'Nichts', 'Nada', 'Rien', 'Hiçbiri'),
     'tile_phone': ('Preferiti telefono', 'Phone favourites', 'Favoritos del teléfono', 'Telefon-Favoriten', 'Favoritos do telemóvel', 'Favoris du téléphone', 'Telefon favorileri'),
     'tile_apps': ('Scorciatoie app', 'App shortcuts', 'Accesos a apps', 'App-Verknüpfungen', 'Atalhos de apps', "Raccourcis d'applis", 'Uygulama kısayolları'),
     'tile_connect_phone': ('Collega il telefono', 'Connect your phone', 'Conecta el teléfono', 'Telefon verbinden', 'Liga o telemóvel', 'Connecte ton téléphone', 'Telefonu bağla'),
@@ -1063,6 +1090,18 @@ S = {
     'net_size_unknown': ('peso non noto', 'size unknown', 'tamaño desconocido', 'Größe unbekannt', 'tamanho desconhecido', 'taille inconnue', 'boyut bilinmiyor'),
     'net_what_charge': ('animazione di ricarica "%1$s"', 'charging animation "%1$s"', 'animación de carga "%1$s"', 'Ladeanimation "%1$s"', 'animação de carregamento "%1$s"', 'animation de recharge « %1$s »', '"%1$s" şarj animasyonu'),
     'net_what_logos': ('loghi delle radio (%1$s)', 'radio logos (%1$s)', 'logotipos de radio (%1$s)', 'Senderlogos (%1$s)', 'logótipos de rádio (%1$s)', 'logos des radios (%1$s)', 'radyo logoları (%1$s)'),
+    # --- 0.5.9 beta 7: quick settings panel ---
+    "quick_settings": ("Impostazioni rapide", "Quick settings", "Ajustes rápidos", "Schnelleinstellungen", "Definições rápidas", "Réglages rapides", "Hızlı ayarlar"),
+    "qs_brightness": ("Luminosità", "Brightness", "Brillo", "Helligkeit", "Brilho", "Luminosité", "Parlaklık"),
+    "qs_media_volume": ("Volume multimediale", "Media volume", "Volumen multimedia", "Medienlautstärke", "Volume de multimédia", "Volume multimédia", "Medya sesi"),
+    "qs_phone_volume": ("Volume telefono", "Phone volume", "Volumen del teléfono", "Telefonlautstärke", "Volume do telefone", "Volume du téléphone", "Telefon sesi"),
+    "qs_bluetooth": ("Bluetooth", "Bluetooth", "Bluetooth", "Bluetooth", "Bluetooth", "Bluetooth", "Bluetooth"),
+    "qs_wifi": ("Wi-Fi", "Wi-Fi", "Wi-Fi", "WLAN", "Wi-Fi", "Wi-Fi", "Wi-Fi"),
+    "qs_turn_off": ("Disattiva", "Turn off", "Desactivar", "Ausschalten", "Desligar", "Désactiver", "Kapat"),
+    "qs_bt_off_title": ("Disattivare il Bluetooth?", "Turn Bluetooth off?", "¿Desactivar el Bluetooth?", "Bluetooth ausschalten?", "Desligar o Bluetooth?", "Désactiver le Bluetooth ?", "Bluetooth kapatılsın mı?"),
+    "qs_bt_off_msg": ("Il telefono si scollegherà, e con lui Android Auto e le chiamate.", "The phone will disconnect, and with it Android Auto and calls.", "El teléfono se desconectará, y con él Android Auto y las llamadas.", "Das Telefon wird getrennt, und damit auch Android Auto und Anrufe.", "O telemóvel desliga-se, e com ele o Android Auto e as chamadas.", "Le téléphone sera déconnecté, et avec lui Android Auto et les appels.", "Telefon bağlantısı kesilir; Android Auto ve aramalar da kesilir."),
+    "qs_wifi_off_title": ("Disattivare il Wi-Fi?", "Turn Wi-Fi off?", "¿Desactivar el Wi-Fi?", "WLAN ausschalten?", "Desligar o Wi-Fi?", "Désactiver le Wi-Fi ?", "Wi-Fi kapatılsın mı?"),
+    "qs_wifi_off_msg": ("Aggiornamenti e download in corso si interrompono.", "Updates and downloads in progress will stop.", "Se interrumpirán las actualizaciones y descargas en curso.", "Laufende Updates und Downloads werden unterbrochen.", "As atualizações e as transferências em curso são interrompidas.", "Les mises à jour et téléchargements en cours seront interrompus.", "Devam eden güncellemeler ve indirmeler durur."),
 }
 
 
