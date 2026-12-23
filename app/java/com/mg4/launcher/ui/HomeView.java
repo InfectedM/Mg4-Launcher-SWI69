@@ -2383,7 +2383,6 @@ public final class HomeView extends LinearLayout {
     }
 
     public void onMedia(MediaClient.State m) {
-        updateQuickButton(m);
         boolean radio = m.source == MediaClient.SRC_RADIO;
         boolean phoneMusic = m.source == MediaClient.SRC_AAUTO || m.source == MediaClient.SRC_BT;
         boolean trackChanged = !MediaUi.sameTrackDetails(shownMedia, m) || shownUsbBoth != MediaClient.usbBoth;
@@ -2958,7 +2957,8 @@ public final class HomeView extends LinearLayout {
 
     /**
      * The bar followed, at the bottom right corner (also with right-hand drive), by the quick settings button: a square
-     * as tall as the bar. It is hidden while Android Auto or CarPlay is connected.
+     * as tall as the bar. It stays with Android Auto or CarPlay
+     * connected: full screen, the projection covers it by itself.
      */
     private View withQuickSettings(Context c, View bar) {
         LinearLayout row = Ui.row(c);
@@ -2998,15 +2998,6 @@ public final class HomeView extends LinearLayout {
             }
         }, inset);
         quick.open();
-    }
-
-    /** The button makes no sense over a projection: Android Auto and CarPlay have their own controls. */
-    private void updateQuickButton(MediaClient.State m) {
-        if (quickButton == null) return;
-        boolean show = QuickSettings.buttonVisible(m.deviceType);
-        if ((quickButton.getVisibility() == VISIBLE) == show) return;
-        quickButton.setVisibility(show ? VISIBLE : GONE);
-        if (!show && quick != null) quick.close();
     }
 
     /**
@@ -3614,7 +3605,7 @@ public final class HomeView extends LinearLayout {
         return sp > 0 && sp < n.length() - 1 ? n.substring(0, sp) : n;
     }
 
-    /** Home key: closes the quick settings panel, if open. */
+    /** Home key, or another app in front: closes the quick settings panel, if open. */
     public void closeQuickSettings() {
         if (quick != null) quick.close();
     }

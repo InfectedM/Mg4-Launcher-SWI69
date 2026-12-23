@@ -75,6 +75,8 @@
     <string name="upd_beta" formatted="false">Betaversionen herunterladen</string>
     <string name="upd_beta_sub" formatted="false">Testversionen können Fehler enthalten. Sie werden über WLAN automatisch geladen. Du entscheidest, wann du sie installierst.</string>
     <string name="upd_beta_ready">Beta %s heruntergeladen. Bereit zur Installation.</string>
+    <string name="news_v059_b8_1" formatted="false">Die Taste für die Schnelleinstellungen bleibt im Launcher auch bei verbundenem Android Auto oder CarPlay sichtbar.</string>
+    <string name="news_v059_b8_2" formatted="false">Das Panel schließt sich, wenn du eine andere App im Vollbild öffnest.</string>
     <string name="news_v059_b7_1" formatted="false">Die neue Taste unten rechts öffnet Helligkeit, Lautstärken, Bluetooth, WLAN und, falls verfügbar, die Nebelschlussleuchte.</string>
     <string name="news_v059_b7_2" formatted="false">Der kompakte Player ist nicht mehr in der unteren Leiste. Bei verbundenem Android Auto oder CarPlay ist die Taste ausgeblendet.</string>
     <string name="news_v059_b7_3" formatted="false">Bei Auswahl einer anderen Rekuperationsstufe schaltet der Launcher One Pedal immer zuerst aus.</string>

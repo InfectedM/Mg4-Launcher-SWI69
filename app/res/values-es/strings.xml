@@ -75,6 +75,8 @@
     <string name="upd_beta" formatted="false">Descargar versiones beta</string>
     <string name="upd_beta_sub" formatted="false">Las versiones de prueba pueden contener errores. Se descargan por Wi-Fi automáticamente. Tú decides cuándo instalarlas.</string>
     <string name="upd_beta_ready">Beta %s descargada. Lista para instalar.</string>
+    <string name="news_v059_b8_1" formatted="false">El botón de ajustes rápidos se mantiene en el launcher con Android Auto o CarPlay conectado.</string>
+    <string name="news_v059_b8_2" formatted="false">El panel se cierra al abrir otra aplicación a pantalla completa.</string>
     <string name="news_v059_b7_1" formatted="false">El nuevo botón de abajo a la derecha abre brillo, volúmenes, Bluetooth, Wi-Fi y antiniebla trasera, si está disponible.</string>
     <string name="news_v059_b7_2" formatted="false">El reproductor compacto ya no está en la barra inferior. El botón se oculta con Android Auto o CarPlay conectado.</string>
     <string name="news_v059_b7_3" formatted="false">Al elegir otro nivel de regeneración, el launcher siempre desactiva One Pedal antes de aplicarlo.</string>

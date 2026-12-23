@@ -52,12 +52,6 @@ final class QuickSettings {
         this.bottomInset = bottomInset;
     }
 
-    /** The button is shown unless Android Auto or CarPlay is connected (they bring their own controls). */
-    static boolean buttonVisible(int mediaDeviceType) {
-        return mediaDeviceType != com.mg4.launcher.svc.MediaClient.DEV_AAUTO
-                && mediaDeviceType != com.mg4.launcher.svc.MediaClient.DEV_CARPLAY;
-    }
-
     /** A reading that still contradicts a recent request is ignored until the hold expires. */
     static boolean keepRequested(boolean shown, boolean read, long now, long holdUntil) {
         return read != shown && now < holdUntil;

@@ -75,6 +75,8 @@
     <string name="upd_beta" formatted="false">Télécharger les versions bêta</string>
     <string name="upd_beta_sub" formatted="false">Les versions de test peuvent contenir des erreurs. Le téléchargement est automatique en Wi-Fi. Vous choisissez quand les installer.</string>
     <string name="upd_beta_ready">Bêta %s téléchargée. Prête à installer.</string>
+    <string name="news_v059_b8_1" formatted="false">Le bouton des réglages rapides reste dans le lanceur quand Android Auto ou CarPlay est connecté.</string>
+    <string name="news_v059_b8_2" formatted="false">Le panneau se ferme quand tu ouvres une autre application en plein écran.</string>
     <string name="news_v059_b7_1" formatted="false">Le nouveau bouton en bas à droite ouvre la luminosité, les volumes, le Bluetooth, le Wi-Fi et l’antibrouillard arrière, s’il est disponible.</string>
     <string name="news_v059_b7_2" formatted="false">Le lecteur compact n’est plus dans la barre du bas. Le bouton est masqué quand Android Auto ou CarPlay est connecté.</string>
     <string name="news_v059_b7_3" formatted="false">Quand tu choisis un autre niveau de récupération, le lanceur désactive toujours One Pedal avant de l’appliquer.</string>

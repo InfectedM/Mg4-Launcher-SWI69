@@ -76,6 +76,8 @@ PL = {
     "upd_beta": "Pobieraj wersje beta",
     "upd_beta_sub": "Wersje testowe mogą zawierać błędy. Pobierają się automatycznie przez Wi-Fi. Ty decydujesz, kiedy je zainstalować.",
     "upd_beta_ready": "Pobrano wersję beta %s. Możesz ją zainstalować.",
+    "news_v059_b8_1": "Przycisk szybkich ustawień pozostaje widoczny po połączeniu Android Auto lub CarPlay.",
+    "news_v059_b8_2": "Panel zamyka się po otwarciu innej aplikacji na pełnym ekranie.",
     "news_v059_b7_1": "Nowy przycisk w prawym dolnym rogu otwiera jasność, głośność, Bluetooth, Wi-Fi i tylne światło przeciwmgielne, jeśli jest dostępne.",
     "news_v059_b7_2": "Mały odtwarzacz zniknął z dolnego paska. Przycisk jest ukryty, gdy połączono Android Auto lub CarPlay.",
     "news_v059_b7_3": "Po wybraniu innego poziomu rekuperacji aplikacja zawsze najpierw wyłącza One Pedal.",

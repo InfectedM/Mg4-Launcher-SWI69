@@ -75,6 +75,8 @@
     <string name="upd_beta" formatted="false">Scarica versioni beta</string>
     <string name="upd_beta_sub" formatted="false">Le versioni di prova possono contenere errori. Il download è automatico tramite Wi-Fi. Scegli tu quando installarle.</string>
     <string name="upd_beta_ready">Beta %s scaricata. Pronta per l’installazione.</string>
+    <string name="news_v059_b8_1" formatted="false">Il pulsante delle impostazioni rapide resta nel launcher anche con Android Auto o CarPlay collegato.</string>
+    <string name="news_v059_b8_2" formatted="false">Il pannello si chiude quando apri un’altra app a schermo intero.</string>
     <string name="news_v059_b7_1" formatted="false">Il nuovo pulsante in basso a destra apre luminosità, volumi, Bluetooth, Wi-Fi e retronebbia, se disponibile.</string>
     <string name="news_v059_b7_2" formatted="false">Il lettore compatto non è più nella barra in basso. Il pulsante si nasconde con Android Auto o CarPlay collegato.</string>
     <string name="news_v059_b7_3" formatted="false">Quando scegli un altro livello di recupero, il launcher disattiva sempre One Pedal prima di applicarlo.</string>

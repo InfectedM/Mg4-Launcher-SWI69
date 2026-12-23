@@ -75,6 +75,8 @@
     <string name="upd_beta" formatted="false">Beta sürümlerini indir</string>
     <string name="upd_beta_sub" formatted="false">Deneme sürümleri hata içerebilir. Wi-Fi üzerinden otomatik olarak indirilir. Ne zaman kurulacağına siz karar verirsiniz.</string>
     <string name="upd_beta_ready">Beta %s indirildi. Kuruluma hazır.</string>
+    <string name="news_v059_b8_1" formatted="false">Hızlı ayarlar düğmesi, Android Auto veya CarPlay bağlıyken de başlatıcıda kalır.</string>
+    <string name="news_v059_b8_2" formatted="false">Başka bir uygulamayı tam ekran açtığınızda panel kapanır.</string>
     <string name="news_v059_b7_1" formatted="false">Sağ alttaki yeni düğme parlaklığı, ses düzeylerini, Bluetooth’u, Wi-Fi’yi ve varsa arka sis farını açar.</string>
     <string name="news_v059_b7_2" formatted="false">Küçük oynatıcı artık alt çubukta değil. Android Auto veya CarPlay bağlıyken düğme gizlenir.</string>
     <string name="news_v059_b7_3" formatted="false">Başka bir geri kazanım düzeyi seçtiğinizde başlatıcı önce One Pedal’ı her zaman kapatır.</string>

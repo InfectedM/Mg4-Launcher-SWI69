@@ -1,6 +1,5 @@
 package com.mg4.launcher.ui;
 
-import com.mg4.launcher.svc.MediaClient;
 import com.mg4.launcher.svc.QuickSystem;
 
 /** Quick settings: the conversions and rules that do not need the car or an Android runtime. */
@@ -42,11 +41,6 @@ public final class QuickSettingsTest {
         check(QuickSlider.percentAt(500, 500, 0) == 100 && QuickSlider.percentAt(900, 500, 0) == 100, "slider ceiling");
         check(QuickSlider.percentAt(-40, 500, 0) == 0, "slider left of the bar");
         check(QuickSlider.percentAt(10, 0, 7) == 7, "slider without width");
-
-        // the button is hidden over Android Auto and CarPlay, shown otherwise
-        check(!QuickSettings.buttonVisible(MediaClient.DEV_AAUTO), "hidden with Android Auto");
-        check(!QuickSettings.buttonVisible(MediaClient.DEV_CARPLAY), "hidden with CarPlay");
-        check(QuickSettings.buttonVisible(0), "shown without projection");
 
         // a tile keeps the requested state while the system catches up, then follows the reading
         check(QuickSettings.keepRequested(true, false, 100, 200), "old reading ignored during the hold");

@@ -75,6 +75,8 @@
     <string name="upd_beta" formatted="false">Descarregar versões beta</string>
     <string name="upd_beta_sub" formatted="false">As versões de teste podem ter falhas. A transferência é automática por Wi-Fi. Tu decides quando instalar.</string>
     <string name="upd_beta_ready">Beta %s descarregada. Pronta a instalar.</string>
+    <string name="news_v059_b8_1" formatted="false">O botão das definições rápidas mantém-se no launcher com o Android Auto ou o CarPlay ligado.</string>
+    <string name="news_v059_b8_2" formatted="false">O painel fecha quando abres outra aplicação em ecrã inteiro.</string>
     <string name="news_v059_b7_1" formatted="false">O novo botão no canto inferior direito abre o brilho, os volumes, o Bluetooth, o Wi-Fi e o nevoeiro traseiro, se disponível.</string>
     <string name="news_v059_b7_2" formatted="false">O leitor compacto saiu da barra inferior. O botão fica escondido com o Android Auto ou o CarPlay ligado.</string>
     <string name="news_v059_b7_3" formatted="false">Ao escolheres outro nível de regeneração, o launcher desliga sempre o One Pedal antes de o aplicar.</string>

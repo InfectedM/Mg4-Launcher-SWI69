@@ -4,6 +4,11 @@
 
 Cada entrada descreve a versão indicada. Os menus e comandos de versões antigas podem ter mudado.
 
+## 0.5.9-beta.8 (fork InfectedM)
+
+- **Definições rápidas** · O botão mantém-se no launcher com o Android Auto ou o CarPlay ligado. Na Beta 7 desaparecia assim que a projeção arrancava. Com a projeção em ecrã inteiro continua tapado.
+- **Painel** · Fecha ao abrir outra aplicação em ecrã inteiro, para não ficar aberto no regresso ao launcher.
+
 ## 0.5.9-beta.7 (fork InfectedM)
 
 - **Definições rápidas** · Um botão no canto inferior direito abre um painel com o brilho, o volume de multimédia, o volume do telefone, o Bluetooth e o Wi-Fi. O nevoeiro traseiro aparece quando o carro indica o seu estado. O painel fecha ao tocar fora, com a tecla Início ou após 15 segundos sem interação.

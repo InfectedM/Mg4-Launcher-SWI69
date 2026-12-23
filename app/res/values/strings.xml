@@ -75,6 +75,8 @@
     <string name="upd_beta" formatted="false">Download beta versions</string>
     <string name="upd_beta_sub" formatted="false">Test versions may contain bugs. They download automatically over Wi-Fi. You choose when to install.</string>
     <string name="upd_beta_ready">Beta %s downloaded. Ready to install.</string>
+    <string name="news_v059_b8_1" formatted="false">The quick settings button now stays in the launcher while Android Auto or CarPlay is connected.</string>
+    <string name="news_v059_b8_2" formatted="false">The panel closes when you open another app full screen.</string>
     <string name="news_v059_b7_1" formatted="false">The new button at the bottom right opens brightness, volumes, Bluetooth, Wi-Fi and the rear fog light, if available.</string>
     <string name="news_v059_b7_2" formatted="false">The compact player is no longer in the bottom bar. The button is hidden while Android Auto or CarPlay is connected.</string>
     <string name="news_v059_b7_3" formatted="false">When you choose another regeneration level, the launcher always turns One Pedal off before applying it.</string>

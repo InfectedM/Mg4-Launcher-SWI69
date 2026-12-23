@@ -456,6 +456,8 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
     /** What's new in each version (texts in all languages in strings.xml). */
     private static int[] newsFor(String ver) {
         switch (ver) {
+            case "0.5.9-beta.8":
+                return new int[]{R.string.news_v059_b8_1, R.string.news_v059_b8_2};
             case "0.5.9-beta.7":
                 return new int[]{R.string.news_v059_b7_1, R.string.news_v059_b7_2, R.string.news_v059_b7_3};
             case "0.5.9-beta.6":
@@ -547,7 +549,9 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
         String[] items = new String[ids.length];
         for (int i = 0; i < ids.length; i++) items[i] = L.s(ids[i]);
         String subtitle;
-        if ("0.5.9-beta.7".equals(ver)) {
+        if ("0.5.9-beta.8".equals(ver)) {
+            subtitle = L.s(R.string.quick_settings);
+        } else if ("0.5.9-beta.7".equals(ver)) {
             subtitle = L.s(R.string.quick_settings) + " · " + L.s(R.string.sec_start);
         } else if ("0.5.9-beta.6".equals(ver)) {
             subtitle = L.s(R.string.set_menu_title) + " → " + L.s(R.string.sec_start) + " → " + L.s(R.string.start_last);
@@ -803,7 +807,10 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
 
     @Override
     protected void onStop() {
-        if (home != null) home.pauseChargeAnim();
+        if (home != null) {
+            home.pauseChargeAnim();
+            home.closeQuickSettings();
+        }
         if (!wrongFirmware) {
             root.removeCallbacks(connectServices);
             services.pause(serviceToken);
