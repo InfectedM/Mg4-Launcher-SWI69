@@ -7,24 +7,21 @@ import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
-import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.LayerDrawable;
-import android.graphics.drawable.RippleDrawable;
-import android.content.res.ColorStateList;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
-import java.util.Locale;
-
+import com.mg4.launcher.L;
 import com.mg4.launcher.R;
+import com.mg4.launcher.ui.Theme;
+import com.mg4.launcher.ui.Ui;
 
 /**
  * Full-screen pages of the climate screen with the same look as the launcher settings: header with title and X,
@@ -38,23 +35,27 @@ final class Sheet {
 
     private final Context c;
     private final FrameLayout host;
-    private final int bg, panel, chip, track, text, sub;
+    private final Theme theme;
+    private final int panel, chip, text, sub;
     private FrameLayout root;
-    private LinearLayout col;
+    private LinearLayout col, menu;
 
     Sheet(Context c, FrameLayout host, ClimateView v) {
         this.c = c;
         this.host = host;
-        bg = v.BG;
-        panel = v.PANEL;
-        chip = v.CHIP;
-        track = v.TRACK;
-        text = v.TEXT;
-        sub = v.SUB;
+        theme = Theme.cockpit(v.isDayTheme());
+        panel = theme.panel;
+        chip = theme.chip;
+        text = theme.text;
+        sub = theme.sub;
     }
 
-    int dp(float v) {
-        return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, c.getResources().getDisplayMetrics()));
+    boolean isDay() {
+        return theme.day;
+    }
+
+    private int dp(float v) {
+        return Ui.dp(c, v);
     }
 
     boolean showing() {
@@ -64,61 +65,79 @@ final class Sheet {
     void close() {
         if (root != null && root.getParent() != null) ((ViewGroup) root.getParent()).removeView(root);
         root = null;
+        menu = col = null;
+        scroll = null;
     }
 
     private ScrollView scroll;
     private String openTitle;
 
-    /** New empty page (replaces the open one; if it is the same page it keeps the scroll position). */
+    Sheet openSettings(String title) {
+        return open(title, null, true);
+    }
+
     Sheet open(String title, String subtitle) {
-        final int keepY = showing() && title.equals(openTitle) && scroll != null ? scroll.getScrollY() : 0;
+        return open(title, subtitle, false);
+    }
+
+    /** Keep the scroll offset when a choice or a car response rebuilds the same page. */
+    private Sheet open(String title, String subtitle, boolean sections) {
+        int keepY = showing() && title.equals(openTitle) && scroll != null ? scroll.getScrollY() : 0;
         openTitle = title;
         close();
         root = new FrameLayout(c);
-        root.setBackgroundColor(bg);
-        root.setClickable(true);   // touches do not go through to the screen below
-        LinearLayout page = new LinearLayout(c);
-        page.setOrientation(LinearLayout.VERTICAL);
-        page.setPadding(dp(40), dp(26), dp(40), 0);
-        // header
-        LinearLayout head = new LinearLayout(c);
-        head.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout tt = new LinearLayout(c);
-        tt.setOrientation(LinearLayout.VERTICAL);
-        tt.addView(tv(title, 34, text, true));
-        if (subtitle != null && !subtitle.isEmpty()) tt.addView(tv(subtitle, 17, sub, false), margins(-2, -2, 0, dp(4), 0, 0));
-        head.addView(tt, new LinearLayout.LayoutParams(0, -2, 1));
-        ImageView x = new ImageView(c);
-        x.setImageDrawable(tint(R.drawable.climate_close, text));
-        x.setPadding(dp(18), dp(18), dp(18), dp(18));
-        x.setBackground(pressable(chip, dp(22)));
-        x.setOnClickListener(v -> close());
-        head.addView(x, new LinearLayout.LayoutParams(dp(72), dp(72)));
+        root.setBackgroundColor(theme.bg);
+        root.setClickable(true);
+        LinearLayout surface = Ui.row(c);
+        surface.setBackground(Ui.round(panel, dp(24)));
+        root.addView(surface, Ui.margins(new FrameLayout.LayoutParams(-1, -1), dp(20), dp(20), dp(20), dp(20)));
+        if (sections) {
+            menu = Ui.column(c);
+            menu.setPadding(dp(24), 0, dp(24), dp(20));
+            TextView name = tv(L.s(R.string.cl_s_title), 34, text, true);
+            name.setGravity(Gravity.CENTER_VERTICAL);
+            menu.addView(name, margins(-1, dp(96), dp(12), 0, 0, 0));
+            ScrollView rail = new ScrollView(c);
+            rail.addView(menu);
+            surface.addView(rail, Ui.lp(dp(440), -1));
+            View divider = new View(c);
+            divider.setBackgroundColor(theme.track);
+            surface.addView(divider, Ui.lp(dp(2), -1));
+        }
+        LinearLayout page = Ui.column(c);
+        page.setPadding(dp(42), dp(32), dp(42), dp(16));
+        LinearLayout head = Ui.row(c);
+        LinearLayout titles = Ui.column(c);
+        titles.addView(tv(title, 34, text, true));
+        if (subtitle != null && !subtitle.isEmpty()) {
+            titles.addView(tv(subtitle, 18, sub, false), margins(-2, -2, 0, dp(4), 0, 0));
+        }
+        head.addView(titles, Ui.lpWeight(0, -2, 1));
+        head.addView(Ui.iconButton(c, theme, R.drawable.ic_close, text, chip, 68, 32, 16,
+                L.s(R.string.close), v -> close()));
         page.addView(head);
         ScrollView sv = new ScrollView(c);
-        sv.setVerticalScrollBarEnabled(false);
-        col = new LinearLayout(c);
-        col.setOrientation(LinearLayout.VERTICAL);
-        col.setPadding(0, 0, 0, dp(40));
+        col = Ui.column(c);
+        col.setPadding(0, dp(10), 0, dp(24));
         sv.addView(col);
         scroll = sv;
-        if (keepY > 0) sv.post(() -> sv.scrollTo(0, keepY));
-        page.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1));
-        root.addView(page, new FrameLayout.LayoutParams(-1, -1));
+        page.addView(sv, Ui.lpWeight(-1, 0, 1));
+        surface.addView(page, Ui.lpWeight(0, -1, 1));
         host.addView(root, new FrameLayout.LayoutParams(-1, -1));
+        if (keepY > 0) sv.post(() -> sv.scrollTo(0, keepY));
         return this;
     }
 
-    void label(String s) {
-        TextView t = tv(s.toUpperCase(Locale.getDefault()), 15, sub, true);
-        t.setLetterSpacing(0.08f);
-        col.addView(t, margins(-2, -2, 0, dp(30), 0, 0));
+    void section(int icon, String title, String hint, boolean selected, View.OnClickListener click) {
+        FrameLayout item = Ui.settingsItem(c, theme, icon, title, hint, selected, false);
+        item.setOnClickListener(click);
+        menu.addView(item, margins(-1, dp(86), 0, 0, 0, dp(10)));
     }
 
     LinearLayout card() {
         LinearLayout l = new LinearLayout(c);
         l.setOrientation(LinearLayout.VERTICAL);
-        l.setBackground(round(chip, dp(22)));
+        l.setBackground(Ui.round(chip, dp(22)));
         l.setClipToOutline(true);
         col.addView(l, margins(-1, -2, 0, dp(14), 0, 0));
         return l;
@@ -131,17 +150,17 @@ final class Sheet {
     TextView row(LinearLayout card, String title, String subtitle, View right, boolean last) {
         LinearLayout r = new LinearLayout(c);
         r.setGravity(Gravity.CENTER_VERTICAL);
-        r.setMinimumHeight(dp(96));
+        r.setMinimumHeight(dp(108));
         r.setPadding(dp(28), dp(14), dp(28), dp(14));
         if (!last) {
-            LayerDrawable ld = new LayerDrawable(new Drawable[]{new ColorDrawable(track), new ColorDrawable(chip)});
-            ld.setLayerInset(1, 0, 0, 0, dp(1));
+            LayerDrawable ld = new LayerDrawable(new Drawable[]{new ColorDrawable(theme.bg), new ColorDrawable(chip)});
+            ld.setLayerInset(1, 0, 0, 0, dp(2));
             r.setBackground(ld);
         }
         LinearLayout tx = new LinearLayout(c);
         tx.setOrientation(LinearLayout.VERTICAL);
-        tx.addView(tv(title, 24, text, false));
-        TextView st = tv(subtitle == null ? "" : subtitle, 17, sub, false);
+        tx.addView(tv(title, 26, text, false));
+        TextView st = tv(subtitle == null ? "" : subtitle, 19, sub, false);
         st.setEllipsize(null);
         st.setVisibility(subtitle == null || subtitle.isEmpty() ? View.GONE : View.VISIBLE);
         tx.addView(st, margins(-2, -2, 0, dp(6), 0, 0));
@@ -176,8 +195,7 @@ final class Sheet {
     /** Highlighted button (main action), inverted colours. */
     TextView primary(String label, View.OnClickListener l) {
         TextView b = button(label, l);
-        b.setTextColor(panel);
-        b.setBackground(round(text, dp(16)));
+        Ui.choice(b, theme, true, panel);
         return b;
     }
 
@@ -204,22 +222,22 @@ final class Sheet {
         b.setGravity(Gravity.CENTER);
         b.setPadding(dp(26), 0, dp(26), 0);
         b.setSingleLine(true);
-        b.setBackground(pressable(panel, dp(16)));
+        b.setBackground(Ui.pressable(c, panel, 16, theme));
         b.setOnClickListener(l);
         b.setLayoutParams(new LinearLayout.LayoutParams(-2, dp(60)));
         return b;
     }
 
-    /** Button choices: the selected one in inverted colours (as theme and language in the launcher). */
+    /** Choice buttons use the same selection and press states as the launcher. */
     LinearLayout choices(String[] names, int sel, java.util.function.IntConsumer l) {
         LinearLayout r = new LinearLayout(c);
         for (int i = 0; i < names.length; i++) {
             final int idx = i;
-            TextView b = tv(names[i], 20, i == sel ? panel : text, true);
+            TextView b = tv(names[i], 20, text, true);
             b.setGravity(Gravity.CENTER);
             b.setPadding(dp(22), 0, dp(22), 0);
             b.setSingleLine(true);
-            b.setBackground(i == sel ? round(text, dp(16)) : pressable(panel, dp(16)));
+            Ui.choice(b, theme, i == sel, panel);
             b.setOnClickListener(v -> {
                 if (idx != sel) l.accept(idx);
             });
@@ -230,7 +248,7 @@ final class Sheet {
 
     View toggle(boolean on, OnToggle l) {
         Toggle t = new Toggle(on, l);
-        t.setLayoutParams(new LinearLayout.LayoutParams(dp(76), dp(44)));
+        t.setLayoutParams(new LinearLayout.LayoutParams(dp(80), dp(44)));
         return t;
     }
 
@@ -241,7 +259,7 @@ final class Sheet {
         dim.setClickable(true);
         LinearLayout box = new LinearLayout(c);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setBackground(round(chip, dp(26)));
+        box.setBackground(Ui.round(chip, dp(26)));
         box.setPadding(dp(36), dp(30), dp(36), dp(28));
         box.addView(tv(title, 28, text, true));
         box.addView(tv(msg, 19, sub, false), margins(-2, -2, 0, dp(14), 0, 0));
@@ -252,8 +270,7 @@ final class Sheet {
             host.removeView(dim);
             onOk.run();
         });
-        okb.setTextColor(panel);
-        okb.setBackground(round(text, dp(16)));
+        Ui.choice(okb, theme, true, panel);
         btns.addView(okb, margins(-2, dp(60), dp(12), 0, 0, 0));
         box.addView(btns, margins(-1, -2, 0, dp(24), 0, 0));
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(820), -2, Gravity.CENTER);
@@ -268,7 +285,8 @@ final class Sheet {
         t.setText(s);
         t.setTextSize(TypedValue.COMPLEX_UNIT_DIP, size);
         t.setTextColor(color);
-        t.setTypeface(Typeface.create(medium ? "sans-serif-medium" : "sans-serif", Typeface.NORMAL));
+        t.setTypeface(medium ? Ui.MEDIUM : Ui.REGULAR);
+        t.setIncludeFontPadding(false);
         t.setEllipsize(TextUtils.TruncateAt.END);
         return t;
     }
@@ -285,26 +303,6 @@ final class Sheet {
         return lp;
     }
 
-    private static GradientDrawable round(int color, float radius) {
-        GradientDrawable g = new GradientDrawable();
-        g.setColor(color);
-        g.setCornerRadius(radius);
-        return g;
-    }
-
-    private Drawable pressable(int color, float radius) {
-        return new RippleDrawable(ColorStateList.valueOf((text & 0xFFFFFF) | 0x33000000), round(color, radius), round(0xFF000000, radius));
-    }
-
-    private Drawable tint(int res, int color) {
-        Drawable d = c.getDrawable(res);
-        if (d == null) return null;
-        d = d.mutate();
-        d.setTint(color);
-        return d;
-    }
-
-    /** Switch in the theme colours (on = text colour, off = track), as in the launcher. */
     private final class Toggle extends View {
         private boolean on;
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -323,12 +321,7 @@ final class Sheet {
 
         @Override
         protected void onDraw(Canvas cv) {
-            float w = getWidth(), h = getHeight(), pad = h * 4f / 44f, d = h - 2 * pad;
-            r.set(0, 0, w, h);
-            p.setColor(on ? text : track);
-            cv.drawRoundRect(r, h / 2, h / 2, p);
-            p.setColor(on ? panel : sub);
-            cv.drawCircle(on ? w - pad - d / 2 : pad + d / 2, h / 2, d / 2, p);
+            Ui.drawSwitch(this, cv, theme, p, r, on ? 1 : 0);
         }
     }
 }

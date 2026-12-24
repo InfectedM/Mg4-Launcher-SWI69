@@ -72,6 +72,35 @@
     <string name="set_tpms_sub" formatted="false">Sotto le ruote dell\'auto disegnata</string>
     <string name="set_tpms_title" formatted="false">Pressione pneumatici (TPMS)</string>
     <string name="set_updates" formatted="false">AGGIORNAMENTI</string>
+    <string name="upd_beta" formatted="false">Scarica versioni beta</string>
+    <string name="upd_beta_sub" formatted="false">Le versioni di prova possono contenere errori. Il download è automatico tramite Wi-Fi. Scegli tu quando installarle.</string>
+    <string name="upd_beta_ready">Beta %s scaricata. Pronta per l’installazione.</string>
+    <string name="news_v059_b9_1" formatted="false">Le impostazioni rapide aggiungono schermo spento, ESC e blocco porte, se l’auto li rende disponibili.</string>
+    <string name="news_v059_b9_2" formatted="false">I comandi del volume sono stati rimossi: usa i pulsanti dell’auto.</string>
+    <string name="news_v059_b9_3" formatted="false">Il tasto Home chiude anche Comfort, Assistenza e le conferme.</string>
+    <string name="news_v059_b9_4" formatted="false">Il pulsante nella barra comanda ora il retronebbia e non è più nelle impostazioni rapide.</string>
+    <string name="news_v059_b8_1" formatted="false">Il pulsante delle impostazioni rapide resta nel launcher anche con Android Auto o CarPlay collegato.</string>
+    <string name="news_v059_b8_2" formatted="false">Il pannello si chiude quando apri un’altra app a schermo intero.</string>
+    <string name="news_v059_b7_1" formatted="false">Il nuovo pulsante in basso a destra apre luminosità, volumi, Bluetooth, Wi-Fi e retronebbia, se disponibile.</string>
+    <string name="news_v059_b7_2" formatted="false">Il lettore compatto non è più nella barra in basso. Il pulsante si nasconde con Android Auto o CarPlay collegato.</string>
+    <string name="news_v059_b7_3" formatted="false">Quando scegli un altro livello di recupero, il launcher disattiva sempre One Pedal prima di applicarlo.</string>
+    <string name="news_v059_b6_1" formatted="false">All’avvio, il launcher controlla lo stato READY ogni 250 ms per un massimo di 30 secondi, anche se è aperta un’altra app.</string>
+    <string name="news_v059_b6_2" formatted="false">Se l’auto è ancora in P e ferma, il launcher prova ad applicare la modalità di guida e il recupero di energia scelti.</string>
+    <string name="news_v059_b6_3" formatted="false">La diagnostica indica la posizione del cambio e la velocità alla prima lettura di READY.</string>
+    <string name="news_v059_b5_1" formatted="false">All’avvio, il launcher prova ad applicare la modalità di guida e la rigenerazione appena l’auto entra in READY in P.</string>
+    <string name="news_v059_b5_2" formatted="false">Dopo quattro secondi controlla i valori. Se esci da P o cambi una delle due impostazioni a mano, annulla il nuovo tentativo.</string>
+    <string name="news_v059_b5_3" formatted="false">Il launcher cerca di nuovo le indicazioni dopo la connessione ad Android Auto. La diagnostica omette vie e destinazioni.</string>
+    <string name="news_v059_b4_1" formatted="false">I comandi della temperatura e della ventola sono più grandi. Il riscaldamento dei sedili e del volante si illumina in arancione.</string>
+    <string name="news_v059_b4_2" formatted="false">La radio usa gli stessi comandi di riproduzione della schermata iniziale. La stazione attiva è evidenziata tra i preferiti.</string>
+    <string name="news_v059_b4_3" formatted="false">In Energia, il limite di carica rimane visibile sopra il cursore mentre lo regoli.</string>
+    <string name="news_v059_b3_1" formatted="false">Regola temperatura, ventola e A/C senza uscire da Android Auto o CarPlay.</string>
+    <string name="news_v059_b3_2" formatted="false">Scegli «Gesto dall’alto» nelle impostazioni del clima e trascina verso il basso la barra in alto.</string>
+    <string name="news_v059_b3_3" formatted="false">Il pannello si chiude dopo 6 secondi o quando tocchi la mappa. Il pulsante mobile resta disponibile.</string>
+    <string name="news_v059_b2_1" formatted="false">Radio, assistenza alla guida e impostazioni usano lo stesso colore per le opzioni selezionate.</string>
+    <string name="news_v059_b2_2" formatted="false">Modalità di guida e recupero sono più leggibili. Le frecce indicano i pannelli Assistenza e Comfort.</string>
+    <string name="news_v059_b2_3" formatted="false">La barra evidenzia il riscaldamento dei sedili e del volante e adatta il lettore allo spazio disponibile.</string>
+    <string name="news_v059_beta" formatted="false">In Sistema → Aggiornamenti puoi attivare il download delle versioni beta tramite Wi-Fi.</string>
+    <string name="news_v059_ac" formatted="false">Nelle impostazioni del clima puoi mantenere l’A/C spento quando cambi la temperatura. Rimossa la scelta dell’A/C all’avvio.</string>
     <string name="theme_auto" formatted="false">Automatico</string>
     <string name="theme_day" formatted="false">Giorno</string>
     <string name="theme_night" formatted="false">Notte</string>
@@ -186,6 +215,7 @@
     <string name="upd_download_failed">Download non riuscito: %s</string>
     <string name="upd_invalid_apk">Il file scaricato non è un APK valido (%d byte)</string>
     <string name="upd_wrong_package" formatted="false">Il file scaricato non è un aggiornamento del launcher</string>
+    <string name="upd_park_required" formatted="false">Installazione rinviata. Metti l’auto in P prima di aggiornare.</string>
     <string name="upd_installing">Installazione di %s… il launcher si riavvierà da solo</string>
     <string name="upd_install_failed">Installazione non riuscita: %s</string>
     <string name="upd_new_version" formatted="false">nuova versione</string>
@@ -246,7 +276,7 @@
     <string name="set_big_bar" formatted="false">Barra grande</string>
     <string name="set_big_bar_sub" formatted="false">Pulsanti del clima più grandi; la musica resta nel pannello Media</string>
     <string name="set_rear_fog" formatted="false">Pulsante retronebbia</string>
-    <string name="set_rear_fog_sub" formatted="false">Automatico: nascosto se la barra di sistema mostra già la spia luci in alto a sinistra</string>
+    <string name="set_rear_fog_sub" formatted="false">Mostra il pulsante nella barra in basso</string>
     <string name="set_auto_home" formatted="false">Premi Home da solo dopo l\'accensione</string>
     <string name="set_auto_home_sub" formatted="false">Una volta, dopo questi secondi, solo se c\'è la home MG (mai su retrocamera, 360°, CarPlay o chiamate)</string>
     <string name="fw_other_title" formatted="false">Auto non riconosciuta</string>
@@ -341,6 +371,7 @@
     <string name="tile_pedal" formatted="false">Pedale freno</string>
     <string name="recirc_in" formatted="false">Interno</string>
     <string name="recirc_out" formatted="false">Esterno</string>
+    <string name="drive_speed_unknown" formatted="false">Velocità non disponibile. Impossibile verificare che l’auto sia ferma.</string>
     <string name="drive_stopped" formatted="false">Si cambia solo ad auto ferma</string>
     <string name="set_inside_none" formatted="false">Non disponibile: l\'auto non la manda allo schermo. Il valore «ambiente» che si leggeva prima era in realtà la temperatura esterna</string>
     <string name="newsg_1" formatted="false">Nuovo pulsante Guida nella barra: LKA, One Pedal, assistente (Spento/ACC/TJA) e pedale del freno (Comfort/Medium/Sport) in un unico riquadro</string>
@@ -415,8 +446,8 @@
     <string name="sched_start" formatted="false">Inizio della ricarica</string>
     <string name="sched_end" formatted="false">Fine della ricarica</string>
     <string name="set_tile" formatted="false">Riquadro accanto al clima</string>
-    <string name="set_tile_sub" formatted="false">Nella barra in basso: la musica, i preferiti del telefono o le tue app</string>
-    <string name="tile_media" formatted="false">Media (come ora)</string>
+    <string name="set_tile_sub" formatted="false">Nella barra in basso: i preferiti del telefono, le tue app o niente</string>
+    <string name="tile_media" formatted="false">Niente</string>
     <string name="tile_phone" formatted="false">Preferiti telefono</string>
     <string name="tile_apps" formatted="false">Scorciatoie app</string>
     <string name="tile_connect_phone" formatted="false">Collega il telefono</string>
@@ -773,6 +804,10 @@
     <string name="news_v0411_2" formatted="false">Le impostazioni vengono trasferite automaticamente ai nuovi nomi interni: non si perde nulla</string>
     <string name="news_v053_1" formatted="false">Radio: alle stazioni FM senza nome RDS si può dare un nome (tocco sul riquadro o tocco lungo nell\'elenco) per vederne il logo</string>
     <string name="news_v053_2" formatted="false">Logo PT: Rádio Maria e nomi RDS abbreviati (RENASCEN, COMERCIA, OBSERVAD…)</string>
+    <string name="news_v059_1" formatted="false">Impostazioni rapide in basso a destra: luminosità, Bluetooth, Wi-Fi e, se l’auto li offre, schermo spento, porte ed ESC.</string>
+    <string name="news_v059_2" formatted="false">La modalità di guida e la rigenerazione scelte per l’avvio si applicano appena l’auto è READY in P.</string>
+    <string name="news_v059_3" formatted="false">La radio distingue le preferite con lo stesso nome. Gli aggiornamenti verificano il file APK prima di installarlo.</string>
+    <string name="news_v059_4" formatted="false">Clima sopra Android Auto e CarPlay con un gesto dall’alto. Si attiva nelle impostazioni del clima.</string>
     <string name="news_v058_1" formatted="false">Il gestore file e Task Manager sono di nuovo visibili nel menu delle app.</string>
     <string name="news_v057_1" formatted="false">Il panorama segue il sole e il meteo. Durante il recupero di energia appare un flusso turchese sotto l’auto.</string>
     <string name="news_v057_2" formatted="false">Android Auto si apre a schermo intero. La prossima manovra appare sopra l’auto se disponibile.</string>
@@ -815,6 +850,24 @@
     <string name="net_size_unknown" formatted="false">peso non noto</string>
     <string name="net_what_charge">animazione di ricarica \"%1$s\"</string>
     <string name="net_what_logos">loghi delle radio (%1$s)</string>
+    <string name="quick_settings" formatted="false">Impostazioni rapide</string>
+    <string name="qs_brightness" formatted="false">Luminosità</string>
+    <string name="qs_bluetooth" formatted="false">Bluetooth</string>
+    <string name="qs_wifi" formatted="false">Wi-Fi</string>
+    <string name="qs_esc" formatted="false">ESC</string>
+    <string name="qs_doors_locked" formatted="false">Porte bloccate</string>
+    <string name="qs_doors_open" formatted="false">Porte sbloccate</string>
+    <string name="qs_screen" formatted="false">Spegni lo schermo</string>
+    <string name="qs_msg_park" formatted="false">Solo con l’auto ferma in P.</string>
+    <string name="qs_msg_lights" formatted="false">Il retronebbia non ha risposto. Metti le luci su Auto o anabbaglianti.</string>
+    <string name="qs_msg_refused" formatted="false">L’auto non ha confermato la modifica.</string>
+    <string name="qs_esc_off_title" formatted="false">Disattivare l’ESC?</string>
+    <string name="qs_esc_off_msg" formatted="false">Il controllo della stabilità aiuta a non perdere il controllo dell’auto. Disattivalo solo se necessario, ad esempio per uscire da neve o fango.</string>
+    <string name="qs_turn_off" formatted="false">Disattiva</string>
+    <string name="qs_bt_off_title" formatted="false">Disattivare il Bluetooth?</string>
+    <string name="qs_bt_off_msg" formatted="false">Il telefono si scollegherà, e con lui Android Auto e le chiamate.</string>
+    <string name="qs_wifi_off_title" formatted="false">Disattivare il Wi-Fi?</string>
+    <string name="qs_wifi_off_msg" formatted="false">Aggiornamenti e download in corso si interrompono.</string>
     <string name="cl_app_name" formatted="false">MG4 Clima</string>
     <string name="cl_a11y_desc" formatted="false">Apre la schermata MG4 Clima quando si apre l\'app clima originale. Legge quale app è in primo piano e chiude il pannello che il sistema apre quando il clima si accende.</string>
     <string name="cl_v_unavailable" formatted="false">Clima non disponibile</string>
@@ -865,6 +918,8 @@
     <string name="cl_s_defrost_tiles" formatted="false">Tasti Parabrezza e Lunotto</string>
     <string name="cl_s_defrost_tiles_sub" formatted="false">Nella fila in basso (l\'auto ha già i tasti fisici)</string>
     <string name="cl_s_auto_section" formatted="false">Clima automatico</string>
+    <string name="cl_s_keep_ac_off" formatted="false">Mantieni A/C spento</string>
+    <string name="cl_s_keep_ac_off_sub" formatted="false">Se l’A/C era spento, lo spegne di nuovo dopo una modifica della temperatura. Esclusi AUTO e disappannamento del parabrezza.</string>
     <string name="cl_s_auto_level" formatted="false">Intensità di AUTO</string>
     <string name="cl_s_auto_level_sub" formatted="false">Quanta aria in automatico; si cambia anche toccando AUTO quando è acceso</string>
     <string name="cl_s_econ_link" formatted="false">Segui la modalità di guida ECO</string>
@@ -944,12 +999,17 @@ Si ferma da solo se l\'auto si muove o se esci da questa schermata. Non toccare 
     <string name="cl_s_joy_conflict" formatted="false">Un\'altra app usa il joystick</string>
     <string name="cl_s_joy_conflict_sub">%1$s può prendere gli stessi tasti del volante: disattiva il joystick nell\'altra app per usarlo con MG4 Clima</string>
     <string name="cl_s_proj" formatted="false">Clima durante Android Auto e CarPlay</string>
+    <string name="cl_s_proj_button" formatted="false">Pulsante mobile</string>
+    <string name="cl_s_proj_swipe" formatted="false">Gesto dall’alto</string>
+    <string name="cl_s_proj_off_sub" formatted="false">Il pulsante apre la schermata del clima. Il gesto mostra i comandi rapidi sopra la mappa.</string>
+    <string name="cl_s_proj_swipe_sub" formatted="false">Scorri verso il basso dal centro del bordo superiore per regolare temperatura, ventola e A/C. Il pannello si chiude dopo 6 secondi di inattività.</string>
     <string name="cl_s_proj_sub" formatted="false">Con Android Auto o CarPlay davanti compare un pulsante tondo che apre MG4 Clima; trascinalo dove non dà fastidio</string>
     <string name="cl_s_autoclose" formatted="false">Chiudi da solo dopo</string>
     <string name="cl_s_autoclose_sub" formatted="false">Secondi senza tocchi né tasti del joystick; poi torna dove l\'avevi aperto</string>
     <string name="cl_s_never" formatted="false">Mai</string>
     <string name="cl_p_settings_later" formatted="false">Le impostazioni si aprono da MG4 Clima a schermo intero</string>
     <string name="cl_b_ok" formatted="false">OK</string>
+    <string name="rd_dab_unknown" formatted="false">Stazione DAB non identificata. Aggiorna la lista e seleziona la stazione.</string>
     <string name="rd_gen_0" formatted="false">Notizie</string>
     <string name="rd_gen_1" formatted="false">Sport</string>
     <string name="rd_gen_2" formatted="false">Parlato e cultura</string>
@@ -1078,7 +1138,7 @@ Si ferma da solo se l\'auto si muove o se esci da questa schermata. Non toccare 
     <string name="nrg_r_stop" formatted="false">Termina ricarica</string>
     <string name="nrg_dur_hm">%1$d h %2$d min</string>
     <string name="nrg_dur_m">%1$d min</string>
-    <string name="nrg_p_need_on" formatted="false">Accendi prima la ricarica programmata: gli orari valgono solo quando è accesa</string>
+    <string name="nrg_p_next_step" formatted="false">Avanti</string>
     <string name="nrg_p_title" formatted="false">Ricarica programmata</string>
     <string name="nrg_p_sub" formatted="false">Carica ogni giorno in questa fascia oraria</string>
     <string name="nrg_p_start" formatted="false">Inizio</string>
@@ -1152,7 +1212,10 @@ Si ferma da solo se l\'auto si muove o se esci da questa schermata. Non toccare 
     <string name="nrg_c_err_not_plugged" formatted="false">Collega il cavo di ricarica</string>
     <string name="nrg_c_err_charging" formatted="false">È in corso una ricarica</string>
     <string name="nrg_c_err_no_v2l_plug" formatted="false">Collega l\'adattatore V2L</string>
-    <string name="nrg_c_err_v2l_soc" formatted="false">La batteria è già sotto la soglia</string>
+    <string name="nrg_c_err_v2l_soc" formatted="false">La carica deve superare il limite V2L</string>
+    <string name="nrg_c_err_changed" formatted="false">Stato cambiato o non disponibile. Controlla e riprova.</string>
+    <string name="nrg_c_window_unconfirmed" formatted="false">Orario non confermato. Controlla inizio, fine e modalità.</string>
+    <string name="nrg_c_stop_unconfirmed" formatted="false">Arresto non confermato</string>
     <string name="nrg_dg_title" formatted="false">Autodiagnosi</string>
     <string name="nrg_dg_sub_testing" formatted="false">Prova dei comandi in corso: non spostare l\'auto</string>
     <string name="nrg_dg_running" formatted="false">Autodiagnosi in corso…</string>

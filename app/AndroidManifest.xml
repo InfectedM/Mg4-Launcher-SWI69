@@ -6,6 +6,7 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Bluetooth and Wi-Fi indicators at top right -->
     <uses-permission android:name="android.permission.BLUETOOTH" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
     <!-- 0.4.3: Bluetooth phone contacts for the "Phone favourites" in the panel below the station -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <!-- 0.4.4: the launcher writes the day/night theme to the system (Settings.System SKIN_THEME_CONFIG, like the SAIC EH32 apps) -->
@@ -17,6 +18,7 @@
     <!-- 1.0.4: bring the already open window back to front after reverse gear -->
     <uses-permission android:name="android.permission.REORDER_TASKS" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
     <!-- CarService: tyre pressure (TPMS) and cabin temperature -->
     <uses-permission android:name="android.car.permission.CAR_TIRES" />
     <uses-permission android:name="android.car.permission.CAR_SPEED" />
@@ -121,6 +123,14 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- quick settings: central screen off, only in P -->
+        <activity
+            android:name=".ui.ScreenOffActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:screenOrientation="landscape"
+            android:configChanges="uiMode|orientation|screenSize|screenLayout|keyboard|keyboardHidden|navigation|locale|layoutDirection|density|fontScale" />
 
         <!-- safe start: home for the first seconds before unlock (priority -1, below the real launcher) -->
         <activity

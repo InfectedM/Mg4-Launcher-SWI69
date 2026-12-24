@@ -39,6 +39,7 @@ public final class SettingsView extends FrameLayout {
 
         Updater updater();
 
+        void setBetaUpdates(boolean on);
 
         /** The language changed: rebuild the whole interface. */
         void languageChanged();
@@ -81,6 +82,11 @@ public final class SettingsView extends FrameLayout {
     private static Updater.Release lastRelease;
     private static long lastQuietCheck;
     private static String lastStatus;
+    private final Updater.Listener updateListener = (text, r, busy) -> {
+        if (r != null) lastRelease = r;
+        lastStatus = text;
+        refreshUpdateViews(busy);
+    };
 
     private final Theme t;
     private final Prefs prefs;
@@ -95,7 +101,7 @@ public final class SettingsView extends FrameLayout {
 
     // views updated continuously
     private TextView diagText, logSaveSub, updSub;
-    private View logSaveBtn, updCheckBtn, updInstallBtn;
+    private View logSaveBtn, updCheckBtn, updInstallBtn, betaToggle;
 
     public SettingsView(Context c, Theme t, Prefs prefs, Host host) {
         super(c);
@@ -121,7 +127,7 @@ public final class SettingsView extends FrameLayout {
 
         // --- section menu ---
         LinearLayout menu = Ui.column(c);
-        final int menuBg = t.day ? 0xFFF6F7F9 : 0xFF111317;
+        final int menuBg = t.day ? 0xFFF2F7FC : t.bg;
         menu.setBackgroundColor(menuBg);
         menu.setPadding(dp(24), dp(30), dp(24), dp(24));
         TextView title = Ui.text(c, L.s(R.string.set_menu_title), 32, t.text, Ui.MEDIUM);
@@ -166,15 +172,12 @@ public final class SettingsView extends FrameLayout {
         }
 
         Updater up = host.updater();
-        up.setListener((text, r, busy) -> {
-            if (r != null) lastRelease = r;
-            lastStatus = text;
-            refreshUpdateViews(busy);
-        });
         if (SystemClock.elapsedRealtime() - lastQuietCheck > QUIET_CHECK_MS || lastQuietCheck == 0) {
             lastQuietCheck = SystemClock.elapsedRealtime();
             up.checkSilent(prefs.updateRepo(), prefs.githubToken(), r -> {
-                if (r != null) lastRelease = r;
+                if (!isAttachedToWindow()) return;
+                lastRelease = r;
+                if (!up.isBusy()) lastStatus = null;
                 refreshUpdateViews(up.isBusy());
             });
         }
@@ -205,9 +208,7 @@ public final class SettingsView extends FrameLayout {
         for (int i = 0; i < SEC_NAME.length; i++) {
             final int idx = i;
             boolean on = i == section;
-            FrameLayout item = new FrameLayout(c);
-            item.setBackground(Ui.pressable(c, on ? t.chip : 0x00000000, 20, t));
-            item.setClickable(true);
+            FrameLayout item = Ui.settingsItem(c, t, SEC_ICON[i], L.s(SEC_NAME[i]), L.s(SEC_SUB[i]), on, rhd);
             item.setOnClickListener(v -> {
                 if (section == idx && !diagOpen) return;
                 section = idx;
@@ -217,24 +218,6 @@ public final class SettingsView extends FrameLayout {
                 buildMenu();
                 showSection(idx);
             });
-            if (on) {
-                View bar = new View(c);
-                bar.setBackground(Ui.round(t.text, dp(3)));
-                item.addView(bar, new LayoutParams(dp(5), dp(44), Gravity.CENTER_VERTICAL | (rhd ? Gravity.RIGHT : Gravity.LEFT)));
-            }
-            LinearLayout r = Ui.row(c);
-            r.setPadding(dp(20), 0, dp(20), 0);
-            FrameLayout box = new FrameLayout(c);
-            box.setBackground(Ui.round(on ? t.text : t.chip, dp(16)));
-            box.addView(Ui.icon(c, SEC_ICON[i], on ? t.panel : t.text, 28), new LayoutParams(dp(28), dp(28), Gravity.CENTER));
-            r.addView(box, Ui.lp(dp(52), dp(52)));
-            LinearLayout tx = Ui.column(c);
-            tx.addView(Ui.oneLine(Ui.text(c, L.s(SEC_NAME[i]), 23, t.text, on ? Ui.MEDIUM : Ui.REGULAR)));
-            TextView sub = Ui.oneLine(Ui.text(c, L.s(SEC_SUB[i]), 15, t.sub, Ui.REGULAR));
-            tx.addView(sub, Ui.margins(new LinearLayout.LayoutParams(-2, -2), 0, dp(4), 0, 0));
-            r.addView(tx, Ui.margins(Ui.lpWeight(0, -2, 1), dp(18), 0, 0, 0));
-            item.addView(r, new LayoutParams(-1, -1));
-            item.setContentDescription(L.s(SEC_NAME[i]));
             menuItems.addView(item, Ui.margins(new LinearLayout.LayoutParams(-1, dp(76)), 0, 0, 0, dp(8)));
         }
     }
@@ -250,13 +233,18 @@ public final class SettingsView extends FrameLayout {
         box.setPadding(dp(18), dp(14), dp(14), dp(14));
         box.setMinimumHeight(dp(70));
         if (newer) {
-            box.setBackground(Ui.round(t.text, dp(20)));
-            box.addView(Ui.icon(c, R.drawable.ic_download, t.panel, 28));
+            box.setBackground(Ui.round(t.accent, dp(20)));
+            box.addView(Ui.icon(c, R.drawable.ic_download, t.onAccent, 28));
             LinearLayout tx = Ui.column(c);
-            tx.addView(Ui.oneLine(Ui.text(c, L.f(R.string.upd_new_short, r.tag), 18, t.panel, Ui.MEDIUM)));
+            TextView version = Ui.text(c, L.f(R.string.upd_new_short, r.tag), 18, t.onAccent, Ui.MEDIUM);
+            version.setMaxLines(1);
+            version.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            version.setAutoSizeTextTypeUniformWithConfiguration(14, 18, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+            version.setGravity(Gravity.CENTER_VERTICAL);
+            tx.addView(version, new LinearLayout.LayoutParams(-1, dp(24)));
             String sub = busy && lastStatus != null ? lastStatus : L.f(R.string.upd_installed_ver, up.currentVersion());
-            tx.addView(Ui.oneLine(Ui.text(c, sub, 14, t.panel, Ui.REGULAR)), Ui.margins(new LinearLayout.LayoutParams(-2, -2), 0, dp(4), 0, 0));
-            tx.getChildAt(1).setAlpha(0.75f);
+            tx.addView(Ui.oneLine(Ui.text(c, sub, 14, t.onAccent, Ui.REGULAR)), Ui.margins(new LinearLayout.LayoutParams(-2, -2), 0, dp(4), 0, 0));
+            tx.getChildAt(1).setAlpha(0.9f);
             box.addView(tx, Ui.margins(Ui.lpWeight(0, -2, 1), dp(14), 0, dp(10), 0));
             TextView inst = Ui.text(c, L.s(R.string.btn_install), Ui.ts(18), t.text, Ui.MEDIUM);
             inst.setGravity(Gravity.CENTER);
@@ -286,9 +274,12 @@ public final class SettingsView extends FrameLayout {
             updSub.setVisibility(VISIBLE);
             updSub.setText(lastStatus != null ? lastStatus
                     : lastRelease == null ? L.s(R.string.upd_unknown)
+                    : host.updater().betaReady(lastRelease) ? L.f(R.string.upd_beta_ready, lastRelease.tag)
                     : lastRelease.newer ? L.f(R.string.upd_new, lastRelease.tag)
                     : L.s(R.string.upd_current));
             updCheckBtn.setEnabled(!busy);
+            betaToggle.setEnabled(!busy);
+            betaToggle.setAlpha(busy ? 0.5f : 1f);
             updCheckBtn.setAlpha(busy ? 0.5f : 1f);
             boolean canInstall = !busy && lastRelease != null && lastRelease.newer && lastRelease.apkUrl != null;
             updInstallBtn.setVisibility(canInstall ? VISIBLE : GONE);
@@ -333,7 +324,7 @@ public final class SettingsView extends FrameLayout {
             }), Ui.margins(Ui.lp(tp(64), tp(64)), 0, 0, dp(20), 0));
         }
         head.addView(Ui.oneLine(Ui.text(c, L.s(diagOpen ? R.string.set_diag_title : SEC_NAME[s]), 34, t.text, Ui.MEDIUM)), Ui.lpWeight(0, -2, 1));
-        head.addView(Ui.iconButton(c, t, R.drawable.ic_close, t.text, t.chip, 64, 30, 32, L.s(R.string.close), v -> host.closeSettings()));
+        head.addView(Ui.iconButton(c, t, R.drawable.ic_close, t.text, t.chip, 64, 30, 16, L.s(R.string.close), v -> host.closeSettings()));
         content.addView(head, new LinearLayout.LayoutParams(-1, -2));
 
         if (diagOpen) {
@@ -608,7 +599,6 @@ public final class SettingsView extends FrameLayout {
                 new String[]{keep, L.s(R.string.air_face), L.s(R.string.air_face_feet), L.s(R.string.air_feet), L.s(R.string.air_feet_glass),
                         L.s(R.string.air_glass), L.s(R.string.air_face_glass), L.s(R.string.air_all)},
                 new int[]{Prefs.KEEP, 0, 1, 2, 3, 4, 6, 5});
-        startChoices(c, col, "A/C", com.mg4.launcher.svc.StartProfile.AC, new String[]{keep, on, off}, new int[]{Prefs.KEEP, 1, 0});
         startChoices(c, col, "ECO", com.mg4.launcher.svc.StartProfile.ECO, new String[]{keep, on, off}, new int[]{Prefs.KEEP, 1, 0});
         startChoices(c, col, L.s(R.string.tile_recirc), com.mg4.launcher.svc.StartProfile.RECIRC,
                 new String[]{keep, L.s(R.string.recirc_in), L.s(R.string.recirc_out), "Auto"}, new int[]{Prefs.KEEP, 0, 1, 2});
@@ -1184,14 +1174,10 @@ public final class SettingsView extends FrameLayout {
                     prefs.setTempArrowsColored(on);
                     host.settingsChanged(true);
                 }), false));
-        // rear fog: Automatic (hidden if the system bar already has the indicator) / Show / Hide
-        String[] fogModes = {Prefs.FOG_AUTO, Prefs.FOG_SHOW, Prefs.FOG_HIDE};
-        String[] fogNames = {L.s(R.string.fog_auto), L.s(R.string.fog_show), L.s(R.string.fog_hide)};
         card.addView(row(c, L.s(R.string.set_rear_fog), L.s(R.string.set_rear_fog_sub),
-                choices(c, fogNames, java.util.Arrays.asList(fogModes).indexOf(prefs.rearFogMode()), i -> {
-                    prefs.setRearFogMode(fogModes[i]);
+                toggle(c, prefs.showRearFog(), on -> {
+                    prefs.setRearFogMode(on ? Prefs.FOG_SHOW : Prefs.FOG_HIDE);
                     host.settingsChanged(true);
-                    showSection(SEC_BAR);
                 }), false));
         card.addView(row(c, L.s(R.string.set_grouped), L.s(R.string.set_grouped_sub),
                 toggle(c, prefs.groupedButtons(), on -> {
@@ -1348,8 +1334,8 @@ public final class SettingsView extends FrameLayout {
         card.addView(row(c, L.s(R.string.set_charge_pick), L.s(R.string.set_charge_pick_sub2), spacer0(c), false));
         card.addView(OrderList.build(c, t, order, names, on, Prefs.CB_MAX, out -> {
             prefs.setChargeBar(out);
+            shortcutsChanged = true;
             com.mg4.launcher.svc.Diag.put("charge.bar", "chosen: " + (out.isEmpty() ? "none (row hidden)" : android.text.TextUtils.join(", ", out)));
-            host.settingsChanged(false);
         }));
         return card;
     }
@@ -1789,8 +1775,8 @@ public final class SettingsView extends FrameLayout {
                 Confirm.show(this, t, L.s(R.string.confirm_workshop_title), L.f(R.string.confirm_workshop_msg, until),
                         L.s(R.string.btn_cancel), L.s(R.string.btn_activate), () -> com.mg4.launcher.svc.HomeMode.startWorkshop(app, officinaDays));
             });
-            act.setTextColor(t.panel);
-            act.setBackground(Ui.pressable(c, t.text, 16 * Ui.K, t));
+            act.setTextColor(t.onAccent);
+            act.setBackground(Ui.pressable(c, t.accent, 16 * Ui.K, t));
             oc.addView(act, Ui.margins(new LinearLayout.LayoutParams(-2, tp(60)), dp(6), 0, 0, 0));
         }
         hc.addView(row(c, L.s(R.string.workshop_title), workshop
@@ -1873,14 +1859,23 @@ public final class SettingsView extends FrameLayout {
         updInstallBtn = button(c, L.s(R.string.btn_install), v -> {
             if (lastRelease != null) up.install(lastRelease, prefs.githubToken());
         });
-        ((TextView) updInstallBtn).setTextColor(t.panel);
-        updInstallBtn.setBackground(Ui.pressable(c, t.text, 16 * Ui.K, t));
+        ((TextView) updInstallBtn).setTextColor(t.onAccent);
+        updInstallBtn.setBackground(Ui.pressable(c, t.accent, 16 * Ui.K, t));
         btns.addView(updInstallBtn, Ui.margins(Ui.lp(-2, tp(60)), 0, 0, dp(12), 0));
         updCheckBtn = button(c, L.s(R.string.btn_check), v -> up.check(prefs.updateRepo(), prefs.githubToken()));
         btns.addView(updCheckBtn, Ui.lp(-2, tp(60)));
-        LinearLayout ur = row(c, "MG4 Launcher " + up.currentVersion(), "", btns, true);
+        LinearLayout ur = row(c, "MG4 Launcher " + up.currentVersion(), "", btns, false);
         updSub = (TextView) ((ViewGroup) ur.getChildAt(0)).getChildAt(1);
         card.addView(ur);
+        betaToggle = toggle(c, prefs.betaUpdates(), on -> {
+            host.setBetaUpdates(on);
+            lastRelease = null;
+            lastStatus = null;
+            lastQuietCheck = 0;
+            refreshUpdateViews(up.isBusy());
+            up.check(prefs.updateRepo(), prefs.githubToken());
+        });
+        card.addView(row(c, L.s(R.string.upd_beta), L.s(R.string.upd_beta_sub), betaToggle, true));
         col.addView(card, topFull(14));
 
         col.addView(label(c, L.s(R.string.set_diag_section)), top(30));
@@ -2244,13 +2239,13 @@ public final class SettingsView extends FrameLayout {
         return b;
     }
 
-    /** Button choice (theme, size, language, drive): selected = inverted colours. */
+    /** Choice of theme, size, language or drive setting. */
     private TextView choice(Context c, String text, boolean on, View.OnClickListener l) {
-        TextView b = Ui.text(c, text, Ui.ts(20), on ? t.panel : t.text, Ui.MEDIUM);
+        TextView b = Ui.text(c, text, Ui.ts(20), t.text, Ui.MEDIUM);
         b.setGravity(Gravity.CENTER);
         b.setPadding(tp(26), 0, tp(26), 0);
         b.setSingleLine(true);
-        b.setBackground(on ? Ui.round(t.text, tp(16)) : Ui.pressable(c, t.chip, 16 * Ui.K, t));
+        Ui.choice(b, t, on, t.chip);
         b.setClickable(true);
         b.setOnClickListener(l);
         b.setLayoutParams(new ViewGroup.LayoutParams(-2, tp(60)));
@@ -2259,31 +2254,37 @@ public final class SettingsView extends FrameLayout {
 
     /** Rim thumbnail: rim with the tyre around it, border like the colours if it is the chosen one. */
     private View wheelThumb(Context c, int idx, boolean selected, View.OnClickListener l) {
-        FrameLayout f = new FrameLayout(c);
-        GradientDrawable g = new GradientDrawable();
-        g.setShape(GradientDrawable.OVAL);
-        g.setColor(0xFF1B1B1C);   // tyre
-        g.setStroke(dp(selected ? 4 : 1), selected ? t.text : t.track);
-        f.setBackground(g);
+        FrameLayout f = swatch(c, 0xFF1B1B1C, selected, L.s(Prefs.WHEEL_NAMES[idx]), l);
         android.widget.ImageView iv = new android.widget.ImageView(c);
         iv.setImageResource(Prefs.WHEEL_RES[idx]);
         iv.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
         int pad = tp(13);
         f.addView(iv, new FrameLayout.LayoutParams(-1, -1));
         ((FrameLayout.LayoutParams) iv.getLayoutParams()).setMargins(pad, pad, pad, pad);
-        f.setContentDescription(L.s(Prefs.WHEEL_NAMES[idx]));
-        f.setClickable(true);
-        f.setOnClickListener(l);
         return f;
     }
 
-    private View swatch(Context c, int color, boolean selected, String desc, View.OnClickListener l) {
+    private FrameLayout swatch(Context c, int color, boolean selected, String desc, View.OnClickListener l) {
         FrameLayout f = new FrameLayout(c);
         GradientDrawable g = new GradientDrawable();
         g.setShape(GradientDrawable.OVAL);
         g.setColor(color);
-        g.setStroke(dp(selected ? 4 : 1), selected ? t.text : t.track);
-        f.setBackground(g);
+        g.setStroke(dp(1), t.track);
+        if (selected) {
+            // Separate the accent ring from the paint sample, even for blue or green paint.
+            GradientDrawable ring = new GradientDrawable();
+            ring.setShape(GradientDrawable.OVAL);
+            ring.setColor(t.panel);
+            ring.setStroke(dp(4), t.accent);
+            int gap = dp(7);
+            android.graphics.drawable.LayerDrawable layers = new android.graphics.drawable.LayerDrawable(
+                    new android.graphics.drawable.Drawable[]{ring, g});
+            layers.setLayerInset(1, gap, gap, gap, gap);
+            f.setBackground(layers);
+        } else {
+            f.setBackground(g);
+        }
+        f.setSelected(selected);
         f.setContentDescription(desc);
         f.setClickable(true);
         f.setOnClickListener(l);
@@ -2301,7 +2302,7 @@ public final class SettingsView extends FrameLayout {
     }
 
     /**
-     * Switch drawn with the theme colours (on = text colour, off = track).
+     * An active switch uses the same accent as the other choices.
      * Fork: off with a t.sub outline (before, the track on the card had ~1.1:1 and only the knob was visible) and the knob slides
      * in 150 ms; the action runs at the end of the animation (many rebuild the section), and taps during the animation are ignored.
      */
@@ -2353,28 +2354,7 @@ public final class SettingsView extends FrameLayout {
 
         @Override
         protected void onDraw(Canvas cv) {
-            float w = getWidth(), h = getHeight(), pad = h * 4f / 44f, d = h - 2 * pad;
-            boolean lit = pos >= 0.5f;   // the colour changes halfway through the slide
-            if (lit) {
-                r.set(0, 0, w, h);
-                p.setStyle(Paint.Style.FILL);
-                p.setColor(t.text);
-                cv.drawRoundRect(r, h / 2, h / 2, p);
-            } else {
-                float sw = dp(2);
-                r.set(sw / 2, sw / 2, w - sw / 2, h - sw / 2);
-                p.setStyle(Paint.Style.FILL);
-                p.setColor(t.chip);
-                cv.drawRoundRect(r, h / 2, h / 2, p);
-                p.setStyle(Paint.Style.STROKE);
-                p.setStrokeWidth(sw);
-                p.setColor(t.sub);
-                cv.drawRoundRect(r, h / 2, h / 2, p);
-                p.setStyle(Paint.Style.FILL);
-            }
-            p.setColor(lit ? t.panel : t.sub);
-            float cx = pad + d / 2 + pos * (w - 2 * pad - d);
-            cv.drawCircle(cx, h / 2, d / 2, p);
+            Ui.drawSwitch(this, cv, t, p, r, pos);
         }
     }
 
@@ -2443,6 +2423,7 @@ public final class SettingsView extends FrameLayout {
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
+        host.updater().setListener(updateListener);
         refreshTick.run();
         com.mg4.launcher.svc.LogoPacks.get(getContext()).addListener(logoListener);
     }
@@ -2462,7 +2443,7 @@ public final class SettingsView extends FrameLayout {
             keptY = curScroll.getScrollY();
             keptAt = SystemClock.uptimeMillis();
         }
-        host.updater().setListener(null);
+        host.updater().removeListener(updateListener);
         com.mg4.launcher.svc.LogoPacks.get(getContext()).removeListener(logoListener);
     }
 }

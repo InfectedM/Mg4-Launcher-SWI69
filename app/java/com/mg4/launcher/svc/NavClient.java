@@ -52,7 +52,7 @@ public final class NavClient {
     private final Handler main = new Handler(Looper.getMainLooper());
     private Listener listener;
     private volatile State last = new State();
-    private boolean running;
+    private volatile boolean running;
     private final Context ctx;
     private boolean receiverOn;
     private volatile int bcStatus = -1;          // last guidance status received via broadcast
@@ -163,8 +163,7 @@ public final class NavClient {
 
     private void pollSoon() {
         if (bg == null || !running) return;
-        bg.removeCallbacks(loop);
-        bg.post(loop);
+        loop.restart(0);
     }
 
     public void setListener(Listener l) {
@@ -181,6 +180,7 @@ public final class NavClient {
         if (bg == null) {
             thread.start();
             bg = new Handler(thread.getLooper());
+            loop = new PollLoop(bg, this::poll, 2000);
         }
         link.start();
         if (!receiverOn) {
@@ -194,7 +194,7 @@ public final class NavClient {
                 Diag.error("navigator.broadcast", e.toString());
             }
         }
-        bg.post(loop);
+        loop.restart(0);
     }
 
     public void stop() {
@@ -212,23 +212,16 @@ public final class NavClient {
     /** Pauses the reads (launcher not visible) without disconnecting from the services. */
     public void pause() {
         running = false;
-        if (bg != null) bg.removeCallbacks(loop);
+        if (bg != null) loop.stop();
     }
 
     public void resume() {
         if (bg == null || running) return;
         running = true;
-        bg.post(loop);
+        loop.restart(0);
     }
 
-    private final Runnable loop = new Runnable() {
-        @Override
-        public void run() {
-            if (!running) return;
-            poll();
-            bg.postDelayed(this, 2000);
-        }
-    };
+    private PollLoop loop;
 
     private void poll() {
         State s = new State();

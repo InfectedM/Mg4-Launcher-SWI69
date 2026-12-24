@@ -18,9 +18,9 @@ import com.mg4.launcher.svc.VehicleClient;
  * Without the launcher's vehicle client (never in practice: the home creates it at start) a CarBms of its own is used
  * and gear and ignition stay unknown, so no command can be sent.
  */
-final class EnergyCar {
+public final class EnergyCar {
     /** Commands (values as the car wants them). */
-    enum Cmd {
+    public enum Cmd {
         /** Charge limit: code 1..7 = 40..100 %. */
         LIMIT,
         /** AC charging current: 1..4 = 6, 8, 16 A, max. */
@@ -33,6 +33,9 @@ final class EnergyCar {
         SCHEDULE_START,
         /** Scheduled charging end: hours and minutes. */
         SCHEDULE_STOP,
+        /** Start and end in minutes from midnight. Enable only after both read back. */
+        SCHEDULE_WINDOW,
+        UNLOCK,
         /** Smart battery heating: 1 on, 2 off. */
         HEAT,
         /** V2L discharge: 1 start, 2 stop. */
@@ -42,7 +45,8 @@ final class EnergyCar {
     }
 
     // CarBMSManager (IDs of the SWI69 R45 firmware)
-    static final int CHRG_STS = 0x2140f409, PACK_SOC = 0x2160f404, PACK_SOC_V = 0x2120f422, VEH_RNG = 0x2140f41c,
+    static final int CHRG_STS = CarBms.CHRG_STS, PACK_SOC = CarBms.PACK_SOC_DSP, PACK_SOC_V = CarBms.PACK_SOC_INVALID,
+            VEH_RNG = 0x2140f41c,
             VEH_RNG_V = 0x2120f427, ESTD_RNG = 0x2140f416, ESTD_RNG_V = 0x2120f425, RMNNG = 0x2140f417,
             RMNNG_V = 0x2120f426, PACK_VOL = 0x2160f406, PACK_VOL_V = 0x2140f433, PACK_CRNT = 0x2160f407,
             PACK_CRNT_V = 0x2120f423, SP_RSN = 0x2140f415, CRNT = 0x2140f40b, TRGT_SOC = 0x2140f40c, CTRL = 0x2140f412,
@@ -57,7 +61,6 @@ final class EnergyCar {
             REGEN_START_2 = 0x2160a1c0, REGEN_CHARGE_2 = 0x2160a1bf;
     // CarInfoManager: configuration bytes
     static final int INFO_BATTERY = 0x21704244, INFO_CHARGER = 0x21704261;
-    private static final int GEAR_P = 1;
 
     private final Context ctx;
     private CarBms own;
@@ -158,13 +161,11 @@ final class EnergyCar {
         EnergyState s = new EnergyState();
         s.at = System.currentTimeMillis();
         CarBms b = bms();
-        if (!b.isReady()) {
+        s.bmsSession = b.session();
+        if (s.bmsSession == null) {
             s.errors.put("service", "CarService not connected");
             return s;
         }
-        s.connected = true;
-        float soc = f(b, PACK_SOC);
-        if (validB(b, PACK_SOC_V)) s.soc = soc;
         int r = b.getInt(VEH_RNG);
         if (validB(b, VEH_RNG_V) && r != Integer.MIN_VALUE) s.range = r;
         int rl = b.getInt(ESTD_RNG);
@@ -175,22 +176,9 @@ final class EnergyCar {
         if (validI(b, PACK_VOL_V)) s.packV = v;
         float a = f(b, PACK_CRNT);
         if (validB(b, PACK_CRNT_V)) s.packA = a;
-        s.status = i(s, b, CHRG_STS, "charging status");
         s.stopReason = i(s, b, SP_RSN, "stop reason");
-        s.currentCode = i(s, b, CRNT, "AC current");
-        s.limitCode = i(s, b, TRGT_SOC, "charge limit");
-        s.ctrl = i(s, b, CTRL, "charging start");
-        s.lock = i(s, b, LOCK, "plug lock");
         s.door = i(s, b, DOOR, "charging flap");
-        s.resCtrl = i(s, b, RES, "schedule");
-        s.resStH = i(s, b, RES_ST_H, "schedule.start");
-        s.resStM = i(s, b, RES_ST_M, "schedule.start");
-        s.resSpH = i(s, b, RES_SP_H, "schedule.end");
-        s.resSpM = i(s, b, RES_SP_M, "schedule.end");
         s.resPile = i(s, b, PILE, "schedule.chargers");
-        s.heat = i(s, b, HEAT, "battery heating");
-        s.v2x = i(s, b, V2X, "V2L");
-        s.v2xLimitCode = i(s, b, V2X_SP_SOC, "V2L.limit");
         s.v2xResult = i(s, b, V2X_RESULT, "V2L.result");
         int dt = b.getInt(DIS_TIME);
         if (validI(b, DIS_TIME_V) && dt != Integer.MIN_VALUE) s.dischMin = dt;
@@ -210,6 +198,27 @@ final class EnergyCar {
         s.regenKmStart = otherF(s, aad, REGEN_KM_START, "consumption.regen");
         s.regenKmCharge = otherF(s, aad, REGEN_KM_CHARGE, "consumption.regen");
 
+        readControls(s, b);
+        if (!s.connected) {
+            EnergyState lost = new EnergyState();
+            lost.at = s.at;
+            lost.errors.put("service", "CarService connection changed during read");
+            return lost;
+        }
+        return s;
+    }
+
+    /** Keep trips to unrelated services, history, file I/O and UI notifications out of the
+     * interval between reading the command inputs and writing the requested property. */
+    EnergyState readForCommand() {
+        EnergyState s = new EnergyState();
+        CarBms b = bms();
+        s.bmsSession = b.session();
+        if (s.bmsSession != null) readControls(s, b);
+        return s.connected ? s : new EnergyState();
+    }
+
+    private void readControls(EnergyState s, CarBms b) {
         // V2L present: charger byte = 0 (as the original app); limit settable: battery 7 or 9 (E0)
         Object info = b.manager("info");
         int charger = infoByte(info, INFO_CHARGER);
@@ -217,8 +226,23 @@ final class EnergyCar {
         int battery = infoByte(info, INFO_BATTERY);
         s.limitSettable = battery < 0 ? null : battery == 7 || battery == 9;
 
+        float soc = f(b, PACK_SOC);
+        if (validB(b, PACK_SOC_V)) s.soc = soc;
+        s.resCtrl = i(s, b, RES, "schedule");
+        s.resStH = i(s, b, RES_ST_H, "schedule.start");
+        s.resStM = i(s, b, RES_ST_M, "schedule.start");
+        s.resSpH = i(s, b, RES_SP_H, "schedule.end");
+        s.resSpM = i(s, b, RES_SP_M, "schedule.end");
+        s.currentCode = i(s, b, CRNT, "AC current");
+        s.limitCode = i(s, b, TRGT_SOC, "charge limit");
+        s.heat = i(s, b, HEAT, "battery heating");
+        s.lock = i(s, b, LOCK, "plug lock");
+        s.v2xLimitCode = i(s, b, V2X_SP_SOC, "V2L.limit");
+        s.v2x = i(s, b, V2X, "V2L");
+        s.ctrl = i(s, b, CTRL, "charging start");
+        s.status = i(s, b, CHRG_STS, "charging status");
         readCar(s);
-        return s;
+        s.connected = b == bms() && s.bmsSession == b.session();
     }
 
     /** First readable ID between the main one and the variant (NaN if none). */
@@ -230,7 +254,6 @@ final class EnergyCar {
 
     /** Speed, gear, ignition and outside temperature from the launcher's vehicle client. */
     private void readCar(EnergyState s) {
-        s.speedKmh = VehicleClient.speedKmh();
         VehicleClient v = vehicle();
         if (v == null) return;
         try {
@@ -238,7 +261,9 @@ final class EnergyCar {
             if (g >= 0 && g <= 11) {
                 s.gear = g;
                 s.gearKnown = true;
-                s.parked = g == GEAR_P;
+                int gear = VehicleClient.gear();
+                s.parked = g == VehicleClient.GEAR_P
+                        && (gear == Integer.MIN_VALUE || gear == VehicleClient.GEAR_PARK);
             }
         } catch (Throwable e) {
             s.errors.put("gear", e.getClass().getSimpleName());
@@ -249,16 +274,42 @@ final class EnergyCar {
         } catch (Throwable e) {
             s.errors.put("ignition", e.getClass().getSimpleName());
         }
+        s.plug = v.chargePlugNow();
+        s.speedKmh = VehicleClient.speedKmh();
         float out = v.last().outsideTemp;
         if (out > -100 && out < 100) s.outside = out;
     }
 
     // ---- commands ----------------------------------------------------------------------------------------------------
 
+    boolean current(EnergyState origin) {
+        return origin.connected && origin.bmsSession != null && bms().session() == origin.bmsSession;
+    }
+
     /** Sends a command (worker thread). Null if sent, otherwise the reason. */
-    String send(Cmd cmd, int a, int b) {
-        CarBms m = bms();
-        if (!m.isReady()) return "CarService not connected";
+    String send(EnergyState before, Cmd cmd, int a, int b, java.util.function.BooleanSupplier valid) {
+        CarBms car = bms();
+        if (!before.connected || before.bmsSession == null || car.session() != before.bmsSession)
+            return "CarService connection changed";
+        Writer m = (id, value) -> car == bms() && car.session() == before.bmsSession
+                && (id != RES || scheduleMatches(car, before, cmd))
+                && valid.getAsBoolean() && car.setInt(before.bmsSession, id, value);
+        return write(m, before.resCtrl, cmd, a, b) ? null : "not sent or connection changed (see bms.command)";
+    }
+
+    // Check immediately before changing or reapplying the mode. When editing one
+    // endpoint the other must still match, even if the car latches edits on reapply.
+    private static boolean scheduleMatches(CarBms car, EnergyState before, Cmd cmd) {
+        return (cmd == Cmd.SCHEDULE_START || car.getInt(RES_ST_H) == before.resStH && car.getInt(RES_ST_M) == before.resStM)
+                && (cmd == Cmd.SCHEDULE_STOP || car.getInt(RES_SP_H) == before.resSpH && car.getInt(RES_SP_M) == before.resSpM)
+                && car.getInt(RES) == before.resCtrl;
+    }
+
+    interface Writer {
+        boolean setInt(int id, int value);
+    }
+
+    static boolean write(Writer m, int scheduleMode, Cmd cmd, int a, int b) {
         boolean ok;
         switch (cmd) {
             case LIMIT:
@@ -273,13 +324,20 @@ final class EnergyCar {
             case SCHEDULE:
                 ok = m.setInt(RES, a);
                 break;
+            case UNLOCK:
+                ok = m.setInt(LOCK, 2);
+                break;
+            case SCHEDULE_WINDOW:
+                ok = m.setInt(RES_ST_H, a / 60) && m.setInt(RES_ST_M, a % 60)
+                        && m.setInt(RES_SP_H, b / 60) && m.setInt(RES_SP_M, b % 60);
+                break;
             case SCHEDULE_START:
-                ok = m.setInt(RES_ST_H, a) & m.setInt(RES_ST_M, b);
-                reapplySchedule(m);
+                ok = m.setInt(RES_ST_H, a) && m.setInt(RES_ST_M, b);
+                if (ok) ok = reapplySchedule(m, scheduleMode);
                 break;
             case SCHEDULE_STOP:
-                ok = m.setInt(RES_SP_H, a) & m.setInt(RES_SP_M, b);
-                reapplySchedule(m);
+                ok = m.setInt(RES_SP_H, a) && m.setInt(RES_SP_M, b);
+                if (ok) ok = reapplySchedule(m, scheduleMode);
                 break;
             case HEAT:
                 ok = m.setInt(HEAT, a);
@@ -291,15 +349,14 @@ final class EnergyCar {
                 ok = m.setInt(V2X_SP_SOC, a);
                 break;
             default:
-                return "unknown command";
+                return false;
         }
-        return ok ? null : "not sent (battery manager error, see bms.command in the log)";
+        return ok;
     }
 
-    /** As the original app: 50 ms after the times the schedule state read is sent again. */
-    private static void reapplySchedule(CarBms m) {
+    /** Reapply only the mode that was confirmed, through the same guarded writer. */
+    private static boolean reapplySchedule(Writer m, int mode) {
         android.os.SystemClock.sleep(50);
-        int cur = m.getInt(RES);
-        if (cur >= 1 && cur <= 3) m.setInt(RES, cur);
+        return (mode == 1 || mode == 3) && m.setInt(RES, mode);
     }
 }

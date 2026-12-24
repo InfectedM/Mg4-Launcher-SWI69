@@ -1,6 +1,7 @@
 {
-  "version": "0.5.8",
-  "apk": "releases/MG4Launcher-SWI69-0.5.8.apk",
-  "size": 2156340,
-  "notes": "O gestor de ficheiros e o Task Manager voltam a aparecer em «Outras aplicações». O filtro oculta apenas os atalhos com o nome exato «ACTUALIZAR» ou «Atualizar»."
+  "version": "0.5.9",
+  "apk": "releases/MG4Launcher-SWI69-0.5.9.apk",
+  "size": 2267378,
+  "sha256": "24d0f3254e27fabe46d6c39e347b0306e8775dca3e66a2bdca79c77a921cbebe",
+  "notes": "Novo painel de definições rápidas, com brilho, Bluetooth, Wi-Fi, ecrã desligado, portas e ESC. O modo de condução e a regeneração são aplicados logo que o carro fica em READY em P. Climatização sobre o Android Auto e o CarPlay com um gesto opcional."
 }

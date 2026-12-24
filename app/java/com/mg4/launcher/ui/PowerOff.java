@@ -21,8 +21,7 @@ import com.mg4.launcher.svc.VehicleClient;
  */
 public final class PowerOff {
     private static final long CONFIRM_MS = 8_000, NOTICE_MS = 4_000;
-    /** Warning red already used by the launcher (✗ in the function check). */
-    static final int DANGER = 0xFFE5484D;
+    static final int DANGER = Theme.DANGER;
 
     private PowerOff() {}
 

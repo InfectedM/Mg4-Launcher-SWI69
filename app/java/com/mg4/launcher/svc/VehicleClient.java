@@ -7,8 +7,18 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.RemoteException;
 
+import com.mg4.launcher.climate.CarAdapterBackend;
+import com.mg4.launcher.climate.ClimateLimits;
+
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.function.BooleanSupplier;
+
+import static android.os.SystemClock.elapsedRealtime;
 
 /**
  * Vehicle, SWI69 version (EH32 Color Radio). Same interface as the SWI68 version, but with the SWI69 services:
@@ -37,7 +47,6 @@ public final class VehicleClient {
     private static final int EV_RANGE = 12;           // int  getCurrentRange
     private static final int EV_CHG_CTRL = 20;        // int  getChargeCtrlStatus
     private static final int EV_DISCHG_CTRL = 24;     // int  getDisChargeCtrl
-    public static final int CTRL_START = 1, CTRL_STOP = 2, CTRL_PREPARING = 3;
     /** AC charging currents allowed by the car (codes 1..4, CarBMSManager.ALTNG_CHRG_CRNT_*). */
     public static final String[] CURRENT_LABELS = {"6 A", "8 A", "16 A", "Max"};
 
@@ -48,7 +57,6 @@ public final class VehicleClient {
     private static final int AC_GET_AUTO = 10;        // bool getAutoStatus
     private static final int AC_SET_FAN = 19;         // void setFanSpeed(int)
     private static final int AC_GET_FAN = 20;         // int  getFanSpeed
-    private static final int AC_SET_DRV_TEMP = 21;    // void setDriverTemperature(float)
     private static final int AC_GET_DRV_TEMP = 22;    // float getDriverTemperature
     private static final int AC_GET_OUT_TEMP = 25;    // float getOutSideTemperature
     private static final int AC_SWITCH_AC = 7, AC_GET_AC = 8;                 // switchACStatus / getACStatus
@@ -65,7 +73,7 @@ public final class VehicleClient {
     /** 0.4.2: dipped beam (0/1), position lights (3 = on), light switch (1 = dipped beam by hand), like the original home. */
     private static final int LAMP_GET_DIPD_BEAM = 42, LAMP_GET_SIDE_LIGHT = 43, LAMP_GET_SWITCH_POS = 44;
     private static final String CONFIG = "com.saicmotor.carapi.config.ICarConfigService";
-    private static final int CONFIG_FRONT_FOG = 60;   // getFrontFrogConfigData: 0 = front fog lights present
+    private static final int CONFIG_FRONT_FOG = 60;   // getFrontFrogConfigData: 0 = front fog lights present (not reliable: see CarFeatures.frontFog)
     // driving assistance, like the original Vehicle settings app of SWI69 R45 (ICarConfigService)
     private static final int CONFIG_LKA = 20;         // getLkaConfigData: 0 = LKA present, 1 absent
     private static final int CONFIG_ONE_PEDAL = 43;
@@ -107,11 +115,16 @@ public final class VehicleClient {
      */
     public static final int TEMP_MIN = 15;   // "LO"
     public static final int TEMP_MAX = 31;   // "HI"
-    private static final float CAR_LO = 15.5f, CAR_HI = 30.5f;
 
     /** Snapshot of the vehicle state read from the services. */
     public static final class State {
         public boolean connected;
+        private IBinder adapterSession, climateSession;
+        private Object bmsSession;
+
+        public Object batterySession() {
+            return bmsAvailable ? bmsSession : null;
+        }
         /** 1.0.4: charging socket BMS_CHRG_PLUG_CNCTNIO (0 cable plugged in, 1 no, -1 not read). */
         public int plugProp = -1;
         /**
@@ -132,6 +145,9 @@ public final class VehicleClient {
         public int chargeLimitCode = -1;  // 1..7
         public int currentLimit = -1;     // 1..4 (6 A, 8 A, 16 A, Max), 0 = unavailable
         public int chargeLock = -1;       // 0.4.0 (point 6): 1 locked, 2 unlocked, -1 not read
+        public float bmsSoc = Float.NaN;  // only a validated pack reading can authorize V2L
+        public int bmsStatus = -1;        // BMS_CHRG_STS for commands, distinct from EV chargingStatus
+        public int bmsHeat = -1;          // BMS readback, 0 on / 1 off, never an optimistic tile value
         public int chargeControl = -1;    // 1 charging, 2 stopped, 3 preparing
         public int dischargeControl = -1; // same for V2L
         public int dischargeLimit = -1;   // % below which V2L stops
@@ -141,7 +157,7 @@ public final class VehicleClient {
         public int tyreUnitCluster = -1;  // cluster pressure unit: 0 bar, 1 kPa, 2 psi
         public int dischargeStatus = -1;
         public int loopMode = -1;         // recirculation: 0 inside, 1 outside, 2 auto, -1 not supported
-        public int acTemp = -1;           // 15 = LO, 16..30, 31 = HI
+        public int acTemp = -1, tempMin = TEMP_MIN, tempMax = TEMP_MAX;
         public int hvacPower = -1;
         public int acOn = -1, autoOn = -1, defrostOn = -1;   // 1 on, 0 off, -1 unknown
         public int seatLeft = -1, seatRight = -1;          // 0.4.2: level 0..3, -1 = button hidden (car without it or Hide chosen)
@@ -199,16 +215,15 @@ public final class VehicleClient {
     private final Handler main = new Handler(Looper.getMainLooper());
     private Listener listener;
     private volatile State last = new State();
-    private volatile int pendingTemp = -1, pendingFan = -1;
-    private volatile int heldTemp = -1, heldFan = -1;
-    private volatile long tempHoldUntil, fanHoldUntil;
-    private boolean running;
+    private final HvacRequests climate = new HvacRequests();
+    private volatile boolean running;
 
     public VehicleClient(Context ctx) {
         this.ctx = ctx.getApplicationContext();
         hub = new ServiceLink(ctx, "vehicle", ServiceLink.byAction(PKG, ACTION));
         bms = new CarBms(ctx);
         hub.setOnConnected(() -> {
+            climate.clear();
             synchronized (subs) {
                 subs.clear();
             }
@@ -224,6 +239,12 @@ public final class VehicleClient {
         return last;
     }
 
+    /** A confirmation must not survive replacing either service, even between two polls. */
+    public boolean sameConnection(State origin, boolean battery) {
+        return origin.connected && origin.adapterSession != null && origin.adapterSession == hub.binder()
+                && (!battery || origin.bmsAvailable && bms.isReady() && origin.bmsSession == bms.session());
+    }
+
     /** Battery manager of the CarService (shared with the built-in energy screen: one connection only). */
     public CarBms bms() {
         return bms;
@@ -235,42 +256,41 @@ public final class VehicleClient {
         if (bg == null) {
             thread.start();
             bg = new Handler(thread.getLooper());
+            bg.post(() -> CarAdapterBackend.loadLimits(ctx));
+            loop = new PollLoop(bg, this::poll, 2000);
+            readyLoop = new PollLoop(bg, this::checkStartReady, DrivePolicy.ReadyWatch.INTERVAL_MS);
+            powerLoop = new PollLoop(bg, this::readPower, POWER_MS);
         }
         hub.start();
         bms.start();
-        bg.post(loop);
+        loop.restart(0);
         restartPower();
     }
 
     public void stop() {
         pause();
+        if (readyLoop != null) readyLoop.stop();
         hub.stop();
     }
 
-    /** Suspends the readings (launcher not visible) without disconnecting from the services. */
+    /** Suspend UI reads. The short start watch survives another activity covering HOME. */
     public void pause() {
         running = false;
         if (bg != null) {
-            bg.removeCallbacks(loop);
-            bg.removeCallbacks(powerLoop);
+            loop.stop();
+            powerLoop.stop();
         }
     }
 
     public void resume() {
         if (bg == null || running) return;
         running = true;
-        bg.post(loop);
+        loop.restart(0);
         restartPower();
     }
 
-    private final Runnable loop = new Runnable() {
-        @Override
-        public void run() {
-            if (!running) return;
-            poll();
-            bg.postDelayed(this, 2000);
-        }
-    };
+    private PollLoop loop, readyLoop;
+    private final DrivePolicy.ReadyWatch readyWatch = new DrivePolicy.ReadyWatch();
 
     /** Phase 5 (full diagnostics): sub-service of the hub by code, null if unavailable (read-only use). */
     public IBinder subService(int code) {
@@ -298,6 +318,10 @@ public final class VehicleClient {
     }
 
     private void forget(int code) {
+        if (code == BIND_HVAC) {
+            climate.clear();
+            CarAdapterBackend.cancelAcRestore();
+        }
         synchronized (subs) {
             subs.remove(code);
         }
@@ -325,21 +349,6 @@ public final class VehicleClient {
         return -1;
     }
 
-    /** Car temperature (°C, in half degrees) → bar value (15 = LO … 31 = HI). */
-    static int tempFromCar(float f) {
-        if (Float.isNaN(f) || f <= 0) return -1;
-        if (f <= CAR_LO + 0.01f) return TEMP_MIN;
-        if (f >= CAR_HI - 0.01f) return TEMP_MAX;
-        return Math.max(TEMP_MIN + 1, Math.min(TEMP_MAX - 1, Math.round(f)));
-    }
-
-    /** Bar value → temperature to send to the car. */
-    static float tempToCar(int v) {
-        if (v <= TEMP_MIN) return CAR_LO;
-        if (v >= TEMP_MAX) return CAR_HI;
-        return v;
-    }
-
     private static boolean ok(float v) {
         return !Float.isNaN(v);
     }
@@ -348,7 +357,8 @@ public final class VehicleClient {
 
     private void poll() {
         State s = new State();
-        s.connected = hub.isConnected();
+        s.adapterSession = hub.binder();
+        s.connected = s.adapterSession != null;
         long now = android.os.SystemClock.uptimeMillis();
         if (s.connected) {
             try {
@@ -375,16 +385,18 @@ public final class VehicleClient {
             try {
                 IBinder a = sub(BIND_HVAC);
                 if (a != null) {
-                    sendPending(a);
+                    s.climateSession = a;
                     boolean power = Rpc.callBool(a, AC, AC_GET_POWER);
                     boolean auto = Rpc.callBool(a, AC, AC_GET_AUTO);
                     float drv = Rpc.callFloat(a, AC, AC_GET_DRV_TEMP);
-                    int readTemp = tempFromCar(drv);
-                    s.acTemp = (now < tempHoldUntil && heldTemp > 0) ? heldTemp : readTemp;
+                    s.tempMin = CarAdapterBackend.calibratedTempMin();
+                    s.tempMax = CarAdapterBackend.calibratedTempMax();
+                    s.acTemp = CarAdapterBackend.tempFromCar(drv);
                     int speed = Rpc.callInt(a, AC, AC_GET_FAN);
-                    int readFan = !power ? FAN_OFF : auto ? FAN_AUTO : speed;
-                    s.fanLevel = (now < fanHoldUntil && heldFan >= 0) ? heldFan : readFan;
+                    s.fanMax = ClimateLimits.fanMax(CarAdapterBackend.calibratedFanMax());
                     s.hvacPower = power ? 1 : 0;
+                    s.fanLevel = ClimateLimits.fanLevel(s.hvacPower, auto ? 1 : 0, speed, s.fanMax);
+                    ClimateLimits.observeFan(s.hvacPower, auto ? 1 : 0, speed, s.fanMax);
                     s.outsideTemp = Rpc.callFloat(a, AC, AC_GET_OUT_TEMP);
                     // 0.9.3: invalid value (firmware flag, like the original SystemUI) or -40 for "no data": not shown
                     float rawOut = s.outsideTemp;
@@ -395,8 +407,8 @@ public final class VehicleClient {
                     else lastOutside = rawOut;
                     Diag.put("climate.tempOutside", rawOut + (outV == Integer.MIN_VALUE ? "" : " · validity " + (outV == 0 ? "ok" : outV == 1 ? "NOT valid" : String.valueOf(outV)))
                             + (outBad ? " → hidden" : ""));
-                    Diag.put("climate.tempDriver", drv + (s.acTemp != readTemp ? " (requested " + s.acTemp + ")" : ""));
-                    Diag.put("climate.fan", speed + (auto ? " auto" : "") + (s.fanLevel != readFan ? " (requested " + s.fanLevel + ")" : ""));
+                    Diag.put("climate.tempDriver", drv);
+                    Diag.put("climate.fan", speed + (auto ? " auto" : ""));
                     Diag.put("climate.power", power);
                     s.acOn = held(AC_GET_AC, Rpc.callBool(a, AC, AC_GET_AC) ? 1 : 0, now);
                     s.autoOn = held(AC_GET_AUTO, auto ? 1 : 0, now);
@@ -414,6 +426,11 @@ public final class VehicleClient {
                     }
                 }
             } catch (Exception ex) {
+                // A partial HVAC read is not a valid OFF or a fresh command confirmation.
+                s.hvacPower = s.fanLevel = s.acTemp = -1;
+                s.acOn = s.autoOn = s.defrostOn = s.loopMode = -1;
+                s.climateSession = null;
+                s.outsideTemp = -10000f;
                 Diag.error("climate", ex.toString());
                 forget(BIND_HVAC);
             }
@@ -421,7 +438,10 @@ public final class VehicleClient {
             readCluster(s);
         }
         readLamps(s);
-        readBms(s, now);
+        s.bmsSession = bms.session();
+        readBms(s);
+        if (!sameConnection(s, false)) s.connected = false;
+        if (s.bmsSession != bms.session() || !bms.isReady()) s.bmsAvailable = false;
         readCarProps(s);
         readInside(s);
         readChargeSignals(s);
@@ -430,7 +450,33 @@ public final class VehicleClient {
         main.post(() -> {
             if (listener != null) listener.onVehicleState(s);
         });
-        StartProfile.onVehicle(ctx, this, s);
+        observeStart(s, false);
+    }
+
+    private void observeStart(State s, boolean quick) {
+        boolean due = StartProfile.onVehicle(ctx, this, s, quick);
+        if (s.ready == 1) {
+            readyWatch.ready();
+            readyLoop.stop();
+        } else if (due && readyWatch.arm(s.ready, s.gear, elapsedRealtime()) && StartProfile.hasEarlyTarget(ctx)) {
+            readyLoop.restart(DrivePolicy.ReadyWatch.INTERVAL_MS);
+        }
+    }
+
+    /** Probe only EPTRDY between full reads. A positive hint needs a fresh service,
+     * READY, gear and speed sample. Never publish this partial state to the cockpit. */
+    private void checkStartReady() {
+        if (!readyWatch.waiting(elapsedRealtime()) || !DriveProfiles.currentClient(this)) {
+            readyLoop.stop();
+            return;
+        }
+        if (readReadyNow() != 1) return;
+        State sample = new State();
+        readCarState(sample);
+        if (sample.ready != 1) return;
+        sample.speedKmh = speedKmh();
+        if (readyWatch.waiting(elapsedRealtime())) observeStart(sample, true);
+        else readyLoop.stop();
     }
 
     private boolean loopSupported = true;
@@ -464,14 +510,21 @@ public final class VehicleClient {
     private long clusterAt;
 
     /** Battery manager: percentage with decimals, power, limit and charging commands (like the Energy app). */
-    private void readBms(State s, long now) {
+    private void readBms(State s) {
         if (!bms.isReady()) {
             Diag.put("bms.readings", "unavailable");
             return;
         }
         s.bmsAvailable = true;
+        int status = bms.getInt(CarBms.CHRG_STS);
+        s.bmsStatus = status == Integer.MIN_VALUE ? -1 : status;
+        int heat = bms.getInt(BAT_HEAT);
+        s.bmsHeat = heat == 0 || heat == 1 ? heat : -1;
         float socDsp = bms.getFloat(CarBms.PACK_SOC_DSP);
-        if (ok(socDsp) && socDsp >= 0 && socDsp <= 100) s.soc = socDsp;
+        if (ok(socDsp) && socDsp >= 0 && socDsp <= 100) {
+            s.soc = socDsp;
+            if (s.bmsStatus == 11 && Boolean.FALSE.equals(bms.getBool(CarBms.PACK_SOC_INVALID))) s.bmsSoc = socDsp;
+        }
         int code = bms.getInt(CarBms.CHRG_TRGT_SOC);
         if (code >= 1 && code <= 7) {
             s.chargeLimitCode = code;
@@ -483,23 +536,18 @@ public final class VehicleClient {
         s.chargeLimitShown = "show".equals(lm) || (!"hide".equals(lm) && limitSupported);
         Diag.putQuiet("charge.limit", "supported " + (limitSupported ? "yes" : "no") + " · value read " + code
                 + (code >= 1 && code <= 7 ? " (" + limitPercent(code) + "%)" : "") + " · choice " + lm + " · shown " + (s.chargeLimitShown ? "yes" : "no"));
-        readSchedule(s, now);
-        int lim = held(CarBms.CHRG_TRGT_SOC, s.chargeLimitCode, now);
-        if (lim >= 1 && lim != s.chargeLimitCode) {
-            s.chargeLimitCode = lim;
-            s.chargeLimit = limitPercent(lim);
-        }
+        readSchedule(s);
         int cur = bms.getInt(CarBms.ALTNG_CHRG_CRNT);
-        s.currentLimit = held(CarBms.ALTNG_CHRG_CRNT, cur >= 0 && cur <= 4 ? cur : -1, now);
+        s.currentLimit = cur >= 0 && cur <= 4 ? cur : -1;
         int ctl = bms.getInt(CarBms.CHRG_CTRL);
-        s.chargeControl = held(CarBms.CHRG_CTRL, ctl == Integer.MIN_VALUE ? -1 : ctl, now);
+        s.chargeControl = ctl == Integer.MIN_VALUE ? -1 : ctl;
         int v2x = bms.getInt(CarBms.V2X);
-        s.dischargeControl = held(CarBms.V2X, v2x == Integer.MIN_VALUE ? -1 : v2x, now);
+        s.dischargeControl = v2x == Integer.MIN_VALUE ? -1 : v2x;
         int lk = bms.getInt(CarBms.CHRG_LOCK);
-        s.chargeLock = held(CarBms.CHRG_LOCK, lk == 1 || lk == 2 ? lk : -1, now);
+        s.chargeLock = lk == 1 || lk == 2 ? lk : -1;
         Diag.putQuiet("charge.portLock", s.chargeLock > 0 ? (s.chargeLock == 1 ? "locked" : "unlocked") : "not read");
         int dl = bms.getInt(CarBms.V2X_SP_SOC);
-        s.dischargeLimit = dl >= 0 && dl <= 7 ? (dl + 1) * 10 : -1;
+        s.dischargeLimit = dl >= 1 && dl <= 7 ? (dl + 1) * 10 : -1;
         float amps = bms.getFloat(CarBms.PACK_CRNT);
         float volts = bms.getFloat(CarBms.PACK_VOL);
         if (ok(amps) && ok(volts)) s.chargeKw = Math.abs(amps * volts) / 1000f;
@@ -525,7 +573,7 @@ public final class VehicleClient {
         return shared;
     }
 
-    private long propsAt;
+    private long propsAt, propsSession = -1;
     private final float[] tireCache = {Float.NaN, Float.NaN, Float.NaN, Float.NaN};
     private volatile int outValid = Integer.MIN_VALUE;
     private volatile float lastOutside = Float.NaN;
@@ -539,7 +587,17 @@ public final class VehicleClient {
         long now = android.os.SystemClock.uptimeMillis();
         readBatteryHeat(s, now);
         readDriving(s, now);
-        if (props.ready() && now - propsAt > 5000) {
+        long session = props.session();
+        if (!s.connected || !props.ready() || session != propsSession) {
+            propsAt = insideAt = 0;
+            java.util.Arrays.fill(tireCache, Float.NaN);
+            insideCache = Float.NaN;
+            insideSrc = "";
+            outValid = Integer.MIN_VALUE;
+            propsSession = session;
+        }
+        if (!s.connected || !props.ready()) return;
+        if (propsAt == 0 || now - propsAt > 5000) {
             propsAt = now;
             int[] ids = {CarProps.TIRE_FL, CarProps.TIRE_FR, CarProps.TIRE_RL, CarProps.TIRE_RR};
             StringBuilder raw = new StringBuilder();
@@ -552,7 +610,7 @@ public final class VehicleClient {
             // 0.9.3: outside temperature, validity (0 valid, 1 invalid)
             outValid = props.getIntQuiet(CarProps.HVAC_TEMPERATURE_OUTCARV);
         }
-        System.arraycopy(tireCache, 0, s.tireBar, 0, 4);
+        if (props.ready() && props.session() == session) System.arraycopy(tireCache, 0, s.tireBar, 0, 4);
     }
 
     // ---- 0.4.2 (point 3): inside temperature, only with the option on; never the outside one in its place -----------
@@ -564,7 +622,7 @@ public final class VehicleClient {
     private void readInside(State s) {
         android.content.SharedPreferences sp = com.mg4.launcher.ui.Prefs.sp(ctx);
         long now = android.os.SystemClock.uptimeMillis();
-        if (props == null || !props.ready()) {
+        if (!s.connected || props == null || !props.ready() || props.session() != propsSession) {
             Diag.putQuiet("climate.tempInside", "CarService not ready → \"--\"");
             return;
         }
@@ -577,7 +635,7 @@ public final class VehicleClient {
             Diag.putQuiet("climate.tempInside", "not read (Hide option)" + (missing ? " · property absent on this car" : ""));
             return;
         }
-        if (now - insideAt > 5000) {
+        if (insideAt == 0 || now - insideAt > 5000) {
             insideAt = now;
             // only cabin source: HVAC_TEMPERATURE_CURRENT (all areas). HVAC_AMBIENT_TEMPERATURE is the OUTSIDE one: not used.
             float best = Float.NaN;
@@ -599,6 +657,7 @@ public final class VehicleClient {
                     + " · valid " + (Float.isNaN(best) ? "no" : "yes") + " · outside " + (Float.isNaN(out) ? "?" : String.valueOf(out))
                     + (same ? " (same as outside)" : "") + " · areas [" + all + "]");
         }
+        if (!props.ready() || props.session() != propsSession) return;
         s.insideTemp = insideCache;
         s.insideSource = insideSrc;
     }
@@ -616,17 +675,28 @@ public final class VehicleClient {
      */
     private static final int BIND_STATE = 11, ST_SERVICE_READY = 3, ST_GEAR = 5, ST_EPTRDY = 8;
     private static final String STATE_DESC = "com.saicmotor.carapi.carstate.ICarStateService";
-    private volatile int plugCache = -1;
+
+    /** Direct socket reading for the cockpit and Energy. No cached value after a service loss. */
+    public int chargePlugNow() {
+        CarProps p = props;
+        if (p == null || !p.ready()) return -1;
+        String[] why = new String[1];
+        Integer plug = p.readLight(CarProps.BMS_CHRG_PLUG_CNCTNIO, false, why);
+        Diag.putQuiet("charge.port.signal", plug == null ? "not read (" + why[0] + ")" : (plug == 0 ? "cable plugged in" : "cable not plugged in") + " (" + plug + ")");
+        return plug == null ? -1 : plug;
+    }
 
     private void readChargeSignals(State s) {
-        if (props != null && props.ready()) {
-            String[] why = new String[1];
-            Integer plug = props.readLight(CarProps.BMS_CHRG_PLUG_CNCTNIO, false, why);
-            plugCache = plug == null ? -1 : plug;
-            Diag.putQuiet("charge.port.signal", plug == null ? "not read (" + why[0] + ")" : (plug == 0 ? "cable plugged in" : "cable not plugged in") + " (" + plug + ")");
-        }
-        s.plugProp = plugCache;
+        s.plugProp = chargePlugNow();
         s.speedKmh = speedKmh();
+        readCarState(s);
+        Diag.putQuiet("car.ready", "ready " + s.ready + " (" + s.readySource + ") · gear " + gearName(s.gear));
+        // phase 5 (upstream 0.5.4): black box, only changes of gear, speed (to 10 km/h), READY and ignition
+        int ign = readIgnition();
+        BlackBox.vehicle(s.gear, s.speedKmh, s.ready, ign == Integer.MIN_VALUE ? -1 : ign);
+    }
+
+    private void readCarState(State s) {
         try {
             IBinder st = sub(BIND_STATE);
             if (st == null) {
@@ -645,10 +715,6 @@ public final class VehicleClient {
         } catch (Exception e) {
             s.readySource = "SENSOR_EPTRDY error " + e.getClass().getSimpleName();
         }
-        Diag.putQuiet("car.ready", "ready " + s.ready + " (" + s.readySource + ") · gear " + gearName(s.gear));
-        // phase 5 (upstream 0.5.4): black box, only changes of gear, speed (to 10 km/h), READY and ignition
-        int ign = readIgnition();
-        BlackBox.vehicle(s.gear, s.speedKmh, s.ready, ign == Integer.MIN_VALUE ? -1 : ign);
     }
 
     /** Gear name from the car state service, for the logs. */
@@ -751,7 +817,7 @@ public final class VehicleClient {
             if (l != null) {
                 long now = android.os.SystemClock.uptimeMillis();
                 s.rearFog = held(LAMP_GET_REAR_FOG, Rpc.callInt(l, LAMP, LAMP_GET_REAR_FOG) == 1 ? 1 : 0, now);
-                s.hasFrontFog = frontFogConfig == 0;
+                s.hasFrontFog = CarFeatures.hasFrontFog(ctx, frontFogConfig);
                 if (s.hasFrontFog) s.frontFog = held(LAMP_GET_FRONT_FOG, Rpc.callInt(l, LAMP, LAMP_GET_FRONT_FOG) == 1 ? 1 : 0, now);
                 Diag.put("lights.fog front/rear", s.frontFog + " / " + s.rearFog);
                 // 0.4.2 (points 1 and 7b): lights, as the original home reads them (ModeManager.initCarLampData)
@@ -934,12 +1000,25 @@ public final class VehicleClient {
 
     /** Changed only with the car stopped (not above 3 km/h): they are driving settings. */
     public static boolean stopped() {
-        float v = speedKmh();
-        return Float.isNaN(v) || v < 3f;
+        return stopped(speedKmh());
+    }
+
+    public static boolean stopped(float speedKmh) {
+        return DrivePolicy.stopped(speedKmh);
+    }
+
+    /** Read again on a worker, never trust the values from when a profile was selected. */
+    String profileBlock(boolean automatic, DrivePolicy.StartDrive startDrive) {
+        int ready = automatic ? readReadyNow() : -1;
+        int carStateGear = automatic ? readGearNow() : -1;
+        int vehicleGear = automatic ? gear() : Integer.MIN_VALUE;
+        float speed = speedKmh();
+        if (startDrive != null) startDrive.observe(carStateGear, speed);
+        return DrivePolicy.block(automatic, ready, carStateGear, vehicleGear, speed);
     }
 
     /** VehicleProperty GEAR_SELECTION / CURRENT_GEAR (VehicleGear: 2 reverse, 4 park). */
-    public static final int GEAR_SELECTION = 289408000, CURRENT_GEAR = 289408001, GEAR_REVERSE = 2, GEAR_PARK = 4;
+    public static final int GEAR_SELECTION = 289408000, CURRENT_GEAR = 289408001, GEAR_REVERSE = 2, GEAR_PARK = DrivePolicy.VEHICLE_GEAR_P;
 
     /** Current gear, Integer.MIN_VALUE if not readable. */
     public static int gear() {
@@ -950,25 +1029,13 @@ public final class VehicleClient {
         return g;
     }
 
-    /**
-     * 0.4.2 (points 5 and 12): car surely stopped: speed read below 1 km/h or gear P. False if neither speed nor
-     * gear can be read (in that case an update is never forced).
-     */
-    public static boolean surelyStopped() {
-        float v = speedKmh();
-        int g = gear();
-        boolean ok = (!Float.isNaN(v) && v < 1f) || g == GEAR_PARK;
-        Diag.putQuiet("car.stopForUpdate", "speed " + (Float.isNaN(v) ? "not read" : String.format(java.util.Locale.ROOT, "%.1f km/h", v))
-                + " · gear " + (g == Integer.MIN_VALUE ? "not read" : String.valueOf(g)) + " → " + (ok ? "stopped" : "not safe"));
-        return ok;
-    }
-
     static final AccControl ACC = new AccControl();
     public interface AccResult { void done(boolean confirmed); }
 
     /** The tile always shows the reported mode. Never predict an accepted change. */
     public void cycleAccTja(AccResult result) {
-        requestAcc(AccControl.CYCLE, AccControl.Source.MANUAL, ACC.revision(), ok -> main.post(() -> result.done(ok)));
+        if (!requestAcc(AccControl.CYCLE, AccControl.Source.MANUAL, ACC.revision(),
+                ok -> main.post(() -> result.done(ok)))) main.post(() -> result.done(false));
     }
 
     /** Shared by the button, manual profiles and a pending start profile. Callback on vehicle thread. */
@@ -977,7 +1044,7 @@ public final class VehicleClient {
         if (h == null) return false;
         long revision = ACC.begin(source, expected);
         if (revision < 0) return false;
-        long deadline = android.os.SystemClock.uptimeMillis() + 2000;
+        long deadline = elapsedRealtime() + 2000;
         boolean queued = h.post(() -> {
             boolean checking = false;
             try {
@@ -988,16 +1055,18 @@ public final class VehicleClient {
                 if (AccControl.next(before) == 0 || AccControl.next(target) == 0) return;
                 boolean parkedOnly = source != AccControl.Source.MANUAL;
                 int ready = parkedOnly ? readReadyNow() : -1;
-                float speed = parkedOnly ? speedKmh() : Float.NaN;
                 int gear = readGearNow();
-                if (android.os.SystemClock.uptimeMillis() > deadline
+                int vehicleGear = parkedOnly ? gear() : Integer.MIN_VALUE;
+                float speed = parkedOnly ? speedKmh() : Float.NaN;
+                if ((parkedOnly && DrivePolicy.block(true, ready, gear, vehicleGear, speed) != null)
+                        || elapsedRealtime() >= deadline
                         || !ACC.authorize(revision, source, ready, gear, speed)) {
                     Diag.put("adas.accTja", "blocked · gear " + gear);
                     return;
                 }
                 if (before == target) {
                     checking = true;
-                    completeAcc(result, true);
+                    completeAcc(revision, result, true);
                     return;
                 }
                 Rpc.call(st, VS, VS_SET_ACC_TJA, p -> p.writeInt(target));
@@ -1009,7 +1078,7 @@ public final class VehicleClient {
                         forget(BIND_VS);
                     } finally {
                         Diag.put("adas.accTja", before + " → " + target + " · read " + after);
-                        completeAcc(result, after == target);
+                        completeAcc(revision, result, after == target);
                         if (after != target) poll();
                     }
                 }, ASSIST_REREAD_MS);
@@ -1017,15 +1086,15 @@ public final class VehicleClient {
                 Diag.error("adas.accTja", e.toString());
                 forget(BIND_VS);
             } finally {
-                if (!checking) completeAcc(result, false);
+                if (!checking) completeAcc(revision, result, false);
             }
         });
-        if (!queued) ACC.finish();
+        if (!queued) ACC.finish(revision);
         return queued;
     }
 
-    private void completeAcc(AccResult result, boolean ok) {
-        ACC.finish();
+    private void completeAcc(long revision, AccResult result, boolean ok) {
+        ACC.finish(revision);
         result.done(ok);
         if (bg != null && ok) bg.post(this::poll);
     }
@@ -1036,14 +1105,21 @@ public final class VehicleClient {
         int cur = predicted(K_PEDAL, last.pedal);
         if (cur < 0) return false;
         int next = cur == 1 ? 0 : cur == 0 ? 2 : 1;
+        DrivePolicy.Attempt attempt = new DrivePolicy.Attempt(elapsedRealtime(), 2000);
         hold(K_PEDAL, next);
         bg.post(() -> {
             try {
                 IBinder b = vs();
-                if (b == null) return;
-                Rpc.call(b, VS, VS_SET_PEDAL, p -> p.writeInt(next));
-                Diag.put("command.last", "assist.pedal · " + cur + " → " + next);
+                if (b == null || !stopped()
+                        || !DriveProfiles.currentClient(this) || !attempt.fresh(elapsedRealtime())) {
+                    unhold(K_PEDAL);
+                    Diag.put("adas.pedal", "cancelled: service, speed or deadline");
+                } else {
+                    Rpc.call(b, VS, VS_SET_PEDAL, p -> p.writeInt(next));
+                    Diag.put("command.last", "assist.pedal · " + cur + " → " + next);
+                }
             } catch (Exception e) {
+                unhold(K_PEDAL);
                 Diag.error("adas.pedal", e.toString());
                 forget(BIND_VS);
             }
@@ -1058,6 +1134,7 @@ public final class VehicleClient {
         if (bg == null || opdBusy) return;
         int cur = predicted(K_OPD, last.opd);
         if (cur < 0) return;
+        DriveProfiles.drivingChanged();
         opdBusy = true;
         hold(K_OPD, cur == 1 ? 0 : 1);
         bg.post(() -> {
@@ -1265,9 +1342,10 @@ public final class VehicleClient {
     }
 
     /** Writes the drive mode (car value). Must run on the vehicle thread; true if the write was accepted. */
-    boolean writeDriveMode(int value) {
+    private boolean writeDriveMode(int value, BooleanSupplier permitted) {
         if (props == null || !props.ready()) return false;
         int area = areaFor(DRIVE_MODE);
+        if (!permitted.getAsBoolean()) return false;
         boolean ok = props.setIntAt(DRIVE_MODE, area == Integer.MIN_VALUE ? 0x1000000 : area, value);
         Diag.put("command.last", "drive.mode · " + driveModeName(value) + " (" + value + ")" + (ok ? "" : " · failed"));
         return ok;
@@ -1275,26 +1353,29 @@ public final class VehicleClient {
 
     /**
      * Writes the regeneration level. One Pedal goes through its own switch (as the One Pedal tile); any other level
-     * first turns One Pedal off, as MG4Control does. Vehicle thread; true if the write was accepted.
+     * first turns One Pedal off, as MG4Control does, whatever the last reading said: a stale reading must not leave the
+     * car in One Pedal. Cars without One Pedal are not touched. Vehicle thread; true if the write was accepted.
      */
-    boolean writeRegen(int value) {
+    private boolean writeRegen(int value, BooleanSupplier permitted) {
         if (props == null || !props.ready()) return false;
         boolean ok;
         if (value == REGEN_ONE_PEDAL) {
-            ok = setOpdNow(1);
+            ok = setOpdNow(1, permitted);
         } else {
-            if (last.opd == 1) setOpdNow(0);
+            boolean knownOn = last.opd == 1;
+            if ((knownOn || onePedalConfig == 0) && !setOpdNow(0, permitted) && knownOn) return false;
             int area = areaFor(REGEN_LEVEL);
+            if (!permitted.getAsBoolean()) return false;
             ok = props.setIntAt(REGEN_LEVEL, area == Integer.MIN_VALUE ? 0x1000000 : area, value);
         }
         Diag.put("command.last", "drive.regen · " + regenName(value) + " (" + value + ")" + (ok ? "" : " · failed"));
         return ok;
     }
 
-    private boolean setOpdNow(int on) {
+    private boolean setOpdNow(int on, BooleanSupplier permitted) {
         try {
             IBinder v = vs();
-            if (v == null) return false;
+            if (v == null || !permitted.getAsBoolean()) return false;
             Rpc.call(v, VS, VS_SET_OPD, p -> p.writeInt(on));
             return true;
         } catch (Exception e) {
@@ -1311,9 +1392,21 @@ public final class VehicleClient {
         return new int[]{m == Integer.MIN_VALUE ? -1 : m, r == Integer.MIN_VALUE ? -1 : r};
     }
 
-    /** Runs on the vehicle thread (for StartProfile). */
-    void post(Runnable r, long delayMs) {
-        if (bg != null) bg.postDelayed(r, delayMs);
+    /** Check every write, including One Pedal and retries. Return null on success or the
+     * reason at the time of the write, without sampling a possibly different gear later. */
+    String writeProfileSync(int mode, int regen, DriveProfiles.Request request) {
+        String[] blocked = {null};
+        int result = onVehicle(fresh -> {
+            BooleanSupplier permitted = () -> {
+                blocked[0] = request.drivingBlock();
+                return blocked[0] == null && fresh.getAsBoolean();
+            };
+            if (mode != com.mg4.launcher.ui.Prefs.KEEP && !writeDriveMode(mode, permitted)) return 0;
+            if (regen != com.mg4.launcher.ui.Prefs.KEEP && !writeRegen(regen, permitted)) return 0;
+            return 1;
+        });
+        if (result == 1) return null;
+        return result == 0 && blocked[0] != null ? blocked[0] : "command not confirmed";
     }
 
     /** Next drive mode from the bar: Eco → Normal → Sport → Eco. */
@@ -1321,12 +1414,13 @@ public final class VehicleClient {
         if (bg == null) return;
         int cur = predicted(K_DRIVE_MODE, last.driveMode);
         if (cur < 0) return;
+        DriveProfiles.drivingChanged();
         int next = cur == MODE_ECO ? MODE_NORMAL : cur == MODE_NORMAL ? MODE_SPORT : MODE_ECO;
         synchronized (holds) {
             holds.put(K_DRIVE_MODE, new long[]{next, android.os.SystemClock.uptimeMillis() + DRIVE_HOLD_MS});
         }
         bg.post(() -> {
-            writeDriveMode(next);
+            writeDriveMode(next, () -> true);
             poll();
         });
     }
@@ -1336,12 +1430,13 @@ public final class VehicleClient {
         if (bg == null) return;
         int cur = predicted(K_REGEN, last.regen);
         if (cur < 0) return;
+        DriveProfiles.drivingChanged();
         int next = cur == REGEN_LOW ? REGEN_MEDIUM : cur == REGEN_MEDIUM ? REGEN_HIGH : cur == REGEN_HIGH ? REGEN_ADAPTIVE : REGEN_LOW;
         synchronized (holds) {
             holds.put(K_REGEN, new long[]{next, android.os.SystemClock.uptimeMillis() + DRIVE_HOLD_MS});
         }
         bg.post(() -> {
-            writeRegen(next);
+            writeRegen(next, () -> true);
             poll();
         });
     }
@@ -1369,14 +1464,21 @@ public final class VehicleClient {
         int cur = predicted(key, power ? last.powertrain : last.steering);
         if (!customValid(item, cur)) return false;
         int next = power ? (cur == 4 ? 2 : cur + 1) : (cur == 3 ? 1 : cur + 1);
+        DrivePolicy.Attempt attempt = new DrivePolicy.Attempt(elapsedRealtime(), 2000);
         hold(key, next);
         bg.post(() -> {
             try {
                 IBinder b = vs();
-                if (b == null) return;
-                Rpc.call(b, VS, power ? VS_SET_POWERTRAIN : VS_SET_STEERING, p -> p.writeInt(next));
-                Diag.put("command.last", "drive.custom · " + (power ? "power " : "steering ") + cur + " → " + next);
+                if (b == null || readProp(DRIVE_MODE) != MODE_CUSTOM || !stopped()
+                        || !DriveProfiles.currentClient(this) || !attempt.fresh(elapsedRealtime())) {
+                    unhold(key);
+                    Diag.put("drive.custom", "cancelled: service, mode, speed or deadline");
+                } else {
+                    Rpc.call(b, VS, power ? VS_SET_POWERTRAIN : VS_SET_STEERING, p -> p.writeInt(next));
+                    Diag.put("command.last", "drive.custom · " + (power ? "power " : "steering ") + cur + " → " + next);
+                }
             } catch (Exception e) {
+                unhold(key);
                 Diag.error("drive.custom", e.toString());
                 forget(BIND_VS);
             }
@@ -1386,42 +1488,34 @@ public final class VehicleClient {
     }
 
     private interface VehicleCall {
-        int run() throws Exception;
+        int run(BooleanSupplier fresh) throws Exception;
     }
 
-    /** Runs on the vehicle thread and waits for the result (up to 5 s); Integer.MIN_VALUE if it did not run. */
+    /** Each attempt has its own result and expiry, including time queued or in Binder calls. */
     private int onVehicle(VehicleCall f) {
         Handler h = bg;
         if (h == null || Looper.myLooper() == h.getLooper()) return Integer.MIN_VALUE;
-        final int[] out = {Integer.MIN_VALUE};
-        final boolean[] done = {false};
-        h.post(() -> {
-            int r = Integer.MIN_VALUE;
-            try {
-                r = f.run();
-            } catch (Exception e) {
-                forget(BIND_VS);
-            }
-            synchronized (done) {
-                out[0] = r;
-                done[0] = true;
-                done.notifyAll();
-            }
-        });
-        long until = android.os.SystemClock.uptimeMillis() + 5000;
-        synchronized (done) {
-            while (!done[0]) {
-                long left = until - android.os.SystemClock.uptimeMillis();
-                if (left <= 0) break;
-                try {
-                    done.wait(left);
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                    break;
-                }
+        DrivePolicy.Attempt attempt = new DrivePolicy.Attempt(elapsedRealtime(), 5000);
+        BooleanSupplier fresh = () -> attempt.fresh(elapsedRealtime());
+        FutureTask<Integer> task = new FutureTask<>(() ->
+                fresh.getAsBoolean() ? f.run(fresh) : Integer.MIN_VALUE);
+        if (!h.post(task)) return Integer.MIN_VALUE;
+        try {
+            return task.get(5, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (TimeoutException e) {
+            Diag.put("drive.profileTimeout", "expired, outcome unconfirmed");
+        } catch (ExecutionException e) {
+            forget(BIND_VS);
+        } finally {
+            attempt.cancel();
+            if (!task.isDone()) {
+                task.cancel(false);
+                h.removeCallbacks(task);
             }
         }
-        return out[0];
+        return Integer.MIN_VALUE;
     }
 
     /** Current value of a profile item as the car reports it (vehicle thread), Integer.MIN_VALUE if not readable. */
@@ -1451,9 +1545,9 @@ public final class VehicleClient {
      * is not valid or already the wanted one, nothing is sent), the command is sent, then read again after 1 s.
      * Custom items only with the drive mode Custom. Returns {before, after, ITEM_*}. Diag key drive.profileItem.
      */
-    public int[] setItemSync(int item, int want) {
+    int[] setItemSync(int item, int want, DriveProfiles.Request request) {
         final int[] before = {Integer.MIN_VALUE};
-        int res = onVehicle(() -> {
+        int res = onVehicle(fresh -> {
             IBinder st = vs();
             if (st == null) return ITEM_UNAVAILABLE;
             int b = readItem(st, item);
@@ -1464,6 +1558,7 @@ public final class VehicleClient {
                 int m = readProp(DRIVE_MODE);
                 if (m != MODE_CUSTOM) return ITEM_NOT_CUSTOM;
             }
+            if (!request.allowed() || !fresh.getAsBoolean()) return ITEM_UNAVAILABLE;
             switch (item) {
                 case ITEM_LKA: {
                     final int v = want == 1 ? 2 : 1;   // as toggleLka: 2 (LDW) turns on, 1 turns off
@@ -1483,7 +1578,7 @@ public final class VehicleClient {
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             }
-            after = onVehicle(() -> {
+            after = onVehicle(fresh -> {
                 IBinder st = vs();
                 return st == null ? Integer.MIN_VALUE : readItem(st, item);
             });
@@ -1513,14 +1608,14 @@ public final class VehicleClient {
             case ITEM_SAME: return "already so";
             case ITEM_REFUSED: return "NOT accepted by the car";
             case ITEM_NOT_CUSTOM: return "drive mode not Custom: no command";
-            default: return "unavailable: no command";
+            default: return "unavailable or outcome unknown";
         }
     }
 
     /** {mode, regeneration} read now, from a worker thread (never the vehicle thread); -1 if unreadable. */
     public int[] readDrivingSync() {
         final int[] out = {-1, -1};
-        int ok = onVehicle(() -> {
+        int ok = onVehicle(fresh -> {
             int[] r = readDrivingNow();
             out[0] = r[0];
             out[1] = r[1];
@@ -1603,14 +1698,6 @@ public final class VehicleClient {
         return (st == 7 || st == 8) && s.chargeLimit > 0 && s.soc >= s.chargeLimit - 1;
     }
 
-    public static int plugMode(State s) {
-        int st = s.chargingStatus;
-        if (st == 13 || st == 14 || st == 15) return 2;
-        if (st == 11) return s.chargeKw > 0.3f ? 1 : 2;
-        if (st == 1 || st == 2 || st == 3 || st == 4 || (st >= 6 && st <= 10)) return 1;
-        return 0;
-    }
-
     // ---- toggle buttons ----------------------------------------------------------------
 
     private final Map<Integer, long[]> holds = new HashMap<>();   // read code -> {value, expiry}
@@ -1642,6 +1729,7 @@ public final class VehicleClient {
     /** Toggles: the SWI69 service only has "toggle state" (no arguments) for the climate, set(1) for the lights. */
     private void press(int bind, String desc, int setCode, boolean withOne, int getCode, int current, String what) {
         if (bg == null) return;
+        if (bind == BIND_HVAC) CarAdapterBackend.cancelAcRestore();
         if (current == 0 || current == 1) hold(getCode, 1 - current);
         bg.post(() -> {
             try {
@@ -1674,6 +1762,116 @@ public final class VehicleClient {
         press(BIND_LAMP, LAMP, LAMP_SET_REAR_FOG, true, LAMP_GET_REAR_FOG, last.rearFog, "lights.rearFog");
     }
 
+    // ---- quick settings: ESC, doors, central screen (commands identified by MG4Dash, see QuickCar) ------------------
+
+    private static final int BIND_GENERAL = 1, GEN_SET_DISPLAY = 4;
+    private static final String GENERAL = "com.saicmotor.carapi.general.ICarGeneralService";
+    private static final int QUICK_AREA = 0x1000000;
+    private static final long QUICK_CHECK_MS = 1500;
+    private String quickSeen = "";
+    private volatile int fogPress;
+
+    /** Reads the car's own tiles; the answer comes on the main thread. Only asked while the panel is open. */
+    public void readQuick(java.util.function.Consumer<QuickCar> done) {
+        if (bg == null) return;
+        bg.post(() -> {
+            int esc = quickRaw(QuickCar.PROP_ESC), doors = quickRaw(QuickCar.PROP_DOORS);
+            boolean display = subService(BIND_GENERAL) != null;
+            String seen = "ESC " + rawText(esc) + " · doors " + rawText(doors) + " · screen service " + (display ? "yes" : "no");
+            if (!seen.equals(quickSeen)) {
+                quickSeen = seen;
+                Diag.put("quick.car", seen);
+            }
+            QuickCar q = new QuickCar(QuickCar.escState(esc), QuickCar.doorState(doors), display);
+            main.post(() -> done.accept(q));
+        });
+    }
+
+    private static String rawText(int v) {
+        return v == Integer.MIN_VALUE ? "not read" : String.valueOf(v);
+    }
+
+    private int quickRaw(int prop) {
+        return props == null || !props.ready() ? Integer.MIN_VALUE : props.getIntAt(prop, QUICK_AREA);
+    }
+
+    /** Stopped in P, read now. Binder calls: never on the main thread. */
+    public boolean parkedNow() {
+        return QuickCar.parked(readGearNow(), speedKmh());
+    }
+
+    /** ESC on or off. The command is a press that toggles, so it is only sent when the car reads the other state. */
+    public void setEsc(boolean on, java.util.function.Consumer<String> done) {
+        quickWrite("ESC", QuickCar.PROP_ESC, on ? 1 : 0, QuickCar.ESC_PRESS, QuickCar::escState, false, done);
+    }
+
+    /** Locks the doors, or unlocks them only when stopped in P. */
+    public void setDoors(boolean lock, java.util.function.Consumer<String> done) {
+        quickWrite("doors", QuickCar.PROP_DOORS, lock ? 1 : 0, QuickCar.doorValue(lock), QuickCar::doorState, !lock, done);
+    }
+
+    /** One write, never repeated, then one reading: the result is what the car says, not what was sent. */
+    private void quickWrite(String what, int prop, int wanted, int value, java.util.function.IntUnaryOperator state,
+                            boolean onlyParked, java.util.function.Consumer<String> done) {
+        if (bg == null) return;
+        bg.post(() -> {
+            int before = state.applyAsInt(quickRaw(prop));
+            String now = before < 0 ? QuickCar.NOT_CONFIRMED : before == wanted ? QuickCar.DONE
+                    : onlyParked && !parkedNow() ? QuickCar.NOT_PARKED
+                    : props.setIntAt(prop, QUICK_AREA, value) ? null : QuickCar.NOT_CONFIRMED;
+            if (now != null) {
+                quickDone(what, wanted, before, now, done);
+                return;
+            }
+            bg.postDelayed(() -> quickDone(what, wanted, before, state.applyAsInt(quickRaw(prop)) == wanted
+                    ? QuickCar.DONE : QuickCar.NOT_CONFIRMED, done), QUICK_CHECK_MS);
+        });
+    }
+
+    private void quickDone(String what, int wanted, int before, String result, java.util.function.Consumer<String> done) {
+        Diag.put("quick.command", what + " " + before + " → " + wanted + " · " + result);
+        main.post(() -> done.accept(result));
+    }
+
+    /** Central screen backlight. True if the service took the command. Binder call: never on the main thread. */
+    public boolean setDisplay(boolean on) {
+        try {
+            IBinder g = sub(BIND_GENERAL);
+            if (g == null) return false;
+            Rpc.call(g, GENERAL, GEN_SET_DISPLAY, p -> p.writeInt(on ? 1 : 0));
+            return true;
+        } catch (Exception e) {
+            Diag.error("quick.screen", e.toString());
+            forget(BIND_GENERAL);
+            return false;
+        }
+    }
+
+    /** Presses the rear fog switch and says if the light followed: the car refuses it without Auto or dipped beam. */
+    public void toggleRearFog(java.util.function.Consumer<String> done) {
+        if (bg == null) return;
+        int wanted = 1 - last.rearFog, press = ++fogPress;
+        toggleRearFog();
+        bg.postDelayed(() -> {
+            if (press != fogPress) return;   // pressed again meanwhile: only the last press is checked
+            int now = -1;
+            try {
+                IBinder l = sub(BIND_LAMP);
+                if (l != null) now = Rpc.callInt(l, LAMP, LAMP_GET_REAR_FOG) == 1 ? 1 : 0;
+            } catch (Exception e) {
+                Diag.error("lights.rearFog", e.toString());
+            }
+            boolean ok = now == wanted;
+            if (!ok) {
+                synchronized (holds) {
+                    holds.remove(LAMP_GET_REAR_FOG);
+                }
+                poll();
+            }
+            quickDone("rear fog", wanted, 1 - wanted, ok ? QuickCar.DONE : QuickCar.NOT_CONFIRMED, done);
+        }, QUICK_CHECK_MS);
+    }
+
     public void toggleFrontFog() {
         press(BIND_LAMP, LAMP, LAMP_SET_FRONT_FOG, true, LAMP_GET_FRONT_FOG, last.frontFog, "lights.frontFog");
     }
@@ -1691,6 +1889,11 @@ public final class VehicleClient {
     private static boolean wheelModel(int m) {
         for (int x : WHEEL_HEAT_MODELS) if (x == m) return true;
         return false;
+    }
+
+    /** SWI69 HVAC readback shared by Comfort and the climate dashboard. Only 3 means on. */
+    public static int readWheelHeatRaw(IBinder hvac) throws RemoteException {
+        return Rpc.callInt(hvac, AC, AC_GET_WHEEL_HEAT);
     }
 
     /**
@@ -1723,7 +1926,7 @@ public final class VehicleClient {
                 if (a != null) {
                     rl = Rpc.call(a, AC, AC_GET_SEAT_HEAT, p -> p.writeInt(1), android.os.Parcel::readInt);
                     rr = Rpc.call(a, AC, AC_GET_SEAT_HEAT, p -> p.writeInt(2), android.os.Parcel::readInt);
-                    rw = Rpc.callInt(a, AC, AC_GET_WHEEL_HEAT);
+                    rw = readWheelHeatRaw(a);
                 }
             } catch (Exception e) {
                 Diag.putQuiet("comfort.reading", "failed: " + e.getClass().getSimpleName());
@@ -1808,7 +2011,7 @@ public final class VehicleClient {
         int now = -1;
         try {
             IBinder a = sub(BIND_HVAC);
-            if (a != null) now = Rpc.callInt(a, AC, AC_GET_WHEEL_HEAT) == 3 ? 1 : 0;
+            if (a != null) now = readWheelHeatRaw(a) == 3 ? 1 : 0;
         } catch (Exception ignored) {
         }
         boolean changed = now >= 0 && now != before;
@@ -1846,167 +2049,88 @@ public final class VehicleClient {
 
     // ---- temperature and fan --------------------------------------------------------------------
 
-    /** Sets the driver-side temperature (15 = LO … 31 = HI). The requested value stays visible for a few seconds. */
-    public void setDriverTemp(int celsius) {
-        int t = Math.max(TEMP_MIN, Math.min(TEMP_MAX, celsius));
-        heldTemp = t;
-        tempHoldUntil = android.os.SystemClock.uptimeMillis() + HOLD_MS;
-        pendingTemp = t;
-        sendSoon();
+    public int nextFanLevel(int current, int delta) {
+        int max = last.fanMax;
+        return ClimateLimits.nextFanLevel(current, delta, ClimateLimits.manualFan(max), max);
     }
 
-    /** Fan level: 0 = turns the climate off, 1..11, 15 = automatic. */
+    public int nextDriverTemp(int current, int delta) {
+        State s = last;
+        return ClimateLimits.nextTemperature(current, delta, s.tempMin, s.tempMax,
+                CarAdapterBackend.calibratedNoLo(), CarAdapterBackend.calibratedNoHi());
+    }
+
+    public void setDriverTemp(int celsius) {
+        State s = last;
+        int target = ClimateLimits.nextTemperature(celsius, 0, s.tempMin, s.tempMax,
+                CarAdapterBackend.calibratedNoLo(), CarAdapterBackend.calibratedNoHi());
+        if (target == celsius) submitClimate(s, HvacRequests.Kind.TEMPERATURE, target);
+    }
+
     public void setFanLevel(int level) {
-        int l = level == FAN_AUTO || level == FAN_OFF ? level : Math.max(FAN_MIN, Math.min(FAN_MAX, level));
-        heldFan = l;
-        fanHoldUntil = android.os.SystemClock.uptimeMillis() + HOLD_MS;
-        // OFF: the car does not accept the fan at 0 (puts it back to 1 after a moment). Like the original app, the fan stays
-        // at 1 or above and "OFF" means turning the climate off.
-        if (l == FAN_OFF) {
-            Diag.put("climate.fanOff", "fan OFF → turning climate off");
-            setHvacPower(false);
+        State s = last;
+        if (level == FAN_OFF) setHvacPower(false);
+        else if (level == FAN_AUTO || level >= FAN_MIN && level <= s.fanMax)
+            submitClimate(s, HvacRequests.Kind.FAN, level);
+    }
+
+    public void setHvacPower(boolean on) {
+        submitClimate(last, HvacRequests.Kind.POWER, on ? 1 : 0);
+    }
+
+    /** Never replay a tap on a different HVAC service. POWER supersedes pending fan/temperature
+     * requests immediately, including a worker blocked on the remote power read. */
+    private void submitClimate(State origin, HvacRequests.Kind kind, int value) {
+        if (kind == HvacRequests.Kind.POWER || (kind == HvacRequests.Kind.FAN && value == FAN_AUTO))
+            CarAdapterBackend.cancelAcRestore();
+        HvacRequests.Request request = climate.submit(kind, value, elapsedRealtime(), origin.climateSession);
+        if (bg == null || origin.hvacPower < 0 || !sameConnection(origin, false)) {
+            climate.finish(request);
             return;
         }
-        pendingFan = l;
-        sendSoon();
-    }
-
-    private void sendPending(IBinder a) throws RemoteException {
-        int t = pendingTemp;
-        if (t > 0) {
-            pendingTemp = -1;
-            float f = tempToCar(t);
-            Rpc.call(a, AC, AC_SET_DRV_TEMP, p -> p.writeFloat(f));
-        }
-        int fan = pendingFan;
-        if (fan >= 0) {
-            pendingFan = -1;
-            boolean power = Rpc.callBool(a, AC, AC_GET_POWER);
-            if (fan == FAN_OFF) {
-                if (power) Rpc.call(a, AC, AC_SWITCH_POWER, Rpc.NONE);
-            } else if (fan == FAN_AUTO) {
-                if (!Rpc.callBool(a, AC, AC_GET_AUTO)) Rpc.call(a, AC, AC_SWITCH_AUTO, Rpc.NONE);
-            } else {
-                if (!power) Rpc.call(a, AC, AC_SWITCH_POWER, Rpc.NONE);
-                Rpc.call(a, AC, AC_SET_FAN, p -> p.writeInt(fan));
-            }
-        }
-    }
-
-    /** Sends the command right away, without rewriting the UI with an immediate reading. */
-    private void sendSoon() {
-        if (bg == null) return;
         bg.post(() -> {
             try {
                 IBinder a = sub(BIND_HVAC);
-                if (a != null) sendPending(a);
+                BooleanSupplier valid = () -> sameConnection(origin, false)
+                        && climate.valid(request, elapsedRealtime(), a);
+                if (!valid.getAsBoolean()) return;
+                if (kind == HvacRequests.Kind.TEMPERATURE) {
+                    CarAdapterBackend.setDriverTemperature(ctx, a, value, valid, () -> sameConnection(origin, false));
+                } else if (kind == HvacRequests.Kind.POWER) {
+                    if (Rpc.callBool(a, AC, AC_GET_POWER) != (value == 1) && valid.getAsBoolean())
+                        Rpc.call(a, AC, AC_SWITCH_POWER, Rpc.NONE);
+                } else if (value == FAN_AUTO) {
+                    if (!Rpc.callBool(a, AC, AC_GET_AUTO) && valid.getAsBoolean())
+                        Rpc.call(a, AC, AC_SWITCH_AUTO, Rpc.NONE);
+                } else if (Rpc.callBool(a, AC, AC_GET_POWER) && valid.getAsBoolean()) {
+                    Rpc.call(a, AC, AC_SET_FAN, p -> p.writeInt(value));
+                }
             } catch (Exception e) {
                 Diag.error("climate.command", e.toString());
                 forget(BIND_HVAC);
+            } finally {
+                climate.finish(request);
             }
-        });
-    }
-
-    /** Turns the climate on or off (the SWI69 service only has the "toggle state" command). */
-    public void setHvacPower(boolean on) {
-        if (bg == null) return;
-        bg.post(() -> {
-            try {
-                IBinder a = sub(BIND_HVAC);
-                if (a != null && Rpc.callBool(a, AC, AC_GET_POWER) != on) {
-                    Rpc.call(a, AC, AC_SWITCH_POWER, Rpc.NONE);
-                }
-            } catch (Exception e) {
-                Diag.error("climate.power", e.toString());
-            }
-            poll();
-        });
-    }
-
-    // ---- charging: battery manager commands, like the Energy app's Charging management --------
-
-    /** Charge limit: code 1..7 (40..100 %). */
-    public void setChargeLimitCode(int code) {
-        if (code < 1 || code > 7) return;
-        chargeCommand(CarBms.CHRG_TRGT_SOC, code, code, "charge.limit → " + limitPercent(code) + "%");
-    }
-
-    /** AC charging current: code 1..4 (6 A, 8 A, 16 A, Max). */
-    public void setCurrentLimit(int code) {
-        if (code < 1 || code > 4) return;
-        chargeCommand(CarBms.ALTNG_CHRG_CRNT, code, code, "charge.current → " + CURRENT_LABELS[code - 1]);
-    }
-
-    /** Starts or stops charging (cable connected). */
-    public void setCharging(boolean start) {
-        chargeCommand(CarBms.CHRG_CTRL, CTRL_PREPARING, start ? CTRL_START : CTRL_STOP, "charge." + (start ? "start" : "stop"));
-    }
-
-    /** Starts or stops V2L discharging. */
-    public void setDischarging(boolean start) {
-        chargeCommand(CarBms.V2X, CTRL_PREPARING, start ? CTRL_START : CTRL_STOP, "v2l." + (start ? "start" : "stop"));
-    }
-
-    private void chargeCommand(int prop, int shown, int value, String what) {
-        if (bg == null) return;
-        hold(prop, shown);
-        bg.post(() -> {
-            boolean sent = bms.setInt(prop, value);
-            Diag.put("charge.lastCommand", what + (sent ? " · sent" : " · not sent (battery manager not ready)"));
-            poll();
+            if (kind == HvacRequests.Kind.POWER) poll();
         });
     }
 
     // ---- 0.4.2 (point 7d): scheduled charging, only if the car supports it -------------------------------------
 
-    private void readSchedule(State s, long now) {
+    private void readSchedule(State s) {
         int mode = bms.getInt(CarBms.RESER_CTRL);
         int sh = bms.getInt(CarBms.RESER_ST_HOUR), sm = bms.getInt(CarBms.RESER_ST_MIN);
         int eh = bms.getInt(CarBms.RESER_SP_HOUR), em = bms.getInt(CarBms.RESER_SP_MIN);
         boolean ok = mode >= 1 && mode <= 3 && sh >= 0 && sh <= 23 && sm >= 0 && sm <= 59 && eh >= 0 && eh <= 23 && em >= 0 && em <= 59;
         if (ok) {
-            s.schedMode = held(CarBms.RESER_CTRL, mode, now);
-            s.schedStartH = held(CarBms.RESER_ST_HOUR, sh, now);
-            s.schedStartM = held(CarBms.RESER_ST_MIN, sm, now);
-            s.schedEndH = held(CarBms.RESER_SP_HOUR, eh, now);
-            s.schedEndM = held(CarBms.RESER_SP_MIN, em, now);
+            s.schedMode = mode;
+            s.schedStartH = sh;
+            s.schedStartM = sm;
+            s.schedEndH = eh;
+            s.schedEndM = em;
         }
         Diag.putQuiet("charge.scheduled", "supported " + (ok ? "yes" : "no") + " · mode " + mode + " (1 schedule, 2 off, 3 up to limit)"
                 + " · start " + sh + ":" + sm + " · end " + eh + ":" + em);
-    }
-
-    /** Scheduled charging mode: 1 timed, 2 off, 3 up to the limit (like the Energy app). */
-    public void setScheduleMode(int mode) {
-        if (mode < 1 || mode > 3) return;
-        chargeCommand(CarBms.RESER_CTRL, mode, mode, "charge.scheduled → mode " + mode);
-    }
-
-    /** Scheduled charging times (the EH32 Energy app sets hour and minutes together). */
-    public void setScheduleTimes(int sh, int sm, int eh, int em) {
-        if (bg == null) return;
-        hold(CarBms.RESER_ST_HOUR, sh);
-        hold(CarBms.RESER_ST_MIN, sm);
-        hold(CarBms.RESER_SP_HOUR, eh);
-        hold(CarBms.RESER_SP_MIN, em);
-        bg.post(() -> {
-            boolean ok = bms.setInt(CarBms.RESER_ST_HOUR, sh) & bms.setInt(CarBms.RESER_ST_MIN, sm)
-                    & bms.setInt(CarBms.RESER_SP_HOUR, eh) & bms.setInt(CarBms.RESER_SP_MIN, em);
-            Diag.put("charge.lastCommand", String.format(java.util.Locale.ROOT, "charge.scheduled → %02d:%02d - %02d:%02d", sh, sm, eh, em)
-                    + (ok ? " · sent" : " · not sent (battery manager not ready)"));
-            poll();
-        });
-    }
-
-    /** 0.4.0 (point 6): unlocks the charging socket (same command as Charging management: socket lock = 2). */
-    public void unlockChargingSocket() {
-        if (bg == null) return;
-        hold(CarBms.CHRG_LOCK, 2);
-        bg.post(() -> {
-            boolean sent = bms.setInt(CarBms.CHRG_LOCK, 2);
-            String time = new java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.ROOT).format(new java.util.Date());
-            Diag.put("charge.unlockPort", (sent ? "sent at " : "NOT sent (battery manager not ready) at ") + time);
-            poll();
-        });
     }
 
     // ---- upstream 0.5.0: is the car really on? (used by MediaClient to resume the source once per trip) -------------
@@ -2081,48 +2205,43 @@ public final class VehicleClient {
         if (powerListener == l) setPowerListener(null);
     }
 
-    /** Restarts the power loop on the worker thread, so two loops never run together. */
+    private PollLoop powerLoop;
+
     private void restartPower() {
-        Handler h = bg;
-        if (h == null) return;
-        h.post(() -> {
-            h.removeCallbacks(powerLoop);
-            powerSmooth = Float.NaN;
-            if (powerListener != null) h.post(powerLoop);
-        });
+        if (powerLoop == null) return;
+        powerLoop.stop();
+        if (powerListener == null || !running) return;
+        bg.post(() -> powerSmooth = Float.NaN);
+        powerLoop.restart(0);
     }
 
-    private final Runnable powerLoop = new Runnable() {
-        @Override
-        public void run() {
-            PowerListener l = powerListener;
-            if (l == null || !running) return;
-            float kw = Float.NaN;
-            try {
-                if (last.connected && bms.isReady()) {
-                    float a = bms.getFloat(CarBms.PACK_CRNT), v = bms.getFloat(CarBms.PACK_VOL);
-                    // voltage out of range or values not read = no valid value
-                    if (ok(a) && ok(v) && v > 100 && v < 1000 && Math.abs(a) < 1000) kw = a * v / 1000f;
-                    if (!powerLogged) {
-                        powerLogged = true;
-                        Diag.put("power.source", "BMS PACK_CRNT 560002055 × PACK_VOL 560002054 · "
-                                + (Float.isNaN(kw) ? "not readable (" + a + " A / " + v + " V)"
-                                : String.format(java.util.Locale.US, "first value %.1f kW (%.1f A × %.0f V, charging state %d)", kw, a, v, last.chargingStatus)));
-                    }
+    private void readPower() {
+        PowerListener l = powerListener;
+        if (l == null || !running) return;
+        float kw = Float.NaN;
+        try {
+            if (last.connected && bms.isReady()) {
+                float a = bms.getFloat(CarBms.PACK_CRNT), v = bms.getFloat(CarBms.PACK_VOL);
+                // voltage out of range or values not read = no valid value
+                if (ok(a) && ok(v) && v > 100 && v < 1000 && Math.abs(a) < 1000) kw = a * v / 1000f;
+                if (!powerLogged) {
+                    powerLogged = true;
+                    Diag.put("power.source", "BMS PACK_CRNT 560002055 × PACK_VOL 560002054 · "
+                            + (Float.isNaN(kw) ? "not readable (" + a + " A / " + v + " V)"
+                            : String.format(java.util.Locale.US, "first value %.1f kW (%.1f A × %.0f V, charging state %d)", kw, a, v, last.chargingStatus)));
                 }
-            } catch (Exception ignored) {
             }
-            // exponential smoothing: the bar does not jump at every reading
-            if (Float.isNaN(kw)) powerSmooth = Float.NaN;
-            else powerSmooth = Float.isNaN(powerSmooth) ? kw : powerSmooth + 0.3f * (kw - powerSmooth);
-            final float out = powerSmooth, instant = kw;
-            main.post(() -> {
-                PowerListener cur = powerListener;
-                if (cur == l && running) cur.onPower(out, instant);
-            });
-            if (bg != null) bg.postDelayed(this, POWER_MS);
+        } catch (Exception ignored) {
         }
-    };
+        // exponential smoothing: the bar does not jump at every reading
+        if (Float.isNaN(kw)) powerSmooth = Float.NaN;
+        else powerSmooth = Float.isNaN(powerSmooth) ? kw : powerSmooth + 0.3f * (kw - powerSmooth);
+        final float out = powerSmooth, instant = kw;
+        main.post(() -> {
+            PowerListener cur = powerListener;
+            if (cur == l && running) cur.onPower(out, instant);
+        });
+    }
 
     /** True if the battery power can be read (to offer the option in the settings). */
     public static boolean powerReadable(State s) {
@@ -2140,7 +2259,7 @@ public final class VehicleClient {
     private static final int BIND_COMFORT = 15, COMF_READY = 3, COMF_SET_POWER = 8, POWER_OFF = 2;
     private static final String COMFORT = "com.saicmotor.carapi.comfortablet.ICarComfortabletService";
     /** Gear P of the car state service (State.gear). */
-    public static final int GEAR_P = 1;
+    public static final int GEAR_P = DrivePolicy.CAR_STATE_P;
     public static final String POWER_SENT = "sent", POWER_NOT_P = "not in P", POWER_UNAVAILABLE = "unavailable", POWER_ERROR = "error";
 
     /** Function check (read only): comfort service present and ready? null = not available. */

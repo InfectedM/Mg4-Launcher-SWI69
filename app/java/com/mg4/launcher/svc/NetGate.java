@@ -174,12 +174,20 @@ public final class NetGate {
         return Math.max(1, (ASK_AGAIN_MS - (System.currentTimeMillis() - asked) + 3_599_999L) / 3_600_000L);
     }
 
-    private static void waitWifi(Context c, String key, Runnable retry) {
+    static void waitWifi(Context c, String key, Runnable retry) {
         if (retry == null) return;
         synchronized (PENDING) {
             PENDING.put(key, retry);
         }
         watch(c);
+    }
+
+    static void cancelWait(Context c, String key) {
+        synchronized (PENDING) {
+            PENDING.remove(key);
+        }
+        done(key);
+        prefs(c).edit().remove(K_WAIT + key).apply();
     }
 
     /** When Wi-Fi arrives the waiting items start (once each). */

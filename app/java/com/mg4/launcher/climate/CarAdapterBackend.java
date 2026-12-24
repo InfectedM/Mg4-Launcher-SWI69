@@ -5,17 +5,24 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.ServiceConnection;
 import android.os.IBinder;
+import android.os.SystemClock;
 import android.util.Log;
 
+import com.mg4.launcher.svc.QuickDefrost;
 import com.mg4.launcher.svc.Rpc;
+import com.mg4.launcher.svc.VehicleClient;
+
+import java.util.concurrent.ScheduledThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
+import java.util.function.BooleanSupplier;
 
 /**
  * SWI69: "caradapter" service (com.saicmotor.caradapter, ICarHvacService), the same as the original climate app
  * (com.saicmotor.hvac, A9_Hvac) and the launcher's climate bar (already verified in the cars).
  * Power, A/C, AUTO, ECO, recirculation and defrosts are "toggle" (no arguments); temperature, fan and air direction
- * have a value. Heated seats and steering wheel are not there (they are hidden).
+ * have a value. The steering wheel indicator is read-only here. Heating controls live in Comfort.
  */
-final class CarAdapterBackend {
+public final class CarAdapterBackend {
     private static final String TAG = "MG4Climate";
     private static final String PKG = "com.saicmotor.caradapter";
     private static final String ACTION = "com.saicmotor.caradapter.CarAdapterService";
@@ -25,14 +32,14 @@ final class CarAdapterBackend {
     private static final String AC = "com.saicmotor.carapi.hvac.ICarHvacService";
     private static final int GET_POWER = 6, GET_AC = 8, GET_AUTO = 10, GET_ECO = 14, GET_LOOP = 16, GET_DIRECTION = 18,
             GET_FAN = 20, GET_DRV_TEMP = 22, GET_OUT_TEMP = 25, GET_FRONT_DEFROST = 28, GET_REAR_DEFROST = 30;
-    private static final int SET_DRV_TEMP = 21, SET_DIRECTION = 17, SET_FAN = 19;
+    private static final int SWITCH_AC = 7, SET_DRV_TEMP = 21, SET_DIRECTION = 17, SET_FAN = 19;
     /** Settings of the original SWI69 climate app (ICarHvacService, verified on several SWI69 builds). */
     private static final int SET_AUTO_LEVEL = 39, GET_AUTO_LEVEL = 40, SET_ECON_LINK = 68, GET_ECON_LINK = 69;
 
     private static int code(int cmd) {
         switch (cmd) {
             case HvacClient.SET_POWER_PRESS: return 5;
-            case HvacClient.SET_AC_PRESS: return 7;
+            case HvacClient.SET_AC_PRESS: return SWITCH_AC;
             case HvacClient.SET_AUTO_PRESS: return 9;
             case HvacClient.SET_ECON_PRESS: return 13;
             case HvacClient.SET_LOOP_PRESS: return 15;
@@ -44,7 +51,7 @@ final class CarAdapterBackend {
             case HvacClient.FRONT_DEFROST_CLOSE: return 27;
             case HvacClient.REAR_DEFROST_OPEN:
             case HvacClient.REAR_DEFROST_CLOSE: return 29;
-            default: return -1;   // seats and wheel: not present
+            default: return -1;   // seat and wheel commands are handled by Comfort
         }
     }
 
@@ -62,24 +69,19 @@ final class CarAdapterBackend {
     private static volatile boolean noLo, noHi;
     private static volatile String source = "fallback";
 
-    static int tempFromCar(float f) {
-        if (Float.isNaN(f) || f <= 0) return -1;
-        if (f <= loRead + 0.01f) return tMin;
-        if (f >= hiRead - 0.01f) return tMax;
-        return Math.max(tMin + 1, Math.min(tMax - 1, Math.round(f)));
+    public static int tempFromCar(float f) {
+        return ClimateLimits.temperatureFromCar(f, loRead, hiRead, tMin, tMax);
     }
 
-    static float tempToCar(int v) {
-        if (v <= tMin) return loSend;
-        if (v >= tMax) return hiSend;
-        return v;
+    public static float tempToCar(int v) {
+        return ClimateLimits.temperatureToCar(v, loSend, hiSend, tMin, tMax);
     }
 
     /** Values tried by the calibration: LO going down, HI going up; it stops at the first one the car refuses. */
     static final float[] LO_TRY = {17f, 16f, 15.5f, 15f}, HI_TRY = {30.5f, 31f, 32f, 33f};
 
     /** Reads from the settings the range measured for this version of the original climate app. */
-    static void loadLimits(Context c) {
+    public static synchronized void loadLimits(Context c) {
         String ver = ClimateGuard.originalVersion(c);
         float[] r = ClimateStore.tempRange(c, ver);
         if (r != null) {
@@ -109,6 +111,12 @@ final class CarAdapterBackend {
         }
     }
 
+    public static int calibratedFanMax() { return fanMaxCal; }
+    public static int calibratedTempMin() { return tMin; }
+    public static int calibratedTempMax() { return tMax; }
+    public static boolean calibratedNoLo() { return noLo; }
+    public static boolean calibratedNoHi() { return noHi; }
+
     static String limitsText() {
         return "LO " + (noLo ? "hidden" : String.valueOf(loSend)) + " · HI " + (noHi ? "hidden" : String.valueOf(hiSend));
     }
@@ -123,6 +131,7 @@ final class CarAdapterBackend {
     }
 
     private final Context ctx;
+    private final BooleanSupplier temperatureAllowed;
     private final Speed speed;
     private volatile IBinder hub, hvac;
     private boolean bound;
@@ -130,8 +139,9 @@ final class CarAdapterBackend {
     private int settingsFails;
     private boolean settingsBroken;
 
-    CarAdapterBackend(Context c) {
+    CarAdapterBackend(Context c, BooleanSupplier temperatureAllowed) {
         ctx = c;
+        this.temperatureAllowed = temperatureAllowed;
         loadLimits(c);
         speed = new Speed(c);
     }
@@ -139,6 +149,7 @@ final class CarAdapterBackend {
     private final ServiceConnection conn = new ServiceConnection() {
         @Override
         public void onServiceConnected(ComponentName name, IBinder service) {
+            if (!bound) return;
             hub = service;
             hvac = null;
             Log.i(TAG, "caradapter connected");
@@ -148,6 +159,7 @@ final class CarAdapterBackend {
 
         @Override
         public void onServiceDisconnected(ComponentName name) {
+            cancelAcRestore();
             hub = null;
             hvac = null;
         }
@@ -165,6 +177,8 @@ final class CarAdapterBackend {
     }
 
     void unbind() {
+        onConnected = null;
+        speed.disconnect();
         if (bound) {
             try {
                 ctx.unbindService(conn);
@@ -192,7 +206,7 @@ final class CarAdapterBackend {
         s.caradapter = true;
         s.seatConfig = 2;
         s.fanMin = 1;
-        s.fanMax = fanMaxCal >= 4 && fanMaxCal <= 11 ? fanMaxCal : 11;   // cars with fan 1–8
+        s.fanMax = ClimateLimits.fanMax(fanMaxCal);   // cars with fan 1–8
         s.tempMin = tMin;
         s.tempMax = tMax;
         s.noLo = noLo;
@@ -213,7 +227,70 @@ final class CarAdapterBackend {
         }
     }
 
+    // The panel may close immediately after a tap. Keep just the original Binder for
+    // the delayed check, independent of the screen and its short-lived poll thread.
+    private static final ScheduledThreadPoolExecutor acTimer =
+            new ScheduledThreadPoolExecutor(1, r -> new Thread(r, "mg4-ac-restore"));
+    static {
+        acTimer.setKeepAliveTime(5, TimeUnit.SECONDS);
+        acTimer.allowCoreThreadTimeOut(true);
+    }
+    private static final AcRestore acRestore = new AcRestore(SystemClock::elapsedRealtime,
+            (delay, task) -> acTimer.schedule(task, delay, TimeUnit.MILLISECONDS));
+
+    public static void cancelAcRestore() {
+        acRestore.cancel();
+    }
+
+    static void cancelIfOverride(int cmd) {
+        switch (cmd) {
+            case HvacClient.SET_POWER_PRESS:
+            case HvacClient.SET_AC_PRESS:
+            case HvacClient.SET_AUTO_PRESS:
+            case HvacClient.SET_AUTO_LEVEL:
+            case HvacClient.FRONT_DEFROST_OPEN:
+            case HvacClient.FRONT_DEFROST_CLOSE:
+            case HvacClient.SET_DRV_TEMP_RAW:
+                cancelAcRestore();
+        }
+    }
+
+    // An empty reply must never count as a confirmed OFF, especially for defrost.
+    private static int flag(IBinder a, int code) throws Exception {
+        return Rpc.call(a, AC, code, Rpc.NONE, p -> p.dataAvail() >= 4 ? p.readInt() : -1);
+    }
+
+    private static int manualAc(Context c, IBinder a, BooleanSupplier allowed) {
+        try {
+            if (!ClimateStore.keepAcOff(c) || AutoTest.running() || QuickDefrost.busy() || QuickDefrost.active()
+                    || !a.isBinderAlive() || !allowed.getAsBoolean()) return -1;
+            return AcRestore.manualAc(flag(a, GET_POWER), flag(a, GET_AUTO),
+                    flag(a, GET_FRONT_DEFROST), flag(a, GET_AC));
+        } catch (Exception e) {
+            ClimateStore.event(c, "A/C restore skipped: " + e);
+            return -1;
+        }
+    }
+
+    /** Shared temperature path. A stale command may be invalidated while reading the switches. */
+    public static void setDriverTemperature(Context c, IBinder a, int value, BooleanSupplier valid,
+                                            BooleanSupplier allowRestore) throws Exception {
+        acRestore.adjust(a, () -> manualAc(c, a, allowRestore), () -> {
+            if (!valid.getAsBoolean()) return false;
+            Rpc.call(a, AC, SET_DRV_TEMP, p -> p.writeFloat(tempToCar(value)));
+            return true;
+        }, () -> {
+            try {
+                Rpc.call(a, AC, SWITCH_AC, Rpc.NONE);
+                ClimateStore.event(c, "A/C off requested after temperature change");
+            } catch (Exception e) {
+                ClimateStore.event(c, "A/C restore failed: " + e);
+            }
+        });
+    }
+
     void send(int cmd, Integer arg) throws Exception {
+        cancelIfOverride(cmd);
         if (cmd == HvacClient.SET_AUTO_LEVEL || cmd == HvacClient.SET_ECON_LINK) {
             IBinder a = ac();
             if (a == null) throw new IllegalStateException("climate service not connected");
@@ -231,7 +308,8 @@ final class CarAdapterBackend {
                     final float raw = (arg == null ? 220 : arg) / 10f;
                     Rpc.call(a, AC, code, p -> p.writeFloat(raw));
                 } else {
-                    Rpc.call(a, AC, code, p -> p.writeFloat(tempToCar(arg == null ? 22 : arg)));
+                    setDriverTemperature(ctx, a, arg == null ? 22 : arg,
+                            () -> hvac == a && temperatureAllowed.getAsBoolean(), temperatureAllowed);
                 }
                 break;
             case SET_DIRECTION:
@@ -257,7 +335,7 @@ final class CarAdapterBackend {
                 s.temp = tempFromCar(s.tempRaw);
                 s.fan = Rpc.callInt(a, AC, GET_FAN);
                 s.auto = Rpc.callBool(a, AC, GET_AUTO) ? 1 : 0;
-                if (s.auto == 1 && power && s.fan == 0) s.fan = HvacClient.FAN_AUTO;
+                s.fan = ClimateLimits.fanLevel(s.power, s.auto, s.fan, s.fanMax);
                 s.ac = Rpc.callBool(a, AC, GET_AC) ? 1 : 0;
                 s.econ = Rpc.callBool(a, AC, GET_ECO) ? 1 : 0;
                 s.blowerMode = Rpc.callInt(a, AC, GET_DIRECTION);
@@ -266,6 +344,13 @@ final class CarAdapterBackend {
                 s.rearDefrost = Rpc.callBool(a, AC, GET_REAR_DEFROST) ? 1 : 0;
                 float out = Rpc.callFloat(a, AC, GET_OUT_TEMP);
                 s.outTemp = out < -100 || out > 100 ? Float.NaN : out;
+                // Read independently of HVAC power. hasWheel controls the button, not the rim.
+                try {
+                    s.wheel = VehicleClient.readWheelHeatRaw(a);
+                } catch (Exception unsupported) {
+                    // Optional on SWI69. Keep the rest of the climate readings available.
+                    s.wheel = -1;
+                }
                 if (!settingsBroken) {
                     try {
                         int lv = Rpc.callInt(a, AC, GET_AUTO_LEVEL), ec = Rpc.callInt(a, AC, GET_ECON_LINK);

@@ -72,6 +72,35 @@
     <string name="set_tpms_sub" formatted="false">Çizili aracın tekerleklerinin altında</string>
     <string name="set_tpms_title" formatted="false">Lastik basıncı (TPMS)</string>
     <string name="set_updates" formatted="false">GÜNCELLEMELER</string>
+    <string name="upd_beta" formatted="false">Beta sürümlerini indir</string>
+    <string name="upd_beta_sub" formatted="false">Deneme sürümleri hata içerebilir. Wi-Fi üzerinden otomatik olarak indirilir. Ne zaman kurulacağına siz karar verirsiniz.</string>
+    <string name="upd_beta_ready">Beta %s indirildi. Kuruluma hazır.</string>
+    <string name="news_v059_b9_1" formatted="false">Hızlı ayarlara, araç destekliyorsa ekranı kapatma, ESC ve kapı kilidi eklendi.</string>
+    <string name="news_v059_b9_2" formatted="false">Ses kontrolleri kaldırıldı: araçtaki düğmeleri kullanın.</string>
+    <string name="news_v059_b9_3" formatted="false">Ana ekran tuşu Konfor, Asistan ve onay pencerelerini de kapatır.</string>
+    <string name="news_v059_b9_4" formatted="false">Çubuktaki düğme artık arka sis farını kontrol eder; hızlı ayarlardan kaldırıldı.</string>
+    <string name="news_v059_b8_1" formatted="false">Hızlı ayarlar düğmesi, Android Auto veya CarPlay bağlıyken de başlatıcıda kalır.</string>
+    <string name="news_v059_b8_2" formatted="false">Başka bir uygulamayı tam ekran açtığınızda panel kapanır.</string>
+    <string name="news_v059_b7_1" formatted="false">Sağ alttaki yeni düğme parlaklığı, ses düzeylerini, Bluetooth’u, Wi-Fi’yi ve varsa arka sis farını açar.</string>
+    <string name="news_v059_b7_2" formatted="false">Küçük oynatıcı artık alt çubukta değil. Android Auto veya CarPlay bağlıyken düğme gizlenir.</string>
+    <string name="news_v059_b7_3" formatted="false">Başka bir geri kazanım düzeyi seçtiğinizde başlatıcı önce One Pedal’ı her zaman kapatır.</string>
+    <string name="news_v059_b6_1" formatted="false">Başlatıcı, açılışta başka bir uygulama açık olsa bile en çok 30 saniye boyunca her 250 ms’de bir READY durumunu kontrol eder.</string>
+    <string name="news_v059_b6_2" formatted="false">Araç hâlâ P konumunda ve duruyorsa başlatıcı seçtiğiniz sürüş modunu ve enerji geri kazanımını uygulamayı dener.</string>
+    <string name="news_v059_b6_3" formatted="false">Tanılama kaydı, READY durumu ilk algılandığında vites konumunu ve hızı gösterir.</string>
+    <string name="news_v059_b5_1" formatted="false">Araç P konumunda READY durumuna geçer geçmez başlatıcı sürüş modunu ve enerji geri kazanımını uygulamayı dener.</string>
+    <string name="news_v059_b5_2" formatted="false">Dört saniye sonra değerleri kontrol eder. P konumundan çıkarsanız veya bir ayarı elle değiştirirseniz ikinci deneme iptal edilir.</string>
+    <string name="news_v059_b5_3" formatted="false">Android Auto bağlandığında yol tarifleri yeniden kontrol edilir. Navigasyon tanı kayıtlarında sokak adları ve hedefler yer almaz.</string>
+    <string name="news_v059_b4_1" formatted="false">Sıcaklık ve fan düğmeleri büyüdü. Koltuk ve direksiyon ısıtması açıkken simgeler turuncu yanar.</string>
+    <string name="news_v059_b4_2" formatted="false">Radyoda ana ekrandaki oynatma düğmeleri kullanılır. Dinlediğiniz istasyon favorilerde vurgulanır.</string>
+    <string name="news_v059_b4_3" formatted="false">Enerji ekranında şarj limitini ayarlarken seçtiğiniz değer kaydırıcının üzerinde görünür.</string>
+    <string name="news_v059_b3_1" formatted="false">Android Auto veya CarPlay’den çıkmadan sıcaklığı, fanı ve klimayı ayarlayın.</string>
+    <string name="news_v059_b3_2" formatted="false">Klima ayarlarında «Üstten kaydır» seçeneğini seçin ve üstteki işareti aşağı kaydırın.</string>
+    <string name="news_v059_b3_3" formatted="false">Haritaya dokunduğunuzda veya 6 saniye sonra panel kapanır. Yüzen düğmeyi kullanmaya devam edebilirsiniz.</string>
+    <string name="news_v059_b2_1" formatted="false">Radyo, sürüş desteği ve ayarlarda seçili seçenekler artık aynı renkte gösteriliyor.</string>
+    <string name="news_v059_b2_2" formatted="false">Sürüş modu ve geri kazanım artık daha kolay okunuyor. Oklar, Destek ve Konfor panellerini gösteriyor.</string>
+    <string name="news_v059_b2_3" formatted="false">Alt çubuk, koltuk ve direksiyon ısıtmasını vurgular ve oynatıcıyı kullanılabilir alana göre ayarlar.</string>
+    <string name="news_v059_beta" formatted="false">Sistem → Güncellemeler bölümünden beta sürümlerini Wi-Fi üzerinden indirmeyi açabilirsiniz.</string>
+    <string name="news_v059_ac" formatted="false">Sıcaklığı değiştirirken A/C kapalı kalabilir. Başlangıçtaki A/C ayarı kaldırıldı.</string>
     <string name="theme_auto" formatted="false">Otomatik</string>
     <string name="theme_day" formatted="false">Gündüz</string>
     <string name="theme_night" formatted="false">Gece</string>
@@ -186,6 +215,7 @@
     <string name="upd_download_failed">İndirme başarısız: %s</string>
     <string name="upd_invalid_apk">İndirilen dosya geçerli bir APK değil (%d bayt)</string>
     <string name="upd_wrong_package" formatted="false">İndirilen dosya bir başlatıcı güncellemesi değil</string>
+    <string name="upd_park_required" formatted="false">Kurulum ertelendi. Güncellemeden önce aracı P konumuna alın.</string>
     <string name="upd_installing">%s yükleniyor… başlatıcı kendiliğinden yeniden başlayacak</string>
     <string name="upd_install_failed">Yükleme başarısız: %s</string>
     <string name="upd_new_version" formatted="false">yeni sürüm</string>
@@ -246,7 +276,7 @@
     <string name="set_big_bar" formatted="false">Büyük çubuk</string>
     <string name="set_big_bar_sub" formatted="false">Daha büyük klima düğmeleri; müzik Medya panelinde kalır</string>
     <string name="set_rear_fog" formatted="false">Arka sis düğmesi</string>
-    <string name="set_rear_fog_sub" formatted="false">Otomatik: sistem çubuğu sol üstte ışık göstergesini zaten gösteriyorsa gizlenir</string>
+    <string name="set_rear_fog_sub" formatted="false">Düğmeyi alt çubukta gösterir</string>
     <string name="set_auto_home" formatted="false">Açılıştan sonra Ana ekrana otomatik bas</string>
     <string name="set_auto_home_sub" formatted="false">Bir kez, bu saniyelerden sonra, yalnızca MG ana ekranı açıksa (kamera, 360°, CarPlay veya arama sırasında asla)</string>
     <string name="fw_other_title" formatted="false">Araç tanınmadı</string>
@@ -341,6 +371,7 @@
     <string name="tile_pedal" formatted="false">Fren pedalı</string>
     <string name="recirc_in" formatted="false">İç</string>
     <string name="recirc_out" formatted="false">Dış</string>
+    <string name="drive_speed_unknown" formatted="false">Hız bilgisi yok. Aracın durduğu doğrulanamadı.</string>
     <string name="drive_stopped" formatted="false">Yalnızca araç dururken değiştirilebilir</string>
     <string name="set_inside_none" formatted="false">Mevcut değil: araç bunu ekrana göndermiyor. Önceden okunan «ortam» değeri aslında dış sıcaklıktı</string>
     <string name="newsg_1" formatted="false">Çubukta yeni Sürüş düğmesi: LKA, One Pedal, asistan (Kapalı/ACC/TJA) ve fren pedalı (Comfort/Medium/Sport) tek panelde</string>
@@ -415,8 +446,8 @@
     <string name="sched_start" formatted="false">Şarj başlangıcı</string>
     <string name="sched_end" formatted="false">Şarj bitişi</string>
     <string name="set_tile" formatted="false">Klimanın yanındaki alan</string>
-    <string name="set_tile_sub" formatted="false">Alt çubukta: müzik, telefon favorileri veya uygulamaların</string>
-    <string name="tile_media" formatted="false">Medya (şimdiki gibi)</string>
+    <string name="set_tile_sub" formatted="false">Alt çubukta: telefon favorileri, uygulamaların veya hiçbiri</string>
+    <string name="tile_media" formatted="false">Hiçbiri</string>
     <string name="tile_phone" formatted="false">Telefon favorileri</string>
     <string name="tile_apps" formatted="false">Uygulama kısayolları</string>
     <string name="tile_connect_phone" formatted="false">Telefonu bağla</string>
@@ -773,6 +804,10 @@
     <string name="news_v0411_2" formatted="false">Ayarlar yeni dahili adlara otomatik olarak aktarılır: hiçbir şey kaybolmaz</string>
     <string name="news_v053_1" formatted="false">Radyo: RDS adı olmayan FM istasyonlarına ad verilebilir (görsele dokun veya listede uzun bas), böylece logoları görünür</string>
     <string name="news_v053_2" formatted="false">PT logoları: Rádio Maria ve kısa RDS adları (RENASCEN, COMERCIA, OBSERVAD…)</string>
+    <string name="news_v059_1" formatted="false">Sağ altta hızlı ayarlar: parlaklık, Bluetooth, Wi-Fi ve araç destekliyorsa ekranı kapatma, kapılar ve ESC.</string>
+    <string name="news_v059_2" formatted="false">Başlangıç için seçilen sürüş modu ve geri kazanım, araç P konumunda READY olur olmaz uygulanır.</string>
+    <string name="news_v059_3" formatted="false">Radyo aynı adlı favorileri ayırt eder. Güncellemeden önce APK doğrulanır.</string>
+    <string name="news_v059_4" formatted="false">Android Auto ve CarPlay üzerinde yukarıdan kaydırarak klima. Klima ayarlarından açılır.</string>
     <string name="news_v058_1" formatted="false">Dosya yöneticisi ve Task Manager uygulama menüsünde tekrar görünüyor.</string>
     <string name="news_v057_1" formatted="false">Manzara güneşe ve hava durumuna göre değişir. Aracın altındaki turkuaz akış enerji geri kazanımını gösterir.</string>
     <string name="news_v057_2" formatted="false">Android Auto tam ekran açılır. Varsa bir sonraki manevra aracın üzerinde görünür.</string>
@@ -815,6 +850,24 @@
     <string name="net_size_unknown" formatted="false">boyut bilinmiyor</string>
     <string name="net_what_charge">\"%1$s\" şarj animasyonu</string>
     <string name="net_what_logos">radyo logoları (%1$s)</string>
+    <string name="quick_settings" formatted="false">Hızlı ayarlar</string>
+    <string name="qs_brightness" formatted="false">Parlaklık</string>
+    <string name="qs_bluetooth" formatted="false">Bluetooth</string>
+    <string name="qs_wifi" formatted="false">Wi-Fi</string>
+    <string name="qs_esc" formatted="false">ESC</string>
+    <string name="qs_doors_locked" formatted="false">Kapılar kilitli</string>
+    <string name="qs_doors_open" formatted="false">Kapılar açık</string>
+    <string name="qs_screen" formatted="false">Ekranı kapat</string>
+    <string name="qs_msg_park" formatted="false">Yalnızca araç P konumunda dururken.</string>
+    <string name="qs_msg_lights" formatted="false">Arka sis farı yanıt vermedi. Farları Auto veya kısa far konumuna getirin.</string>
+    <string name="qs_msg_refused" formatted="false">Araç değişikliği onaylamadı.</string>
+    <string name="qs_esc_off_title" formatted="false">ESC kapatılsın mı?</string>
+    <string name="qs_esc_off_msg" formatted="false">Denge kontrolü aracın hâkimiyetini korumanıza yardımcı olur. Yalnızca gerektiğinde kapatın, örneğin kar veya çamurdan çıkmak için.</string>
+    <string name="qs_turn_off" formatted="false">Kapat</string>
+    <string name="qs_bt_off_title" formatted="false">Bluetooth kapatılsın mı?</string>
+    <string name="qs_bt_off_msg" formatted="false">Telefon bağlantısı kesilir; Android Auto ve aramalar da kesilir.</string>
+    <string name="qs_wifi_off_title" formatted="false">Wi-Fi kapatılsın mı?</string>
+    <string name="qs_wifi_off_msg" formatted="false">Devam eden güncellemeler ve indirmeler durur.</string>
     <string name="cl_app_name" formatted="false">MG4 Klima</string>
     <string name="cl_a11y_desc" formatted="false">Orijinal klima uygulaması açıldığında MG4 Klima ekranını açar. Ön plandaki uygulamayı okur ve klima açıldığında sistemin açtığı paneli kapatır.</string>
     <string name="cl_v_unavailable" formatted="false">Klima kullanılamıyor</string>
@@ -865,6 +918,8 @@
     <string name="cl_s_defrost_tiles" formatted="false">Ön cam ve Arka cam düğmeleri</string>
     <string name="cl_s_defrost_tiles_sub" formatted="false">Alt sırada (araçta zaten fiziksel düğmeler var)</string>
     <string name="cl_s_auto_section" formatted="false">Otomatik klima</string>
+    <string name="cl_s_keep_ac_off" formatted="false">A/C kapalı kalsın</string>
+    <string name="cl_s_keep_ac_off_sub" formatted="false">A/C kapalıysa sıcaklık ayarından sonra tekrar kapanır. AUTO ve ön cam buğu giderme sırasında devre dışıdır.</string>
     <string name="cl_s_auto_level" formatted="false">AUTO yoğunluğu</string>
     <string name="cl_s_auto_level_sub" formatted="false">Otomatikte ne kadar hava; AUTO açıkken AUTO\'ya dokunarak da değişir</string>
     <string name="cl_s_econ_link" formatted="false">ECO sürüş modunu takip et</string>
@@ -944,12 +999,17 @@ Araç hareket ederse veya bu ekrandan çıkarsan kendiliğinden durur. Test sır
     <string name="cl_s_joy_conflict" formatted="false">Başka bir uygulama joysticki kullanıyor</string>
     <string name="cl_s_joy_conflict_sub">%1$s aynı direksiyon tuşlarını alabilir: MG4 Klima ile kullanmak için diğer uygulamada joysticki kapat</string>
     <string name="cl_s_proj" formatted="false">Android Auto ve CarPlay sırasında klima</string>
+    <string name="cl_s_proj_button" formatted="false">Yüzen düğme</string>
+    <string name="cl_s_proj_swipe" formatted="false">Üstten kaydır</string>
+    <string name="cl_s_proj_off_sub" formatted="false">Düğme klima ekranını açar. Kaydırma hareketi hızlı kontrolleri haritanın üzerinde gösterir.</string>
+    <string name="cl_s_proj_swipe_sub" formatted="false">Sıcaklığı, fanı ve klimayı ayarlamak için üst kenarın ortasından aşağı kaydırın. Panele 6 saniye dokunulmazsa panel kapanır.</string>
     <string name="cl_s_proj_sub" formatted="false">Android Auto veya CarPlay öndeyken yuvarlak bir düğme MG4 Klima\'yı açar; onu rahatsız etmeyeceği yere sürükle</string>
     <string name="cl_s_autoclose" formatted="false">Şu süreden sonra kendiliğinden kapat</string>
     <string name="cl_s_autoclose_sub" formatted="false">Dokunma veya joystick tuşu olmadan geçen saniye; sonra açtığın yere döner</string>
     <string name="cl_s_never" formatted="false">Asla</string>
     <string name="cl_p_settings_later" formatted="false">Ayarlar MG4 Klima tam ekrandayken açılır</string>
     <string name="cl_b_ok" formatted="false">Tamam</string>
+    <string name="rd_dab_unknown" formatted="false">DAB istasyonu belirlenemedi. Listeyi yenileyip istasyonu seçin.</string>
     <string name="rd_gen_0" formatted="false">Haber</string>
     <string name="rd_gen_1" formatted="false">Spor</string>
     <string name="rd_gen_2" formatted="false">Söyleşi ve kültür</string>
@@ -1078,7 +1138,7 @@ Araç hareket ederse veya bu ekrandan çıkarsan kendiliğinden durur. Test sır
     <string name="nrg_r_stop" formatted="false">Şarjı durdur</string>
     <string name="nrg_dur_hm">%1$d sa %2$d dk</string>
     <string name="nrg_dur_m">%1$d dk</string>
-    <string name="nrg_p_need_on" formatted="false">Önce programlı şarjı aç: saatler yalnızca açıkken geçerli</string>
+    <string name="nrg_p_next_step" formatted="false">İleri</string>
     <string name="nrg_p_title" formatted="false">Planlı şarj</string>
     <string name="nrg_p_sub" formatted="false">Her gün bu saat aralığında şarj eder</string>
     <string name="nrg_p_start" formatted="false">Başlangıç</string>
@@ -1152,7 +1212,10 @@ Araç hareket ederse veya bu ekrandan çıkarsan kendiliğinden durur. Test sır
     <string name="nrg_c_err_not_plugged" formatted="false">Şarj kablosunu tak</string>
     <string name="nrg_c_err_charging" formatted="false">Şarj sürüyor</string>
     <string name="nrg_c_err_no_v2l_plug" formatted="false">V2L adaptörünü tak</string>
-    <string name="nrg_c_err_v2l_soc" formatted="false">Batarya zaten eşiğin altında</string>
+    <string name="nrg_c_err_v2l_soc" formatted="false">Şarj V2L sınırının üzerinde olmalıdır</string>
+    <string name="nrg_c_err_changed" formatted="false">Durum değişti veya bilinmiyor. Kontrol edip tekrar deneyin.</string>
+    <string name="nrg_c_window_unconfirmed" formatted="false">Plan doğrulanmadı. Başlangıcı, bitişi ve modu kontrol edin.</string>
+    <string name="nrg_c_stop_unconfirmed" formatted="false">Durdurma onaylanmadı</string>
     <string name="nrg_dg_title" formatted="false">Otomatik kontrol</string>
     <string name="nrg_dg_sub_testing" formatted="false">Komut testi sürüyor: aracı hareket ettirme</string>
     <string name="nrg_dg_running" formatted="false">Otomatik kontrol sürüyor…</string>

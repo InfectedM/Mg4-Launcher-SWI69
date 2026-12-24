@@ -27,7 +27,7 @@ public final class PrefsMigration {
     public static final String MAIN = "mg4launcher", LOGOS = "loghi_pacchetti", DONGLE = "dongle", CRASH = "mg4salvavita";
 
     public static final String MARKER = "prefsSchema";
-    public static final int SCHEMA = 2;
+    public static final int SCHEMA = 3;
 
     /** Main file "mg4launcher": old key → new key (null = dropped). */
     private static final String[][] MAIN_KEYS = {
@@ -37,6 +37,8 @@ public final class PrefsMigration {
             {"mostraTpms", "showTpms"},
             {"socDecimali", "socDecimals"},
             {"migrato030", null},
+            // The retired start target must not change the independent climate preference.
+            {"startAc", null},
             // Prefs
             {"cerchi", "wheels"},
             {"vidros.auto", "winAuto"},

@@ -2,8 +2,11 @@ package com.mg4.launcher.ui;
 
 import android.content.Context;
 import android.content.res.ColorStateList;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
 import android.graphics.PorterDuff;
+import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
@@ -54,9 +57,48 @@ public final class Ui {
 
     /** Background with press effect (ripple) inside a rounded shape. */
     public static Drawable pressable(Context c, int color, float radiusDp, Theme t) {
+        return pressable(c, color, radiusDp, t, Color.TRANSPARENT);
+    }
+
+    static Drawable pressable(Context c, int color, float radiusDp, Theme t, int border) {
         int r = dp(c, radiusDp);
-        int ripple = t.day ? 0x22000000 : 0x33FFFFFF;
-        return new RippleDrawable(ColorStateList.valueOf(ripple), Color.alpha(color) == 0 ? null : round(color, r), round(Color.WHITE, r));
+        boolean lightSurface = color != Theme.DANGER && (color == t.accent ? !t.day : t.day);
+        int ripple = lightSurface ? 0x22000000 : 0x33FFFFFF;
+        GradientDrawable face = Color.alpha(color) == 0 ? null : round(color, r);
+        if (face != null && border != Color.TRANSPARENT) face.setStroke(dp(c, 2), border);
+        return new RippleDrawable(ColorStateList.valueOf(ripple), face, round(Color.WHITE, r));
+    }
+
+    /** A selected option has the same contrast and press feedback as a primary action. */
+    public static void choice(TextView button, Theme t, boolean selected, int idleColor) {
+        button.setSelected(selected);
+        button.setTextColor(selected ? t.onAccent : t.text);
+        button.setBackground(pressable(button.getContext(), selected ? t.accent : idleColor, 16 * K, t));
+    }
+
+    /** Settings and reorder lists share the track and thumb, including intermediate animation positions. */
+    public static void drawSwitch(View view, Canvas canvas, Theme t, Paint paint, RectF bounds, float pos) {
+        drawSwitch(canvas, t, paint, bounds, view.getWidth(), view.getHeight(), dp(view.getContext(), 2), pos);
+    }
+
+    static void drawSwitch(Canvas canvas, Theme t, Paint paint, RectF bounds, float w, float h,
+                           float outline, float pos) {
+        float pad = h * 4f / 44f;
+        boolean on = pos >= 0.5f;
+        float stroke = on ? 0 : outline;
+        bounds.set(stroke / 2, stroke / 2, w - stroke / 2, h - stroke / 2);
+        paint.setStyle(Paint.Style.FILL);
+        paint.setColor(on ? t.accent : t.chip);
+        canvas.drawRoundRect(bounds, h / 2, h / 2, paint);
+        if (!on) {
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(stroke);
+            paint.setColor(t.sub);
+            canvas.drawRoundRect(bounds, h / 2, h / 2, paint);
+            paint.setStyle(Paint.Style.FILL);
+        }
+        paint.setColor(on ? t.onAccent : t.sub);
+        canvas.drawCircle(h / 2 + pos * (w - h), h / 2, h / 2 - pad, paint);
     }
 
     public static TextView text(Context c, String s, float sizeSp, int color, Typeface tf) {
@@ -99,6 +141,34 @@ public final class Ui {
         f.setClickable(true);
         f.setOnClickListener(click);
         return f;
+    }
+
+    /** Section link shared by the launcher and the full-screen climate settings. */
+    public static FrameLayout settingsItem(Context c, Theme t, int icon, String name, String description,
+                                           boolean selected, boolean right) {
+        FrameLayout item = new FrameLayout(c);
+        item.setBackground(pressable(c, selected ? t.chip : Color.TRANSPARENT, 20, t));
+        item.setContentDescription(name);
+        item.setSelected(selected);
+        if (selected) {
+            View bar = new View(c);
+            bar.setBackground(round(t.accent, dp(c, 3)));
+            item.addView(bar, new FrameLayout.LayoutParams(dp(c, 5), dp(c, 44),
+                    Gravity.CENTER_VERTICAL | (right ? Gravity.RIGHT : Gravity.LEFT)));
+        }
+        LinearLayout row = row(c);
+        row.setPadding(dp(c, 20), 0, dp(c, 20), 0);
+        FrameLayout box = new FrameLayout(c);
+        box.setBackground(round(selected ? t.accent : t.chip, dp(c, 16)));
+        box.addView(icon(c, icon, selected ? t.onAccent : t.text, 28),
+                new FrameLayout.LayoutParams(dp(c, 28), dp(c, 28), Gravity.CENTER));
+        row.addView(box, lp(dp(c, 52), dp(c, 52)));
+        LinearLayout labels = column(c);
+        labels.addView(oneLine(text(c, name, 23, t.text, selected ? MEDIUM : REGULAR)));
+        labels.addView(oneLine(text(c, description, 15, t.sub, REGULAR)), margins(lp(-2, -2), 0, dp(c, 4), 0, 0));
+        row.addView(labels, margins(lpWeight(0, -2, 1), dp(c, 18), 0, 0, 0));
+        item.addView(row, new FrameLayout.LayoutParams(-1, -1));
+        return item;
     }
 
     public static LinearLayout row(Context c) {

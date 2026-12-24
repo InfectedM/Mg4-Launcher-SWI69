@@ -20,6 +20,7 @@ public final class CarBms {
     public static final int CHRG_CTRL = 557904914;          // int, 1 start, 2 stop (like Charge management)
     public static final int V2X = 557904944;                // int, V2L discharge: 1 start, 2 stop
     public static final int V2X_SP_SOC = 557904943;         // int, V2L discharge limit (code)
+    public static final int PACK_SOC_INVALID = 0x2120f422; // boolean, false = valid
     public static final int PACK_SOC_DSP = 560002052;       // float, displayed %
     public static final int PACK_VOL = 560002054;           // float, V
     public static final int PACK_CRNT = 560002055;          // float, A
@@ -45,6 +46,12 @@ public final class CarBms {
     private volatile Object prop;
     private volatile Method propGetFloat, propGetInt;
     private boolean started;
+    // A new identity for every binding, including a replacement CarBms instance.
+    private volatile Object session;
+
+    public Object session() {
+        return session;
+    }
 
     public CarBms(Context c) {
         ctx = c.getApplicationContext();
@@ -57,7 +64,7 @@ public final class CarBms {
     }
 
     public boolean isReady() {
-        return bms != null && getProperty != null;
+        return session != null;
     }
 
     private void connect() {
@@ -67,6 +74,9 @@ public final class CarBms {
             car = create.invoke(null, ctx, new ServiceConnection() {
                 @Override
                 public void onServiceConnected(ComponentName name, IBinder service) {
+                    session = null;
+                    bms = null;
+                    getProperty = setProperty = null;
                     try {
                         bms = car.getClass().getMethod("getCarManager", String.class).invoke(car, "bms");
                         if (bms != null) {
@@ -77,6 +87,7 @@ public final class CarBms {
                                 Diag.error("bms.commands", e.toString());
                             }
                         }
+                        if (bms != null && getProperty != null) session = new Object();
                         Diag.put("bms.state", bms != null ? "connected" : "bms manager missing");
                         try {
                             prop = car.getClass().getMethod("getCarManager", String.class).invoke(car, "property");
@@ -102,7 +113,9 @@ public final class CarBms {
 
                 @Override
                 public void onServiceDisconnected(ComponentName name) {
-                    bms = null;
+                    session = null;
+                    bms = prop = hvac = null;
+                    getProperty = setProperty = propGetFloat = propGetInt = hvacGetFloat = null;
                     Diag.put("bms.state", "disconnected");
                 }
             });
@@ -210,15 +223,18 @@ public final class CarBms {
     }
 
     /** Integer command to the battery manager (like the Charge management page). True if sent. */
-    public boolean setInt(int id, int value) {
+    public boolean setInt(Object expectedSession, int id, int value) {
+        if (expectedSession == null || session != expectedSession) return false;
+        // Pin both references before the final comparison. Never resolve a newer manager
+        // inside a multi-property write or hold a lock across a binder call.
         Object m = bms;
         Method s = setProperty;
-        if (m == null || s == null) return false;
+        if (m == null || s == null || session != expectedSession) return false;
         long t0 = android.os.SystemClock.uptimeMillis();
         try {
             s.invoke(m, Integer.class, id, 0, value);
             BlackBox.call("car BMS", id, true, android.os.SystemClock.uptimeMillis() - t0);   // phase 5: black box
-            return true;
+            return session == expectedSession;
         } catch (Throwable e) {
             Throwable c = e.getCause() != null ? e.getCause() : e;
             BlackBox.call("car BMS", id, false, android.os.SystemClock.uptimeMillis() - t0);

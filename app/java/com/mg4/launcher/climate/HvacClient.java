@@ -5,6 +5,8 @@ import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.Looper;
 
+import java.util.function.BooleanSupplier;
+
 /**
  * Climate reading and commands of the built-in climate screen (from MG4 Clima). On the SWI69 the link to the car is
  * the caradapter service ({@link CarAdapterBackend}, ICarHvacService), the same as the original climate app.
@@ -155,17 +157,22 @@ public final class HvacClient {
     private final Context ctx;
     private final CarAdapterBackend backend;
     private final Handler main = new Handler(Looper.getMainLooper());
-    private HandlerThread thread;
+    private volatile HandlerThread thread;
     private Handler bg;
     private Listener listener;
-    private boolean running;
+    private volatile boolean running;
     private State prev;
     /** During the automatic test the changes are not logged as "changed by hand". */
     volatile boolean testing;
 
     public HvacClient(Context c) {
+        this(c, () -> true);
+    }
+
+    /** Check the start request both before writing the temperature and on delayed verification. */
+    public HvacClient(Context c, BooleanSupplier temperatureAllowed) {
         ctx = c.getApplicationContext();
-        backend = new CarAdapterBackend(ctx);
+        backend = new CarAdapterBackend(ctx, temperatureAllowed);
     }
 
     private void begin(String threadName, boolean poll) {
@@ -177,7 +184,10 @@ public final class HvacClient {
             Handler b = bg;
             if (listener != null && b != null) b.post(this::read);
         });
-        if (poll) bg.post(tick);
+        if (poll) {
+            tick = new com.mg4.launcher.svc.PollLoop(bg, this::read, 1000);
+            tick.restart(0);
+        }
     }
 
     public void start(Listener l) {
@@ -194,8 +204,13 @@ public final class HvacClient {
 
     public void stop() {
         running = false;
+        listener = null;
+        if (tick != null) tick.stop();
+        tick = null;
         if (bg != null) bg.removeCallbacksAndMessages(null);
+        bg = null;
         if (thread != null) thread.quitSafely();
+        thread = null;
         backend.unbind();
     }
 
@@ -208,14 +223,7 @@ public final class HvacClient {
         return backend.readPower();
     }
 
-    private final Runnable tick = new Runnable() {
-        @Override
-        public void run() {
-            if (!running) return;
-            read();
-            if (bg != null) bg.postDelayed(this, 1000);
-        }
-    };
+    private com.mg4.launcher.svc.PollLoop tick;
 
     /** Sends a command (climate thread or automatic test). arg null = without arguments. */
     public void send(int cmd, Integer arg) throws Exception {
@@ -223,7 +231,9 @@ public final class HvacClient {
     }
 
     private void read() {
+        Thread source = Thread.currentThread();
         State s = readNow();
+        if (thread != source) return;
         String ch = diff(prev, s);
         if (!ch.isEmpty()) ClimateStore.event(ctx, (testing ? "  · read: " : "changed: ") + ch);
         // raw value the car reports after every temperature change (to find the real range from the logs)
@@ -235,7 +245,7 @@ public final class HvacClient {
         final State st = s;
         ClimateStore.diag(st.dump());
         main.post(() -> {
-            if (listener != null) listener.onState(st);
+            if (thread == source && listener != null) listener.onState(st);
         });
     }
 
@@ -243,6 +253,7 @@ public final class HvacClient {
     public void command(String what, int code, Integer arg, Result r) {
         Handler b = bg;
         if (b == null) return;
+        CarAdapterBackend.cancelIfOverride(code);  // the user need not wait for the worker queue
         b.post(() -> {
             String err = null;
             try {

@@ -5,6 +5,7 @@ Each entry: key -> (it, en, es, de, pt, fr, tr, pl). Keys get the "rd_" prefix i
 """
 
 RD = {
+    'dab_unknown': ('Stazione DAB non identificata. Aggiorna la lista e seleziona la stazione.', 'Could not identify the DAB station. Refresh the list and select the station.', 'No se pudo identificar la emisora DAB. Actualiza la lista y selecciona la emisora.', 'DAB-Sender nicht eindeutig. Aktualisiere die Liste und wähle den Sender aus.', 'Não foi possível identificar a estação DAB. Atualiza a lista e escolhe a estação.', 'Station DAB non identifiée. Actualisez la liste et sélectionnez la station.', 'DAB istasyonu belirlenemedi. Listeyi yenileyip istasyonu seçin.', 'Nie można rozpoznać stacji DAB. Odśwież listę i wybierz stację.'),
     'gen_0': ('Notizie', 'News', 'Noticias', 'Nachrichten', 'Notícias', 'Infos', 'Haber', 'Wiadomości'),
     'gen_1': ('Sport', 'Sport', 'Deportes', 'Sport', 'Desporto', 'Sport', 'Spor', 'Sport'),
     'gen_2': ('Parlato e cultura', 'Talk and culture', 'Palabra y cultura', 'Wort und Kultur', 'Conversa e cultura', 'Parole et culture', 'Söyleşi ve kültür', 'Rozmowy i kultura'),

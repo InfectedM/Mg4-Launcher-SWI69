@@ -4,6 +4,108 @@
 
 Cada entrada descreve a versão indicada. Os menus e comandos de versões antigas podem ter mudado.
 
+## 0.5.9 (fork InfectedM)
+
+Reúne as nove betas da 0.5.9, com o mesmo código da Beta 9. As principais novidades desde a 0.5.8:
+
+- **Definições rápidas** · Um botão no canto inferior direito dá acesso ao brilho, ao Bluetooth e ao Wi-Fi. O ecrã desligado, as portas e o ESC aparecem se o carro responder a essas funções.
+- **Ao ligar** · O modo de condução e a regeneração são aplicados logo que o carro fica em READY em P.
+- **Climatização durante o Android Auto e o CarPlay** · Um gesto opcional a partir do topo abre a temperatura, a ventilação e o A/C sobre a projeção.
+- **Manter o A/C desligado** · Opção para o carro não ligar o A/C ao ajustar a temperatura.
+- **Nevoeiro traseiro** · O botão da barra comanda a luz traseira. O dos faróis dianteiros só aparece nos carros que os têm.
+- **Climatização, Rádio e Energia** · Usam os mesmos controlos, cores e resposta ao toque do cockpit.
+- **Versões beta** · Canal opcional em **Definições → Sistema → Atualizações**, desligado de origem.
+
+O painel, o ecrã desligado, as portas, o ESC e o nevoeiro foram testados num MG4 com a Beta 9. As [indicações do Android Auto](README.md#android-auto-e-carplay) continuam limitadas. O detalhe está nas entradas das betas.
+
+## 0.5.9-beta.9 (fork InfectedM)
+
+- **Definições rápidas** · O painel ganha o ecrã desligado, o fecho das portas e o ESC. Cada botão só aparece se o carro responder a essa função.
+- **Ecrã desligado** · Só em P e com o carro parado. O ecrã volta a ligar com um toque, uma tecla, ao sair de P ou quando outra aplicação passa para a frente.
+- **Portas e ESC** · Destrancar as portas exige o carro parado em P. Desligar o ESC pede confirmação. O launcher relê o estado e avisa se o carro não confirmar a alteração.
+- **Nevoeiro** · O botão da barra passa a ser o do nevoeiro traseiro. O anterior era o dos faróis dianteiros, mostrado por engano em carros que não os têm. Se a luz não acender, um aviso lembra que é preciso ter as luzes em Auto ou médios. O nevoeiro sai das definições rápidas.
+- **Volumes** · Os controlos de multimédia e do telefone saíram do painel, porque não tinham efeito no MG4. Usa os botões do carro.
+- **Tecla Início** · Passa a fechar também os painéis Conforto e Assistência, as listas e as confirmações.
+
+A compilação 68 foi testada no emulador com respostas simuladas do carro. Falta validar no MG4 o ecrã desligado, as portas, o ESC e o nevoeiro. Os comandos destes três primeiros foram identificados pelo [MG4Dash](https://github.com/Skittle6938/MG4Dash) de Skittle6938.
+
+## 0.5.9-beta.8 (fork InfectedM)
+
+- **Definições rápidas** · O botão mantém-se no launcher com o Android Auto ou o CarPlay ligado. Na Beta 7 desaparecia assim que a projeção arrancava. Com a projeção em ecrã inteiro continua tapado.
+- **Painel** · Fecha ao abrir outra aplicação em ecrã inteiro, para não ficar aberto no regresso ao launcher.
+
+## 0.5.9-beta.7 (fork InfectedM)
+
+- **Definições rápidas** · Um botão no canto inferior direito abre um painel com o brilho, o volume de multimédia, o volume do telefone, o Bluetooth e o Wi-Fi. O nevoeiro traseiro aparece quando o carro indica o seu estado. O painel fecha ao tocar fora, com a tecla Início ou após 15 segundos sem interação.
+- **Confirmação** · Antes de desligar o Bluetooth ou o Wi-Fi com uma ligação ativa, o launcher pede confirmação.
+- **Android Auto e CarPlay** · O botão das definições rápidas fica escondido enquanto uma destas projeções estiver ligada.
+- **Barra inferior** · O leitor compacto saiu da barra, porque o painel multimédia já tem os mesmos comandos. Os favoritos do telemóvel e os atalhos de apps continuam disponíveis nesse espaço.
+- **Regeneração** · Ao aplicar um nível diferente de One Pedal, o launcher desliga sempre primeiro o One Pedal nos carros que o têm, mesmo que a última leitura o indicasse desligado.
+- **Diagnóstico** · O campo `quick.system` regista o brilho e os volumes lidos depois de cada ajuste.
+
+A compilação 66 foi testada no emulador. Falta validar no MG4 o efeito do brilho e dos volumes. A falha na aplicação do modo de condução e da regeneração ao ligar continua em investigação: se acontecer, consulta **Definições → Ao ligar → Última aplicação**.
+
+## 0.5.9-beta.6 (fork InfectedM)
+
+- **Ao ligar** · Para aplicar o modo de condução e a regeneração antes de uma saída rápida de P, o launcher procura READY a cada 250 ms durante até 30 segundos. A leitura continua se outra aplicação ocupar o ecrã.
+- **Perfis** · A leitura rápida exige um novo arranque, o carro em P antes de READY e pelo menos uma escolha de condução que já possa ser aplicada. Cada comando continua a exigir READY, P e velocidade inferior a 1 km/h.
+- **Diagnóstico** · O campo `start.ready` regista a origem da primeira leitura de READY, a posição da caixa e a velocidade. O resultado continua disponível em **Definições → Ao ligar → Última aplicação**.
+
+A compilação 65 foi testada com sinais simulados. Falta validar o arranque no MG4. Mantém-se a limitação das [indicações do Android Auto](README.md#android-auto-e-carplay).
+
+## 0.5.9-beta.5 (fork InfectedM)
+
+- **Ao ligar** · O launcher tenta aplicar o modo de condução e a regeneração logo que confirma READY em P, abaixo de 1 km/h. Antes, a espera de quatro segundos podia fazer com que o carro já tivesse saído de P quando chegava a altura de enviar os comandos.
+- **Confirmação** · Ao fim de quatro segundos, o launcher lê os valores do carro. Se o carro tiver reposto os valores de origem, pode tentar de novo uma vez. Sair de P, iniciar a marcha ou escolher manualmente o modo, a regeneração ou o One Pedal cancela essa tentativa.
+- **Perfis** · Se um perfil associado a um telemóvel puder alterar as escolhas de condução, o launcher aguarda a seleção do perfil. Mantêm-se as regras de arranque da climatização e do ACC/TJA.
+- **Diagnóstico** · Em **Definições → Ao ligar → Última aplicação**, o motivo de bloqueio distingue uma posição diferente de P, uma leitura indisponível e um conflito entre os sensores.
+- **Android Auto (compilação 64)** · O launcher volta a consultar a navegação depois de o telefone ligar e ao regressar ao cockpit. Procura indicações na sessão multimédia, no estado da reprodução e no serviço de projeção. O [diagnóstico de navegação](README.md#android-auto-e-carplay) distingue leituras e eventos sem registar ruas ou destinos.
+
+Esta compilação substitui a primeira Beta 5 (63). Nas betas anteriores, toca em **Verificar** antes de [atualizar por Wi-Fi](README.md#atualizações). Quem já instalou a compilação 63 pode instalar o novo APK por cima. O arranque e a navegação foram testados com dados simulados. Falta a validação no MG4.
+
+## 0.5.9-beta.4 (fork InfectedM)
+
+- **Climatização** · A temperatura e a ventilação têm áreas de toque maiores. O aquecimento de cada banco e do volante aparece a laranja quando está ativo. O tablier desenhado ganhou contraste no modo diurno.
+- **Definições do Clima** · Os atalhos laterais dão acesso a Ecrã, Climatização automática, Abertura da climatização e Ferramentas. A escolha entre gesto e botão flutuante fica visível ao abrir a secção de [Android Auto e CarPlay](README.md#android-auto-e-carplay).
+- **Rádio** · O leitor usa os ícones de reprodução do cockpit. A estação atual fica em destaque na lista e nas favoritas. Mantêm-se a escala FM e os filtros de favoritas, FM e DAB.
+- **Energia** · A coluna lateral destaca a secção aberta. O limite de carga fica acima da barra, separado da autonomia prevista. A potência e a hora prevista de fim de carga ficam ao lado do carro.
+- **Dia e noite** · Os três ecrãs partilham as cores do cockpit, os interruptores, a resposta visual ao toque e o desenho dos botões de fechar.
+
+Quem já tem a Beta 1, 2 ou 3 pode [atualizar por Wi-Fi](README.md#atualizações). As [capturas](README.md#climatização-e-energia) mostram dados simulados no emulador. Falta a validação no MG4.
+
+## 0.5.9-beta.3 (fork InfectedM)
+
+- **Climatização durante o Android Auto e o CarPlay** · O novo **Gesto superior** abre um painel de temperatura, ventilação e A/C sobre a projeção em ecrã inteiro. Respeita a opção **Manter o A/C desligado** ao ajustar a temperatura.
+- **Acesso opcional** · Escolhe **Desligado**, **Botão flutuante** ou **Gesto superior** nas definições da climatização. A atualização mantém a escolha e a posição do botão.
+- **Fecho do painel** · Toca em **×** ou fora do painel. Um toque no mapa chega à navegação. O painel também fecha após seis segundos sem interação e sai do ecrã durante chamadas, em marcha-atrás ou quando a câmara é ativada.
+
+Quem já tem a Beta 1 ou a Beta 2 pode [atualizar por Wi-Fi](README.md#atualizações). O novo gesto foi testado no emulador com projeção e serviços do carro simulados. Falta a validação no MG4.
+
+## 0.5.9-beta.2 (fork InfectedM)
+
+- **Cockpit** · O modo de condução e a regeneração aparecem em maior destaque. Uma seta distingue os botões que abrem os painéis de Assistência e Conforto. Os atalhos Apps e Energia têm o ícone e o texto centrados em conjunto.
+- **Dia e noite** · O rádio, as favoritas, as assistências e as definições usam a mesma cor de seleção. Os botões da gaveta de aplicações, dos diálogos e das listas têm um aspeto e uma resposta ao toque mais consistentes.
+- **Barra inferior** · Os atalhos individuais dos bancos e do volante acendem a laranja com o aquecimento ligado. Os bancos mostram o nível selecionado. O leitor ajusta o espaço para o título e os botões de reprodução conforme os atalhos visíveis.
+- **Volante à direita** · Os grupos da barra trocam de lado para aproximar a temperatura e o ventilador do condutor. As setas de ajuste mantêm o sentido e os comandos dos bancos mantêm a posição de cada banco.
+- **Definições** · A cor do carro selecionada tem um contorno próprio. Os interruptores e o indicador de versão são mais legíveis nos dois temas.
+
+Quem já tem a Beta 1 pode [ativar as versões beta e instalar por Wi-Fi](README.md#atualizações). A Beta 2 mantém a assinatura da Beta 1 e as preferências guardadas.
+
+## 0.5.9-beta.1 (fork InfectedM)
+
+- **Versões beta** · A opção **Definições → Sistema → Atualizações → Descarregar versões beta** vem desligada. Ao ativá-la, o launcher procura betas e descarrega por Wi-Fi o APK de uma nova versão de teste. A instalação requer confirmação com o carro em P. Desativar a opção elimina as betas em espera e mantém a versão instalada.
+- **Manter o A/C desligado** · Nova opção em **Climatização → Definições → Climatização automática**. Se o carro ligar o A/C ao ajustar a temperatura, o launcher repõe o estado desligado após o último toque. O modo AUTO, o desembaciamento e as escolhas manuais têm prioridade.
+- **Climatização ao ligar** · Retirada a predefinição de A/C para evitar comandos em duplicado. A temperatura, a ventilação, a direção do ar, o ECO e a recirculação mantêm as escolhas guardadas.
+- **ACC/TJA e arranque** · O toque manual tem prioridade sobre o pedido automático ainda por enviar. Mudar o modo ou a regeneração para «Manter» cancela a repetição pendente. «Aplicar agora» continua a aplicar a climatização depois de escolhido um perfil manual.
+- **Perfis e condução** · O regresso ao launcher deixa de repetir o perfil de arranque. Uma alteração ao perfil, à viagem ou à ligação do telefone invalida os pedidos anteriores. Os comandos que exigem confirmação de imobilidade passam a verificar a velocidade. A câmara acompanha a troca rápida de pisca e o fecho automático dos vidros respeita a intervenção manual.
+- **Cockpit e energia** · Ao perder a ligação, o cockpit retira leituras antigas e fecha confirmações inválidas. Os atalhos de carga e V2L partilham as regras do ecrã Energia. A paragem aguarda a resposta da bateria e o agendamento exige a gravação completa do horário.
+- **Carga programada** · É possível editar os dois horários com a programação desligada. A ativação confirma o intervalo escolhido na mesma ligação à bateria. O diagnóstico interrompe as escritas se perder a confirmação de que o cabo está desligado e avisa quando não consegue confirmar a reposição dos valores.
+- **Climatização** · A barra e o ecrã completo usam os mesmos limites calibrados e recuperam o último nível manual ao sair de AUTO. Desligar cancela os pedidos de ventilação pendentes. A calibração requer uma leitura de velocidade válida.
+- **Áudio e rádio** · A música pode retomar na viagem seguinte mesmo quando o ecrã se manteve ligado. Mudar de fonte cancela tentativas de reprodução anteriores. Favoritas com o mesmo nome distinguem-se pela frequência ou pelo serviço DAB. Se uma favorita DAB antiga for ambígua, o launcher pede uma nova seleção.
+- **Android Auto** · O diagnóstico local indica se chegaram dados de navegação e por que motivo a faixa ficou oculta. A ausência de indicações do Google Maps e Waze continua por esclarecer no MG4.
+- **Atualizações** · «Esperar pelo Wi-Fi» mantém o pedido quando o Android recria o ecrã. Uma falha numa das fontes de versões deixa de anular a outra resposta válida. O launcher verifica a retoma da transferência, o tamanho, o pacote, a versão e o SHA-256 quando fornecido. As condições para instalar voltam a ser verificadas antes da instalação.
+- **Desempenho e testes** · O launcher reutiliza ligações e ícones, evita leituras e atualizações visuais repetidas e cancela reordenações interrompidas. A compilação local e a integração contínua verificam os testes de regressão e as falhas do D8.
+
 ## 0.5.8 (fork InfectedM)
 - O gestor de ficheiros e o Task Manager voltam a aparecer em «Outras aplicações». O filtro oculta apenas os atalhos com o nome exato «ACTUALIZAR» ou «Atualizar».
 

@@ -156,17 +156,20 @@ final class PhonePlayer extends LinearLayout {
         artist.setText(by);
         title.setText(m.title);
         setArtwork(m.art);
-        track = m;
         timeline.setVisibility(m.durationMs > 0 ? VISIBLE : GONE);
         if (!m.canSeek()) dragging = null;
         seek.setVisibility(m.canSeek() ? VISIBLE : INVISIBLE);
         seek.setContentDescription(m.title);
+        if (m.durationMs > 0) total.setText(HomeView.time(m.durationMs));
+    }
+
+    void updatePosition(MediaClient.State m) {
+        track = m;
         if (m.durationMs > 0 && dragging == null) {
             int value = (int) (Math.max(0, m.positionMs) * (double) seek.getMax() / m.durationMs);
             seek.setProgress(value);
             progress.setValue(value / (float) seek.getMax());
             elapsed.setText(m.positionMs < 0 ? "" : HomeView.time(m.positionMs));
-            total.setText(HomeView.time(m.durationMs));
         }
     }
 

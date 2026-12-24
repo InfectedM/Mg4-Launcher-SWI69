@@ -16,7 +16,7 @@ import com.mg4.launcher.svc.VehicleClient;
  */
 public final class DriveItems {
     /** Battery heating on: red tile and red dot (upstream warning red). */
-    public static final int HEAT_RED = 0xFFE5484D;
+    public static final int HEAT_RED = Theme.DANGER;
 
     private static boolean heatBusy;
 
@@ -54,7 +54,7 @@ public final class DriveItems {
         return false;
     }
 
-    /** Group button dots: one white dot per aid on (LKA, OPD, ACC/TJA), the 4th red one for battery heating. */
+    /** One accent dot per active aid (LKA, OPD, ACC/TJA) and a red one for battery heating. */
     public static void styleDots(LinearLayout dots, Prefs prefs, VehicleClient.State s) {
         java.util.Set<String> hidden = prefs.driveItemsHidden();
         int aids = (s.lka == 1 && !hidden.contains(Prefs.DRV_LKA) ? 1 : 0) + (s.opd == 1 && !hidden.contains(Prefs.DRV_OPD) ? 1 : 0)

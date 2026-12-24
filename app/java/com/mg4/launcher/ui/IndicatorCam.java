@@ -100,15 +100,9 @@ public final class IndicatorCam extends FrameLayout implements TextureView.Surfa
     // ---- timings ------------------------------------------------------------------------------------------------
     private static final long POLL_MS = 100;
     private static final long WATCH_MS = 500;
-    private static final long FADE_IN_MS = 200, FADE_OUT_MS = 250;
+    private static final long FADE_IN_MS = 200;
     /** Short wait before going back to the panel: a blink is short and must not make the panel flicker. */
     private static final long HIDE_DELAY_MS = 400, MIN_ON_MS = 700;
-    /** After a successful attach the service must send the first frame within this time. */
-    private static final long FIRST_FRAME_MS = 2500;
-    /** attach is synchronous and may block (camera opening): beyond this the service is stuck. */
-    private static final long ATTACH_TIMEOUT_MS = 6000;
-    /** The service is "ready" if it sent a frame in the last 1500 ms. */
-    private static final long STALE_FRAME_MS = 1500;
     /** Retry while the lever stays on (service busy): growing wait. */
     private static final long RETRY_MS = 900;
     /** Error or giving up: the next attempt only with a new lever edge. */
@@ -116,18 +110,8 @@ public final class IndicatorCam extends FrameLayout implements TextureView.Surfa
     /** Service missing/old: do not insist at every loop. */
     private static final long BIND_QUIET_MS = 10000;
     private static final long RECONNECT_MS = 1500;
-    /** Voluntary close (reverse, 360 button): do not reopen right away. */
+    /** Voluntary close (360 button): do not reopen right away. */
     private static final long ABORT_QUIET_MS = 30000;
-    /** MG4 Vista: more than 1.5 s without new frames = HIDE and normal panel (contract). */
-    private static final long VISTA_STALE_MS = 1500;
-
-    // ---- state --------------------------------------------------------------------------------------------------
-    private static final int S_IDLE = 0;        // listening to the lever
-    private static final int S_ATTACHING = 1;   // attach in progress
-    private static final int S_WAIT_FRAME = 2;  // attached, waiting for the first frame
-    private static final int S_SHOWN = 3;       // camera visible in the panel
-    private static final int S_STALE = 4;       // attached but frames stopped
-
     /** Active panel (at most one): the other cameras close it before opening. */
     private static java.lang.ref.WeakReference<IndicatorCam> current;
     private static boolean wasReverse;
@@ -141,38 +125,24 @@ public final class IndicatorCam extends FrameLayout implements TextureView.Surfa
     private final Link link = new Link();
 
     private boolean started;
-    private int state = S_IDLE;
+    /** Only the UI mutates a request. The worker checks its identity before queued calls. */
+    private volatile IndicatorPreview session;
 
     /** Lever read in the last loop: used to detect the edge. */
     private int signal = TurnSignal.OFF;
     /** Side the panel should show now (0 = none). */
     private int neededSide;
-    /** Side attached to the service (0 = none). */
-    private int attachedSide;
-    /** Attach generation: late results are dropped. */
-    private int attachGen;
-    private long attachSentAt, attachOkAt;
     private long onSince;
     private int retryCount;
     private long nextAttachAt, quietUntil, lastEventAt;
     /** Same instance for add and remove: LampEvents keeps several listeners (car figure and camera). */
     private final LampEvents.Listener lampListener = this::onLampEvent;
-    private int staleCount;
-    private long staleSince, framesAtStale;
-
-    private boolean cameraShown;
-    /** An attach was requested and not yet cancelled by a detach. */
-    private boolean attachIssued;
     /** Detach in progress: the surface is released only after it. */
     private boolean detachPending;
-    /** Frames seen by the TextureView (grows at every new image). */
-    private long framesSeen, framesAtAttach;
-    /** MG4 Vista: frames drawn at the last STATE (-1 = not read yet) and time of the last new frame. */
-    private long vistaFrames = -1, vistaFreshAt;
+    /** Frames drawn according to the last MG4 Vista STATE for this request. */
+    private long vistaFrames = -1;
 
     private Surface surface;
-    private TextureView frozenTv;
-    private Surface frozenSurface;
     private int surfaceW, surfaceH;
 
     public IndicatorCam(Context c, View contentView) {
@@ -215,9 +185,18 @@ public final class IndicatorCam extends FrameLayout implements TextureView.Surfa
 
     /** Gear from the vehicle loop: entering reverse closes the panel camera (the rear camera is another thing). */
     public static void onGear(int gear) {
-        boolean rev = gear == 2;   // VehicleClient.gearName: 2 = R
-        if (rev && !wasReverse) releaseActive("reverse");
+        boolean rev = IndicatorPreview.reverse(wasReverse, gear);
+        if (rev == wasReverse) return;
         wasReverse = rev;
+        if (rev) releaseActive("reverse", 0);   // blocked for the entire time in R, regardless of timeout
+        else {
+            IndicatorCam c = current == null ? null : current.get();
+            if (c != null && c.started) {
+                c.lastEventAt = 0;
+                c.ui.removeCallbacks(c.poll);
+                c.ui.post(c.poll);
+            }
+        }
     }
 
     /** A 360 app with the preview is installed (MG4 360 bridge or MG4 Vista). */
@@ -289,10 +268,10 @@ public final class IndicatorCam extends FrameLayout implements TextureView.Surfa
     }
 
     private void abort(String why, long quietMs) {
-        quietUntil = SystemClock.elapsedRealtime() + quietMs;
+        quietUntil = Math.max(quietUntil, SystemClock.elapsedRealtime() + quietMs);
         signal = TurnSignal.OFF;
         if (started) Diag.put("indicator.camera", "closed for " + why);
-        releaseIndication(true);
+        releaseIndication();
     }
 
     // ---- preview views ------------------------------------------------------------------------------------------
@@ -305,39 +284,6 @@ public final class IndicatorCam extends FrameLayout implements TextureView.Surfa
         v.setSurfaceTextureListener(this);
         v.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         return v;
-    }
-
-    private void discardPreviewView() {
-        clearFrozenView();
-        TextureView old = tv;
-        tv = null;
-        surface = null;
-        surfaceW = surfaceH = 0;
-        if (old == null) return;
-        old.setSurfaceTextureListener(null);
-        if (old.getParent() == this) removeView(old);
-    }
-
-    /** Side change: the old frame stays frozen while the new view starts. */
-    private void freezeView() {
-        clearFrozenView();
-        frozenTv = tv;
-        frozenSurface = surface;
-        tv = null;
-        surface = null;
-        surfaceW = surfaceH = 0;
-    }
-
-    private void clearFrozenView() {
-        TextureView old = frozenTv;
-        Surface oldSurface = frozenSurface;
-        frozenTv = null;
-        frozenSurface = null;
-        if (old != null) {
-            old.setSurfaceTextureListener(null);
-            if (old.getParent() == this) removeView(old);
-        }
-        if (oldSurface != null) oldSurface.release();
     }
 
     // ---- life cycle ---------------------------------------------------------------------------------------------
@@ -396,11 +342,10 @@ public final class IndicatorCam extends FrameLayout implements TextureView.Surfa
         quietUntil = 0;
         lastEventAt = 0;
         LampEvents.remove(lampListener);
-        releaseIndication(true);
+        releaseIndication();
         ui.removeCallbacks(poll);
         ui.removeCallbacks(watch);
         ui.removeCallbacks(hide);
-        ui.removeCallbacks(hideOverlay);
         link.setWanted(false);
     }
 
@@ -409,9 +354,11 @@ public final class IndicatorCam extends FrameLayout implements TextureView.Surfa
         @Override
         public void run() {
             if (!started) return;
-            if (!cardOnScreen()) {
+            if (wasReverse || !cardOnScreen()) {
                 // Apps page or panel off screen: no camera that nobody sees
-                if (neededSide != 0 || attachIssued) releaseIndication(true);
+                if (neededSide != 0 || session != null) releaseIndication();
+                signal = TurnSignal.OFF;
+                lastEventAt = 0;
                 ui.postDelayed(this, nextPollMs());
                 return;
             }
@@ -431,7 +378,7 @@ public final class IndicatorCam extends FrameLayout implements TextureView.Surfa
                 } catch (Throwable t) {
                     Diag.put("indicator.error", "lever: " + t);
                 }
-            } else if (neededSide != 0 && state == S_IDLE && now >= nextAttachAt) {
+            } else if (neededSide != 0 && session == null && now >= nextAttachAt) {
                 try {
                     attachNow();   // service bound later, or retry after BUSY/BLOCKED
                 } catch (Throwable t) {
@@ -448,7 +395,7 @@ public final class IndicatorCam extends FrameLayout implements TextureView.Surfa
 
     /** Event from CarLampManager: the latest wins and does not go through polling. */
     private void onLampEvent(int value) {
-        if (!started) return;
+        if (!started || wasReverse || !cardOnScreen()) return;
         long now = SystemClock.elapsedRealtime();
         int lever = value < 0 || value > TurnSignal.HAZARD ? TurnSignal.OFF : value;
         lastEventAt = now;
@@ -464,28 +411,25 @@ public final class IndicatorCam extends FrameLayout implements TextureView.Surfa
     }
 
     private void onSignal(int lever) {
-        if (lever == TurnSignal.HAZARD) return;   // hazard lights: not a turn, leave as is
+        if (lever == TurnSignal.HAZARD) {
+            releaseIndication();
+            return;
+        }
         if (lever == TurnSignal.OFF) {
-            scheduleHide();
+            if (session != null && session.shown()) scheduleHide();
+            else releaseIndication();   // a late first frame must never open the panel after the signal ended
             return;
         }
         int side = lever == TurnSignal.LEFT ? CAM_LEFT : CAM_RIGHT;
         ui.removeCallbacks(hide);
         if (neededSide == side) return;
-        long now = SystemClock.elapsedRealtime();
-        if (neededSide == 0) onSince = now;
+        // A change can arrive before attach returns, before the first frame or while showing the image.
+        if (neededSide != 0 || session != null) releaseIndication();
+        onSince = SystemClock.elapsedRealtime();
         retryCount = 0;
         nextAttachAt = 0;
         neededSide = side;
         Diag.put("indicator.camera", side == CAM_LEFT ? "left" : "right");
-        // side change with the feed visible: the previous frame stays frozen and the new view starts on a new
-        // surface (reusing the old one makes the native lock fail)
-        if (cameraShown && attachedSide != 0 && attachedSide != side) {
-            freezeView();
-            state = S_IDLE;
-            attachedSide = 0;
-            nextAttachAt = 0;
-        }
         attachNow();
     }
 
@@ -502,30 +446,52 @@ public final class IndicatorCam extends FrameLayout implements TextureView.Surfa
         public void run() {
             // the lever is still off here (a new onSignal would have removed this runnable)
             if (!started || neededSide == 0) return;
-            releaseIndication(false);
+            releaseIndication();
         }
     };
 
-    /** Ends the indication: back to the panel and the camera is detached (the detach is synchronous on the worker). */
-    private void releaseIndication(boolean immediate) {
-        ui.removeCallbacks(watch);
+    private void releaseIndication() {
         ui.removeCallbacks(hide);
         neededSide = 0;
-        attachedSide = 0;
-        state = S_IDLE;
-        attachGen++;   // results in flight are no longer valid
-        fadeCameraOut(immediate);
-        requestDetach();
+        retirePreview(true, null);
+    }
+
+    /** Invalidate and hide synchronously. A previous writer must detach before the next attach or surface release. */
+    private void retirePreview(boolean discardView, SurfaceTexture destroyed) {
+        ui.removeCallbacks(watch);
+        final boolean detach = session != null;
+        session = null;
+        hideCamera();
         final Surface old = surface;
-        discardPreviewView();
-        if (old != null) link.detachAsync(old::release);
+        surface = null;
+        surfaceW = surfaceH = 0;
+        final TextureView obsolete = discardView ? tv : null;
+        if (obsolete != null) {
+            obsolete.setSurfaceTextureListener(null);
+            tv = null;
+        }
+        Runnable dispose = () -> {
+            if (old != null) old.release();
+            if (destroyed != null) destroyed.release();
+            if (obsolete != null && obsolete.getParent() == this) removeView(obsolete);
+        };
+        if (!detach) {
+            dispose.run();
+            return;
+        }
+        detachPending = true;
+        link.detachAsync(() -> {
+            dispose.run();
+            detachPending = false;
+            if (started && neededSide != 0) attachNow();
+        });
     }
 
     /** Error or busy service: the panel goes back to normal and the next signal retries. */
     private void giveUp(String why) {
         Diag.put("indicator.camera", why + " · normal panel");
         quietUntil = SystemClock.elapsedRealtime() + QUIET_ATTACH_MS;
-        releaseIndication(false);
+        releaseIndication();
     }
 
     /**
@@ -535,49 +501,32 @@ public final class IndicatorCam extends FrameLayout implements TextureView.Surfa
     private void retryWhileIndicating(String why, long delayMs) {
         int want = signal == TurnSignal.LEFT ? CAM_LEFT : signal == TurnSignal.RIGHT ? CAM_RIGHT : 0;
         Diag.put("indicator.camera", why + " · retrying");
-        releaseIndication(false);
+        releaseIndication();
         neededSide = want;
         if (want == 0) return;
-        state = S_IDLE;
-        attachedSide = 0;
         retryCount = Math.min(6, retryCount + 1);
         long wait = Math.max(delayMs, RETRY_MS * Math.min(6, retryCount));
         nextAttachAt = SystemClock.elapsedRealtime() + wait;
     }
 
-    /** Temporary error (BUSY/BLOCKED): the lever is still on, retry soon. */
-    private void retryLater(long now, String why) {
-        state = S_IDLE;
-        attachedSide = 0;
-        retryCount = Math.min(6, retryCount + 1);
-        nextAttachAt = now + RETRY_MS * Math.min(6, retryCount);
-        Diag.put("indicator.camera", why + " · retrying");
-    }
-
     // ---- attach / detach ----------------------------------------------------------------------------------------
 
     private void attachNow() {
-        if (!started || neededSide == 0) return;
-        // a new signal may arrive while the previous fade-out is still queued: the queued close must never win
-        ui.removeCallbacks(hideOverlay);
+        if (!started || wasReverse || neededSide == 0 || session != null || detachPending || !cardOnScreen()) return;
         long now = SystemClock.elapsedRealtime();
-        if (now < nextAttachAt) return;
+        if (now < quietUntil || now < nextAttachAt) return;
         final int side = neededSide;
-        if (state == S_ATTACHING) return;
-        if (attachedSide == side && (state == S_WAIT_FRAME || state == S_SHOWN || state == S_STALE)) return;
         if (!link.ready()) return;   // service/API not ready yet: the next loop takes care of it
         if (link.vista && vistaOffNow()) return;   // MG4 Vista already said "unavailable" in this power-on
         if (tv == null) {
             tv = newPreviewView();
-            int index = frozenTv != null ? indexOfChild(frozenTv) + 1 : 0;
-            addView(tv, index, new LayoutParams(-1, -1));
+            addView(tv, new LayoutParams(-1, -1));
             return;   // onSurfaceTextureAvailable creates the Surface and attaches again
         }
         if (tv.getVisibility() != VISIBLE) {
             tv.setVisibility(VISIBLE);
             if (surface == null) return;
         }
-        if (detachPending) return;   // wait for the old detach before using a new surface
         Surface s = surface;
         int w = surfaceW, h = surfaceH;
         if (w <= 0 || h <= 0) {
@@ -586,39 +535,32 @@ public final class IndicatorCam extends FrameLayout implements TextureView.Surfa
         }
         if (s == null || !s.isValid() || w <= 0 || h <= 0) return;
         applyTransform(side);
-        attachGen++;
-        final int gen = attachGen;
-        state = S_ATTACHING;
-        attachSentAt = now;
-        attachedSide = 0;
-        attachIssued = true;
-        framesAtAttach = framesSeen;   // the first frame must come after this attach
+        SurfaceTexture texture = tv.getSurfaceTexture();
+        if (texture == null) return;
+        session = new IndicatorPreview(side, texture, now);
         vistaFrames = -1;
-        vistaFreshAt = now;
-        link.attachAsync(side, gen, s, w, h);
+        link.attachAsync(session, s, w, h);
         ui.removeCallbacks(watch);
         ui.postDelayed(watch, WATCH_MS);
     }
 
-    /** Detaches if there is an attach to cancel. Never blocks the UI thread. */
-    private void requestDetach() {
-        if (!attachIssued) return;
-        attachIssued = false;
-        detachPending = true;
-        link.detachAsync(() -> detachPending = false);
+    private boolean current(IndicatorPreview request) {
+        return started && tv != null && surface != null && surface.isValid()
+                && request.current(session, neededSide, tv.getSurfaceTexture(), wasReverse);
     }
 
-    private void onAttachResult(int gen, int side, int status) {
-        if (gen != attachGen) return;   // result of an old attach
+    private void onAttachResult(IndicatorPreview request, int status) {
+        if (!current(request) || request.attached()) return;
         long now = SystemClock.elapsedRealtime();
-        long latency = now - attachSentAt;
+        if (request.expired(now)) {
+            retryWhileIndicating("late attach", RETRY_MS);
+            return;
+        }
+        int side = request.side;
+        long latency = now - request.sentAt;
         if (status != STATUS_OK) Diag.put("indicator.bridge", "attach " + side + " → " + status + " · " + latency + " ms");
         if (status == STATUS_OK) {
-            attachedSide = side;
-            state = S_WAIT_FRAME;
-            attachOkAt = now;
-            staleCount = 0;
-            framesAtAttach = framesSeen;
+            request.attached(now);
             Diag.put("indicator.camera", (side == CAM_LEFT ? "left" : "right") + " attached · " + latency + " ms");
             return;
         }
@@ -631,18 +573,15 @@ public final class IndicatorCam extends FrameLayout implements TextureView.Surfa
             return;
         }
         if (status == STATUS_PERMISSION_DENIED) {
-            link.disable("signature permission denied · feature off");
             giveUp("permission denied");
-            started = false;   // feature off for this process: stop reading the lever
-            ui.removeCallbacks(poll);
+            stop();
+            link.disable("signature permission denied · feature off");
             return;
         }
         if (status == STATUS_NOT_OWNER) {
             // stale attach state: detach and retry once
-            attachIssued = true;
-            requestDetach();
             if (retryCount < 1) {
-                retryLater(now, "invalid attach state");
+                retryWhileIndicating("invalid attach state", RETRY_MS);
                 return;
             }
             giveUp("invalid attach state");
@@ -650,7 +589,7 @@ public final class IndicatorCam extends FrameLayout implements TextureView.Surfa
         }
         if (status == STATUS_BUSY || status == STATUS_BLOCKED) {
             // the 360 app is showing its own preview (or the camera is busy): retry while the lever is on
-            retryLater(now, status == STATUS_BUSY ? "preview busy" : "camera busy");
+            retryWhileIndicating(status == STATUS_BUSY ? "preview busy" : "camera busy", RETRY_MS);
             return;
         }
         if (status == STATUS_INVALID_ARGUMENT) {
@@ -676,27 +615,22 @@ public final class IndicatorCam extends FrameLayout implements TextureView.Surfa
         public void run() {
             if (!started) return;
             long now = SystemClock.elapsedRealtime();
-            if (state == S_ATTACHING) {
-                if (now - attachSentAt > ATTACH_TIMEOUT_MS) {
-                    retryWhileIndicating("service not answering", 900);
-                    return;
-                }
-                ui.postDelayed(this, WATCH_MS);
+            IndicatorPreview request = session;
+            if (request == null) return;
+            if (!current(request) || request.expired(now)) {
+                retryWhileIndicating("preview lost or timed out", RETRY_MS);
                 return;
             }
-            if (state == S_WAIT_FRAME || state == S_SHOWN || state == S_STALE) {
-                final int gen = attachGen, side = attachedSide;
-                ui.postDelayed(this, WATCH_MS);
-                link.queryAsync(gen, side);
-            }
+            ui.postDelayed(this, WATCH_MS);
+            if (request.attached()) link.queryAsync(request);
         }
     };
 
     /** MG4 Vista STATE reply ({state, side, age, frames}, null = no reply). */
-    private void onVistaState(int gen, int side, long[] st) {
-        if (gen != attachGen || !started || side == 0 || side != attachedSide) return;
+    private void onVistaState(IndicatorPreview request, long[] st) {
+        if (!current(request)) return;
         if (st == null) {
-            onFrameQuery(gen, side, -1L, false);
+            onFrameQuery(request, -1L, false);
             return;
         }
         int vs = (int) st[0];
@@ -714,59 +648,29 @@ public final class IndicatorCam extends FrameLayout implements TextureView.Surfa
             if (otherInstalled(app)) link.rebind();
             return;
         }
-        long now = SystemClock.elapsedRealtime();
-        // frames growing since the last STATE (the first after SHOW counts if already above zero)
-        boolean grew = vistaFrames < 0 ? st[3] > 0 : st[3] > vistaFrames;
-        vistaFrames = st[3];
-        boolean fresh = vs == VS_READY && grew;
-        if (fresh) vistaFreshAt = now;
-        if ((state == S_SHOWN || state == S_STALE) && now - vistaFreshAt > VISTA_STALE_MS) {
-            giveUp(vs == 0 ? "preview closed by MG4 Vista" : "MG4 Vista: no new frame for 1.5 s");
+        int expected = request.side == CAM_LEFT ? VISTA_LEFT : VISTA_RIGHT;
+        if (vs == VS_READY && st[1] != expected) {
+            retryWhileIndicating("MG4 Vista: unexpected camera side", RETRY_MS);
             return;
         }
-        onFrameQuery(gen, side, fresh ? Math.max(0, st[2]) : -1L, fresh);
+        boolean grew = st[3] > 0 && st[3] > vistaFrames;
+        vistaFrames = st[3];
+        onFrameQuery(request, st[2], vs == VS_READY && grew);
     }
 
-    /** frameAgeMs/isReady reply: decides whether to show, hide or give up. */
-    private void onFrameQuery(int gen, int side, long ageMs, boolean ready) {
-        if (gen != attachGen || !started || side == 0 || side != attachedSide) return;
+    private void onFrameQuery(IndicatorPreview request, long ageMs, boolean ready) {
+        if (!current(request)) return;
         long now = SystemClock.elapsedRealtime();
-        boolean fresh = ready && ageMs >= 0 && ageMs <= STALE_FRAME_MS;
-        if (state == S_WAIT_FRAME) {
-            boolean newFrame = framesSeen > framesAtAttach;
-            if (fresh && newFrame) {
-                state = S_SHOWN;
-                staleCount = 0;
+        switch (request.status(now, ready, ageMs)) {
+            case SHOW:
                 fadeCameraIn();
-                Diag.put("indicator.camera.first", "first image · " + (now - attachOkAt) + " ms");
-            } else if (now - attachOkAt > FIRST_FRAME_MS) {
-                retryWhileIndicating("no image from the camera", 500);
-            }
-            return;
-        }
-        if (state == S_SHOWN) {
-            if (!fresh) {
-                if (++staleCount >= 2) {   // two reads in a row: the 360 app released the camera
-                    state = S_STALE;
-                    staleSince = now;
-                    framesAtStale = framesSeen;
-                    // the last frame stays visible while retrying: the camera has priority while the lever is on
-                    Diag.put("indicator.camera", "image frozen · retrying");
-                }
-            } else {
-                staleCount = 0;
-            }
-            return;
-        }
-        if (state == S_STALE) {
-            if (fresh && framesSeen > framesAtStale) {
-                state = S_SHOWN;
-                staleCount = 0;
-                fadeCameraIn();
-                Diag.put("indicator.camera", "image back");
-            } else if (now - staleSince > 2000) {
-                retryWhileIndicating("image frozen too long", 700);
-            }
+                Diag.put("indicator.camera.first", "first image · " + (now - request.sentAt) + " ms");
+                break;
+            case HIDE:
+                retryWhileIndicating("preview unavailable or stale", RETRY_MS);
+                break;
+            default:
+                break;
         }
     }
 
@@ -774,50 +678,23 @@ public final class IndicatorCam extends FrameLayout implements TextureView.Surfa
 
     private void fadeCameraIn() {
         if (tv == null) return;
-        if (frozenTv != null) ui.postDelayed(this::clearFrozenView, FADE_IN_MS + 30);
-        ui.removeCallbacks(hideOverlay);
         tv.animate().cancel();
         content.animate().cancel();
         tv.setVisibility(VISIBLE);
         touchable(true);
         tv.animate().alpha(1f).setDuration(FADE_IN_MS).start();
         content.animate().alpha(0f).setDuration(FADE_IN_MS).start();
-        cameraShown = true;
     }
 
-    private void fadeCameraOut(boolean immediate) {
+    private void hideCamera() {
         touchable(false);
-        if (tv == null) {
-            content.animate().cancel();
-            content.setAlpha(1f);
-            return;
-        }
-        tv.animate().cancel();
         content.animate().cancel();
-        cameraShown = false;
-        if (immediate) {
-            ui.removeCallbacks(hideOverlay);
+        content.setAlpha(1f);
+        if (tv != null) {
+            tv.animate().cancel();
             tv.setAlpha(0f);
-            tv.setVisibility(VISIBLE);
-            content.setAlpha(1f);
-            return;
         }
-        // the TextureView keeps the last frame while fading: no black hole
-        tv.animate().alpha(0f).setDuration(FADE_OUT_MS).start();
-        content.animate().alpha(1f).setDuration(FADE_OUT_MS).start();
-        ui.removeCallbacks(hideOverlay);
-        ui.postDelayed(hideOverlay, FADE_OUT_MS + 50);
     }
-
-    private final Runnable hideOverlay = new Runnable() {
-        @Override
-        public void run() {
-            // hide only with the lever off: hiding while neededSide != 0 destroys the SurfaceTexture during attach
-            if (cameraShown || neededSide != 0 || tv == null) return;
-            tv.setAlpha(0f);
-            tv.setVisibility(VISIBLE);
-        }
-    };
 
     /** Only while the camera is visible the veil takes the touches (charging controls are underneath). */
     private void touchable(boolean on) {
@@ -838,14 +715,10 @@ public final class IndicatorCam extends FrameLayout implements TextureView.Surfa
 
     @Override
     public void onSurfaceTextureAvailable(SurfaceTexture st, int width, int height) {
+        if (tv == null || st != tv.getSurfaceTexture()) return;
+        if (surface != null) retirePreview(false, null);
         surfaceW = width;
         surfaceH = height;
-        if (surface != null) {
-            // replaced surface: the old one is released only after the detach (the service may still draw on it)
-            final Surface old = surface;
-            if (attachIssued || detachPending || state == S_ATTACHING) link.detachAsync(old::release);
-            else old.release();
-        }
         surface = new Surface(st);
         applyTransform(neededSide != 0 ? neededSide : CAM_RIGHT);
         if (started && neededSide != 0) attachNow();
@@ -853,7 +726,7 @@ public final class IndicatorCam extends FrameLayout implements TextureView.Surfa
 
     @Override
     public void onSurfaceTextureSizeChanged(SurfaceTexture st, int width, int height) {
-        if (width <= 0 || height <= 0) return;
+        if (tv == null || st != tv.getSurfaceTexture() || width <= 0 || height <= 0) return;
         surfaceW = width;
         surfaceH = height;
         applyTransform(neededSide != 0 ? neededSide : CAM_RIGHT);
@@ -861,27 +734,16 @@ public final class IndicatorCam extends FrameLayout implements TextureView.Surfa
 
     @Override
     public boolean onSurfaceTextureDestroyed(SurfaceTexture st) {
-        // the service must not draw on a disappearing surface: detach first, release after
-        boolean waitDetach = attachIssued || detachPending || state == S_ATTACHING;
-        releaseIndication(true);
-        Surface s = surface;
-        surface = null;
-        surfaceW = surfaceH = 0;
-        if (!waitDetach) {
-            if (s != null) s.release();
-            return true;   // the TextureView releases the SurfaceTexture
-        }
-        // on the same worker: first the detach (also an already queued one), then the surface release
-        link.detachAsync(() -> {
-            if (s != null) s.release();
-            st.release();
-        });
-        return false;
+        if (tv == null || st != tv.getSurfaceTexture()) return true;
+        // Return ownership to TextureView unless the service still has a writer on this texture.
+        boolean wait = session != null;
+        retirePreview(false, wait ? st : null);
+        return !wait;
     }
 
     @Override
     public void onSurfaceTextureUpdated(SurfaceTexture st) {
-        framesSeen++;
+        if (session != null) session.frame(st, SystemClock.elapsedRealtime());
     }
 
     /** Rotation and scale of the bridge frame (3:1); MG4 Vista already draws upright and fills the surface. */
@@ -991,15 +853,10 @@ public final class IndicatorCam extends FrameLayout implements TextureView.Surfa
                 unbindNow();
                 return;
             }
-            attachIssued = false;
-            detachPending = true;
-            ioExecute(() -> {
-                detachOnce();
-                ui.post(() -> {
-                    detachPending = false;
-                    if (!want) unbindNow();   // visible again in the meantime: the binding stays
-                });
-            });
+            // releaseIndication already queued the session detach on this same executor.
+            ioExecute(() -> ui.post(() -> {
+                if (!want) unbindNow();
+            }));
         }
 
         /** Final close (view destroyed): detach, unbind and stop the worker. */
@@ -1007,13 +864,10 @@ public final class IndicatorCam extends FrameLayout implements TextureView.Surfa
             destroyed = true;
             want = false;
             try {
-                io.execute(() -> {
-                    detachOnce();
-                    ui.post(() -> {
-                        unbindNow();
-                        io.shutdown();
-                    });
-                });
+                io.execute(() -> ui.post(() -> {
+                    unbindNow();
+                    io.shutdown();
+                }));
             } catch (RejectedExecutionException e) {
                 unbindNow();
                 io.shutdown();
@@ -1023,10 +877,7 @@ public final class IndicatorCam extends FrameLayout implements TextureView.Surfa
         /** Detach and unbind; the next loop binds to the right source (the other app). */
         void rebind() {
             if (bindState == BIND_NONE) return;
-            ioExecute(() -> {
-                detachOnce();
-                ui.post(this::unbindNow);
-            });
+            ioExecute(() -> ui.post(this::unbindNow));
         }
 
         /** Turns the feature off for this process (missing permission): no more attempts. */
@@ -1137,15 +988,17 @@ public final class IndicatorCam extends FrameLayout implements TextureView.Surfa
             });
         }
 
-        void attachAsync(int videoIndex, int gen, Surface target, int width, int height) {
+        void attachAsync(IndicatorPreview request, Surface target, int width, int height) {
+            final int videoIndex = request.side;
             final IBinder binder = service;
             if (binder == null) {
-                ui.post(() -> onAttachResult(gen, videoIndex, STATUS_BIND_FAILED));
+                ui.post(() -> onAttachResult(request, STATUS_BIND_FAILED));
                 return;
             }
             final boolean isVista = vista;
             final int api = apiSeen;
             ioExecute(() -> {
+                if (session != request || binder != service) return;
                 int status;
                 if (isVista) {
                     int res = vistaShow(binder, videoIndex == CAM_LEFT ? VISTA_LEFT : VISTA_RIGHT, target, width, height);
@@ -1154,52 +1007,57 @@ public final class IndicatorCam extends FrameLayout implements TextureView.Surfa
                 } else {
                     status = attach(binder, videoIndex, width, height, target, deathToken);
                 }
-                ui.post(() -> onAttachResult(gen, videoIndex, status));
+                ui.post(() -> onAttachResult(request, status));
             });
         }
 
         void detachAsync(Runnable after) {
+            // A reconnect may replace the service before this reaches the head of the queue.
+            final IBinder binder = service;
+            final boolean isVista = vista;
             try {
-                if (destroyed) throw new RejectedExecutionException();
                 io.execute(() -> {
-                    detachOnce();
-                    if (after != null) ui.post(after);
+                    try {
+                        detachOnce(binder, isVista);
+                    } finally {
+                        ui.post(after);
+                    }
                 });
             } catch (RejectedExecutionException e) {
-                // worker already stopped (view closing): detach here and go on, without leaving the surface hanging
-                detachOnce();
-                if (after != null) after.run();
+                after.run();   // the worker and binding have already been shut down
             }
         }
 
         /** Light query for the watchdog: never on the UI thread. */
-        void queryAsync(int gen, int videoIndex) {
+        void queryAsync(IndicatorPreview request) {
+            final int videoIndex = request.side;
             final IBinder binder = service;
             if (binder == null) {
-                ui.post(() -> onFrameQuery(gen, videoIndex, -1L, false));
+                ui.post(() -> onFrameQuery(request, -1L, false));
                 return;
             }
             if (vista) {
                 final int api = apiSeen;
                 ioExecute(() -> {
+                    if (session != request || binder != service) return;
                     long[] st = vistaState(binder);
                     preview(VISTA_PACKAGE, api, st == null ? "STATE no reply" : "state " + st[0], st == null ? -1 : st[2]);
-                    ui.post(() -> onVistaState(gen, videoIndex, st));
+                    ui.post(() -> onVistaState(request, st));
                 });
                 return;
             }
             ioExecute(() -> {
+                if (session != request || binder != service) return;
                 long age = frameAgeMs(binder, videoIndex);
                 boolean ready = isReady(binder);
-                ui.post(() -> onFrameQuery(gen, videoIndex, age, ready));
+                ui.post(() -> onFrameQuery(request, age, ready));
             });
         }
 
         /** Synchronous on the worker: when it returns, the service no longer draws on our surface. */
-        private void detachOnce() {
-            IBinder binder = service;
+        private void detachOnce(IBinder binder, boolean isVista) {
             if (binder == null) return;
-            if (vista) {
+            if (isVista) {
                 int e = vistaHide(binder);
                 preview(VISTA_PACKAGE, apiSeen, "HIDE result " + e, -1);
                 return;

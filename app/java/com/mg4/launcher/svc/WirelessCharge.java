@@ -49,32 +49,24 @@ public final class WirelessCharge {
         HandlerThread t = new HandlerThread("mg4-wireless");
         t.start();
         bg = new Handler(t.getLooper());
+        loop = new PollLoop(bg, WirelessCharge::read, POLL_MS);
     }
 
     /** Launcher visible: read now and every 10 s. */
     public static synchronized void resume() {
         if (bg == null || polling) return;
         polling = true;
-        bg.postDelayed(POLL, 2_000);
+        loop.restart(2_000);
     }
 
     /** Launcher in the background: no reads (the icon is only on the home). TODO(phase 3): top panel also shows it. */
     public static synchronized void pause() {
         if (bg == null) return;
         polling = false;
-        bg.removeCallbacks(POLL);
+        loop.stop();
     }
 
-    private static final Runnable POLL = new Runnable() {
-        @Override
-        public void run() {
-            read();
-            Handler h = bg;
-            synchronized (WirelessCharge.class) {
-                if (polling && h != null) h.postDelayed(this, POLL_MS);
-            }
-        }
-    };
+    private static PollLoop loop;
 
     static void read() {
         VehicleClient v = vehicle;

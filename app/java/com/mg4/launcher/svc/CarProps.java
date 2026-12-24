@@ -26,6 +26,11 @@ public final class CarProps {
     private final Context ctx;
     private Object car, propertyManager;
     private volatile boolean connected;
+    private volatile long session;
+
+    long session() {
+        return session;
+    }
     private final Map<Integer, Integer> areas = new HashMap<>();
     /** All areas of each property (for the inside temperature probe). */
     private final Map<Integer, int[]> allAreas = new HashMap<>();
@@ -84,6 +89,7 @@ public final class CarProps {
             ServiceConnection conn = new ServiceConnection() {
                 @Override
                 public void onServiceConnected(ComponentName n, IBinder b) {
+                    session++;
                     connected = true;
                 }
 

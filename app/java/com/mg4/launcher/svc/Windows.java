@@ -102,7 +102,6 @@ public final class Windows {
 
     private volatile boolean closing;
     private volatile String lastEvent = "";
-    private float[] baseline;
     private ToneGenerator tone;
     private long nextBeep;
 
@@ -119,23 +118,20 @@ public final class Windows {
         logic = new WindowLogic(new WindowLogic.Events() {
             @Override
             public void countdown(int seconds) {
-                baseline = positions();
                 nextBeep = 0;
                 toast(L.f(R.string.win_toast_countdown, seconds));
             }
 
             @Override
             public void cancelled(String reason) {
-                baseline = null;
                 stopBeep();
                 toast(L.s(R.string.win_toast_cancel));
             }
 
             @Override
-            public void close() {
-                baseline = null;
+            public void close(int ready, float[] baseline) {
                 stopBeep();
-                closeAll("automatic");
+                closeAll("automatic", ready, baseline);
             }
 
             @Override
@@ -143,7 +139,7 @@ public final class Windows {
                 lastEvent = msg;
                 Diag.put("windows.event", msg);
             }
-        }, this::config, this::allSurelyClosed);
+        }, this::config, this::allSurelyClosed, this::positions);
     }
 
     /** Starts watching the car (once per process). */
@@ -202,7 +198,7 @@ public final class Windows {
         if (bg == null || !available()) return false;
         bg.post(() -> {
             logic.cancel("manual close");
-            closeAll("manual");
+            closeAll("manual", -1, null);
         });
         return true;
     }
@@ -217,6 +213,7 @@ public final class Windows {
             try {
                 step();
             } catch (Throwable e) {
+                logic.stateLost("poll failed");
                 Diag.error("windows", e.toString());
             }
             bg.postDelayed(this, nextDelayMs());
@@ -244,37 +241,41 @@ public final class Windows {
     private void step() {
         long now = SystemClock.uptimeMillis();
         IBinder h = hub.binder();
-        if (h == null) return;
+        if (h == null) {
+            logic.stateLost("hub unavailable");
+            return;
+        }
         if (!prefs.winAuto()) {
             // auto-close off: no car reads, only the control for the "Close now" button
-            if (logic.counting()) logic.cancel("auto-close off");
+            logic.stateLost("auto-close off");
             ensureClients(h, null, now);
             Diag.putQuiet("windows.state", (available() ? "control ok (" + saicPkg + ")" : "no control") + " · auto-close off");
             return;
         }
         IBinder st = query(h, BIND_STATE);
-        if (st != null) {
-            try {
-                Boolean ok = Rpc.call(st, STATE_DESC, ST_SERVICE_READY, Rpc.NONE, p -> p.readInt() != 0);
-                if (ok != null && ok) {
-                    logic.onReady(Rpc.callInt(st, STATE_DESC, ST_EPTRDY), now);
-                    int g = Rpc.callInt(st, STATE_DESC, ST_GEAR);
-                    if (g >= 0 && g <= 11) logic.onGear(g, now);
-                }
-            } catch (Exception e) {
-                Diag.error("windows.state", e.toString());
-            }
-        }
         ensureClients(h, st, now);
-        logic.tick(VehicleClient.speedKmh(), now);
-        if (logic.counting()) {
-            beep(now);
-            if (windowMoved()) logic.cancel("window moved by hand");
-        }
+        WindowLogic.State state = readState(st);
+        logic.tick(state, state == null ? Float.NaN : VehicleClient.speedKmh(), now);
+        if (logic.counting()) beep(now);
         Diag.putQuiet("windows.state", (available() ? "control ok (" + saicPkg + ")" : "no control")
                 + " · door callback " + (stateCbRegistered ? "yes" : "no")
                 + " · READY " + logic.ready() + " · gear " + logic.gear() + " · door " + logic.door()
                 + " · armed " + (logic.armed() ? "yes" : "no") + (logic.counting() ? " · countdown" : ""));
+    }
+
+    private WindowLogic.State readState(IBinder st) {
+        try {
+            if (st == null || stateValue(st, ST_SERVICE_READY) != 1) return null;
+            return new WindowLogic.State(stateValue(st, ST_EPTRDY), stateValue(st, ST_GEAR));
+        } catch (Exception e) {
+            Diag.error("windows.state", e.toString());
+            return null;
+        }
+    }
+
+    /** An empty reply must never be treated as READY=0. */
+    private static int stateValue(IBinder st, int code) throws android.os.RemoteException {
+        return Rpc.call(st, STATE_DESC, code, Rpc.NONE, p -> p.dataAvail() >= 4 ? p.readInt() : -1);
     }
 
     private IBinder query(IBinder h, int code) {
@@ -286,6 +287,7 @@ public final class Windows {
     }
 
     private void forgetClients() {
+        logic.stateLost("hub reconnected");
         propMode = false;
         vsClient = null;
         setWin = null;
@@ -491,7 +493,8 @@ public final class Windows {
         if (vsClient == null || getWin == null) return -1f;
         try {
             Object v = getWin.invoke(vsClient, area);
-            return v instanceof Number ? ((Number) v).floatValue() : -1f;
+            float value = v instanceof Number ? ((Number) v).floatValue() : -1f;
+            return value >= 0f && value <= 255f ? value : -1f;
         } catch (Throwable e) {
             return -1f;
         }
@@ -499,30 +502,31 @@ public final class Windows {
 
     private float[] positions() {
         float[] p = new float[4];
-        for (int a = 0; a < 4; a++) p[a] = prefs.winMode(a) == Prefs.WIN_AUTO ? position(a) : -1f;
+        for (int a = 0; a < 4; a++) p[a] = prefs.winMode(a) == Prefs.WIN_OFF ? -1f : position(a);
         return p;
     }
 
     /** Only AUTO windows have a sensor: if all are AUTO and read as closed, there is nothing to do. */
-    private boolean allSurelyClosed() {
+    private boolean allSurelyClosed(float[] positions) {
         for (int a = 0; a < 4; a++) {
             if (prefs.winMode(a) != Prefs.WIN_AUTO) return false;
-            float p = position(a);
+            float p = positions[a];
             if (p < 0f || p > 0.5f) return false;
         }
         return true;
     }
 
-    /** During the countdown: a window with a sensor that moves means someone is using the buttons. */
-    private boolean windowMoved() {
-        float[] b = baseline;
-        if (b == null) return false;
-        for (int a = 0; a < 4; a++) {
-            if (b[a] < 0f) continue;
-            float now = position(a);
-            if (now >= 0f && Math.abs(now - b[a]) > 2f) return true;
-        }
-        return false;
+    /** Check again on the command thread, including during a five-second hold. */
+    private WindowLogic.State confirmPark(int ready) {
+        IBinder h = hub.binder();
+        WindowLogic.State state = h == null ? null : readState(query(h, BIND_STATE));
+        return state != null && state.stillParked(ready) && WindowLogic.speedConsistentWithPark(VehicleClient.speedKmh())
+                && prefs.winAuto() && available() ? state : null;
+    }
+
+    private void abortAutoClose(String reason) {
+        Diag.put("windows.autoClose", "cancelled: " + reason);
+        toast(L.s(R.string.win_toast_cancel));
     }
 
     private void cmd(int area, int c) {
@@ -555,7 +559,7 @@ public final class Windows {
     }
 
     /** Closes the windows according to each one's mode: AUTO = auto up; PULSE = "up" held for 5 s; OFF = nothing. */
-    private void closeAll(String why) {
+    private void closeAll(String why, int ready, float[] baseline) {
         if (closing) return;
         if (!available()) {
             Diag.put("windows.autoClose", why + ": no window control");
@@ -565,6 +569,16 @@ public final class Windows {
         new Thread(() -> {
             StringBuilder s = new StringBuilder(why + ":");
             try {
+                boolean automatic = ready >= 0;
+                WindowLogic.State parked = null;
+                if (automatic) {
+                    String change = WindowLogic.positionChange(baseline, positions());
+                    parked = confirmPark(ready);
+                    if (change != null || parked == null) {
+                        abortAutoClose(change != null ? change : "car state changed or unavailable");
+                        return;
+                    }
+                }
                 java.util.List<Integer> hold = new java.util.ArrayList<>();
                 for (int a = 0; a < 4; a++) {
                     int m = prefs.winMode(a);
@@ -580,11 +594,23 @@ public final class Windows {
                 }
                 if (!hold.isEmpty()) {
                     long end = SystemClock.uptimeMillis() + PULSE_MS;
-                    while (SystemClock.uptimeMillis() < end) {
-                        for (int a : hold) cmd(a, CMD_UP);
-                        SystemClock.sleep(PULSE_STEP_MS);
+                    boolean pulsing = false;
+                    try {
+                        while (SystemClock.uptimeMillis() < end) {
+                            if (automatic) {
+                                parked = confirmPark(parked.ready);
+                                if (parked == null) {
+                                    abortAutoClose("car state changed or unavailable");
+                                    return;
+                                }
+                            }
+                            pulsing = true;
+                            for (int a : hold) cmd(a, CMD_UP);
+                            SystemClock.sleep(PULSE_STEP_MS);
+                        }
+                    } finally {
+                        if (pulsing) for (int a : hold) cmd(a, CMD_STOP);
                     }
-                    for (int a : hold) cmd(a, CMD_STOP);
                 }
                 Diag.put("windows.autoClose", s.toString());
             } finally {

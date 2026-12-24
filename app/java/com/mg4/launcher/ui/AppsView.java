@@ -2,7 +2,6 @@ package com.mg4.launcher.ui;
 
 import android.content.Context;
 import android.graphics.Bitmap;
-import android.graphics.drawable.Drawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
@@ -21,6 +20,9 @@ import com.mg4.launcher.apps.IconStyler;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 
 /** Car shortcuts and other launcher activities reported by Android. */
 public final class AppsView extends LinearLayout {
@@ -37,6 +39,40 @@ public final class AppsView extends LinearLayout {
         FrameLayout overlayRoot();
     }
 
+    // A package broadcast or a new layout invalidates old work. Workers time out when idle.
+    private static final ThreadPoolExecutor WORK = new ThreadPoolExecutor(2, 2, 10, TimeUnit.SECONDS,
+            new LinkedBlockingQueue<>(), task -> new Thread(task, "mg4-apps"));
+    static {
+        WORK.allowCoreThreadTimeOut(true);
+    }
+
+    private static final class Entry {
+        final AppCatalog.App app;
+        final boolean removable;
+        final String iconKey;
+
+        Entry(Context c, AppCatalog.App app) {
+            this.app = app;
+            removable = com.mg4.launcher.svc.AppUninstall.allowed(c, app.packageName);
+            String version = "";
+            if (app.iconRes == 0 && !isCamera360(app)) {
+                try {
+                    android.content.pm.PackageInfo info = c.getPackageManager().getPackageInfo(app.packageName, 0);
+                    version = info.versionCode + ":" + info.lastUpdateTime;
+                } catch (android.content.pm.PackageManager.NameNotFoundException ignored) {
+                    // A concurrent package change will invalidate this snapshot.
+                }
+            }
+            iconKey = key(app) + "@" + version;
+        }
+    }
+
+    private List<Entry> carApps, installedApps;
+    private String navHint;
+    private boolean loading;
+    private volatile int generation;
+    private volatile int layoutId;
+
     private final Theme t;
     private final AppCatalog catalog;
     private final Host host;
@@ -49,7 +85,7 @@ public final class AppsView extends LinearLayout {
 
     public AppsView(Context c, Theme theme, AppCatalog catalog, Prefs prefs, Host host) {
         super(c);
-        this.t = Theme.cockpit(theme.day);
+        this.t = theme;
         this.catalog = catalog;
         this.host = host;
         this.prefs = prefs;
@@ -67,13 +103,13 @@ public final class AppsView extends LinearLayout {
         // swipe right (or press the Home key) to go back to the home
         head.addView(Ui.text(c, L.s(R.string.apps_title), 36, t.text, Ui.MEDIUM), Ui.margins(Ui.lp(-2, -2), dp(20), 0, 0, 0));
         head.addView(Ui.spacer(c));
-        editBtn = Ui.text(c, L.s(R.string.edit), 19, t.text, Ui.MEDIUM);
+        editBtn = Ui.text(c, L.s(R.string.edit), Ui.ts(20), t.text, Ui.MEDIUM);
         editBtn.setGravity(Gravity.CENTER);
-        editBtn.setPadding(dp(26), 0, dp(26), 0);
+        editBtn.setPadding(Ui.tp(c, 26), 0, Ui.tp(c, 26), 0);
         editBtn.setClickable(true);
         editBtn.setContentDescription(L.s(R.string.edit_desc));
         editBtn.setOnClickListener(v -> setEditing(!editing));
-        head.addView(editBtn, Ui.margins(Ui.lp(-2, dp(60)), 0, 0, dp(12), 0));
+        head.addView(editBtn, Ui.margins(Ui.lp(-2, Ui.tp(c, 60)), 0, 0, dp(12), 0));
         head.addView(Ui.iconButton(c, t, R.drawable.ic_gear, t.text, t.chip, 60, 28, 16, L.s(R.string.settings_desc),
                 v -> host.openSettings()));
         addView(head);
@@ -90,9 +126,8 @@ public final class AppsView extends LinearLayout {
     private void setEditing(boolean on) {
         editing = on;
         editBtn.setText(L.s(on ? R.string.done : R.string.edit));
-        editBtn.setTextColor(on ? t.onAccent : t.text);
-        editBtn.setBackground(Ui.pressable(getContext(), on ? t.accent : t.chip, 16, t));
-        reload();
+        Ui.choice(editBtn, t, on, t.chip);
+        if (carApps != null) render();
     }
 
     /** 360 camera app: the original one (EVS / AVM / around view) or an app with "360" in its name or package. */
@@ -110,33 +145,75 @@ public final class AppsView extends LinearLayout {
         return Ui.dp(getContext(), v);
     }
 
-    /** Reloads the list (also called when an app is installed or removed). */
-    public void reload() {
+    /** Called on first reveal or after packages change, never during home construction. */
+    public void prepare() {
+        String hint = host.navPackageHint();
+        if ((loading || carApps != null) && java.util.Objects.equals(hint, navHint)) return;
+        navHint = hint;
+        loading = true;
+        int request = ++generation;
+        Context app = getContext().getApplicationContext();
+        WORK.execute(() -> {
+            List<Entry> car = new ArrayList<>(), mine = new ArrayList<>();
+            try {
+                for (AppCatalog.App a : catalog.carApps(hint)) {
+                    if (request != generation) return;
+                    car.add(new Entry(app, a));
+                }
+                for (AppCatalog.App a : catalog.userApps()) {
+                    if (request != generation) return;
+                    if (!skipDrawerShortcut(a.label)) mine.add(new Entry(app, a));
+                }
+            } catch (RuntimeException e) {
+                com.mg4.launcher.svc.Diag.error("apps.catalog", e.toString());
+                main.post(() -> {
+                    if (request == generation) loading = false;
+                });
+                return;
+            }
+            main.post(() -> {
+                if (request != generation) return;
+                loading = false;
+                carApps = car;
+                installedApps = mine;
+                render();
+            });
+        });
+    }
+
+    public void invalidateCatalog() {
+        generation++;
+        layoutId++;
+        loading = false;
+        carApps = installedApps = null;
+        main.removeCallbacksAndMessages(null);
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        invalidateCatalog();
+        super.onDetachedFromWindow();
+    }
+
+    private void render() {
+        layoutId++;
         Context c = getContext();
         content.removeAllViews();
         Set<String> hidden = prefs.hiddenApps();
         String note = editing ? L.s(R.string.edit_note) : null;
-        // 0.9.5: car apps can also be hidden in Edit mode (same list as the hidden apps)
-        List<AppCatalog.App> car = new ArrayList<>();
-        for (AppCatalog.App a : catalog.carApps(host.navPackageHint())) {
-            if (editing || !hidden.contains(key(a))) car.add(a);
-        }
-        // fixed shortcut to the launcher settings (the same menu as a long press on the car), always first
         List<View> carTiles = new ArrayList<>();
         carTiles.add(settingsTile(c));
-        for (AppCatalog.App a : car) carTiles.add(tile(c, a, hidden, true));
+        for (Entry entry : carApps) {
+            if (editing || !hidden.contains(key(entry.app))) carTiles.add(tile(c, entry, hidden, true));
+        }
         content.addView(section(c, L.s(R.string.section_car), note));
         addGrid(c, carTiles);
-        List<AppCatalog.App> all = catalog.userApps();
-        List<AppCatalog.App> mine = new ArrayList<>();
-        for (AppCatalog.App a : all) {
-            if (skipDrawerShortcut(a.label)) continue;
-            if (editing || !hidden.contains(key(a))) mine.add(a);
+        List<View> mineTiles = new ArrayList<>();
+        for (Entry entry : installedApps) {
+            if (editing || !hidden.contains(key(entry.app))) mineTiles.add(tile(c, entry, hidden, false));
         }
-        if (!mine.isEmpty()) {
+        if (!mineTiles.isEmpty()) {
             content.addView(section(c, L.s(R.string.section_mine), null));
-            List<View> mineTiles = new ArrayList<>();
-            for (AppCatalog.App a : mine) mineTiles.add(tile(c, a, hidden, false));
             addGrid(c, mineTiles);
         }
     }
@@ -184,10 +261,11 @@ public final class AppsView extends LinearLayout {
         return col;
     }
 
-    private void addLabel(LinearLayout col, String name, int color) {
+    private TextView addLabel(LinearLayout col, String name, int color) {
         TextView label = Ui.oneLine(Ui.text(getContext(), name, 19 * k, color, Ui.MEDIUM));
         label.setGravity(Gravity.CENTER);
         col.addView(label, Ui.margins(new LayoutParams(-1, -2), dp(8), dp(8), dp(8), 0));
+        return label;
     }
 
     /** "Launcher settings" shortcut: opens the same menu as a long press on the car. Cannot be hidden in Edit mode. */
@@ -228,25 +306,16 @@ public final class AppsView extends LinearLayout {
                 L.s(R.string.app_uninstall), () -> com.mg4.launcher.svc.AppUninstall.uninstall(getContext(), app.packageName, ok -> {
                     android.widget.Toast.makeText(getContext(), ok ? L.f(R.string.app_uninstall_done, name)
                             : L.f(R.string.app_uninstall_failed, name), android.widget.Toast.LENGTH_LONG).show();
-                    if (ok) reload();
+                    // The package receiver invalidates the catalog after a successful uninstall.
                 }));
     }
 
-    private View tile(Context c, AppCatalog.App app, Set<String> editable, boolean car) {
+    private View tile(Context c, Entry entry, Set<String> hidden, boolean car) {
+        AppCatalog.App app = entry.app;
         LinearLayout col = tileBody(c, car);
         col.setClickable(true);
         col.setContentDescription(app.label);
-        boolean edit = editing && editable != null;
-        boolean isHidden = edit && editable.contains(key(app));
-        if (edit) {
-            col.setOnClickListener(v -> {
-                prefs.setAppHidden(key(app), !isHidden);
-                reload();
-            });
-        } else if (editing) {
-            col.setAlpha(0.3f);   // car apps always stay
-            col.setClickable(false);
-        } else {
+        if (!editing) {
             col.setOnClickListener(v -> {
                 // upstream 0.6.3: from the app list too, the car Radio opens MG4 Radio when it is active
                 if (com.mg4.launcher.svc.RadioApp.ORIG_PKG.equals(app.packageName)) {
@@ -257,7 +326,7 @@ public final class AppsView extends LinearLayout {
                 if (catalog.launch(app)) host.closeApps();
             });
             // 1.0.4 (issue #26): long press → Uninstall, only for apps installed by the user
-            if (com.mg4.launcher.svc.AppUninstall.allowed(c, app.packageName)) {
+            if (entry.removable) {
                 col.setOnLongClickListener(v -> {
                     askUninstall(app);
                     return true;
@@ -282,28 +351,57 @@ public final class AppsView extends LinearLayout {
         } else {
             box.setBackground(null);
             box.addView(iv, new FrameLayout.LayoutParams(dp(64 * k), dp(64 * k), Gravity.CENTER));
-            new Thread(() -> {
-                Drawable icon = catalog.originalIcon(app);
-                Bitmap image = IconStyler.style(key(app), icon);
-                main.post(() -> iv.setImageBitmap(image));
-            }, "mg4-icon").start();
+            bindIcon(entry, iv);
         }
-        if (edit) {
-            // mark in the top right: ✓ visible, × hidden
+        if (editing) {
             FrameLayout badge = new FrameLayout(c);
-            badge.setBackground(Ui.round(isHidden ? t.track : t.accent, dp(14)));
-            ImageView bi = Ui.icon(c, isHidden ? R.drawable.ic_close : R.drawable.ic_check, isHidden ? t.text : t.onAccent, 18);
+            ImageView bi = new ImageView(c);
             badge.addView(bi, new FrameLayout.LayoutParams(dp(18 * k), dp(18 * k), Gravity.CENTER));
             FrameLayout.LayoutParams blp = new FrameLayout.LayoutParams(dp(28 * k), dp(28 * k), Gravity.TOP | Gravity.END);
             FrameLayout wrap = new FrameLayout(c);
             wrap.addView(box, new FrameLayout.LayoutParams(dp(72 * k), dp(72 * k), Gravity.CENTER));
             wrap.addView(badge, blp);
-            if (isHidden) box.setAlpha(0.35f);
             col.addView(wrap, new LayoutParams(dp(88 * k), dp(80 * k)));
+            TextView label = addLabel(col, app.label, t.text);
+            String id = key(app);
+            Runnable update = () -> {
+                boolean hide = hidden.contains(id);
+                box.setAlpha(hide ? 0.35f : 1f);
+                label.setTextColor(hide ? t.sub : t.text);
+                badge.setBackground(Ui.round(hide ? t.track : t.accent, dp(14)));
+                bi.setImageResource(hide ? R.drawable.ic_close : R.drawable.ic_check);
+                bi.setColorFilter(hide ? t.text : t.onAccent);
+            };
+            update.run();
+            col.setOnClickListener(v -> {
+                if (!hidden.remove(id)) hidden.add(id);
+                prefs.setAppHidden(id, hidden.contains(id));
+                update.run();
+            });
         } else {
             col.addView(box, new LayoutParams(dp(72 * k), dp(72 * k)));
+            addLabel(col, app.label, t.text);
         }
-        addLabel(col, app.label, isHidden ? t.sub : t.text);
         return col;
+    }
+
+    private void bindIcon(Entry entry, ImageView view) {
+        Bitmap cached = IconStyler.cached(entry.iconKey);
+        if (cached != null) {
+            view.setImageBitmap(cached);
+            return;
+        }
+        int layout = layoutId;
+        WORK.execute(() -> {
+            if (layout != layoutId) return;
+            try {
+                Bitmap image = IconStyler.load(entry.iconKey, catalog, entry.app);
+                if (image != null && layout == layoutId) main.post(() -> {
+                    if (layout == layoutId) view.setImageBitmap(image);
+                });
+            } catch (RuntimeException e) {
+                com.mg4.launcher.svc.Diag.error("apps.icon", entry.app.packageName + " " + e);
+            }
+        });
     }
 }

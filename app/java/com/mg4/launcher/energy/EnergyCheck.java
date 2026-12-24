@@ -383,8 +383,8 @@ final class EnergyCheck {
     // 3: command test (after the confirmation, car stopped in P): every value changed is set back
     // =================================================================================================================
 
-    static synchronized void test(Context c) {
-        if (busy()) return;
+    static synchronized void test(Context c, EnergyState origin) {
+        if (busy() || EnergyCommands.busy() || EnergyCommands.checkTest(origin) != 0) return;
         Context ctx = c.getApplicationContext();
         testing = true;
         testSummary = null;
@@ -397,20 +397,17 @@ final class EnergyCheck {
         test = t;
         changed();
         EnergyStore.event(ctx, "command test started");
-        EnergyReader reader = EnergyReader.get(ctx);
-        reader.start();
-        reader.work().post(() -> {
+        EnergyReader source = EnergyReader.get(ctx);
+        source.start();
+        Trial reader = new Trial(source.car(), origin);
+        source.work().post(() -> {
             Map<String, String> prof = new LinkedHashMap<>();
             T.Txt stopped = null;
             try {
                 set(charge, SKIPPED, () -> T.s(R.string.nrg_dg_d_manual));
                 set(v2l, SKIPPED, () -> T.s(R.string.nrg_dg_d_manual));
-                EnergyState s = reader.readNow();
-                int why = EnergyCommands.checkCar(s, Cmd.SCHEDULE, 1, 0);
-                if (why != 0) throw new Stop(why);
-
                 // charge limit: one step up or down
-                s = fresh(reader);
+                EnergyState s = reader.readNow();
                 if (Boolean.FALSE.equals(s.limitSettable)) set(limit, SKIPPED, () -> T.s(R.string.nrg_dg_d_read_only));
                 else if (s.limitCode < 1 || s.limitCode > 7) set(limit, SKIPPED, () -> T.s(R.string.nrg_s_no));
                 else {
@@ -418,7 +415,7 @@ final class EnergyCheck {
                     probe(ctx, reader, limit, prof, Cmd.LIMIT, o < 7 ? o + 1 : o - 1, 0, o, 0);
                 }
                 // AC current
-                s = fresh(reader);
+                s = reader.readNow();
                 if (s.currentCode < 1 || s.currentCode > 4) set(current, SKIPPED, () -> T.s(R.string.nrg_s_no));
                 else {
                     int o = s.currentCode;
@@ -427,63 +424,47 @@ final class EnergyCheck {
                 // schedule times: 5 minutes later (or earlier) and then back. As in the original app the times only
                 // apply with the schedule on: if it is off it is turned on for the test (only without cable, because
                 // with the cable it could stop the charge) and turned off again at the end.
-                s = fresh(reader);
-                boolean schedOn = s.resCtrl == 1 || s.resCtrl == 3;
-                if (s.resStH < 0 || s.resStM < 0 || s.resSpH < 0 || s.resSpM < 0 || s.resCtrl < 0 || s.resCtrl > 3) {
+                s = reader.readNow();
+                if (!s.validWindow() || s.resCtrl < 0 || s.resCtrl > 3) {
                     set(start, SKIPPED, () -> T.s(R.string.nrg_s_no));
                     set(stop, SKIPPED, () -> T.s(R.string.nrg_s_no));
-                } else if (!schedOn && (s.plugged() || s.discharging())) {
-                    set(start, SKIPPED, () -> T.s(R.string.nrg_dg_d_plugged));
-                    set(stop, SKIPPED, () -> T.s(R.string.nrg_dg_d_plugged));
                 } else {
-                    int before = s.resCtrl == 0 ? 2 : s.resCtrl;
-                    boolean turnedOn = false;
-                    if (!schedOn) {
-                        set(start, WAIT, () -> T.s(R.string.nrg_dg_d_sched_on));
-                        turnedOn = sendAndCheck(ctx, reader, Cmd.SCHEDULE, 1, 0);
-                    }
-                    if (!schedOn && !turnedOn) {
-                        set(start, FAILED, () -> T.s(R.string.nrg_dg_d_sched_failed));
-                        set(stop, FAILED, () -> T.s(R.string.nrg_dg_d_sched_failed));
-                        EnergyProfile.testResult(ctx, prof, Cmd.SCHEDULE_START, false);
-                        EnergyProfile.testResult(ctx, prof, Cmd.SCHEDULE_STOP, false);
-                    } else {
-                        try {
-                            s = fresh(reader);
+                    boolean wasOff = s.scheduleOff();
+                    try {
+                        if (wasOff) set(start, WAIT, () -> T.s(R.string.nrg_dg_d_sched_on));
+                        if (wasOff && !sendAndCheck(ctx, reader, Cmd.SCHEDULE, 1, 0)) {
+                            set(start, FAILED, () -> T.s(R.string.nrg_dg_d_sched_failed));
+                            set(stop, FAILED, () -> T.s(R.string.nrg_dg_d_sched_failed));
+                            EnergyProfile.testResult(ctx, prof, Cmd.SCHEDULE_START, false);
+                            EnergyProfile.testResult(ctx, prof, Cmd.SCHEDULE_STOP, false);
+                        } else {
+                            s = reader.readNow();
                             int[] ns = shift(s.resStH, s.resStM, s.resSpH, s.resSpM);
                             probe(ctx, reader, start, prof, Cmd.SCHEDULE_START, ns[0], ns[1], s.resStH, s.resStM);
-                            s = fresh(reader);
+                            s = reader.readNow();
                             int[] ne = shift(s.resSpH, s.resSpM, s.resStH, s.resStM);
                             probe(ctx, reader, stop, prof, Cmd.SCHEDULE_STOP, ne[0], ne[1], s.resSpH, s.resSpM);
-                        } finally {
-                            // schedule set back as it was (also if the test stopped, but never while moving)
-                            boolean back = !turnedOn;
-                            for (int k = 0; k < 3 && !back; k++) {
-                                if (EnergyCommands.expected(reader.readNow(), Cmd.SCHEDULE, before, 0)) back = true;
-                                else if (!reader.readNow().moving()) back = sendAndCheck(ctx, reader, Cmd.SCHEDULE, before, 0);
-                            }
-                            if (!back) EnergyStore.event(ctx, "WARNING times test: schedule NOT turned off again, "
-                                    + EnergyCommands.value(reader.readNow(), Cmd.SCHEDULE));
                         }
+                    } finally {
+                        if (wasOff) restoreSchedule(ctx, reader, sched);
                     }
                 }
                 // schedule on/off: only without cable (with the cable it could stop or start the charge)
-                s = fresh(reader);
-                if (s.plugged() || s.discharging()) set(sched, SKIPPED, () -> T.s(R.string.nrg_dg_d_plugged));
-                else if (s.resCtrl < 0 || s.resCtrl > 3) set(sched, SKIPPED, () -> T.s(R.string.nrg_s_no));
+                s = reader.readNow();
+                if (!s.validWindow() || s.resCtrl < 0 || s.resCtrl > 3) set(sched, SKIPPED, () -> T.s(R.string.nrg_s_no));
                 else {
                     int o = s.resCtrl == 0 ? 2 : s.resCtrl;
                     probe(ctx, reader, sched, prof, Cmd.SCHEDULE, o == 1 ? 2 : 1, 0, o, 0);
                 }
                 // battery heating: read 0 = on; write 1 turns on, 2 turns off
-                s = fresh(reader);
+                s = reader.readNow();
                 if (s.heat != 0 && s.heat != 1) set(heat, SKIPPED, () -> T.s(R.string.nrg_s_no));
                 else {
                     boolean wasOn = s.heat == 0;
                     probe(ctx, reader, heat, prof, Cmd.HEAT, wasOn ? 2 : 1, 0, wasOn ? 1 : 2, 0);
                 }
                 // V2L limit
-                s = fresh(reader);
+                s = reader.readNow();
                 if (Boolean.FALSE.equals(s.v2lPresent) || EnergyProfile.missing(ctx, EnergyProfile.F_V2L))
                     set(v2lLimit, SKIPPED, () -> T.s(R.string.nrg_s_absent));
                 else if (s.v2xLimitCode < 1 || s.v2xLimitCode > 7) set(v2lLimit, SKIPPED, () -> T.s(R.string.nrg_s_no));
@@ -493,6 +474,7 @@ final class EnergyCheck {
                 }
             } catch (Stop e) {
                 stopped = () -> T.s(e.why);
+                EnergyStore.event(ctx, "command test interrupted: " + T.en(e.why));
                 for (Step p : t) if (p.result == WAIT) set(p, SKIPPED, stopped);
             } catch (Throwable e) {
                 String err = e.getClass().getSimpleName();
@@ -509,13 +491,14 @@ final class EnergyCheck {
                 lg.append(line(p)).append(" · ");
             }
             EnergyProfile.putAll(ctx, prof);
-            testSummary = stopped != null && ok + bad == 0 ? T.f(R.string.nrg_dg_sum_stopped, stopped.get())
+            testSummary = reader.unrestored ? T.s(R.string.nrg_dg_d_not_restored)
+                    : stopped != null ? T.f(R.string.nrg_dg_sum_stopped, stopped.get())
                     : T.f(R.string.nrg_dg_sum_test, ok, bad, skip);
             lg.append(ok).append(" passed, ").append(bad).append(" failed, ").append(skip).append(" skipped");
             EnergyStore.event(ctx, lg.toString());
             EnergyStore.event(ctx, checksLine(ctx));
             testing = false;
-            reader.refresh();
+            source.refresh();
             changed();
         });
     }
@@ -532,12 +515,52 @@ final class EnergyCheck {
         }
     }
 
-    /** Re-read before every test: if the car moves or switches off the test stops. */
-    private static EnergyState fresh(EnergyReader reader) {
-        EnergyState s = reader.readNow();
-        int why = EnergyCommands.checkCar(s, Cmd.SCHEDULE, 1, 0);
-        if (why != 0) throw new Stop(why);
-        return s;
+    /** Once conditions change, no retry or finally block may resume this diagnostic. */
+    private static final class Trial {
+        final EnergyCar car;
+        final EnergyState origin;
+        int stopped;
+        boolean unrestored;
+
+        Trial(EnergyCar car, EnergyState origin) {
+            this.car = car;
+            this.origin = origin;
+        }
+
+        EnergyState readNow() {
+            if (stopped != 0) throw new Stop(stopped);
+            EnergyState s = car.readForCommand();
+            stopped = origin.sameSession(s) ? EnergyCommands.checkTest(s) : R.string.nrg_c_err_changed;
+            if (stopped != 0) throw new Stop(stopped);
+            return s;
+        }
+
+        String send(EnergyState before, Cmd cmd, int a, int b) {
+            if (cmd == Cmd.SCHEDULE && a != 2 && !before.validWindow()) throw new Stop(R.string.nrg_c_err_same_time);
+            return car.send(before, cmd, a, b, () -> {
+                readNow(); // also guards the individual hour, minute and mode writes
+                return true;
+            });
+        }
+    }
+
+    /** Restoration is a separate operation. Never resume writes after an unsafe reading,
+     * even when a temporary activation failed to acknowledge. Flag anything still in doubt. */
+    private static void restoreSchedule(Context ctx, Trial reader, Step sched) {
+        try {
+            EnergyState current = reader.readNow();
+            if (current.scheduleOff()) return;
+            if (current.resCtrl == 1 && sendAndCheck(ctx, reader, Cmd.SCHEDULE, 2, 0)) return;
+            throw new Stop(R.string.nrg_dg_d_not_restored);
+        } catch (Stop stop) {
+            EnergyState current = reader.car.readForCommand();
+            if (!reader.origin.sameSession(current) || !current.scheduleOff()) {
+                reader.unrestored = true;
+                set(sched, FAILED, () -> T.s(R.string.nrg_dg_d_not_restored));
+                EnergyStore.event(ctx, "WARNING times test: schedule off not confirmed");
+            }
+            throw stop;
+        }
     }
 
     /** Time moved by 5 minutes (back if going forward it would equal the other time). */
@@ -552,24 +575,29 @@ final class EnergyCheck {
      * send). If the car moves meanwhile nothing more is sent, not even the restore: the line and the log say what
      * stayed changed.
      */
-    private static void probe(Context ctx, EnergyReader reader, Step p, Map<String, String> prof, Cmd cmd, int a, int b, int oa, int ob) {
+    private static void probe(Context ctx, Trial reader, Step p, Map<String, String> prof, Cmd cmd, int a, int b, int oa, int ob) {
         set(p, WAIT, () -> "");
         boolean ok = false, back = false;
         try {
             ok = sendAndCheck(ctx, reader, cmd, a, b);
             for (int k = 0; k < 2 && !back; k++) {
-                if (EnergyCommands.expected(reader.readNow(), cmd, oa, ob)) {
-                    back = true;   // already as before (command not arrived or already set back)
+                EnergyState current = reader.readNow();
+                if (EnergyCommands.expected(current, cmd, oa, ob)) {
+                    back = true;
                     break;
                 }
+                // Do not overwrite a third value chosen externally while testing.
+                if (!EnergyCommands.expected(current, cmd, a, b)) throw new Stop(R.string.nrg_c_err_changed);
                 back = sendAndCheck(ctx, reader, cmd, oa, ob);
             }
         } catch (Stop e) {
-            boolean same = EnergyCommands.expected(reader.readNow(), cmd, oa, ob);
-            set(p, FAILED, () -> T.s(same ? e.why : R.string.nrg_dg_d_not_restored));
-            EnergyProfile.testResult(ctx, prof, cmd, false);
-            if (!same) EnergyStore.event(ctx, "WARNING test " + cmd + " interrupted: previous value NOT set back, "
-                    + EnergyCommands.value(reader.readNow(), cmd));
+            // Report the last value without restoring through an unsafe or replacement connection.
+            EnergyState current = reader.car.readForCommand();
+            boolean same = reader.origin.sameSession(current) && EnergyCommands.expected(current, cmd, oa, ob);
+            set(p, same ? SKIPPED : FAILED, () -> T.s(same ? e.why : R.string.nrg_dg_d_not_restored));
+            if (!same) reader.unrestored = true;
+            if (!same) EnergyStore.event(ctx, "WARNING test " + cmd + " interrupted: previous value not confirmed, "
+                    + EnergyCommands.value(current, cmd));
             throw e;
         }
         if (ok && back) set(p, OK, () -> T.s(R.string.nrg_dg_d_restored));
@@ -578,13 +606,15 @@ final class EnergyCheck {
         EnergyProfile.testResult(ctx, prof, cmd, ok && back);
         if (!back) EnergyStore.event(ctx, "WARNING test " + cmd + ": previous value (" + oa + (cmd == Cmd.SCHEDULE_START
                 || cmd == Cmd.SCHEDULE_STOP ? ":" + ob : "") + ") NOT set back, " + EnergyCommands.value(reader.readNow(), cmd));
+        if (!back) {
+            reader.unrestored = true;
+            throw new Stop(R.string.nrg_dg_d_not_restored);
+        }
     }
 
-    private static boolean sendAndCheck(Context ctx, EnergyReader reader, Cmd cmd, int a, int b) {
+    private static boolean sendAndCheck(Context ctx, Trial reader, Cmd cmd, int a, int b) {
         EnergyState before = reader.readNow();
-        int why = EnergyCommands.checkCar(before, Cmd.SCHEDULE, 1, 0);   // every send: car stopped in P and on
-        if (why != 0) throw new Stop(why);
-        String err = reader.car().send(cmd, a, b);
+        String err = reader.send(before, cmd, a, b);
         if (err != null) {
             EnergyStore.event(ctx, "test " + cmd + " " + a + ":" + b + " · send failed: " + err);
             return false;
@@ -595,9 +625,10 @@ final class EnergyCheck {
             // sometimes the car answers late: read again and send a second time
             EnergyStore.event(ctx, "test " + cmd + " " + a + (b != 0 ? ":" + b : "") + " · no answer in 7 s ("
                     + EnergyCommands.value(after, cmd) + "), sending it a second time");
-            why = EnergyCommands.checkCar(reader.readNow(), Cmd.SCHEDULE, 1, 0);
-            if (why != 0) throw new Stop(why);
-            err = reader.car().send(cmd, a, b);
+            EnergyState retry = reader.readNow();
+            if (EnergyCommands.expected(retry, cmd, a, b)) return true;
+            if (!EnergyCommands.matchesChoice(before, retry, cmd)) throw new Stop(R.string.nrg_c_err_changed);
+            err = reader.send(retry, cmd, a, b);
             if (err == null) {
                 after = waitValue(reader, cmd, a, b);
                 ok = EnergyCommands.expected(after, cmd, a, b);
@@ -609,7 +640,7 @@ final class EnergyCheck {
     }
 
     /** Read-back for up to 5 s, then once more after another 2 s. */
-    private static EnergyState waitValue(EnergyReader reader, Cmd cmd, int a, int b) {
+    private static EnergyState waitValue(Trial reader, Cmd cmd, int a, int b) {
         EnergyState after = reader.readNow();
         for (int k = 0; k < 5; k++) {
             SystemClock.sleep(1000);

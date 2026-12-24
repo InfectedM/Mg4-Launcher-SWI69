@@ -13,7 +13,6 @@ import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.Typeface;
-import android.graphics.drawable.Drawable;
 import android.view.MotionEvent;
 import android.view.View;
 
@@ -25,10 +24,11 @@ import java.util.Locale;
 
 import com.mg4.launcher.L;
 import com.mg4.launcher.R;
+import com.mg4.launcher.ui.CockpitCanvas;
+import com.mg4.launcher.ui.Ui;
 
 /**
- * Tesla-style climate screen (approved design, from MG4 Clima): stylised MG4 2022 dashboard in the middle, controls on
- * the driver's side (power, temperature, fan), buttons at the bottom. Drawn on a 1920×720 canvas and scaled to the
+ * Climate controls on the driver's side, MG4 dashboard and bottom shortcuts. Drawn on a 1920×720 canvas scaled to the
  * screen. With right-hand drive everything is mirrored; the texts stay readable.
  */
 public final class ClimateView extends View {
@@ -42,10 +42,10 @@ public final class ClimateView extends View {
     private boolean rhd, day;
     private Listener listener;
 
-    // colours: MG4 PALETTE, same as the launcher; no accent, active = text colour
+    // Cockpit palette. Temperature arrows and heating keep their dedicated colours.
     int BG, PANEL, CHIP, TRACK, TEXT, SUB;
-    private int ONTEXT, HEAT, HEATBG, FLOW, FLOW2;
-    /** Active button: ACCENTBG = background, ACCENT = icon and label in contrast. COLD only for A/C. */
+    private int HEAT, HEATBG, FLOW, FLOW2;
+    /** Active button: ACCENTBG = background, ACCENT = icon and label in contrast. */
     int ACCENT, ACCENTBG, COLD;
     private int GLASS1, GLASS2, TOP1, TOP2, FACE1, FACE2, PILLAR, LINE, DARK, BEZEL, COLUMN, CONSOLE, CONSOLE_LINE;
 
@@ -54,9 +54,8 @@ public final class ClimateView extends View {
     private final RectF r = new RectF();
     private final List<Object[]> hits = new ArrayList<>();   // {id, RectF} in panel coordinates
     private final Matrix toDesign = new Matrix();
-    private final Typeface light = Typeface.create("sans-serif-light", Typeface.NORMAL);
-    private final Typeface bold = Typeface.create("sans-serif", Typeface.BOLD);
-    private final Typeface regular = Typeface.create("sans-serif", Typeface.NORMAL);
+    private static final Typeface regular = Ui.REGULAR, medium = Ui.MEDIUM;
+    private CockpitCanvas.Icons icons;
 
     public ClimateView(Context c) {
         super(c);
@@ -94,7 +93,7 @@ public final class ClimateView extends View {
     private int flowColor;   // current air colour (moves gradually to the new one)
     private final Paint bp = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
     /** Position of the dashboard (1420×520) in the 1920×720 canvas (panel coordinates). */
-    private static final float IX = 450, IY = 2, IW = 1420, IH = 520;
+    private static final float IX = 460, IY = 0, IW = 1420, IH = 520;
 
     public void setDashStyle(int s) {
         style = s;
@@ -222,7 +221,7 @@ public final class ClimateView extends View {
         c.translate(IX, IY);
         r.set(0, 0, IW, IH);
         path.reset();
-        path.addRoundRect(r, 26, 26, Path.Direction.CW);
+        path.addRoundRect(r, 24, 24, Path.Direction.CW);
         c.clipPath(path);
         r.set(0, 0, IW, IH);
         c.drawBitmap(imgBase, null, r, bp);
@@ -250,10 +249,11 @@ public final class ClimateView extends View {
         // screens: only our indications
         rr(c, g.barX, g.barY, g.barW, 7, 3.5f, 0xFF34C77B, 0, 0);
         String time = new SimpleDateFormat("HH:mm", Locale.ITALY).format(new Date());
-        int scr = 0xFFF2F7FC;
+        boolean lightDash = day && style == ClimateStore.STYLE_DRAWN;
+        int scr = lightDash ? TEXT : 0xFFF2F7FC;
         flatText(c, time, g.clockX, g.clockY, g.clockSize, scr, Paint.Align.CENTER);
         flatText(c, tempText(), g.tempX, g.tempY, g.tempSize, scr, Paint.Align.LEFT);
-        if (!Float.isNaN(st.outTemp)) flatText(c, L.f(R.string.cl_v_out_short, Math.round(st.outTemp)), g.outX, g.outY, g.outSize, 0xFF9BA1A9, Paint.Align.LEFT);
+        if (!Float.isNaN(st.outTemp)) flatText(c, L.f(R.string.cl_v_out_short, Math.round(st.outTemp)), g.outX, g.outY, g.outSize, lightDash ? SUB : 0xFF9BA1A9, Paint.Align.LEFT);
         fill(0xFF262A30);
         c.drawCircle(g.dotX, g.dotY, g.dotR, p);
         rr(c, g.l1X, g.l1Y, g.l1W, 7, 3.5f, 0xFF3A3F47, 0, 0);
@@ -312,14 +312,15 @@ public final class ClimateView extends View {
         day = com.mg4.launcher.ui.Theme.wouldBeDay(getContext(), new com.mg4.launcher.ui.Prefs(getContext()));
         com.mg4.launcher.ui.Theme t = com.mg4.launcher.ui.Theme.cockpit(day);
         control = t.mediaBackground();
-        control.setCornerRadius(24);
+        control.setCornerRadius(20);
+        icons = new CockpitCanvas.Icons(getContext());
         BG = t.bg; PANEL = t.panel; CHIP = t.chip; TRACK = t.track; TEXT = t.text; SUB = t.sub;
         HEAT = t.heat; HEATBG = t.warnBg; COLD = day ? 0xFF0057A3 : 0xFF69C5FF; FLOW = t.accent; FLOW2 = t.sub;
         GLASS1 = t.chip; GLASS2 = t.track; TOP1 = t.track; TOP2 = t.chip; FACE1 = t.chip; FACE2 = t.panel;
         PILLAR = t.chip; LINE = t.track; DARK = t.bg; BEZEL = t.track;
         COLUMN = t.panel; CONSOLE = t.bg; CONSOLE_LINE = t.track;
         ACCENTBG = t.accent;
-        ACCENT = ONTEXT = t.onAccent;
+        ACCENT = t.onAccent;
         invalidate();
     }
 
@@ -354,9 +355,8 @@ public final class ClimateView extends View {
         toDesign.postScale(1 / s, 1 / s);
         toDesign.postTranslate(-20, -20);
         hits.clear();
-        fill(PANEL);
-        r.set(0, 0, W, 680);
-        c.drawRoundRect(r, 28, 28, p);
+        tile(c, rhd ? W - 440 : 0, 0, 440, IH, 24, PANEL);
+        tile(c, 0, 540, W, 140, 24, PANEL);
 
         boolean usable = st.usable(), on = st.on();
         boolean[] dir = st.directions();
@@ -398,15 +398,16 @@ public final class ClimateView extends View {
         drawDriverColumn(c, usable, on);
 
         // ---- settings in the passenger-side corner (close is at the top of the driver column)
-        float gx = rhd ? 40 : W - 40 - 72;
-        tile(c, gx, 40, 72, 72, 22, CHIP);
-        icon(c, R.drawable.climate_gear, gx + 9, 40 + 16, 54, 40, SUB);
-        hit("settings", gx, 40, 72, 72);
-        // below the controls column: only the automatic direction
-        if (on && st.blowerMode == 7) text(c, L.s(R.string.cl_v_dir_auto), rhd ? W - 40 : 40, 500, 17, SUB, rhd ? Paint.Align.RIGHT : Paint.Align.LEFT, regular);
+        float gx = rhd ? 24 : W - 24 - 68;
+        shortcut(c, "settings", R.drawable.ic_gear, gx, 24);
 
         // ---- buttons at the bottom
         drawTiles(c, usable, on, dir);
+        if (pressedId != null) {
+            for (Object[] h : hits) {
+                if (pressedId.equals(h[0])) CockpitCanvas.pressed(c, p, (RectF) h[1], 18, day);
+            }
+        }
         drawFlash(c);
         c.restore();
         // animated air: next frame in 40 ms if air is coming out or the colour is still changing
@@ -725,58 +726,63 @@ public final class ClimateView extends View {
         return st.temp + "°";
     }
 
+    private void shortcut(Canvas c, String id, int res, float x, float y) {
+        tile(c, x, y, 68, 68, 16, CHIP);
+        icon(c, res, x + 18, y + 18, 32, 32, TEXT);
+        hit(id, x - 12, y - 12, 92, 92);
+    }
+
     private void drawDriverColumn(Canvas c, boolean usable, boolean on) {
-        float cx0 = rhd ? W - 40 - 380 : 40, top = 34;
-        // big close button on the driver side (no power button: the car has a physical one)
-        tile(c, cx0, top, 104, 104, 28, CHIP);
-        icon(c, R.drawable.climate_close, cx0 + 26, top + 26, 52, 52, TEXT);
-        hit("close", cx0, top, 104, 104);
+        float left = rhd ? W - 440 : 0;
+        float x = left + 30, cx = left + 220;
+        shortcut(c, "close", R.drawable.ic_close, left + 24, 24);
         String title = !usable ? L.s(R.string.cl_v_unavailable) : on ? L.s(R.string.cl_v_on) : L.s(R.string.cl_v_off);
         String sub = !st.connected ? L.s(R.string.cl_v_waiting)
                 : !usable ? L.s(R.string.cl_v_switch_on)
                 : Float.isNaN(st.outTemp) ? "" : L.f(R.string.cl_v_outside, Math.round(st.outTemp));
-        // the dashboard starts at 450: long texts (other languages) shrink to fit
-        text(c, title, cx0 + 122, top + 48, fit(title, 30, 255, bold), on ? ACCENTBG : TEXT, Paint.Align.LEFT, bold);
-        text(c, sub, cx0 + 122, top + 78, fit(sub, 18, 255, regular), SUB, Paint.Align.LEFT, regular);
-        // temperature
-        float y = top + 104 + 26;
-        String tl = L.s(R.string.cl_v_temperature).toUpperCase(L.locale());
-        text(c, tl, cx0, y + 14, 17, SUB, Paint.Align.LEFT, regular);
-        y += 22;
-        controlCard(c, cx0, y, 118);
-        icon(c, R.drawable.climate_left, cx0 + 26, y + 39, 40, 40, usable ? COLD : SUB);
-        icon(c, R.drawable.climate_right, cx0 + 380 - 66, y + 39, 40, 40, usable ? HEAT : SUB);
-        hit("temp-", cx0, y, 190, 118);
-        hit("temp+", cx0 + 190, y, 190, 118);
-        String t = st.temp < 0 ? "–" : st.temp <= st.tempMin ? "LO" : st.temp >= st.tempMax ? "HI" : String.valueOf(st.temp);
-        text(c, t, cx0 + 190, y + 92, 92, on ? TEXT : SUB, Paint.Align.CENTER, light);
-        if (Character.isDigit(t.charAt(0))) {
-            p.setTextSize(92);
-            float tw = p.measureText(t);
-            text(c, "°", cx0 + 190 + tw / 2 + 4, y + 40, 28, SUB, Paint.Align.LEFT, regular);
-        }
-        // fan
-        y += 118 + 20;
+        text(c, title, left + 112, sub.isEmpty() ? 68 : 54, fit(title, 28, 304, medium),
+                on ? ACCENTBG : TEXT, Paint.Align.LEFT, medium);
+        text(c, sub, left + 112, 84, fit(sub, 20, 304, regular), SUB, Paint.Align.LEFT, regular);
+
+        float y = 116;
+        controlCard(c, x, y, 176);
+        String temperature = L.s(R.string.cl_v_temperature).toUpperCase(L.locale());
+        text(c, temperature, cx, y + 40, fit(temperature, 18, 336, medium), SUB, Paint.Align.CENTER, medium);
+        icon(c, R.drawable.ic_chev_left, x + 16, y + 79, 48, 48, usable ? COLD : SUB);
+        icon(c, R.drawable.ic_chev_right, x + 316, y + 79, 48, 48, usable ? HEAT : SUB);
+        text(c, tempText(), cx, y + 134, 88, on ? TEXT : SUB, Paint.Align.CENTER, medium);
+        hit("temp-", x, y, 190, 176);
+        hit("temp+", cx, y, 190, 176);
+
+        y = 310;
+        boolean autoDirection = on && st.blowerMode == 7;
+        int height = autoDirection ? 154 : 180;
+        tile(c, x, y, 380, height, 20, CHIP);
         boolean fanAuto = st.fan == HvacClient.FAN_AUTO || st.auto == 1;
         String fanLabel = L.s(R.string.cl_v_fan);
         if (fanAuto && on) fanLabel += st.autoLevel >= 0 ? " · AUTO · " + autoLevelName(st.autoLevel) : " · " + L.s(R.string.cl_v_fan_auto);
         fanLabel = fanLabel.toUpperCase(L.locale());
-        text(c, fanLabel, cx0, y + 14, fit(fanLabel, 17, 380, regular), SUB, Paint.Align.LEFT, regular);
-        y += 22;
-        controlCard(c, cx0, y, 100);
-        hit("fan-", cx0, y, 190, 100);
-        hit("fan+", cx0 + 190, y, 190, 100);
-        icon(c, R.drawable.climate_left, cx0 + 16, y + 30, 40, 40, usable ? TEXT : SUB);
-        icon(c, R.drawable.climate_right, cx0 + 380 - 56, y + 30, 40, 40, usable ? TEXT : SUB);
-        icon(c, R.drawable.climate_fan, cx0 + 72, y + 28, 44, 44, on ? TEXT : SUB);
-        String f = !on ? "–" : st.fan == HvacClient.FAN_AUTO ? "A" : st.fan <= 0 ? "OFF" : String.valueOf(st.fan);
-        text(c, f, cx0 + 122, y + 64, 40, on ? TEXT : SUB, Paint.Align.LEFT, regular);
-        int lv = on && st.fan > 0 && st.fan != HvacClient.FAN_AUTO ? st.fan : 0;
-        int n = Math.max(1, st.fanMax);
-        float bx = cx0 + 176, bw = 380 - 176 - 70, gap = 4, sw = (bw - gap * (n - 1)) / n;
-        for (int i = 0; i < n; i++) {
-            float h = 14 + i * (36f / Math.max(1, n - 1));
-            rr(c, bx + i * (sw + gap), y + 74 - h, sw, h, 4, i < lv ? ACCENTBG : TRACK, 0, 0);
+        text(c, fanLabel, cx, y + 36, fit(fanLabel, 18, 346, medium), SUB, Paint.Align.CENTER, medium);
+        float mid = y + height / 2;
+        icon(c, R.drawable.ic_chev_left, x + 16, mid - 24, 48, 48, usable ? TEXT : SUB);
+        icon(c, R.drawable.ic_chev_right, x + 316, mid - 24, 48, 48, usable ? TEXT : SUB);
+        String value = !on || st.fan < 0 ? "–" : st.fan == HvacClient.FAN_AUTO ? "A" : st.fan == 0 ? "OFF" : String.valueOf(st.fan);
+        p.setTextSize(52);
+        p.setTypeface(medium);
+        float valueX = cx + 36 - p.measureText(value) / 2;
+        icon(c, R.drawable.ic_fan, valueX - 80, mid - 40, 80, 80, on ? ACCENTBG : SUB);
+        text(c, value, valueX, mid + 19, 52, on ? TEXT : SUB, Paint.Align.LEFT, medium);
+        int level = on && st.fan != HvacClient.FAN_AUTO ? st.fan : 0;
+        int steps = Math.max(1, Math.min(st.fanMax, HvacClient.FAN_AUTO - 1));
+        float gap = 5, width = (248 - gap * (steps - 1)) / steps;
+        for (int i = 0; i < steps; i++) {
+            tile(c, cx - 124 + i * (width + gap), y + height - 34, width, 10, 5, i < level ? ACCENTBG : TRACK);
+        }
+        hit("fan-", x, y, 190, height);
+        hit("fan+", cx, y, 190, height);
+        if (autoDirection) {
+            String direction = L.s(R.string.cl_v_dir_auto);
+            text(c, direction, cx, 498, fit(direction, 18, 380, regular), SUB, Paint.Align.CENTER, regular);
         }
     }
 
@@ -802,8 +808,8 @@ public final class ClimateView extends View {
             order.addAll(lead);
         }
         int count = order.size();
-        float tw = (float) Math.floor((W - 80 - (count - 1) * 12) / count), gap = (W - 80 - tw * count) / (count - 1);
-        float x = 40, top = 530, h = 126;
+        float gap = 10, tw = (W - 24 - (count - 1) * gap) / count;
+        float x = 12, top = 552, h = 116;
         for (String id : order) {
             boolean active, hot = false;
             int ic = 0, level = -1;
@@ -827,29 +833,26 @@ public final class ClimateView extends View {
                     hot = com.mg4.launcher.svc.QuickDefrost.active(); active = hot; ic = R.drawable.climate_defrost_front;
                     label = hot ? L.f(R.string.qd_left, com.mg4.launcher.svc.QuickDefrost.minutesLeft()) : L.s(R.string.qd_title);
                     break;
-                case "wheel": hot = st.wheel == 3; active = hot; ic = R.drawable.climate_wheel_heat; label = L.s(R.string.cl_t_wheel); break;
+                case "wheel": hot = st.wheel == 3; active = hot; ic = R.drawable.ic_wheel_heat; label = L.s(R.string.cl_t_wheel); break;
                 case "seatDriver":
                     level = st.seatDrv >= 0 && st.seatDrv <= 3 ? st.seatDrv : 0; hot = level > 0; active = hot;
-                    ic = R.drawable.climate_seat_heat; label = L.s(R.string.cl_t_driver);
+                    ic = R.drawable.ic_seat_heat; label = L.s(R.string.cl_t_driver);
                     break;
                 default:
                     level = st.seatPsg >= 0 && st.seatPsg <= 3 ? st.seatPsg : 0; hot = level > 0; active = hot;
-                    ic = R.drawable.climate_seat_heat; label = L.s(R.string.cl_t_passenger);
+                    ic = R.drawable.ic_seat_heat; label = L.s(R.string.cl_t_passenger);
                     break;
             }
-            // state at a glance: active as in the launcher (accent background, icon and label in contrast),
-            // bigger icon; A/C on in COLD (icon and border), heating in warm; unavailable (climate not usable) = dimmed
-            boolean na = !usable && !id.equals("quickDefrost");   // quick defrost also switches the climate on
-            boolean cool = active && !hot && id.equals("ac");
-            boolean filled = active && !hot && !cool;
-            int bg = hot ? HEATBG : filled ? ACCENTBG : CHIP;
-            int fg = hot ? HEAT : cool ? COLD : filled ? ACCENT : na ? (SUB & 0xFFFFFF) | 0x66000000 : SUB;
-            int lab = filled ? ACCENT : hot || cool ? TEXT : na ? (SUB & 0xFFFFFF) | 0x66000000 : SUB;
-            tile(c, x, top, tw, h, 22, bg);
-            if (hot || cool) {
-                stroke(hot ? HEAT : COLD, 3);
+            // Quick defrost can also turn on a stopped climate system.
+            boolean unavailable = !usable && !id.equals("quickDefrost");
+            int bg = hot ? HEATBG : active ? ACCENTBG : CHIP;
+            int fg = hot ? HEAT : active ? ACCENT : unavailable ? (SUB & 0xFFFFFF) | 0x77000000 : SUB;
+            int lab = hot ? TEXT : fg;
+            tile(c, x, top, tw, h, 18, bg);
+            if (hot) {
+                stroke(HEAT, 3);
                 r.set(x + 1.5f, top + 1.5f, x + tw - 1.5f, top + h - 1.5f);
-                c.drawRoundRect(r, 21, 21, p);
+                c.drawRoundRect(r, 17, 17, p);
                 p.setStyle(Paint.Style.FILL);
             }
             hit(id, x, top, tw, h);
@@ -858,13 +861,13 @@ public final class ClimateView extends View {
             boolean seat = level >= 0;
             boolean dashes = id.equals("auto") && st.autoLevel >= 0;
             boolean marks = seat || dashes;   // marks under the icon (seat levels, AUTO intensity)
-            // icon size: with labels 52 (text 96×48), without 72 (text 128×64); active +12%
-            float k = active || hot ? 1.12f : 1f;
-            float ih = (labels ? (text ? 44 : 54) : (text ? 58 : 74)) * k, iw = text ? ih * 2 : ih;
-            if (marks && !labels) ih = Math.min(ih, 64 * k);
-            float areaTop = top + 10, areaBot = top + h - (labels ? 38 : 10) - (marks ? 16 : 0);
-            float iy = (areaTop + areaBot) / 2 - ih / 2;
-            if (text) iw = ih * 2;
+            // Keep a long caption readable on a fully populated row, e.g. quick defrost.
+            int split = labels && fit(label, 18, tw - 12, medium) < 15 ? label.lastIndexOf(' ') : -1;
+            float areaTop = top + 8, areaBot = top + h - (labels ? (split > 0 ? 50 : 36) : 8) - (marks ? 16 : 0);
+            float ratio = text ? 2 : 1;
+            float iconSize = labels ? (text ? 44 : 56) : (text ? 58 : 74);
+            float ih = Math.min(iconSize, Math.min(areaBot - areaTop, (tw - 16) / ratio));
+            float iw = ih * ratio, iy = (areaTop + areaBot - ih) / 2;
             boolean flip = seat && (id.equals("seatPassenger") != rhd);   // seats only: the one on the right faces left
             if (flip) {
                 c.save();
@@ -879,8 +882,14 @@ public final class ClimateView extends View {
                 for (int i = 0; i < 3; i++)
                     rr(c, mx - 41 + i * 30, my, 22, 5, 2.5f, i < lit ? fg : (fg & 0xFFFFFF) | 0x40000000, 0, 0);
             }
-            if (labels) text(c, label, mx, top + h - 16, fit(label, 17, tw - 14, active || hot ? bold : regular), lab,
-                    Paint.Align.CENTER, active || hot ? bold : regular);
+            if (split > 0) {
+                String first = label.substring(0, split), last = label.substring(split + 1);
+                float size = Math.min(fit(first, 16, tw - 8, medium), fit(last, 16, tw - 8, medium));
+                text(c, first, mx, top + h - 30, size, lab, Paint.Align.CENTER, medium);
+                text(c, last, mx, top + h - 12, size, lab, Paint.Align.CENTER, medium);
+            } else if (labels) {
+                text(c, label, mx, top + h - 16, fit(label, 18, tw - 12, medium), lab, Paint.Align.CENTER, medium);
+            }
             x += tw + gap;
         }
     }
@@ -892,6 +901,7 @@ public final class ClimateView extends View {
 
     // ---- feedback of the steering wheel joystick commands: bright border on the button for half a second
 
+    private String pressedId;
     private String flashId;
     private long flashUntil;
 
@@ -922,15 +932,28 @@ public final class ClimateView extends View {
 
     @Override
     public boolean onTouchEvent(MotionEvent e) {
-        if (e.getAction() == MotionEvent.ACTION_DOWN) return true;
-        if (e.getAction() != MotionEvent.ACTION_UP) return super.onTouchEvent(e);
+        int action = e.getActionMasked();
+        if (action == MotionEvent.ACTION_CANCEL) {
+            pressedId = null;
+            invalidate();
+            return true;
+        }
+        if (action != MotionEvent.ACTION_DOWN && action != MotionEvent.ACTION_UP) return super.onTouchEvent(e);
         float[] pt = {e.getX(), e.getY()};
         toDesign.mapPoints(pt);
+        String id = null;
         for (Object[] h : hits) {
             if (((RectF) h[1]).contains(pt[0], pt[1])) {
-                if (listener != null) listener.onTap((String) h[0]);
-                return true;
+                id = (String) h[0];
+                break;
             }
+        }
+        pressedId = action == MotionEvent.ACTION_DOWN ? id : null;
+        invalidate();
+        if (action == MotionEvent.ACTION_DOWN) return true;
+        if (id != null) {
+            if (listener != null) listener.onTap(id);
+            return true;
         }
         // tap outside the panel (border around it) = close
         if (listener != null && (pt[0] < -4 || pt[0] > W + 4 || pt[1] < -4 || pt[1] > 684)) listener.onTap("outside");
@@ -998,11 +1021,6 @@ public final class ClimateView extends View {
     }
 
     private void icon(Canvas c, int res, float x, float y, float w, float h, int color) {
-        Drawable d = getContext().getDrawable(res);
-        if (d == null) return;
-        d = d.mutate();
-        d.setTint(color);
-        d.setBounds(Math.round(x), Math.round(y), Math.round(x + w), Math.round(y + h));
-        d.draw(c);
+        icons.draw(c, res, x, y, w, h, color);
     }
 }

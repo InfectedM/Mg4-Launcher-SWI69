@@ -46,7 +46,7 @@ public final class ConnClient {
     private Listener listener;
     private volatile State last = new State();
     private volatile IBinder hw;
-    private boolean running;
+    private volatile boolean running;
 
     public ConnClient(Context c) {
         ctx = c.getApplicationContext();
@@ -66,6 +66,7 @@ public final class ConnClient {
         if (bg == null) {
             thread.start();
             bg = new Handler(thread.getLooper());
+            loop = new PollLoop(bg, this::poll, 3000);
         }
         // the SWI69 lacks the SWI68's engmode service: without it, no 4G (and no repeated attempts)
         boolean hasEng;
@@ -83,12 +84,12 @@ public final class ConnClient {
     public void resume() {
         if (bg == null || running) return;
         running = true;
-        bg.post(loop);
+        loop.restart(0);
     }
 
     public void pause() {
         running = false;
-        if (bg != null) bg.removeCallbacks(loop);
+        if (bg != null) loop.stop();
     }
 
     public void stop() {
@@ -96,14 +97,7 @@ public final class ConnClient {
         eng.stop();
     }
 
-    private final Runnable loop = new Runnable() {
-        @Override
-        public void run() {
-            if (!running) return;
-            poll();
-            bg.postDelayed(this, 3000);
-        }
-    };
+    private PollLoop loop;
 
     private void poll() {
         State s = new State();

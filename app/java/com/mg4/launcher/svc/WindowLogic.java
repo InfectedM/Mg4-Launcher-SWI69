@@ -30,7 +30,7 @@ public final class WindowLogic {
         void cancelled(String reason);
 
         /** End of countdown: close the windows now. */
-        void close();
+        void close(int ready, float[] baseline);
 
         /** Line for the logs (diagnostics). */
         void log(String msg);
@@ -52,9 +52,34 @@ public final class WindowLogic {
 
     /** Tells whether all windows are surely closed (reliable reading); if so, no countdown and no beep. */
     public interface ClosedCheck {
-        boolean allSurelyClosed();
+        boolean allSurelyClosed(float[] positions);
     }
 
+    public interface PositionSource {
+        /** -1 for a window without a readable position. */
+        float[] read();
+    }
+
+    /** One successful poll of the SAIC state service. A missing poll is never replaced with cached values. */
+    static final class State {
+        final int ready, gear;
+
+        State(int ready, int gear) {
+            this.ready = ready;
+            this.gear = gear;
+        }
+
+        boolean valid() {
+            return (ready == 0 || ready == 1) && gear >= 0 && gear <= 11;
+        }
+
+        boolean stillParked(int previousReady) {
+            return valid() && gear == GEAR_P && !(previousReady == 0 && ready == 1);
+        }
+    }
+
+    private final PositionSource positions;
+    private float[] baseline;
     private final Events ev;
     private final ConfigSource cfg;
     private final ClosedCheck closedCheck;
@@ -68,7 +93,8 @@ public final class WindowLogic {
     private long lastTrigger = Long.MIN_VALUE / 2;
     private long deadline = -1;      // >= 0 while counting down
 
-    public WindowLogic(Events ev, ConfigSource cfg, ClosedCheck closedCheck) {
+    public WindowLogic(Events ev, ConfigSource cfg, ClosedCheck closedCheck, PositionSource positions) {
+        this.positions = positions;
         this.ev = ev;
         this.cfg = cfg;
         this.closedCheck = closedCheck;
@@ -100,8 +126,14 @@ public final class WindowLogic {
         return ready;
     }
 
-    /** READY read from the car (1 / 0; other values ignored). */
-    public void onReady(int r, long now) {
+    /** Missing state also invalidates the previously observed door edge and trip. */
+    void stateLost(String reason) {
+        ready = gear = door = -1;
+        armed = doorOpenedInP = false;
+        cancel(reason);
+    }
+
+    private void onReady(int r, long now) {
         if (r != 0 && r != 1) return;
         if (r == ready) return;
         int prev = ready;
@@ -123,7 +155,11 @@ public final class WindowLogic {
 
     /** Gear read from the car. */
     public void onGear(int g, long now) {
-        if (g < 0 || g == gear) return;
+        if (g < 0 || g > 11) {
+            stateLost("gear unavailable");
+            return;
+        }
+        if (g == gear) return;
         gear = g;
         if (g != GEAR_P) {
             doorOpenedInP = false;
@@ -135,6 +171,10 @@ public final class WindowLogic {
 
     /** Driver's door sensor. */
     public void onDoor(int v, long now) {
+        if (v < 0) {
+            stateLost("door unavailable");
+            return;
+        }
         if (v == door) return;
         door = v;
         Config c = cfg.get();
@@ -151,9 +191,20 @@ public final class WindowLogic {
         }
     }
 
-    /** Called frequently (≈ 2 times per second): arming by speed / time and end of countdown. */
-    public void tick(float speedKmh, long now) {
+    /** The speed sensor can switch off with the car. A measured speed must agree with Park. */
+    static boolean speedConsistentWithPark(float kmh) {
+        return Float.isNaN(kmh) || kmh >= 0f && kmh < 1f;
+    }
+
+    /** Only a fresh poll can finish a countdown, including a zero-second one started by a callback. */
+    void tick(State state, float speedKmh, long now) {
         Config c = cfg.get();
+        if (!c.enabled || state == null || !state.valid()) {
+            stateLost(c.enabled ? "car state unavailable" : "auto-close off");
+            return;
+        }
+        onReady(state.ready, now);
+        onGear(state.gear, now);
         if (!armed && ready == 1) {
             if (!Float.isNaN(speedKmh) && speedKmh >= c.speedKmh) {
                 armed = true;
@@ -163,17 +214,46 @@ public final class WindowLogic {
                 ev.log("armed: " + c.armMinutes + " min in READY");
             }
         }
-        if (deadline >= 0 && now >= deadline) {
-            deadline = -1;
-            ev.log("countdown finished: close");
-            ev.close();
+        if (!counting()) return;
+        if (!speedConsistentWithPark(speedKmh)) {
+            cancel("speed conflicts with Park");
+            return;
         }
+        String reason = positionChange(baseline, positions.read());
+        if (reason != null) {
+            cancel(reason);
+            return;
+        }
+        if (now >= deadline) {
+            deadline = -1;
+            float[] checked = baseline;
+            baseline = null;
+            ev.log("countdown finished: close");
+            ev.close(ready, checked);
+        }
+    }
+
+    /** A sensorless window is allowed. Once a reading exists, losing it cancels this attempt. */
+    static String positionChange(float[] initial, float[] current) {
+        if (initial == null || current == null || current.length != initial.length) return "positions unavailable";
+        for (int i = 0; i < initial.length; i++) {
+            float value = current[i];
+            if (!(value >= 0f && value <= 255f)) {
+                if (initial[i] >= 0f) return "window position lost";
+            } else if (!(initial[i] >= 0f)) {
+                initial[i] = value;
+            } else if (Math.abs(value - initial[i]) > 2f) {
+                return "window moved by hand";
+            }
+        }
+        return null;
     }
 
     /** Cancels the countdown (window moved by hand, button, etc.). */
     public void cancel(String reason) {
         if (deadline < 0) return;
         deadline = -1;
+        baseline = null;
         ev.log("cancelled: " + reason);
         ev.cancelled(reason);
     }
@@ -194,16 +274,17 @@ public final class WindowLogic {
             return;
         }
         if (deadline >= 0) return;
-        if (closedCheck != null && closedCheck.allSurelyClosed()) {
+        float[] initial = positions.read();
+        if (closedCheck != null && closedCheck.allSurelyClosed(initial)) {
             ev.log(why + ": windows already closed, nothing to do");
             armed = false;
             return;
         }
         lastTrigger = now;
         armed = false;
+        baseline = initial;
         deadline = now + Math.max(0, c.delaySec) * 1000L;
         ev.log(why + ": countdown of " + c.delaySec + " s");
         ev.countdown(c.delaySec);
-        if (c.delaySec <= 0) tick(Float.NaN, now);
     }
 }

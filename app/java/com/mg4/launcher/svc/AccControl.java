@@ -5,7 +5,9 @@ final class AccControl {
     enum Source { MANUAL, APPLY_NOW, START }
     static final int CYCLE = -1;
     private long revision;
-    private boolean busy;
+    private Source active;
+    private long activeTicket;
+    private boolean authorized;
     private int pending;
     private int profile = -1;
 
@@ -44,22 +46,27 @@ final class AccControl {
     }
 
     synchronized long begin(Source source, long expected) {
-        if (busy || expected != revision || (source == Source.START && pending == 0)) return -1;
+        if (expected != revision || (source == Source.START && pending == 0)) return -1;
+        // A tap supersedes startup while the vehicle worker is still reading the car.
+        // Once authorized, the write may already be in progress. Never overlap it.
+        if (active != null && !(source == Source.MANUAL && active == Source.START && !authorized)) return -1;
         if (source != Source.START) cancel();
-        busy = true;
-        return revision;
+        active = source;
+        authorized = false;
+        activeTicket = revision;
+        return activeTicket;
     }
 
     /** Recheck after the service calls. A newer choice may have arrived in the meantime. */
     synchronized boolean authorize(long ticket, Source source, int ready, int gear, float speed) {
-        if (!busy || ticket != revision) return false;
-        if (source == Source.MANUAL) return manualAllowed(gear);
-        if (!parked(ready, gear, speed)) return false;
-        cancel(); // one attempt only, even when the car refuses
+        if (active != source || authorized || ticket != activeTicket || ticket != revision) return false;
+        if (source == Source.MANUAL ? !manualAllowed(gear) : !parked(ready, gear, speed)) return false;
+        authorized = true;
+        if (source != Source.MANUAL) cancel(); // one attempt only, even when the car refuses
         return true;
     }
 
-    synchronized void finish() {
-        busy = false;
+    synchronized void finish(long ticket) {
+        if (activeTicket == ticket) active = null;
     }
 }

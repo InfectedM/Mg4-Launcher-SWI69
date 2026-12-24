@@ -3,6 +3,8 @@ package com.mg4.launcher.climate;
 import android.content.Context;
 import android.graphics.PixelFormat;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.DisplayMetrics;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -11,15 +13,14 @@ import android.view.WindowManager;
 import android.widget.ImageView;
 
 import com.mg4.launcher.R;
+import com.mg4.launcher.svc.StartGuard;
 
 /**
- * Climate during Android Auto and CarPlay (option, off by default). During projection the MG SystemUI does not open
- * the climate from the top bar. With the option on, while Android Auto (com.allgo.app.androidauto) or CarPlay
- * (com.allgo.carplay.service) is in front, a small round floating button opens the climate screen. It can be dragged
- * anywhere (the position is remembered), so it does not cover buttons of Waze or Maps, and disappears as soon as
- * the projection is no longer in front. System window above the bar: 2017, then 2032, then 2010 (see {@link #show}).
+ * One optional shortcut while Android Auto or CarPlay is in front. The draggable button opens the
+ * full climate screen. The top gesture has its own small window and never starts an activity.
  */
 final class ProjectionZone {
+    static final int OFF = 0, BUTTON = 1, SWIPE = 2;
     static final String[] PROJECTION = {"com.allgo.app.androidauto", "com.allgo.carplay.service"};
     private static final int TYPE_SUB_PANEL = 2017;   // WindowManager.LayoutParams.TYPE_STATUS_BAR_SUB_PANEL (hidden)
     private static final int SIZE = 84, MARGIN = 16, DRAG_SLOP = 14;
@@ -28,12 +29,39 @@ final class ProjectionZone {
     private static String type = "-", lastPkg = "-";
     private static int opens;
     private static ClimateGuard service;
+    private static Handler worker;
+    private static ProjectionGesture gesture;
 
     private ProjectionZone() {
     }
 
-    static void attach(ClimateGuard g) {
+    static String modeName(int mode) {
+        return mode == SWIPE ? "swipe" : mode == BUTTON ? "button" : "off";
+    }
+
+    static void attach(ClimateGuard g, Handler bg) {
+        if (service != null) detach(service);
         service = g;
+        worker = bg;
+        // The service can reconnect while AllGo already owns the display, with no new window event.
+        if (ClimateStore.projectionAccess(g) == SWIPE) {
+            Handler main = new Handler(Looper.getMainLooper());
+            bg.post(() -> {
+                String top = StartGuard.topPackage(g);
+                if (StartGuard.topIsMainDisplay() && isProjection(top)) main.post(() -> {
+                    if (service == g && lastPkg.equals("-")) onForeground(g, top);
+                });
+            });
+        }
+    }
+
+    static void detach(ClimateGuard g) {
+        if (service != g) return;
+        hide(g, "service closed");
+        stopGesture();
+        lastPkg = "-";
+        worker = null;
+        service = null;
     }
 
     static boolean isProjection(String pkg) {
@@ -43,20 +71,33 @@ final class ProjectionZone {
 
     /** From the service on every change of the app in front (main thread). */
     static void onForeground(ClimateGuard g, String pkg) {
-        service = g;
-        if (pkg == null) return;
+        if (service != g || pkg == null) return;
+        boolean changed = !pkg.equals(lastPkg);
         lastPkg = pkg;
-        boolean want = ClimateStore.projectionZone(g) && isProjection(pkg);
-        if (want && zone == null) show(g);
-        else if (!want && zone != null) hide(g, "in front " + pkg);
+        int mode = isProjection(pkg) ? ClimateStore.projectionAccess(g) : OFF;
+        if (mode != BUTTON) hide(g, "in front " + pkg);
+        if (changed || mode != SWIPE) stopGesture();
+        if (mode == BUTTON && zone == null) show(g);
+        if (mode == SWIPE && gesture == null) {
+            gesture = new ProjectionGesture(g, worker, pkg);
+            gesture.start();
+        }
     }
 
     /** Option changed from the settings. */
-    static void refresh(Context c) {
-        ClimateGuard g = service;
-        if (g == null) return;
-        if (!ClimateStore.projectionZone(c)) hide(g, "option off");
-        else if (isProjection(lastPkg) && zone == null) show(g);
+    static void refresh() {
+        if (service != null) onForeground(service, lastPkg);
+    }
+
+    private static void stopGesture() {
+        if (gesture != null) gesture.stop();
+        gesture = null;
+    }
+
+    static void systemPane(ClimateGuard g, boolean visible) {
+        if (service != g || !isProjection(lastPkg)) return;
+        if (visible) stopGesture();
+        else if (gesture == null && ClimateStore.projectionAccess(g) == SWIPE) onForeground(g, lastPkg);
     }
 
     /**
@@ -187,7 +228,7 @@ final class ProjectionZone {
                 : t == TYPE_SYSTEM_ERROR ? "SYSTEM_ERROR (2010)" : String.valueOf(t);
     }
 
-    static void hide(ClimateGuard g, String why) {
+    private static void hide(ClimateGuard g, String why) {
         View v = zone;
         zone = null;
         if (v == null) return;
@@ -203,9 +244,11 @@ final class ProjectionZone {
         g.openFromBar("floating button");   // start, check after 1 s, panel if AllGo takes the screen back
     }
 
-    /** climate.projection line: button shown yes/no, window type, openings. */
+    /** climate.projection line in the saved diagnostics. */
     static String stateText(Context c) {
-        return "option " + (ClimateStore.projectionZone(c) ? "on" : "off") + " · button shown " + (zone != null ? "yes" : "no")
-                + " · window " + type + " · openings " + opens + " · in front " + lastPkg;
+        ProjectionGesture active = gesture;
+        return "option " + modeName(ClimateStore.projectionAccess(c)) + " · in front " + lastPkg
+                + (active != null ? " · " + active.stateText() : " · button shown " + (zone != null ? "yes" : "no")
+                + " · window " + type + " · openings " + opens);
     }
 }

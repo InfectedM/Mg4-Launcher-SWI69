@@ -92,11 +92,13 @@ final class EnergyView extends FrameLayout {
     private Runnable dlgOk;
     private Runnable dlgNo;
     private String dlgNoLabel, dlgYesLabel;
-    /** 0 normal, 2 red (Delete). */
+    private static final int SCHEDULE_CONFIRM = 3;
+    /** 0 normal, 2 red (Delete), 3 schedule confirmation. */
     private int dlgStyle;
     private boolean dlgTall;
     // time editor (0 = closed, 1 = start, 2 = end)
-    private int timeEdit, editH, editM;
+    private int timeEdit, editH, editM, firstTime;
+    private EnergyState editOrigin, testOrigin;
     // message
     private String banner;
     private long bannerUntil;
@@ -135,8 +137,7 @@ final class EnergyView extends FrameLayout {
         anim = new ChargeAnimView(c);
         anim.setFitRight(true);
         addView(anim);
-        EnergyUi.res = c.getApplicationContext();
-        ui = new EnergyUi(Theme.resolve(c, prefs));
+        ui = new EnergyUi(ctx, Theme.resolve(c, prefs));
     }
 
     /** Opens the self-check window (first opening or from the settings). */
@@ -191,7 +192,7 @@ final class EnergyView extends FrameLayout {
     void checkTheme() {
         Theme t = Theme.resolve(ctx, prefs);
         if (ui.day != t.day) {
-            ui = new EnergyUi(t);
+            ui = new EnergyUi(ctx, t);
             stillKey = "";
             updateAnim();
             invalidate();
@@ -216,7 +217,8 @@ final class EnergyView extends FrameLayout {
 
     private boolean autoTestReady() {
         return EnergyStore.autoTest(ctx) && EnergyGuard.verified(ctx) && !EnergyCheck.busy() && !EnergyCommands.busy()
-                && dlgTitle == null && timeEdit == 0 && blocked() == 0 && !st.plugged() && !st.discharging()
+                && dlgTitle == null && timeEdit == 0 && EnergyCommands.checkTest(st) == 0
+                && (autoTestAt == 0 || testOrigin.sameSession(st))
                 && EnergyCheck.installKey(ctx).equals(EnergyStore.diagDone(ctx))
                 && !EnergyCheck.installKey(ctx).equals(EnergyStore.autoTestDone(ctx));
     }
@@ -231,6 +233,7 @@ final class EnergyView extends FrameLayout {
             return;
         }
         if (!autoTestReady()) return;
+        testOrigin = st;
         autoTestAt = SystemClock.uptimeMillis() + AUTOTEST_WAIT_MS;
         diagOpen = true;
         diagView = 1;
@@ -261,7 +264,7 @@ final class EnergyView extends FrameLayout {
         EnergyStore.setAutoTestDone(ctx, EnergyCheck.installKey(ctx));
         diagOpen = true;
         diagView = 1;
-        EnergyCheck.test(ctx);
+        EnergyCheck.test(ctx, testOrigin);
         invalidate();
     }
 
@@ -300,6 +303,8 @@ final class EnergyView extends FrameLayout {
     }
 
     void pauseAnim() {
+        autoTestAt = 0;
+        removeCallbacks(autoTestTick);
         anim.pause();
     }
 
@@ -359,6 +364,7 @@ final class EnergyView extends FrameLayout {
         canvas.scale(scale, scale);
         ui.c = canvas;
         overlays();
+        if (down != null && drag == null && down.id != Z_BLOCK) ui.pressed(down.r, 2, 16);
         canvas.restore();
     }
 
@@ -368,27 +374,21 @@ final class EnergyView extends FrameLayout {
     }
 
     private void rail() {
-        ui.panel(24, 24, 228, 696);
-        int n = 0, count = v2lTab() ? TAB_NAMES.length : TAB_NAMES.length - 1;
-        float step = Math.min(128, 640f / count), box = step - 12;
+        boolean v2l = v2lTab();
+        int n = 0, count = TAB_NAMES.length - (v2l ? 0 : 1);
+        float step = (CB - CT + 12) / count, box = step - 12;
         for (int i = 0; i < TAB_NAMES.length; i++) {
-            if (i == TAB_V2L && !v2lTab()) continue;
-            float top = 44 + n * step;
-            boolean on = i == tab;
-            // as the sections of the launcher settings: icon in a rounded square, chosen = light box
-            if (on) {
-                ui.rect(36, top, 216, top + box, 22, ui.chip);
-                ui.rect(32, top + box / 2 - 28, 36, top + box / 2 + 28, 2, ui.accent);
-            }
-            float ic = box >= 110 ? 14 : 8;
-            ui.rect(100, top + ic, 152, top + ic + 52, 14, on ? ui.accent : ui.chip);
-            ui.icon(ICONS[i], 126, top + ic + 26, 30, on ? ui.panel : ui.text);
+            if (i == TAB_V2L && !v2l) continue;
+            float top = CT + n++ * step;
+            boolean selected = i == tab;
+            int color = selected ? ui.onAccent : ui.text;
+            ui.rect(24, top, 228, top + box, 20, selected ? ui.accent : ui.panel);
+            ui.icon(ICONS[i], 126, top + box / 2 - 15, 36, color);
             String name = T.s(TAB_NAMES[i]);
             float size = 22;
-            while (size > 16 && ui.width(name, size, EnergyUi.REG) > 176) size -= 1;
-            ui.textC(name, 126, top + box - 16, size, on ? ui.accent : ui.sub, EnergyUi.REG);
-            zones.add(new Zone(36, top, 216, top + box, Z_TAB, i));
-            n++;
+            while (size > 16 && ui.width(name, size, EnergyUi.MED) > 180) size--;
+            ui.textC(name, 126, top + box / 2 + 30, size, color, EnergyUi.MED);
+            zones.add(new Zone(24, top, 228, top + box, Z_TAB, i));
         }
     }
 
@@ -412,7 +412,7 @@ final class EnergyView extends FrameLayout {
         Bitmap stillB = prefs.chargeAnim() && !graph ? stillBitmap() : null;
         int edge = stillB != null ? stillEdge : 0;
         // Preserve the clip's edge colour when the car artwork is available.
-        if (edge != 0 && !graph) ui.panel(CL, CT, CR, 452, edge);
+        if (edge != 0 && !graph) ui.rect(CL, CT, CR, 452, 24, edge);
         else ui.highlight(CL, CT, CR, 452);
         if (!graph && !animShown && stillB == null && !Float.isNaN(st.soc)) {
             // A segmented gauge also works offline, before the animation pack arrives.
@@ -436,67 +436,75 @@ final class EnergyView extends FrameLayout {
                 ui.textR(T.s(R.string.nrg_r_anim_loading), 1860, 420, 22, ui.sub, EnergyUi.REG);
             }
         }
-        // percentage
-        String soc = Float.isNaN(st.soc) ? "--" : String.valueOf(Math.round(st.soc));
-        ui.text(soc, 292, 168, 132, ui.text, EnergyUi.BOLD);
-        ui.text("%", 292 + ui.width(soc, 132, EnergyUi.BOLD) + 8, 168, 56, ui.text, EnergyUi.BOLD);
-        // status
+        // Keep the summary clear of the car animation and live chart.
         String status = statusText(st.status);
-        float sw = Math.max(210, ui.width(status, 26, EnergyUi.BOLD) + 48);
         boolean active = st.charging();
-        ui.rect(292, 196, 292 + sw, 240, 22, active ? ui.battery : ui.chip);
-        ui.textC(status, 292 + sw / 2, 227, 26, active ? ui.panel : ui.text, EnergyUi.BOLD);
-        // row 2: power while charging, otherwise range
+        float sw = Math.min(256, Math.max(168, ui.width(status, 23, EnergyUi.MED) + 60));
+        ui.rect(292, 54, 292 + sw, 104, 16, active ? ui.accent : ui.chip);
+        int color = active ? ui.onAccent : ui.text;
+        ui.icon("bolt", 320, 79, 26, color);
+        ui.textFit(status, 344, 87, 23, sw - 66, color, EnergyUi.MED);
+        String soc = Float.isNaN(st.soc) ? "--" : String.valueOf(Math.round(st.soc));
+        float wSoc = ui.text(soc, 288, 214, 110, ui.text, EnergyUi.MED);
+        ui.text("%", 296 + wSoc, 214, 44, ui.sub, EnergyUi.REG);
+        ui.rect(292, 236, 540, 248, 6, ui.track);
+        if (st.soc > 0) ui.rect(292, 236, 292 + 248 * Math.min(st.soc, 100) / 100, 248, 6, ui.battery);
+
+        // Power while charging, otherwise range.
         float kw = st.powerKw();
-        if (active && !Float.isNaN(kw)) {
-            ui.text(String.format(T.locale(), "%.1f kW", kw), 292, 312, 52, ui.text, EnergyUi.BOLD);
-            ui.text(T.s(R.string.nrg_r_power), 292, 348, 24, ui.sub, EnergyUi.REG);
-        } else {
-            ui.text(st.range >= 0 ? st.range + " " + unit() : "--", 292, 312, 52, ui.text, EnergyUi.BOLD);
-            ui.text(T.s(R.string.nrg_r_range), 292, 348, 24, ui.sub, EnergyUi.REG);
-        }
+        boolean showPower = active && !Float.isNaN(kw);
+        String value = showPower ? String.format(T.locale(), "%.1f kW", kw)
+                : st.range >= 0 ? st.range + " " + unit() : "--";
+        ui.textFit(value, 292, 306, 46, 256, ui.text, EnergyUi.MED);
+        ui.textFit(T.s(showPower ? R.string.nrg_r_power : R.string.nrg_r_range), 292, 336, 22, 256, ui.sub, EnergyUi.REG);
         // row 3: expected end / scheduled / stop reason
         if (active && st.remainMin > 0) {
             Calendar c = Calendar.getInstance();
             c.add(Calendar.MINUTE, st.remainMin);
             String hm = String.format(Locale.ROOT, "%02d:%02d", c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE));
-            float w = ui.text(hm, 292, 410, 40, ui.text, EnergyUi.BOLD);
-            ui.textFit(T.f(R.string.nrg_r_end, duration(st.remainMin)), 292 + w + 18, 410, 24, 520 - w, ui.sub, EnergyUi.REG);
+            ui.text(hm, 292, 390, 40, ui.text, EnergyUi.MED);
+            ui.textFit(T.f(R.string.nrg_r_end, duration(st.remainMin)), 292, 420, 20, 256, ui.sub, EnergyUi.REG);
         } else if (st.status == 9 && st.resStH >= 0) {
-            ui.textFit(T.f(R.string.nrg_p_next, hm(st.resStH, st.resStM)), 292, 410, 26, 560, ui.sub, EnergyUi.REG);
+            ui.textFit(T.f(R.string.nrg_p_next, hm(st.resStH, st.resStM)), 292, 400, 24, 394, ui.sub, EnergyUi.REG);
         } else if ((st.status == 8 || st.status == 4) && st.stopReason > 0) {
-            ui.textFit(reasonText(st.stopReason), 292, 410, 26, 560, ui.warm, EnergyUi.MED);
+            ui.textFit(reasonText(st.stopReason), 292, 400, 24, 394, ui.warm, EnergyUi.MED);
         } else if (!st.plugged() && !st.discharging()) {
-            ui.textFit(T.s(R.string.nrg_r_no_cable), 292, 410, 26, 560, ui.sub, EnergyUi.REG);
+            ui.textFit(T.s(R.string.nrg_r_no_cable), 292, 400, 24, 394, ui.sub, EnergyUi.REG);
         }
 
         int block = blocked();
         boolean can = block == 0;
         // charge limit
         ui.panel(CL, 476, 1150, CB);
-        ui.text(T.s(R.string.nrg_r_limit_title), 284, 524, 30, ui.text, EnergyUi.BOLD);
+        ui.textFit(T.s(R.string.nrg_r_limit_title), 284, 524, 28, 670, ui.text, EnergyUi.MED);
         int limit = drag != null && drag.id == Z_LIMIT ? dragValue
                 : EnergyState.limitPercent(shown(Cmd.LIMIT, st.limitCode));
-        String sub = (st.range >= 0 ? st.range + " " + unit() : "--") + " · "
-                + (st.rangeAtLimit >= 0 ? T.f(R.string.nrg_r_at_limit, st.rangeAtLimit + " " + unit()) : "");
+        String sub = (st.range >= 0 ? st.range + " " + unit() : "--")
+                + (st.rangeAtLimit >= 0 ? " · " + T.f(R.string.nrg_r_at_limit, st.rangeAtLimit + " " + unit()) : "");
         ui.textFit(limit > 0 ? sub : T.s(R.string.nrg_r_limit_unknown), 284, 560, 24, 830, ui.sub, EnergyUi.REG);
         int limitWhy = block != 0 ? block : Boolean.FALSE.equals(st.limitSettable) ? R.string.nrg_c_err_limit_battery : prof(Cmd.LIMIT);
         boolean limitOk = limitWhy == 0;
-        ui.slider(300, 612, 1100, 40, 100, st.soc, limit, ui.battery, 10, limit + " %", limitOk);
+        if (limit >= 40 && limit <= 100) ui.limitLabel(limit, 996, 496, limitOk);
+        ui.slider(300, 612, 1100, 40, 100, st.soc, limit, limitOk);
         zones.add(new Zone(276, 560, 1124, 680, Z_LIMIT, limitWhy, 300, 1100, 40, 100));
 
         // AC current and start/stop
         ui.panel(1174, 476, CR, CB);
-        ui.text(T.s(R.string.nrg_r_current_title), 1206, 524, 30, ui.text, EnergyUi.BOLD);
+        ui.textFit(T.s(R.string.nrg_r_current_title), 1206, 524, 28, 658, ui.text, EnergyUi.MED);
         String[] cur = {"6 A", "8 A", "16 A", T.s(R.string.nrg_r_current_max)};
         for (int i = 0; i < 4; i++) {
-            ui.chip(cur[i], 1206 + i * 166, 548, 150, 56, shown(Cmd.CURRENT, st.currentCode) == i + 1, can && prof(Cmd.CURRENT) == 0);
-            zones.add(new Zone(1206 + i * 166, 548, 1356 + i * 166, 604, Z_CURRENT, i + 1));
+            float x = 1206 + i * 168;
+            ui.chip(cur[i], x, 544, 156, 58, shown(Cmd.CURRENT, st.currentCode) == i + 1, can && prof(Cmd.CURRENT) == 0);
+            zones.add(new Zone(x, 544, x + 156, 602, Z_CURRENT, i + 1));
         }
-        boolean stop = st.charging() || st.ctrl == 1;
-        boolean btn = can && prof(Cmd.CHARGE) == 0 && (stop || st.plugged() && !st.discharging());
-        ui.button(T.s(stop ? R.string.nrg_r_stop : R.string.nrg_r_start), 1206, 624, 660, 56, true, btn);
-        zones.add(new Zone(1206, 624, 1866, 680, Z_CHARGE, stop ? 2 : 1));
+        Transfer action = st.action();
+        boolean stop = action == Transfer.STOP && !st.discharging();
+        boolean btn = can && prof(Cmd.CHARGE) == 0 && EnergyCommands.checkCar(st, Cmd.CHARGE, stop ? 2 : 1, 0) == 0;
+        String label = action == Transfer.UNKNOWN ? T.s(R.string.nrg_st_unknown)
+                : action == Transfer.PREPARING ? T.s(R.string.cb_preparing)
+                : T.s(stop ? R.string.nrg_r_stop : R.string.nrg_r_start);
+        ui.button(label, 1206, 616, 660, 60, true, btn);
+        zones.add(new Zone(1206, 616, 1866, 676, Z_CHARGE, stop ? 2 : 1));
     }
 
     // ---- DC charging curve -------------------------------------------------------------------------------------------
@@ -508,7 +516,7 @@ final class EnergyView extends FrameLayout {
     }
 
     private void liveCurve() {
-        ui.text(T.s(R.string.nrg_r_dc_curve), 780, 88, 28, ui.text, EnergyUi.BOLD);
+        ui.text(T.s(R.string.nrg_r_dc_curve), 780, 88, 28, ui.text, EnergyUi.MED);
         float[][] c = ChargeLog.liveCurve();
         float now = st.powerKw(), max = ChargeLog.liveMax();
         if (!Float.isNaN(now) && (Float.isNaN(max) || now > max)) max = now;
@@ -519,7 +527,7 @@ final class EnergyView extends FrameLayout {
 
     private void sideValue(float l, float y, String label, float kw) {
         ui.text(label, l, y, 24, ui.sub, EnergyUi.REG);
-        ui.text(Float.isNaN(kw) ? "--" : String.format(T.locale(), "%.1f kW", kw), l, y + 62, 52, ui.text, EnergyUi.BOLD);
+        ui.text(Float.isNaN(kw) ? "--" : String.format(T.locale(), "%.1f kW", kw), l, y + 62, 52, ui.text, EnergyUi.MED);
     }
 
     /** Power (kW, vertical) against battery percentage (horizontal, 0–100 %): the classic curve. */
@@ -568,16 +576,17 @@ final class EnergyView extends FrameLayout {
         boolean can = blocked() == 0;
         boolean on = st.resCtrl == 1 || st.resCtrl == 3;
         boolean cont = st.resCtrl == 3;
+        boolean editable = can && (on || st.scheduleOff()) && prof(Cmd.SCHEDULE) == 0;
         ui.highlight(CL, CT, 1180, CB);
-        ui.textFit(T.s(R.string.nrg_p_title), 284, 84, 34, 740, ui.text, EnergyUi.BOLD);
+        ui.textFit(T.s(R.string.nrg_p_title), 284, 84, 34, 740, ui.text, EnergyUi.MED);
         ui.textFit(T.s(R.string.nrg_p_sub), 284, 122, 24, 740, ui.sub, EnergyUi.REG);
         ui.toggle(1060, 54, on, can && st.resCtrl >= 0 && prof(Cmd.SCHEDULE) == 0);
         zones.add(new Zone(1040, 40, 1164, 116, Z_SCHED, on ? 2 : 1));
 
-        timeBox(284, 160, T.s(R.string.nrg_p_start), hm(st.resStH, st.resStM), on);
+        timeBox(284, 160, T.s(R.string.nrg_p_start), hm(st.resStH, st.resStM), editable);
         zones.add(new Zone(284, 160, 664, 356, Z_START_T, 0));
         ui.textC("→", 716, 270, 56, ui.sub, EnergyUi.REG);
-        timeBox(776, 160, T.s(R.string.nrg_p_end), cont ? T.s(R.string.nrg_p_until_limit) : hm(st.resSpH, st.resSpM), on && !cont);
+        timeBox(776, 160, T.s(R.string.nrg_p_end), cont ? T.s(R.string.nrg_p_until_limit) : hm(st.resSpH, st.resSpM), editable && !cont);
         zones.add(new Zone(776, 160, 1156, 356, Z_STOP_T, 0));
 
         ui.textFit(T.s(R.string.nrg_p_continue), 284, 410, 28, 740, on ? ui.text : ui.sub, EnergyUi.MED);
@@ -594,16 +603,16 @@ final class EnergyView extends FrameLayout {
         boolean heatOn = st.heat == 0;   // read: 0 = on
         ui.panel(1204, CT, CR, CB);
         // the box starts below the close X (top right)
-        ui.rect(1236, 128, 1864, 360, 24, ui.warmBg);
-        ui.icon("heat", 1290, 188, ui.warm);
-        ui.wrap(T.s(R.string.nrg_h_title), 1340, 176, 30, 380, 36, ui.text, EnergyUi.BOLD);
+        ui.rect(1236, 128, 1864, 360, 24, heatOn ? ui.warmBg : ui.chip);
+        ui.icon("heat", 1290, 188, heatOn ? ui.warm : ui.sub);
+        ui.wrap(T.s(R.string.nrg_h_title), 1340, 176, 30, 380, 36, ui.text, EnergyUi.MED);
         ui.toggle(1748, 160, heatOn, can && st.heat >= 0 && prof(Cmd.HEAT) == 0);
         zones.add(new Zone(1728, 144, 1852, 224, Z_HEAT, heatOn ? 2 : 1));
         ui.wrap(T.s(R.string.nrg_h_desc), 1268, 270, 23, 570, 30, ui.sub, EnergyUi.REG);
         ui.text(T.s(R.string.nrg_h_outside), 1268, 420, 24, ui.sub, EnergyUi.REG);
-        ui.text(Float.isNaN(st.outside) ? "--" : String.format(T.locale(), "%.0f °C", st.outside), 1268, 474, 48, ui.text, EnergyUi.BOLD);
+        ui.text(Float.isNaN(st.outside) ? "--" : String.format(T.locale(), "%.0f °C", st.outside), 1268, 474, 48, ui.text, EnergyUi.MED);
         ui.text(T.s(R.string.nrg_h_state), 1560, 420, 24, ui.sub, EnergyUi.REG);
-        ui.text(st.heat < 0 ? "--" : T.s(heatOn ? R.string.nrg_h_on : R.string.nrg_h_off), 1560, 474, 48, heatOn ? ui.warm : ui.text, EnergyUi.BOLD);
+        ui.textFit(st.heat < 0 ? "--" : T.s(heatOn ? R.string.nrg_h_on : R.string.nrg_h_off), 1560, 474, 48, 302, heatOn ? ui.warm : ui.text, EnergyUi.MED);
         ui.wrap(T.s(R.string.nrg_note_commands), 1268, 600, 22, 580, 32, ui.sub, EnergyUi.REG);
     }
 
@@ -611,7 +620,7 @@ final class EnergyView extends FrameLayout {
         ui.rect(l, tp, l + 380, tp + 196, 24, ui.chip);
         ui.text(label, l + 32, tp + 48, 24, ui.sub, EnergyUi.REG);
         float size = time.length() > 5 ? 44 : 96;
-        ui.textFit(time, l + 32, tp + 158, size, 320, enabled ? ui.text : ui.sub, EnergyUi.BOLD);
+        ui.textFit(time, l + 32, tp + 158, size, 320, enabled ? ui.text : ui.sub, EnergyUi.MED);
     }
 
     // ---- 3. CONSUMPTION ----------------------------------------------------------------------------------------------
@@ -632,7 +641,7 @@ final class EnergyView extends FrameLayout {
         stat(1440, T.s(R.string.nrg_c_regen), num(regen), "kWh" + (Float.isNaN(regenKm) || regenKm <= 0 ? "" : " · +" + Math.round(regenKm) + " " + unit()));
 
         ui.panel(CL, 324, CR, CB);
-        ui.text(T.s(R.string.nrg_c_trend), 284, 372, 30, ui.text, EnergyUi.BOLD);
+        ui.text(T.s(R.string.nrg_c_trend), 284, 372, 30, ui.text, EnergyUi.MED);
         ui.textR(T.s(R.string.nrg_c_unit_per100), 1852, 372, 22, ui.sub, EnergyUi.REG);
         float[] v = st.history;
         if (v == null || v.length < 2) {
@@ -663,14 +672,14 @@ final class EnergyView extends FrameLayout {
         float avg = sum / v.length;
         float ya = gb - (gb - gt) * (avg - lo) / (hi - lo);
         ui.dashed(gl, ya, gr, ya, ui.battery);
-        ui.textR(T.f(R.string.nrg_c_avg_line, String.format(T.locale(), "%.1f", avg)), gr, ya + 34, 22, ui.battery, EnergyUi.BOLD);
+        ui.textR(T.f(R.string.nrg_c_avg_line, String.format(T.locale(), "%.1f", avg)), gr, ya + 34, 22, ui.battery, EnergyUi.MED);
         ui.text(T.s(R.string.nrg_c_old), gl - 40, 684, 20, ui.sub, EnergyUi.REG);
         ui.textR(T.s(R.string.nrg_c_new), gr + 14, 684, 20, ui.sub, EnergyUi.REG);
     }
 
     private void stat(float l, String label, String value, String unit) {
         ui.textFit(label, l, 162, 24, 360, ui.sub, EnergyUi.REG);
-        float w = ui.text(value, l, 228, 60, ui.text, EnergyUi.BOLD);
+        float w = ui.text(value, l, 228, 60, ui.text, EnergyUi.MED);
         ui.textFit(unit, l + w + 10, 228, 24, 340 - w, ui.sub, EnergyUi.REG);
     }
 
@@ -684,7 +693,7 @@ final class EnergyView extends FrameLayout {
         long[] starts = ChargeLog.bucketStarts(statsWeeks, n, now);
         // ---- bars: kWh AC (green) and DC (orange) per day or week
         ui.highlight(CL, CT, CR, 360);
-        float lx = 284 + ui.text(T.s(R.string.nrg_t_energy), 284, 82, 30, ui.text, EnergyUi.BOLD) + 40;
+        float lx = 284 + ui.text(T.s(R.string.nrg_t_energy), 284, 82, 30, ui.text, EnergyUi.MED) + 40;
         ui.rect(lx, 64, lx + 20, 84, 6, ui.battery);
         ui.text("AC", lx + 30, 82, 20, ui.sub, EnergyUi.REG);
         ui.rect(lx + 86, 64, lx + 106, 84, 6, ui.warm);
@@ -721,7 +730,7 @@ final class EnergyView extends FrameLayout {
 
         // ---- list of the last charges
         ui.panel(CL, 384, CR, CB);
-        ui.text(T.s(R.string.nrg_t_last), 284, 432, 28, ui.text, EnergyUi.BOLD);
+        ui.text(T.s(R.string.nrg_t_last), 284, 432, 28, ui.text, EnergyUi.MED);
         shown.clear();
         if (all == null) {
             ui.textC(T.s(R.string.nrg_t_loading), (CL + CR) / 2, 560, 24, ui.sub, EnergyUi.REG);
@@ -751,7 +760,7 @@ final class EnergyView extends FrameLayout {
             float base = y + 40;
             ui.text(when.format(new java.util.Date(x.start)), 284, base, 22, ui.sub, EnergyUi.REG);
             ui.rect(470, y + 14, 540, y + 48, 17, x.dc ? ui.warm : ui.battery);
-            ui.textC(x.dc ? "DC" : "AC", 505, y + 39, 20, ui.panel, EnergyUi.BOLD);
+            ui.textC(x.dc ? "DC" : "AC", 505, y + 39, 20, ui.panel, EnergyUi.MED);
             ui.text(duration(x.minutes()), 570, base, 22, ui.text, EnergyUi.REG);
             ui.text(kwh(x.kwh) + " kWh", 760, base, 22, ui.text, EnergyUi.MED);
             ui.text(ChargeLog.pct(x.socFrom).replace(" %", "") + " → " + ChargeLog.pct(x.socTo), 960, base, 22, ui.text, EnergyUi.REG);
@@ -822,21 +831,20 @@ final class EnergyView extends FrameLayout {
         ChargeLog.Session x = curveOf;
         ui.panel(140, 60, 1780, 660);
         java.text.SimpleDateFormat when = new java.text.SimpleDateFormat("dd/MM/yyyy HH:mm", T.locale());
-        ui.text(T.s(R.string.nrg_r_dc_curve), 196, 124, 30, ui.text, EnergyUi.BOLD);
+        ui.text(T.s(R.string.nrg_r_dc_curve), 196, 124, 30, ui.text, EnergyUi.MED);
         ui.text(when.format(new java.util.Date(x.start)) + " · " + ChargeLog.pct(x.socFrom).replace(" %", "") + " → "
                 + ChargeLog.pct(x.socTo) + (x.partial ? " · " + T.s(R.string.nrg_t_partial) : ""), 196, 164, 22, ui.sub, EnergyUi.REG);
         float xl = 1780 - 40 - 72, xt = 84;
-        ui.rect(xl, xt, xl + 72, xt + 72, 22, ui.chip);
-        ui.iconBox("x", xl + 9, xt + 16, 54, 40, ui.sub);
+        ui.iconButton("close", xl + 36, xt + 36);
         zones.add(new Zone(140, 60, 1780, 660, Z_BLOCK, 0));
         zones.add(new Zone(xl, xt, xl + 72, xt + 72, Z_CURVE_CLOSE, 0));
         String empty = T.s(curveLoading ? R.string.nrg_t_loading : R.string.nrg_t_curve_missing);
         curveChart(curveLoading ? null : curveData, 260, 220, 1360, 570, x.maxKw, empty);
         sideValue(1430, 260, T.s(R.string.nrg_r_max), x.maxKw);
         ui.text(T.s(R.string.nrg_t_energy_short), 1430, 390, 24, ui.sub, EnergyUi.REG);
-        ui.text(kwh(x.kwh) + " kWh", 1430, 452, 52, ui.text, EnergyUi.BOLD);
+        ui.text(kwh(x.kwh) + " kWh", 1430, 452, 52, ui.text, EnergyUi.MED);
         ui.text(T.s(R.string.nrg_t_duration), 1430, 520, 24, ui.sub, EnergyUi.REG);
-        ui.text(duration(x.minutes()), 1430, 582, 52, ui.text, EnergyUi.BOLD);
+        ui.text(duration(x.minutes()), 1430, 582, 52, ui.text, EnergyUi.MED);
     }
 
     // ---- 4. V2L ------------------------------------------------------------------------------------------------------
@@ -845,32 +853,39 @@ final class EnergyView extends FrameLayout {
         boolean can = blocked() == 0;
         ui.highlight(CL, CT, 1040, CB);
         String status = st.discharging() ? statusText(st.status) : T.s(R.string.nrg_st_v2l_unplugged);
-        float sw = Math.max(290, ui.width(status, 26, EnergyUi.BOLD) + 48);
+        float sw = Math.min(716, Math.max(244, ui.width(status, 23, EnergyUi.MED) + 72));
         boolean active = st.status == 13;
-        ui.rect(284, 56, 284 + sw, 100, 22, active ? ui.battery : ui.chip);
-        ui.textC(status, 284 + sw / 2, 87, 26, active ? ui.panel : ui.text, EnergyUi.BOLD);
+        ui.rect(284, 54, 284 + sw, 104, 16, active ? ui.accent : ui.chip);
+        ui.icon("plug", 312, 79, 26, active ? ui.onAccent : ui.text);
+        ui.textFit(status, 336, 87, 23, sw - 66, active ? ui.onAccent : ui.text, EnergyUi.MED);
         String soc = Float.isNaN(st.soc) ? "--" : String.valueOf(Math.round(st.soc));
-        ui.text(soc, 284, 270, 150, ui.text, EnergyUi.BOLD);
-        ui.text("%", 284 + ui.width(soc, 150, EnergyUi.BOLD) + 8, 270, 60, ui.text, EnergyUi.BOLD);
+        ui.text(soc, 284, 270, 150, ui.text, EnergyUi.MED);
+        ui.text("%", 284 + ui.width(soc, 150, EnergyUi.MED) + 8, 270, 60, ui.text, EnergyUi.MED);
         ui.text(T.s(R.string.nrg_v_battery), 284, 316, 26, ui.sub, EnergyUi.REG);
-        ui.text(st.dischMin > 0 ? duration(st.dischMin) : "--", 284, 430, 48, ui.text, EnergyUi.BOLD);
+        ui.text(st.dischMin > 0 ? duration(st.dischMin) : "--", 284, 430, 48, ui.text, EnergyUi.MED);
         ui.textFit(T.s(R.string.nrg_v_time), 284, 466, 24, 380, ui.sub, EnergyUi.REG);
-        ui.text(st.dischRange > 0 ? st.dischRange + " " + unit() : "--", 680, 430, 48, ui.text, EnergyUi.BOLD);
+        ui.text(st.dischRange > 0 ? st.dischRange + " " + unit() : "--", 680, 430, 48, ui.text, EnergyUi.MED);
         ui.textFit(T.s(R.string.nrg_v_range), 680, 466, 24, 340, ui.sub, EnergyUi.REG);
-        boolean stop = st.v2x == 1 || st.status == 13;
-        boolean btn = can && prof(Cmd.V2L) == 0 && (stop || st.status == 11);
-        ui.button(T.s(stop ? R.string.nrg_v_stop : R.string.nrg_v_start), 284, 584, 724, 72, true, btn);
+        Transfer action = st.action();
+        boolean stop = action == Transfer.STOP && st.discharging();
+        boolean btn = can && prof(Cmd.V2L) == 0 && EnergyCommands.checkCar(st, Cmd.V2L, stop ? 2 : 1, 0) == 0;
+        String label = action == Transfer.UNKNOWN ? T.s(R.string.nrg_st_unknown)
+                : action == Transfer.PREPARING ? T.s(R.string.cb_preparing)
+                : action == Transfer.LOW_CHARGE ? T.s(R.string.nrg_c_err_v2l_soc)
+                : T.s(stop ? R.string.nrg_v_stop : R.string.nrg_v_start);
+        ui.button(label, 284, 584, 724, 72, true, btn);
         zones.add(new Zone(284, 584, 1008, 656, Z_V2L, stop ? 2 : 1));
 
         ui.panel(1064, CT, CR, CB);
-        ui.textFit(T.s(R.string.nrg_v_title), 1096, 84, 30, 680, ui.text, EnergyUi.BOLD);   // room for the X
+        ui.textFit(T.s(R.string.nrg_v_title), 1096, 84, 30, 680, ui.text, EnergyUi.MED);   // room for the X
         ui.textFit(T.s(R.string.nrg_v_sub), 1096, 122, 23, 680, ui.sub, EnergyUi.REG);
         int lim = drag != null && drag.id == Z_V2L_LIMIT ? dragValue : EnergyState.v2xPercent(shown(Cmd.V2L_LIMIT, st.v2xLimitCode));
         int limWhy = can ? prof(Cmd.V2L_LIMIT) : blocked();
-        ui.slider(1120, 260, 1840, 20, 80, st.soc, lim, ui.battery, 10, lim + " %", limWhy == 0);
+        if (lim >= 20 && lim <= 80) ui.limitLabel(lim, 1742, 174, limWhy == 0);
+        ui.slider(1120, 260, 1840, 20, 80, st.soc, lim, limWhy == 0);
         zones.add(new Zone(1096, 200, 1864, 330, Z_V2L_LIMIT, limWhy, 1120, 1840, 20, 80));
         ui.rect(1096, 380, 1864, 664, 24, ui.chip);
-        ui.text(T.s(R.string.nrg_v_how), 1128, 428, 26, ui.text, EnergyUi.BOLD);
+        ui.text(T.s(R.string.nrg_v_how), 1128, 428, 26, ui.text, EnergyUi.MED);
         ui.textFit(T.s(R.string.nrg_v_how1), 1128, 476, 23, 710, ui.sub, EnergyUi.REG);
         ui.textFit(T.s(R.string.nrg_v_how2), 1128, 516, 23, 710, ui.sub, EnergyUi.REG);
         ui.textFit(T.s(R.string.nrg_v_how3), 1128, 556, 23, 710, ui.sub, EnergyUi.REG);
@@ -888,26 +903,12 @@ final class EnergyView extends FrameLayout {
     private static final float RL = 505, RR = 1856;   // right column
 
     private void settings() {
-        ui.panel(20, 20, 1900, 700);
-        ui.rect(460, 20, 462, 700, 0, ui.track);
-        ui.text(T.s(R.string.nrg_set_title), 56, 86, 34, ui.text, EnergyUi.REG);
+        ui.settingsHeader(T.s(R.string.nrg_set_title), T.s(SEC_NAMES[setSec]));
         for (int i = 0; i < SEC_NAMES.length; i++) {
             float top = 116 + i * 96;
-            boolean on = i == setSec;
-            if (on) {
-                ui.rect(44, top, 436, top + 86, 20, ui.chip);
-                ui.rect(40, top + 22, 44, top + 64, 2, ui.text);
-            }
-            ui.rect(64, top + 17, 116, top + 69, 14, on ? ui.accent : ui.chip);
-            ui.icon(SEC_ICONS[i], 90, top + 43, 30, on ? ui.panel : ui.text);
-            ui.textFit(T.s(SEC_NAMES[i]), 134, top + 40, 26, 290, ui.text, EnergyUi.REG);
-            ui.textFit(T.s(SEC_SUBS[i]), 134, top + 68, 18, 290, ui.sub, EnergyUi.REG);
+            ui.settingsSection(top, SEC_ICONS[i], T.s(SEC_NAMES[i]), T.s(SEC_SUBS[i]), i == setSec);
             zones.add(new Zone(44, top, 436, top + 86, Z_SEC, i));
         }
-
-        ui.text(T.s(SEC_NAMES[setSec]), RL, 100, 38, ui.text, EnergyUi.REG);
-        ui.circle(1824, 86, 32, ui.chip);
-        ui.icon("close", 1824, 86, 30, ui.text);
         zones.add(new Zone(1784, 46, 1864, 126, Z_SET_CLOSE, 0));
         switch (setSec) {
             case SEC_ORIG: secOriginal(); break;
@@ -918,18 +919,11 @@ final class EnergyView extends FrameLayout {
 
     /** Group header (small capitals) and box of n rows h high; returns the y of the first row. */
     private float group(float y, int title, int rows, float h) {
-        ui.text(T.s(title).toUpperCase(T.locale()), RL, y + 22, 19, ui.sub, EnergyUi.MED);
-        float top = y + 40;
-        ui.rect(RL, top, RR, top + rows * h, 22, ui.chip);
-        for (int i = 1; i < rows; i++) ui.rect(RL + 28, top + i * h - 1, RR - 28, top + i * h + 1, 0, ui.bg);
-        return top;
+        return ui.settingsGroup(RL, RR, y, T.s(title).toUpperCase(T.locale()), rows, h);
     }
 
-    /** Row: title and subtitle on the left (room up to maxW), the caller draws the control on the right. */
     private void line2(float top, float h, String title, String sub, float maxW) {
-        boolean two = sub != null && !sub.isEmpty();
-        ui.textFit(title, RL + 28, top + (two ? h / 2 - 4 : h / 2 + 9), 26, maxW, ui.text, EnergyUi.REG);
-        if (two) ui.textFit(sub, RL + 28, top + h / 2 + 26, 20, maxW, ui.sub, EnergyUi.REG);
+        ui.settingsText(RL + 28, top, h, title, sub, maxW);
     }
 
     private void toggleRow(float top, float h, String title, String sub, boolean on, int zone, int arg, boolean enabled) {
@@ -941,7 +935,7 @@ final class EnergyView extends FrameLayout {
     /** Button on the right of the row. */
     private void rowButton(float top, float h, String label, int zone, int arg, boolean enabled, boolean danger) {
         float w = Math.max(170, ui.width(label, 24, EnergyUi.REG) + 56);
-        ui.choice(label, RR - 28 - w, top + (h - 60) / 2, w, 60, false, enabled, danger);
+        ui.action(label, RR - 28 - w, top + (h - 60) / 2, w, 60, enabled, danger);
         zones.add(new Zone(RR - 28 - w, top, RR, top + h, zone, arg));
     }
 
@@ -1007,8 +1001,8 @@ final class EnergyView extends FrameLayout {
         float we = Math.max(170, ui.width(T.s(R.string.nrg_s_export_btn), 24, EnergyUi.REG) + 56);
         boolean any = l != null && !l.isEmpty();
         float by = ts + (h - 60) / 2;
-        ui.choice(T.s(R.string.nrg_s_clear_btn), RR - 28 - wc, by, wc, 60, false, any, true);
-        ui.choice(T.s(R.string.nrg_s_export_btn), RR - 28 - wc - 16 - we, by, we, 60, false, any, false);
+        ui.action(T.s(R.string.nrg_s_clear_btn), RR - 28 - wc, by, wc, 60, any, true);
+        ui.action(T.s(R.string.nrg_s_export_btn), RR - 28 - wc - 16 - we, by, we, 60, any, false);
         if (any) {
             zones.add(new Zone(RR - 28 - wc, ts, RR, ts + h, Z_ST_CLEAR, 0));
             zones.add(new Zone(RR - 28 - wc - 16 - we, ts, RR - 28 - wc - 8, ts + h, Z_ST_EXPORT, 0));
@@ -1018,14 +1012,12 @@ final class EnergyView extends FrameLayout {
     // ---- dialogs and messages ----------------------------------------------------------------------------------------
 
     /**
-     * X to close, as on the climate screen (same size, position and palette): 72×72 box in the top right corner, far
-     * from the bottom edge. Drawn over the charging animation; in the settings their own X goes back to the tabs.
+     * Draw over the charging animation. The settings close button returns to the tabs.
      */
     static final float X_L = W - 40 - 72, X_T = 40, X_S = 72;
 
     private void closeButton() {
-        ui.rect(X_L, X_T, X_L + X_S, X_T + X_S, 22, ui.chip);
-        ui.iconBox("x", X_L + 9, X_T + 16, 54, 40, ui.sub);
+        ui.iconButton("close", X_L + X_S / 2, X_T + X_S / 2);
         zones.add(new Zone(X_L, X_T, X_L + X_S, X_T + X_S, Z_CLOSE, 0));
     }
 
@@ -1042,7 +1034,7 @@ final class EnergyView extends FrameLayout {
             if (diagOpen) dim();
             if (dlgTall) {
                 ui.panel(470, 110, 1450, 620);
-                float y = ui.wrap(dlgTitle, 520, 180, 34, 880, 44, ui.text, EnergyUi.BOLD);
+                float y = ui.wrap(dlgTitle, 520, 180, 34, 880, 44, ui.text, EnergyUi.MED);
                 if (dlgText != null) ui.wrap(dlgText, 520, y + 10, 24, 880, 34, ui.sub, EnergyUi.REG);
             } else {
                 card(dlgTitle, dlgText);
@@ -1050,7 +1042,7 @@ final class EnergyView extends FrameLayout {
             float by = dlgTall ? 516 : 420;
             String no = dlgNoLabel != null ? dlgNoLabel : T.s(R.string.nrg_d_cancel), yes = dlgYesLabel != null ? dlgYesLabel : T.s(R.string.nrg_d_confirm);
             ui.button(no, 560, by, 380, 72, false, true);
-            if (dlgStyle == 2) ui.dangerButton(yes, 980, by, 380, 72);
+            if (dlgStyle == 2) ui.label(yes, 980, by, 380, 72, 26, EnergyUi.DANGER, 0xFFFFFFFF);
             else ui.button(yes, 980, by, 380, 72, true, true);
             zones.add(new Zone(560, by, 940, by + 72, Z_DLG_CANCEL, 0));
             zones.add(new Zone(980, by, 1360, by + 72, Z_DLG_OK, 0));
@@ -1080,7 +1072,7 @@ final class EnergyView extends FrameLayout {
     private void diagnosis() {
         ui.panel(24, 24, 1896, 696);
         boolean test = diagView == 1;
-        ui.text(T.s(test ? R.string.nrg_dg_group_test : R.string.nrg_dg_title), 64, 92, 36, ui.text, EnergyUi.BOLD);
+        ui.text(T.s(test ? R.string.nrg_dg_group_test : R.string.nrg_dg_title), 64, 92, 36, ui.text, EnergyUi.MED);
         String sub;
         long left = autoTestAt == 0 ? 0 : Math.max(1, (autoTestAt - SystemClock.uptimeMillis() + 999) / 1000);
         if (test) sub = left > 0 ? T.f(R.string.nrg_at_text, (int) left) : EnergyCheck.testing() ? T.s(R.string.nrg_dg_sub_testing)
@@ -1108,7 +1100,7 @@ final class EnergyView extends FrameLayout {
             float x = i < perCol ? 64 : 992, y = 190 + (i % Math.max(1, perCol)) * 34;
             Object o = lines.get(i);
             if (o instanceof Integer) {
-                ui.text(T.s((Integer) o), x, y, 22, ui.sub, EnergyUi.BOLD);
+                ui.text(T.s((Integer) o), x, y, 22, ui.sub, EnergyUi.MED);
                 continue;
             }
             EnergyCheck.Step p = (EnergyCheck.Step) o;
@@ -1116,7 +1108,7 @@ final class EnergyView extends FrameLayout {
             ui.textFit(p.detail, x + 344, y, 20, 330, ui.sub, EnergyUi.REG);
             int col = p.result == EnergyCheck.OK || p.result == EnergyCheck.FIXED ? ui.battery
                     : p.result == EnergyCheck.MISSING || p.result == EnergyCheck.FAILED ? ui.warm : ui.sub;
-            ui.textR(T.s(txt[p.result]), x + 860, y, 22, col, EnergyUi.BOLD);
+            ui.textR(T.s(txt[p.result]), x + 860, y, 22, col, EnergyUi.MED);
         }
         if (test) ui.wrap(T.s(R.string.nrg_dg_q_test_text), 992, 190, 23, 860, 34, ui.sub, EnergyUi.REG);
 
@@ -1140,17 +1132,73 @@ final class EnergyView extends FrameLayout {
 
     private void card(String title, String text) {
         ui.panel(520, 200, 1400, 530);
-        float y = ui.wrap(title, 560, 270, 34, 800, 44, ui.text, EnergyUi.BOLD);
+        if (dlgStyle == SCHEDULE_CONFIRM) {
+            ui.textFit(title, 560, 264, 32, 800, ui.sub, EnergyUi.MED);
+            ui.textC(text, 960, 367, 64, ui.text, EnergyUi.MED);
+            return;
+        }
+        float y = ui.wrap(title, 560, 270, 34, 800, 44, ui.text, EnergyUi.MED);
         if (text != null) ui.wrap(text, 560, y + 10, 24, 800, 34, ui.sub, EnergyUi.REG);
+    }
+
+    private void beginTimeEdit(int which) {
+        int why = blocked();
+        if (why == 0) why = prof(Cmd.SCHEDULE);
+        if (why == 0 && (st.resCtrl < 0 || st.resCtrl > 3)) why = R.string.nrg_c_err_changed;
+        if (why != 0) {
+            showBanner(T.s(why));
+            return;
+        }
+        editOrigin = st;
+        firstTime = -1;
+        editTime(which);
+    }
+
+    private void editTime(int which) {
+        timeEdit = which;
+        editH = Math.max(0, which == 1 ? editOrigin.resStH : editOrigin.resSpH);
+        editM = Math.max(0, which == 1 ? editOrigin.resStM : editOrigin.resSpM);
+        invalidate();
+    }
+
+    private void saveTime() {
+        int which = timeEdit;
+        timeEdit = 0;
+        EnergyState origin = editOrigin;
+        if (!EnergyCommands.matchesChoice(origin, st, Cmd.SCHEDULE_WINDOW)) {
+            topBanner(T.s(R.string.nrg_c_err_changed));
+            return;
+        }
+        if (!origin.scheduleOff()) {
+            quiet(which == 1 ? Cmd.SCHEDULE_START : Cmd.SCHEDULE_STOP, editH, editM, origin);
+            return;
+        }
+        // While disabled, keep both edits local until the driver confirms the complete window.
+        int selected = editH * 60 + editM;
+        if (firstTime < 0) {
+            firstTime = selected;
+            editTime(3 - which);
+            return;
+        }
+        int start = which == 1 ? selected : firstTime;
+        int end = which == 2 ? selected : firstTime;
+        int why = EnergyCommands.check(ctx, st, Cmd.SCHEDULE_WINDOW, start, end);
+        if (why != 0) {
+            topBanner(T.s(why));
+            return;
+        }
+        String hours = hm(start / 60, start % 60) + " – " + hm(end / 60, end % 60);
+        dialog(T.s(R.string.nrg_p_title), hours, null, T.s(R.string.btn_activate), SCHEDULE_CONFIRM,
+                () -> quiet(Cmd.SCHEDULE_WINDOW, start, end, origin), null);
     }
 
     private void timeEditor() {
         ui.panel(520, 110, 1400, 610);
-        ui.textFit(T.s(timeEdit == 1 ? R.string.nrg_t_start : R.string.nrg_t_end), 560, 170, 32, 800, ui.text, EnergyUi.BOLD);
+        ui.textFit(T.s(timeEdit == 1 ? R.string.nrg_t_start : R.string.nrg_t_end), 560, 170, 32, 800, ui.text, EnergyUi.MED);
         float hx = 760, mx = 1160;
-        ui.textC(String.format(Locale.ROOT, "%02d", editH), hx, 380, 120, ui.text, EnergyUi.BOLD);
-        ui.textC(":", 960, 370, 100, ui.sub, EnergyUi.BOLD);
-        ui.textC(String.format(Locale.ROOT, "%02d", editM), mx, 380, 120, ui.text, EnergyUi.BOLD);
+        ui.textC(String.format(Locale.ROOT, "%02d", editH), hx, 380, 120, ui.text, EnergyUi.MED);
+        ui.textC(":", 960, 370, 100, ui.sub, EnergyUi.MED);
+        ui.textC(String.format(Locale.ROOT, "%02d", editM), mx, 380, 120, ui.text, EnergyUi.MED);
         ui.button("+", hx - 90, 200, 180, 64, false, true);
         ui.button("−", hx - 90, 410, 180, 64, false, true);
         ui.button("+", mx - 90, 200, 180, 64, false, true);
@@ -1160,7 +1208,7 @@ final class EnergyView extends FrameLayout {
         zones.add(new Zone(mx - 90, 200, mx + 90, 264, Z_T_UP_M, 0));
         zones.add(new Zone(mx - 90, 410, mx + 90, 474, Z_T_DN_M, 0));
         ui.button(T.s(R.string.nrg_d_cancel), 560, 510, 380, 72, false, true);
-        ui.button(T.s(R.string.nrg_d_save), 980, 510, 380, 72, true, true);
+        ui.button(T.s(editOrigin.scheduleOff() ? R.string.nrg_p_next_step : R.string.nrg_d_save), 980, 510, 380, 72, true, true);
         zones.add(new Zone(560, 510, 940, 582, Z_DLG_CANCEL, 0));
         zones.add(new Zone(980, 510, 1360, 582, Z_DLG_OK, 0));
     }
@@ -1205,7 +1253,12 @@ final class EnergyView extends FrameLayout {
      * not accept, the control goes back to the value read.
      */
     private void quiet(Cmd cmd, int a, int b) {
-        int why = EnergyCheck.busy() ? R.string.nrg_dg_busy : EnergyCommands.busy() ? R.string.nrg_d_sending
+        quiet(cmd, a, b, st);
+    }
+
+    private void quiet(Cmd cmd, int a, int b, EnergyState origin) {
+        int why = !EnergyCommands.matchesChoice(origin, st, cmd) ? R.string.nrg_c_err_changed
+                : EnergyCheck.busy() ? R.string.nrg_dg_busy : EnergyCommands.busy() ? R.string.nrg_d_sending
                 : EnergyCommands.check(ctx, st, cmd, a, b);
         if (why != 0) {
             if (cmd == Cmd.LIMIT) EnergyCommands.limitLog(ctx, "before " + EnergyCommands.limitTxt(st.limitCode) + " · chosen "
@@ -1216,7 +1269,8 @@ final class EnergyView extends FrameLayout {
         }
         pendCmd = cmd;
         pendA = a;
-        EnergyCommands.run(ctx, cmd, a, b, (ok, msg) -> {
+        EnergyCar car = EnergyReader.get(ctx).car();
+        EnergyCommands.run(ctx, cmd, a, b, origin, () -> car.current(origin), (ok, msg) -> {
             pendCmd = null;
             topBanner(msg);
         });
@@ -1240,7 +1294,8 @@ final class EnergyView extends FrameLayout {
                 : (start ? R.string.cb_charge_start_title : R.string.cb_charge_stop_title);
         int msg = v2l ? (start ? R.string.cb_v2l_start_msg : R.string.cb_v2l_stop_msg)
                 : (start ? R.string.cb_charge_start_msg : R.string.cb_charge_stop_msg);
-        confirm(T.s(title), T.s(msg), T.s(start ? R.string.cb_start : R.string.cb_stop), () -> quiet(cmd, a, 0));
+        EnergyState origin = st;
+        confirm(T.s(title), T.s(msg), T.s(start ? R.string.cb_start : R.string.cb_stop), () -> quiet(cmd, a, 0, origin));
     }
 
     /** Value being sent, shown on the control until the car answers; otherwise the one read. */
@@ -1265,6 +1320,7 @@ final class EnergyView extends FrameLayout {
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 down = find(x, y);
+                if (down != null) invalidate();
                 if (down != null && (down.id == Z_LIMIT || down.id == Z_V2L_LIMIT)) {
                     if (down.arg != 0) {
                         showBanner(T.s(down.arg));
@@ -1286,6 +1342,7 @@ final class EnergyView extends FrameLayout {
                 }
                 return true;
             case MotionEvent.ACTION_UP:
+                if (down != null) invalidate();
                 if (drag != null) {
                     Zone z = drag;
                     int v = dragValue;
@@ -1343,30 +1400,17 @@ final class EnergyView extends FrameLayout {
                 confirmed(Cmd.CHARGE, z.arg);
                 break;
             case Z_SCHED:
-                quiet(Cmd.SCHEDULE, z.arg, 0);
+                if (st.scheduleOff() && !st.validWindow() && z.arg == 1) {
+                    beginTimeEdit(1);
+                } else quiet(Cmd.SCHEDULE, z.arg, 0);
                 break;
             case Z_CONTINUE:
                 if (st.resCtrl == 1 || st.resCtrl == 3) quiet(Cmd.SCHEDULE, z.arg, 0);
                 break;
             case Z_START_T:
-            case Z_STOP_T: {
-                if (!(st.resCtrl == 1 || st.resCtrl == 3)) {   // as the original app: times only with the schedule on
-                    showBanner(T.s(R.string.nrg_p_need_on));
-                    break;
-                }
-                if (z.id == Z_STOP_T && st.resCtrl == 3) break;
-                int why = EnergyCommands.check(ctx, st, Cmd.SCHEDULE_START, 0, 0);
-                if (why == R.string.nrg_c_err_same_time) why = 0;   // checked again with the chosen time
-                if (why != 0) {
-                    showBanner(T.s(why));
-                    break;
-                }
-                timeEdit = z.id == Z_START_T ? 1 : 2;
-                editH = Math.max(0, timeEdit == 1 ? st.resStH : st.resSpH);
-                editM = Math.max(0, timeEdit == 1 ? st.resStM : st.resSpM);
-                invalidate();
+            case Z_STOP_T:
+                if (z.id != Z_STOP_T || st.resCtrl != 3) beginTimeEdit(z.id == Z_START_T ? 1 : 2);
                 break;
-            }
             case Z_HEAT:
                 if (st.heat >= 0) quiet(Cmd.HEAT, z.arg, 0);
                 break;
@@ -1392,7 +1436,8 @@ final class EnergyView extends FrameLayout {
                 break;
             case Z_DIAG_TEST: {
                 if (EnergyCheck.busy()) break;
-                int w = blocked();
+                EnergyState origin = st;
+                int w = EnergyCommands.checkTest(origin);
                 if (w != 0) {
                     showBanner(T.s(w));
                     break;
@@ -1400,7 +1445,8 @@ final class EnergyView extends FrameLayout {
                 confirm(T.s(R.string.nrg_dg_q_test), T.s(R.string.nrg_dg_q_test_text), null, () -> {
                     diagOpen = true;
                     diagView = 1;
-                    EnergyCheck.test(ctx);
+                    if (origin.sameSession(st) && EnergyCommands.checkTest(st) == 0) EnergyCheck.test(ctx, origin);
+                    else topBanner(T.s(R.string.nrg_c_err_changed));
                 });
                 dlgTall = true;
                 break;
@@ -1477,9 +1523,7 @@ final class EnergyView extends FrameLayout {
             }
             case Z_DLG_OK:
                 if (timeEdit != 0) {
-                    int which = timeEdit;
-                    timeEdit = 0;
-                    quiet(which == 1 ? Cmd.SCHEDULE_START : Cmd.SCHEDULE_STOP, editH, editM);
+                    saveTime();
                 } else {
                     Runnable r = dlgOk;
                     closeDialog();

@@ -61,6 +61,7 @@ public final class AutoTest {
             String r;
             h.testing = true;
             running = true;
+            CarAdapterBackend.cancelAcRestore();
             try {
                 t.load();
                 r = t.run();
@@ -94,7 +95,8 @@ public final class AutoTest {
         HvacClient.State s = h.readNow();
         if (!s.connected) throw new Abort("climate service not connected " + s.error);
         if (!(s.ignition == 2 || s.ignition == 3)) throw new Abort("car not on (" + s.ignition + ")");
-        if (!Float.isNaN(s.speed) && s.speed >= 1f) throw new Abort(MOVING + " (" + s.speed + " km/h)");
+        if (!ClimateLimits.stopped(s.speed))
+            throw new Abort(Float.isFinite(s.speed) ? MOVING + " (" + s.speed + " km/h)" : "speed unavailable");
         return s;
     }
 
@@ -199,7 +201,7 @@ public final class AutoTest {
     }
 
     private static boolean moving(HvacClient.State s) {
-        return !Float.isNaN(s.speed) && s.speed >= 1f;
+        return !ClimateLimits.stopped(s.speed);
     }
 
     /**
