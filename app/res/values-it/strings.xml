@@ -75,6 +75,10 @@
     <string name="upd_beta" formatted="false">Scarica versioni beta</string>
     <string name="upd_beta_sub" formatted="false">Le versioni di prova possono contenere errori. Il download è automatico tramite Wi-Fi. Scegli tu quando installarle.</string>
     <string name="upd_beta_ready">Beta %s scaricata. Pronta per l’installazione.</string>
+    <string name="news_v059_b9_1" formatted="false">Le impostazioni rapide aggiungono schermo spento, ESC e blocco porte, se l’auto li rende disponibili.</string>
+    <string name="news_v059_b9_2" formatted="false">I comandi del volume sono stati rimossi: usa i pulsanti dell’auto.</string>
+    <string name="news_v059_b9_3" formatted="false">Il tasto Home chiude anche Comfort, Assistenza e le conferme.</string>
+    <string name="news_v059_b9_4" formatted="false">Il pulsante nella barra comanda ora il retronebbia e non è più nelle impostazioni rapide.</string>
     <string name="news_v059_b8_1" formatted="false">Il pulsante delle impostazioni rapide resta nel launcher anche con Android Auto o CarPlay collegato.</string>
     <string name="news_v059_b8_2" formatted="false">Il pannello si chiude quando apri un’altra app a schermo intero.</string>
     <string name="news_v059_b7_1" formatted="false">Il nuovo pulsante in basso a destra apre luminosità, volumi, Bluetooth, Wi-Fi e retronebbia, se disponibile.</string>
@@ -272,7 +276,7 @@
     <string name="set_big_bar" formatted="false">Barra grande</string>
     <string name="set_big_bar_sub" formatted="false">Pulsanti del clima più grandi; la musica resta nel pannello Media</string>
     <string name="set_rear_fog" formatted="false">Pulsante retronebbia</string>
-    <string name="set_rear_fog_sub" formatted="false">Automatico: nascosto se la barra di sistema mostra già la spia luci in alto a sinistra</string>
+    <string name="set_rear_fog_sub" formatted="false">Mostra il pulsante nella barra in basso</string>
     <string name="set_auto_home" formatted="false">Premi Home da solo dopo l\'accensione</string>
     <string name="set_auto_home_sub" formatted="false">Una volta, dopo questi secondi, solo se c\'è la home MG (mai su retrocamera, 360°, CarPlay o chiamate)</string>
     <string name="fw_other_title" formatted="false">Auto non riconosciuta</string>
@@ -847,10 +851,17 @@
     <string name="net_what_logos">loghi delle radio (%1$s)</string>
     <string name="quick_settings" formatted="false">Impostazioni rapide</string>
     <string name="qs_brightness" formatted="false">Luminosità</string>
-    <string name="qs_media_volume" formatted="false">Volume multimediale</string>
-    <string name="qs_phone_volume" formatted="false">Volume telefono</string>
     <string name="qs_bluetooth" formatted="false">Bluetooth</string>
     <string name="qs_wifi" formatted="false">Wi-Fi</string>
+    <string name="qs_esc" formatted="false">ESC</string>
+    <string name="qs_doors_locked" formatted="false">Porte bloccate</string>
+    <string name="qs_doors_open" formatted="false">Porte sbloccate</string>
+    <string name="qs_screen" formatted="false">Spegni lo schermo</string>
+    <string name="qs_msg_park" formatted="false">Solo con l’auto ferma in P.</string>
+    <string name="qs_msg_lights" formatted="false">Il retronebbia non ha risposto. Metti le luci su Auto o anabbaglianti.</string>
+    <string name="qs_msg_refused" formatted="false">L’auto non ha confermato la modifica.</string>
+    <string name="qs_esc_off_title" formatted="false">Disattivare l’ESC?</string>
+    <string name="qs_esc_off_msg" formatted="false">Il controllo della stabilità aiuta a non perdere il controllo dell’auto. Disattivalo solo se necessario, ad esempio per uscire da neve o fango.</string>
     <string name="qs_turn_off" formatted="false">Disattiva</string>
     <string name="qs_bt_off_title" formatted="false">Disattivare il Bluetooth?</string>
     <string name="qs_bt_off_msg" formatted="false">Il telefono si scollegherà, e con lui Android Auto e le chiamate.</string>

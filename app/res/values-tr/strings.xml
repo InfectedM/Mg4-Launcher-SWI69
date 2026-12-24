@@ -75,6 +75,10 @@
     <string name="upd_beta" formatted="false">Beta sürümlerini indir</string>
     <string name="upd_beta_sub" formatted="false">Deneme sürümleri hata içerebilir. Wi-Fi üzerinden otomatik olarak indirilir. Ne zaman kurulacağına siz karar verirsiniz.</string>
     <string name="upd_beta_ready">Beta %s indirildi. Kuruluma hazır.</string>
+    <string name="news_v059_b9_1" formatted="false">Hızlı ayarlara, araç destekliyorsa ekranı kapatma, ESC ve kapı kilidi eklendi.</string>
+    <string name="news_v059_b9_2" formatted="false">Ses kontrolleri kaldırıldı: araçtaki düğmeleri kullanın.</string>
+    <string name="news_v059_b9_3" formatted="false">Ana ekran tuşu Konfor, Asistan ve onay pencerelerini de kapatır.</string>
+    <string name="news_v059_b9_4" formatted="false">Çubuktaki düğme artık arka sis farını kontrol eder; hızlı ayarlardan kaldırıldı.</string>
     <string name="news_v059_b8_1" formatted="false">Hızlı ayarlar düğmesi, Android Auto veya CarPlay bağlıyken de başlatıcıda kalır.</string>
     <string name="news_v059_b8_2" formatted="false">Başka bir uygulamayı tam ekran açtığınızda panel kapanır.</string>
     <string name="news_v059_b7_1" formatted="false">Sağ alttaki yeni düğme parlaklığı, ses düzeylerini, Bluetooth’u, Wi-Fi’yi ve varsa arka sis farını açar.</string>
@@ -272,7 +276,7 @@
     <string name="set_big_bar" formatted="false">Büyük çubuk</string>
     <string name="set_big_bar_sub" formatted="false">Daha büyük klima düğmeleri; müzik Medya panelinde kalır</string>
     <string name="set_rear_fog" formatted="false">Arka sis düğmesi</string>
-    <string name="set_rear_fog_sub" formatted="false">Otomatik: sistem çubuğu sol üstte ışık göstergesini zaten gösteriyorsa gizlenir</string>
+    <string name="set_rear_fog_sub" formatted="false">Düğmeyi alt çubukta gösterir</string>
     <string name="set_auto_home" formatted="false">Açılıştan sonra Ana ekrana otomatik bas</string>
     <string name="set_auto_home_sub" formatted="false">Bir kez, bu saniyelerden sonra, yalnızca MG ana ekranı açıksa (kamera, 360°, CarPlay veya arama sırasında asla)</string>
     <string name="fw_other_title" formatted="false">Araç tanınmadı</string>
@@ -847,10 +851,17 @@
     <string name="net_what_logos">radyo logoları (%1$s)</string>
     <string name="quick_settings" formatted="false">Hızlı ayarlar</string>
     <string name="qs_brightness" formatted="false">Parlaklık</string>
-    <string name="qs_media_volume" formatted="false">Medya sesi</string>
-    <string name="qs_phone_volume" formatted="false">Telefon sesi</string>
     <string name="qs_bluetooth" formatted="false">Bluetooth</string>
     <string name="qs_wifi" formatted="false">Wi-Fi</string>
+    <string name="qs_esc" formatted="false">ESC</string>
+    <string name="qs_doors_locked" formatted="false">Kapılar kilitli</string>
+    <string name="qs_doors_open" formatted="false">Kapılar açık</string>
+    <string name="qs_screen" formatted="false">Ekranı kapat</string>
+    <string name="qs_msg_park" formatted="false">Yalnızca araç P konumunda dururken.</string>
+    <string name="qs_msg_lights" formatted="false">Arka sis farı yanıt vermedi. Farları Auto veya kısa far konumuna getirin.</string>
+    <string name="qs_msg_refused" formatted="false">Araç değişikliği onaylamadı.</string>
+    <string name="qs_esc_off_title" formatted="false">ESC kapatılsın mı?</string>
+    <string name="qs_esc_off_msg" formatted="false">Denge kontrolü aracın hâkimiyetini korumanıza yardımcı olur. Yalnızca gerektiğinde kapatın, örneğin kar veya çamurdan çıkmak için.</string>
     <string name="qs_turn_off" formatted="false">Kapat</string>
     <string name="qs_bt_off_title" formatted="false">Bluetooth kapatılsın mı?</string>
     <string name="qs_bt_off_msg" formatted="false">Telefon bağlantısı kesilir; Android Auto ve aramalar da kesilir.</string>

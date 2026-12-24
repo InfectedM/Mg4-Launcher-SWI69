@@ -73,7 +73,7 @@ public final class VehicleClient {
     /** 0.4.2: dipped beam (0/1), position lights (3 = on), light switch (1 = dipped beam by hand), like the original home. */
     private static final int LAMP_GET_DIPD_BEAM = 42, LAMP_GET_SIDE_LIGHT = 43, LAMP_GET_SWITCH_POS = 44;
     private static final String CONFIG = "com.saicmotor.carapi.config.ICarConfigService";
-    private static final int CONFIG_FRONT_FOG = 60;   // getFrontFrogConfigData: 0 = front fog lights present
+    private static final int CONFIG_FRONT_FOG = 60;   // getFrontFrogConfigData: 0 = front fog lights present (not reliable: see CarFeatures.frontFog)
     // driving assistance, like the original Vehicle settings app of SWI69 R45 (ICarConfigService)
     private static final int CONFIG_LKA = 20;         // getLkaConfigData: 0 = LKA present, 1 absent
     private static final int CONFIG_ONE_PEDAL = 43;
@@ -817,7 +817,7 @@ public final class VehicleClient {
             if (l != null) {
                 long now = android.os.SystemClock.uptimeMillis();
                 s.rearFog = held(LAMP_GET_REAR_FOG, Rpc.callInt(l, LAMP, LAMP_GET_REAR_FOG) == 1 ? 1 : 0, now);
-                s.hasFrontFog = frontFogConfig == 0;
+                s.hasFrontFog = CarFeatures.hasFrontFog(ctx, frontFogConfig);
                 if (s.hasFrontFog) s.frontFog = held(LAMP_GET_FRONT_FOG, Rpc.callInt(l, LAMP, LAMP_GET_FRONT_FOG) == 1 ? 1 : 0, now);
                 Diag.put("lights.fog front/rear", s.frontFog + " / " + s.rearFog);
                 // 0.4.2 (points 1 and 7b): lights, as the original home reads them (ModeManager.initCarLampData)
@@ -1760,6 +1760,116 @@ public final class VehicleClient {
 
     public void toggleRearFog() {
         press(BIND_LAMP, LAMP, LAMP_SET_REAR_FOG, true, LAMP_GET_REAR_FOG, last.rearFog, "lights.rearFog");
+    }
+
+    // ---- quick settings: ESC, doors, central screen (commands identified by MG4Dash, see QuickCar) ------------------
+
+    private static final int BIND_GENERAL = 1, GEN_SET_DISPLAY = 4;
+    private static final String GENERAL = "com.saicmotor.carapi.general.ICarGeneralService";
+    private static final int QUICK_AREA = 0x1000000;
+    private static final long QUICK_CHECK_MS = 1500;
+    private String quickSeen = "";
+    private volatile int fogPress;
+
+    /** Reads the car's own tiles; the answer comes on the main thread. Only asked while the panel is open. */
+    public void readQuick(java.util.function.Consumer<QuickCar> done) {
+        if (bg == null) return;
+        bg.post(() -> {
+            int esc = quickRaw(QuickCar.PROP_ESC), doors = quickRaw(QuickCar.PROP_DOORS);
+            boolean display = subService(BIND_GENERAL) != null;
+            String seen = "ESC " + rawText(esc) + " · doors " + rawText(doors) + " · screen service " + (display ? "yes" : "no");
+            if (!seen.equals(quickSeen)) {
+                quickSeen = seen;
+                Diag.put("quick.car", seen);
+            }
+            QuickCar q = new QuickCar(QuickCar.escState(esc), QuickCar.doorState(doors), display);
+            main.post(() -> done.accept(q));
+        });
+    }
+
+    private static String rawText(int v) {
+        return v == Integer.MIN_VALUE ? "not read" : String.valueOf(v);
+    }
+
+    private int quickRaw(int prop) {
+        return props == null || !props.ready() ? Integer.MIN_VALUE : props.getIntAt(prop, QUICK_AREA);
+    }
+
+    /** Stopped in P, read now. Binder calls: never on the main thread. */
+    public boolean parkedNow() {
+        return QuickCar.parked(readGearNow(), speedKmh());
+    }
+
+    /** ESC on or off. The command is a press that toggles, so it is only sent when the car reads the other state. */
+    public void setEsc(boolean on, java.util.function.Consumer<String> done) {
+        quickWrite("ESC", QuickCar.PROP_ESC, on ? 1 : 0, QuickCar.ESC_PRESS, QuickCar::escState, false, done);
+    }
+
+    /** Locks the doors, or unlocks them only when stopped in P. */
+    public void setDoors(boolean lock, java.util.function.Consumer<String> done) {
+        quickWrite("doors", QuickCar.PROP_DOORS, lock ? 1 : 0, QuickCar.doorValue(lock), QuickCar::doorState, !lock, done);
+    }
+
+    /** One write, never repeated, then one reading: the result is what the car says, not what was sent. */
+    private void quickWrite(String what, int prop, int wanted, int value, java.util.function.IntUnaryOperator state,
+                            boolean onlyParked, java.util.function.Consumer<String> done) {
+        if (bg == null) return;
+        bg.post(() -> {
+            int before = state.applyAsInt(quickRaw(prop));
+            String now = before < 0 ? QuickCar.NOT_CONFIRMED : before == wanted ? QuickCar.DONE
+                    : onlyParked && !parkedNow() ? QuickCar.NOT_PARKED
+                    : props.setIntAt(prop, QUICK_AREA, value) ? null : QuickCar.NOT_CONFIRMED;
+            if (now != null) {
+                quickDone(what, wanted, before, now, done);
+                return;
+            }
+            bg.postDelayed(() -> quickDone(what, wanted, before, state.applyAsInt(quickRaw(prop)) == wanted
+                    ? QuickCar.DONE : QuickCar.NOT_CONFIRMED, done), QUICK_CHECK_MS);
+        });
+    }
+
+    private void quickDone(String what, int wanted, int before, String result, java.util.function.Consumer<String> done) {
+        Diag.put("quick.command", what + " " + before + " → " + wanted + " · " + result);
+        main.post(() -> done.accept(result));
+    }
+
+    /** Central screen backlight. True if the service took the command. Binder call: never on the main thread. */
+    public boolean setDisplay(boolean on) {
+        try {
+            IBinder g = sub(BIND_GENERAL);
+            if (g == null) return false;
+            Rpc.call(g, GENERAL, GEN_SET_DISPLAY, p -> p.writeInt(on ? 1 : 0));
+            return true;
+        } catch (Exception e) {
+            Diag.error("quick.screen", e.toString());
+            forget(BIND_GENERAL);
+            return false;
+        }
+    }
+
+    /** Presses the rear fog switch and says if the light followed: the car refuses it without Auto or dipped beam. */
+    public void toggleRearFog(java.util.function.Consumer<String> done) {
+        if (bg == null) return;
+        int wanted = 1 - last.rearFog, press = ++fogPress;
+        toggleRearFog();
+        bg.postDelayed(() -> {
+            if (press != fogPress) return;   // pressed again meanwhile: only the last press is checked
+            int now = -1;
+            try {
+                IBinder l = sub(BIND_LAMP);
+                if (l != null) now = Rpc.callInt(l, LAMP, LAMP_GET_REAR_FOG) == 1 ? 1 : 0;
+            } catch (Exception e) {
+                Diag.error("lights.rearFog", e.toString());
+            }
+            boolean ok = now == wanted;
+            if (!ok) {
+                synchronized (holds) {
+                    holds.remove(LAMP_GET_REAR_FOG);
+                }
+                poll();
+            }
+            quickDone("rear fog", wanted, 1 - wanted, ok ? QuickCar.DONE : QuickCar.NOT_CONFIRMED, done);
+        }, QUICK_CHECK_MS);
     }
 
     public void toggleFrontFog() {

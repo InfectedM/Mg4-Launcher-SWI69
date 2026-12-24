@@ -124,6 +124,14 @@
             </intent-filter>
         </activity>
 
+        <!-- quick settings: central screen off, only in P -->
+        <activity
+            android:name=".ui.ScreenOffActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:screenOrientation="landscape"
+            android:configChanges="uiMode|orientation|screenSize|screenLayout|keyboard|keyboardHidden|navigation|locale|layoutDirection|density|fontScale" />
+
         <!-- safe start: home for the first seconds before unlock (priority -1, below the real launcher) -->
         <activity
             android:name=".BootSplashActivity"

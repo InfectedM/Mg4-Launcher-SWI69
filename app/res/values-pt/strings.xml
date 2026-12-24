@@ -75,6 +75,10 @@
     <string name="upd_beta" formatted="false">Descarregar versões beta</string>
     <string name="upd_beta_sub" formatted="false">As versões de teste podem ter falhas. A transferência é automática por Wi-Fi. Tu decides quando instalar.</string>
     <string name="upd_beta_ready">Beta %s descarregada. Pronta a instalar.</string>
+    <string name="news_v059_b9_1" formatted="false">As definições rápidas ganham ecrã desligado, ESC e fecho das portas, se o carro os disponibilizar.</string>
+    <string name="news_v059_b9_2" formatted="false">Os controlos de volume saíram: usa os botões do carro.</string>
+    <string name="news_v059_b9_3" formatted="false">A tecla Início também fecha Conforto, Assistência e as confirmações.</string>
+    <string name="news_v059_b9_4" formatted="false">O botão da barra passa a comandar o nevoeiro traseiro, que sai das definições rápidas.</string>
     <string name="news_v059_b8_1" formatted="false">O botão das definições rápidas mantém-se no launcher com o Android Auto ou o CarPlay ligado.</string>
     <string name="news_v059_b8_2" formatted="false">O painel fecha quando abres outra aplicação em ecrã inteiro.</string>
     <string name="news_v059_b7_1" formatted="false">O novo botão no canto inferior direito abre o brilho, os volumes, o Bluetooth, o Wi-Fi e o nevoeiro traseiro, se disponível.</string>
@@ -272,7 +276,7 @@
     <string name="set_big_bar" formatted="false">Barra grande</string>
     <string name="set_big_bar_sub" formatted="false">Botões do clima maiores; a música fica no painel Media</string>
     <string name="set_rear_fog" formatted="false">Botão do farol de nevoeiro traseiro</string>
-    <string name="set_rear_fog_sub" formatted="false">Automático: oculto se a barra do sistema já mostrar a luz avisadora no canto superior esquerdo</string>
+    <string name="set_rear_fog_sub" formatted="false">Mostra o botão na barra de baixo</string>
     <string name="set_auto_home" formatted="false">Premir Início sozinho após ligar</string>
     <string name="set_auto_home_sub" formatted="false">Uma vez, após estes segundos, só se estiver o ecrã MG (nunca sobre câmara, 360°, CarPlay ou chamadas)</string>
     <string name="fw_other_title" formatted="false">Carro não reconhecido</string>
@@ -847,10 +851,17 @@
     <string name="net_what_logos">logótipos de rádio (%1$s)</string>
     <string name="quick_settings" formatted="false">Definições rápidas</string>
     <string name="qs_brightness" formatted="false">Brilho</string>
-    <string name="qs_media_volume" formatted="false">Volume de multimédia</string>
-    <string name="qs_phone_volume" formatted="false">Volume do telefone</string>
     <string name="qs_bluetooth" formatted="false">Bluetooth</string>
     <string name="qs_wifi" formatted="false">Wi-Fi</string>
+    <string name="qs_esc" formatted="false">ESC</string>
+    <string name="qs_doors_locked" formatted="false">Portas trancadas</string>
+    <string name="qs_doors_open" formatted="false">Portas destrancadas</string>
+    <string name="qs_screen" formatted="false">Desligar ecrã</string>
+    <string name="qs_msg_park" formatted="false">Só com o carro parado em P.</string>
+    <string name="qs_msg_lights" formatted="false">O nevoeiro não respondeu. Põe as luzes em Auto ou médios.</string>
+    <string name="qs_msg_refused" formatted="false">O carro não confirmou a alteração.</string>
+    <string name="qs_esc_off_title" formatted="false">Desligar o ESC?</string>
+    <string name="qs_esc_off_msg" formatted="false">O controlo de estabilidade ajuda a não perder o controlo do carro. Desliga-o só se for preciso, por exemplo para sair de neve ou lama.</string>
     <string name="qs_turn_off" formatted="false">Desligar</string>
     <string name="qs_bt_off_title" formatted="false">Desligar o Bluetooth?</string>
     <string name="qs_bt_off_msg" formatted="false">O telemóvel desliga-se, e com ele o Android Auto e as chamadas.</string>

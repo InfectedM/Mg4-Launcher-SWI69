@@ -4,6 +4,17 @@
 
 Cada entrada descreve a versão indicada. Os menus e comandos de versões antigas podem ter mudado.
 
+## 0.5.9-beta.9 (fork InfectedM)
+
+- **Definições rápidas** · O painel ganha o ecrã desligado, o fecho das portas e o ESC. Cada botão só aparece se o carro responder a essa função.
+- **Ecrã desligado** · Só em P e com o carro parado. O ecrã volta a ligar com um toque, uma tecla, ao sair de P ou quando outra aplicação passa para a frente.
+- **Portas e ESC** · Destrancar as portas exige o carro parado em P. Desligar o ESC pede confirmação. O launcher relê o estado e avisa se o carro não confirmar a alteração.
+- **Nevoeiro** · O botão da barra passa a ser o do nevoeiro traseiro. O anterior era o dos faróis dianteiros, mostrado por engano em carros que não os têm. Se a luz não acender, um aviso lembra que é preciso ter as luzes em Auto ou médios. O nevoeiro sai das definições rápidas.
+- **Volumes** · Os controlos de multimédia e do telefone saíram do painel, porque não tinham efeito no MG4. Usa os botões do carro.
+- **Tecla Início** · Passa a fechar também os painéis Conforto e Assistência, as listas e as confirmações.
+
+A compilação 68 foi testada no emulador com respostas simuladas do carro. Falta validar no MG4 o ecrã desligado, as portas, o ESC e o nevoeiro. Os comandos destes três primeiros foram identificados pelo [MG4Dash](https://github.com/Skittle6938/MG4Dash) de Skittle6938.
+
 ## 0.5.9-beta.8 (fork InfectedM)
 
 - **Definições rápidas** · O botão mantém-se no launcher com o Android Auto ou o CarPlay ligado. Na Beta 7 desaparecia assim que a projeção arrancava. Com a projeção em ecrã inteiro continua tapado.

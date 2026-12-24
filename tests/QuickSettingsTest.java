@@ -1,5 +1,6 @@
 package com.mg4.launcher.ui;
 
+import com.mg4.launcher.svc.QuickCar;
 import com.mg4.launcher.svc.QuickSystem;
 
 /** Quick settings: the conversions and rules that do not need the car or an Android runtime. */
@@ -24,17 +25,6 @@ public final class QuickSettingsTest {
         for (int p = QuickSystem.MIN_BRIGHTNESS_PERCENT; p <= 100; p++)
             check(Math.abs(QuickSystem.brightnessToPercent(QuickSystem.brightnessToNative(p)) - p) <= 1, "brightness round trip " + p);
 
-        // volume: stream indices of any range
-        check(QuickSystem.volumeIndex(100, 15) == 15 && QuickSystem.volumeIndex(0, 15) == 0, "volume ends");
-        check(QuickSystem.volumeIndex(1, 30) >= 1, "a low volume does not become silence");
-        check(QuickSystem.volumeIndex(50, 0) == 0, "volume without range");
-        check(QuickSystem.volumeIndex(-10, 15) == 0 && QuickSystem.volumeIndex(300, 15) == 15, "volume clamps");
-        check(QuickSystem.volumePercent(15, 15) == 100 && QuickSystem.volumePercent(0, 15) == 0, "volume percent ends");
-        check(QuickSystem.volumePercent(7, 0) == 0, "volume percent without range");
-        for (int max : new int[]{7, 15, 30, 40})
-            for (int i = 0; i <= max; i++)
-                check(QuickSystem.volumeIndex(QuickSystem.volumePercent(i, max), max) == i, "volume round trip " + i + "/" + max);
-
         // slider: touch position to percent, with the floor
         check(QuickSlider.percentAt(0, 500, 5) == 5, "slider floor");
         check(QuickSlider.percentAt(250, 500, 0) == 50, "slider middle");
@@ -47,6 +37,24 @@ public final class QuickSettingsTest {
         check(!QuickSettings.keepRequested(true, true, 100, 200), "matching reading accepted");
         check(!QuickSettings.keepRequested(true, false, 200, 200), "reading wins after the hold");
         check(!QuickSettings.keepRequested(true, false, 100, 0), "no hold without a request");
+
+        // the car's tiles are offered only when the car reports them
+        check(QuickSettings.offered(-1, -1, false) == 0, "nothing offered without the car");
+        check(QuickSettings.offered(0, 0, true) == 7, "a state of 0 is an answer");
+        check(QuickSettings.offered(1, -1, false) == 1, "only ESC");
+
+        // values of the car
+        check(QuickCar.escState(1) == 1 && QuickCar.escState(0) == 0, "ESC states");
+        check(QuickCar.escState(Integer.MIN_VALUE) == -1 && QuickCar.escState(7) == -1, "ESC unknown");
+        check(QuickCar.doorState(0) == 0, "doors unlocked");
+        for (int raw = 1; raw <= 4; raw++) check(QuickCar.doorState(raw) == 1, "doors locked " + raw);
+        check(QuickCar.doorState(5) == -1 && QuickCar.doorState(Integer.MIN_VALUE) == -1, "doors unknown");
+        check(QuickCar.doorValue(true) == 1 && QuickCar.doorValue(false) == 2, "door commands");
+
+        // unlocking and the screen need P, stopped, with both readings present
+        check(QuickCar.parked(1, 0f), "parked");
+        check(!QuickCar.parked(1, 1f) && !QuickCar.parked(2, 0f) && !QuickCar.parked(3, 0f), "moving or out of P");
+        check(!QuickCar.parked(Integer.MIN_VALUE, 0f) && !QuickCar.parked(1, Float.NaN), "missing reading blocks");
 
         System.out.println("Quick settings: " + checks + " checks passed");
     }

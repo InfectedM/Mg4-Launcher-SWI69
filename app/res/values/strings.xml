@@ -75,6 +75,10 @@
     <string name="upd_beta" formatted="false">Download beta versions</string>
     <string name="upd_beta_sub" formatted="false">Test versions may contain bugs. They download automatically over Wi-Fi. You choose when to install.</string>
     <string name="upd_beta_ready">Beta %s downloaded. Ready to install.</string>
+    <string name="news_v059_b9_1" formatted="false">Quick settings add screen off, ESC and door locks, if the car makes them available.</string>
+    <string name="news_v059_b9_2" formatted="false">The volume controls are gone: use the car’s buttons.</string>
+    <string name="news_v059_b9_3" formatted="false">The Home key also closes Comfort, Assistance and confirmations.</string>
+    <string name="news_v059_b9_4" formatted="false">The bar button now controls the rear fog light, which leaves quick settings.</string>
     <string name="news_v059_b8_1" formatted="false">The quick settings button now stays in the launcher while Android Auto or CarPlay is connected.</string>
     <string name="news_v059_b8_2" formatted="false">The panel closes when you open another app full screen.</string>
     <string name="news_v059_b7_1" formatted="false">The new button at the bottom right opens brightness, volumes, Bluetooth, Wi-Fi and the rear fog light, if available.</string>
@@ -272,7 +276,7 @@
     <string name="set_big_bar" formatted="false">Large bar</string>
     <string name="set_big_bar_sub" formatted="false">Bigger climate buttons; music stays in the Media panel</string>
     <string name="set_rear_fog" formatted="false">Rear fog button</string>
-    <string name="set_rear_fog_sub" formatted="false">Automatic: hidden if the system bar already shows the light indicator at the top left</string>
+    <string name="set_rear_fog_sub" formatted="false">Shows the button in the bottom bar</string>
     <string name="set_auto_home" formatted="false">Press Home automatically after power-on</string>
     <string name="set_auto_home_sub" formatted="false">Once, after these seconds, only if the MG home is showing (never over camera, 360°, CarPlay or calls)</string>
     <string name="fw_other_title" formatted="false">Car not recognised</string>
@@ -847,10 +851,17 @@
     <string name="net_what_logos">radio logos (%1$s)</string>
     <string name="quick_settings" formatted="false">Quick settings</string>
     <string name="qs_brightness" formatted="false">Brightness</string>
-    <string name="qs_media_volume" formatted="false">Media volume</string>
-    <string name="qs_phone_volume" formatted="false">Phone volume</string>
     <string name="qs_bluetooth" formatted="false">Bluetooth</string>
     <string name="qs_wifi" formatted="false">Wi-Fi</string>
+    <string name="qs_esc" formatted="false">ESC</string>
+    <string name="qs_doors_locked" formatted="false">Doors locked</string>
+    <string name="qs_doors_open" formatted="false">Doors unlocked</string>
+    <string name="qs_screen" formatted="false">Screen off</string>
+    <string name="qs_msg_park" formatted="false">Only with the car stopped in P.</string>
+    <string name="qs_msg_lights" formatted="false">The rear fog light did not respond. Set the lights to Auto or dipped beam.</string>
+    <string name="qs_msg_refused" formatted="false">The car did not confirm the change.</string>
+    <string name="qs_esc_off_title" formatted="false">Turn ESC off?</string>
+    <string name="qs_esc_off_msg" formatted="false">Stability control helps you keep control of the car. Turn it off only when needed, for example to get out of snow or mud.</string>
     <string name="qs_turn_off" formatted="false">Turn off</string>
     <string name="qs_bt_off_title" formatted="false">Turn Bluetooth off?</string>
     <string name="qs_bt_off_msg" formatted="false">The phone will disconnect, and with it Android Auto and calls.</string>

@@ -2,12 +2,12 @@
 
 O **MG4 Launcher** reúne os comandos de condução, a climatização, o rádio e a gestão de energia no ecrã inicial do MG4 com **SWI69 Color Radio**. O cockpit adapta-se à condução, ao estacionamento e ao carregamento.
 
-[![Transferir APK 0.5.9 Beta 8](https://img.shields.io/badge/Transferir_APK-0.5.9_Beta_8-00674F?style=for-the-badge&logo=android&logoColor=white)](releases/MG4Launcher-SWI69-0.5.9-beta.8.apk?raw=true)
-[Notas da versão](CHANGELOG.md#059-beta8-fork-infectedm) · [Histórico completo](CHANGELOG.md) · [Versão estável](https://github.com/InfectedM/Mg4-Launcher-SWI69/releases/latest)
+[![Transferir APK 0.5.9 Beta 9](https://img.shields.io/badge/Transferir_APK-0.5.9_Beta_9-00674F?style=for-the-badge&logo=android&logoColor=white)](releases/MG4Launcher-SWI69-0.5.9-beta.9.apk?raw=true)
+[Notas da versão](CHANGELOG.md#059-beta9-fork-infectedm) · [Histórico completo](CHANGELOG.md) · [Versão estável](https://github.com/InfectedM/Mg4-Launcher-SWI69/releases/latest)
 
 ![Cockpit diurno com autonomia, pressão dos pneus, rádio FM e atalhos de condução](screenshots/0.5.9-beta.2/estacionamento.png)
 
-**A 0.5.9 Beta 8 (compilação 67)** mantém o botão das [definições rápidas](#definições-rápidas) no launcher com o Android Auto ou o CarPlay ligado. O painel reúne o brilho, os volumes, o Bluetooth, o Wi-Fi e o nevoeiro traseiro.
+**A 0.5.9 Beta 9 (compilação 68)** junta às [definições rápidas](#definições-rápidas) o ecrã desligado, o fecho das portas e o ESC, nos carros que os disponibilizam. O botão da barra passa a comandar o nevoeiro traseiro. Os volumes saem do painel.
 
 [Compatibilidade](#compatibilidade) · [Instalação](#instalação) · [Cockpit](#cockpit) · [Android Auto e CarPlay](#android-auto-e-carplay) · [Climatização e energia](#climatização-e-energia) · [Rádio e multimédia](#rádio-e-multimédia) · [Definições](#definições) · [Recuperação](#recuperação) · [Diagnóstico](#diagnóstico) · [Compilação](#compilação)
 
@@ -43,7 +43,7 @@ Se a resposta vier vazia ou indicar outro prefixo, confirma o firmware antes de 
 Faz a instalação com o carro estacionado em P.
 
 - **Se já tens uma beta anterior da 0.5.9**, liga o carro ao Wi-Fi, abre **Definições → Sistema → Atualizações**, ativa **Descarregar versões beta** e toca em **Verificar**. Quando a transferência terminar, toca em **Instalar**.
-- **Se tens a 0.5.8 deste fork**, instala o [APK 0.5.9 Beta 8](releases/MG4Launcher-SWI69-0.5.9-beta.8.apk?raw=true) por cima da versão atual. A opção de [receber versões beta](#atualizações) está disponível a partir da Beta 1.
+- **Se tens a 0.5.8 deste fork**, instala o [APK 0.5.9 Beta 9](releases/MG4Launcher-SWI69-0.5.9-beta.9.apk?raw=true) por cima da versão atual. A opção de [receber versões beta](#atualizações) está disponível a partir da Beta 1.
 
 ### Por pen USB
 
@@ -60,7 +60,7 @@ Na pasta onde guardaste o APK, verifica se o carro aparece como dispositivo auto
 
 ```bash
 adb devices
-adb install -r -f MG4Launcher-SWI69-0.5.9-beta.8.apk
+adb install -r -f MG4Launcher-SWI69-0.5.9-beta.9.apk
 adb shell cmd package set-home-activity com.mg4.launcher/.MainActivity
 adb shell am start -n com.mg4.launcher/.MainActivity
 ```
@@ -81,10 +81,10 @@ Para procurar atualizações manualmente, liga o carro à internet e toca em **V
 
 A verificação manual consulta o [manifesto de versões](releases/latest.json) na `main` e as releases do GitHub. Se uma das fontes falhar, pode usar a outra. Antes de instalar, o launcher verifica o tamanho, o pacote, a versão e o SHA-256 quando disponível. Volta a verificar se o carro está em P e se o modo oficina está desligado antes de entregar o APK ao Android.
 
-Para conferir o ficheiro num computador, executa `sha256sum MG4Launcher-SWI69-0.5.9-beta.8.apk` e compara o resultado com o valor abaixo.
+Para conferir o ficheiro num computador, executa `sha256sum MG4Launcher-SWI69-0.5.9-beta.9.apk` e compara o resultado com o valor abaixo.
 
 ```text
-61852b4fb26e89ac864ebb4e51eb43b66f5543f3d38e1f28cbfa53fdd42bf83b
+c03bb421838408c150fc8191fc0757e6fb7ce28ccc177a864b217976559a8db7
 ```
 
 ## Cockpit
@@ -126,7 +126,7 @@ Em andamento para a frente, um fluxo turquesa das rodas para o centro do carro i
 | **Assistência** | Abre os comandos de manutenção na faixa (LKA), One Pedal, ACC/TJA, resposta do pedal do travão e aquecimento da bateria, conforme o equipamento. Os pontos indicam funções ativas. |
 | **Conforto** | Ajusta o aquecimento de cada banco dianteiro e do volante. Um toque longo no botão atua diretamente no banco do condutor. |
 | **Temperatura** e **ventilador** | Usa as setas para ajustar. Toca no valor ou no ventilador para abrir a climatização. Um toque longo no ventilador liga ou desliga o sistema. |
-| **Faróis de nevoeiro** | Os comandos disponíveis dependem do equipamento e da configuração da barra do sistema. |
+| **Nevoeiro traseiro** | Liga ou desliga a luz, com as luzes em Auto ou médios. O botão dos faróis dianteiros só aparece nos carros que os têm. |
 
 Para escolher os comandos visíveis, abre **Definições → Barra e botões → Itens do grupo Condução**. O lado do condutor pode ser detetado automaticamente ou escolhido em **Definições → Carro**.
 
@@ -143,7 +143,7 @@ Com os comandos de aquecimento separados, a barra realça a laranja cada banco e
 
 ### Definições rápidas
 
-Toca no botão do canto inferior direito para ajustar o brilho, o volume de multimédia e o volume do telefone, ou para ligar e desligar o Bluetooth e o Wi-Fi. O nevoeiro traseiro aparece quando o carro indica o seu estado. O launcher pede confirmação antes de cortar uma ligação ativa.
+Toca no botão do canto inferior direito para ajustar o brilho ou ligar e desligar o Bluetooth e o Wi-Fi. Se o carro os disponibilizar, o painel mostra também o ecrã desligado, o fecho das portas e o ESC. O launcher pede confirmação antes de cortar uma ligação ativa ou desligar o ESC. Desligar o ecrã e destrancar as portas exige o carro parado em P.
 
 O painel fecha ao tocar fora, com a tecla **Início**, ao abrir outra aplicação em ecrã inteiro ou após 15 segundos sem interação. O botão mantém-se no launcher com o Android Auto ou o CarPlay ligado.
 
@@ -324,7 +324,7 @@ python3 tools/i18n.py
 
 Para compilar e executar os testes locais sem uma chave de assinatura, usa `./build.sh --check`. A verificação produz um APK sem assinatura em `build/check/unsigned.apk` e corre também nos pedidos de integração.
 
-A versão vem de [`version.properties`](version.properties). Para a 0.5.9 Beta 8, o resultado é `build/MG4Launcher-0.5.9-beta.8.apk`, assinado com os esquemas v1 e v2.
+A versão vem de [`version.properties`](version.properties). Para a 0.5.9 Beta 9, o resultado é `build/MG4Launcher-0.5.9-beta.9.apk`, assinado com os esquemas v1 e v2.
 
 Edita os textos em [`tools/i18n.py`](tools/i18n.py) e [`tools/i18n_pl.py`](tools/i18n_pl.py). O gerador atualiza os recursos de português, inglês, italiano, espanhol, alemão, francês, turco e polaco. Evita editar diretamente os ficheiros `strings.xml` gerados.
 
@@ -348,6 +348,7 @@ Este fork independente parte do [MG4 Launcher SWI69](https://github.com/ernestom
 | Contributo | Projeto de referência |
 |---|---|
 | Climatização, rádio e energia | [MG4 Clima](https://github.com/ernestomicco2026-cell/HVAC-Clima-MG4), [MG4 Radio](https://github.com/ernestomicco2026-cell/MG4-Radio) e [MG4 Energia](https://github.com/ernestomicco2026-cell/MG4-Energy) de Ernesto Micco |
+| Comandos do ecrã desligado, das portas e do ESC | [MG4Dash](https://github.com/Skittle6938/MG4Dash) de Skittle6938 |
 | Fecho automático dos vidros | [WinClose](https://github.com/Skittle6938/winclose) de Skittle6938 |
 | Comandos de condução, aquecimento da bateria, arranque, controlo dos vidros e [preservação do A/C desligado](https://github.com/SliDeeN/MG4Control/issues/208) | [MG4Control](https://github.com/SliDeeN/MG4Control) de SliDeeN |
 
@@ -356,6 +357,8 @@ Os comandos dos vidros e do aquecimento da bateria foram reescritos em Java para
 A imagem do carro deriva de uma fotografia oficial MG. As marcas e imagens pertencem aos respetivos proprietários. Este projeto é independente, sem afiliação ou aprovação da MG Motor ou da SAIC Motor.
 
 ## Versões
+
+[0.5.9 Beta 9](CHANGELOG.md#059-beta9-fork-infectedm) · Ecrã desligado, portas e ESC nas definições rápidas, e botão do nevoeiro traseiro na barra.
 
 [0.5.9 Beta 8](CHANGELOG.md#059-beta8-fork-infectedm) · Botão das definições rápidas sempre presente no launcher, também com o Android Auto ou o CarPlay ligado.
 

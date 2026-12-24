@@ -75,6 +75,10 @@
     <string name="upd_beta" formatted="false">Descargar versiones beta</string>
     <string name="upd_beta_sub" formatted="false">Las versiones de prueba pueden contener errores. Se descargan por Wi-Fi automáticamente. Tú decides cuándo instalarlas.</string>
     <string name="upd_beta_ready">Beta %s descargada. Lista para instalar.</string>
+    <string name="news_v059_b9_1" formatted="false">Los ajustes rápidos añaden apagar la pantalla, ESC y cierre de puertas, si el coche los ofrece.</string>
+    <string name="news_v059_b9_2" formatted="false">Se han quitado los controles de volumen: usa los botones del coche.</string>
+    <string name="news_v059_b9_3" formatted="false">La tecla Inicio también cierra Confort, Asistencia y las confirmaciones.</string>
+    <string name="news_v059_b9_4" formatted="false">El botón de la barra controla ahora la antiniebla trasera, que sale de los ajustes rápidos.</string>
     <string name="news_v059_b8_1" formatted="false">El botón de ajustes rápidos se mantiene en el launcher con Android Auto o CarPlay conectado.</string>
     <string name="news_v059_b8_2" formatted="false">El panel se cierra al abrir otra aplicación a pantalla completa.</string>
     <string name="news_v059_b7_1" formatted="false">El nuevo botón de abajo a la derecha abre brillo, volúmenes, Bluetooth, Wi-Fi y antiniebla trasera, si está disponible.</string>
@@ -272,7 +276,7 @@
     <string name="set_big_bar" formatted="false">Barra grande</string>
     <string name="set_big_bar_sub" formatted="false">Botones de clima más grandes; la música queda en el panel Media</string>
     <string name="set_rear_fog" formatted="false">Botón antiniebla trasero</string>
-    <string name="set_rear_fog_sub" formatted="false">Automático: oculto si la barra del sistema ya muestra el testigo de luces arriba a la izquierda</string>
+    <string name="set_rear_fog_sub" formatted="false">Muestra el botón en la barra inferior</string>
     <string name="set_auto_home" formatted="false">Pulsar Inicio automáticamente tras el encendido</string>
     <string name="set_auto_home_sub" formatted="false">Una vez, tras estos segundos, solo si aparece la pantalla MG (nunca sobre cámara, 360°, CarPlay o llamadas)</string>
     <string name="fw_other_title" formatted="false">Coche no reconocido</string>
@@ -847,10 +851,17 @@
     <string name="net_what_logos">logotipos de radio (%1$s)</string>
     <string name="quick_settings" formatted="false">Ajustes rápidos</string>
     <string name="qs_brightness" formatted="false">Brillo</string>
-    <string name="qs_media_volume" formatted="false">Volumen multimedia</string>
-    <string name="qs_phone_volume" formatted="false">Volumen del teléfono</string>
     <string name="qs_bluetooth" formatted="false">Bluetooth</string>
     <string name="qs_wifi" formatted="false">Wi-Fi</string>
+    <string name="qs_esc" formatted="false">ESC</string>
+    <string name="qs_doors_locked" formatted="false">Puertas bloqueadas</string>
+    <string name="qs_doors_open" formatted="false">Puertas desbloqueadas</string>
+    <string name="qs_screen" formatted="false">Apagar pantalla</string>
+    <string name="qs_msg_park" formatted="false">Solo con el coche parado en P.</string>
+    <string name="qs_msg_lights" formatted="false">La antiniebla no ha respondido. Pon las luces en Auto o de cruce.</string>
+    <string name="qs_msg_refused" formatted="false">El coche no ha confirmado el cambio.</string>
+    <string name="qs_esc_off_title" formatted="false">¿Desactivar el ESC?</string>
+    <string name="qs_esc_off_msg" formatted="false">El control de estabilidad ayuda a no perder el control del coche. Desactívalo solo si hace falta, por ejemplo para salir de nieve o barro.</string>
     <string name="qs_turn_off" formatted="false">Desactivar</string>
     <string name="qs_bt_off_title" formatted="false">¿Desactivar el Bluetooth?</string>
     <string name="qs_bt_off_msg" formatted="false">El teléfono se desconectará, y con él Android Auto y las llamadas.</string>

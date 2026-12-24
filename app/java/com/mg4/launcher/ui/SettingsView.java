@@ -1174,14 +1174,10 @@ public final class SettingsView extends FrameLayout {
                     prefs.setTempArrowsColored(on);
                     host.settingsChanged(true);
                 }), false));
-        // rear fog: Automatic (hidden if the system bar already has the indicator) / Show / Hide
-        String[] fogModes = {Prefs.FOG_AUTO, Prefs.FOG_SHOW, Prefs.FOG_HIDE};
-        String[] fogNames = {L.s(R.string.fog_auto), L.s(R.string.fog_show), L.s(R.string.fog_hide)};
         card.addView(row(c, L.s(R.string.set_rear_fog), L.s(R.string.set_rear_fog_sub),
-                choices(c, fogNames, java.util.Arrays.asList(fogModes).indexOf(prefs.rearFogMode()), i -> {
-                    prefs.setRearFogMode(fogModes[i]);
+                toggle(c, prefs.showRearFog(), on -> {
+                    prefs.setRearFogMode(on ? Prefs.FOG_SHOW : Prefs.FOG_HIDE);
                     host.settingsChanged(true);
-                    showSection(SEC_BAR);
                 }), false));
         card.addView(row(c, L.s(R.string.set_grouped), L.s(R.string.set_grouped_sub),
                 toggle(c, prefs.groupedButtons(), on -> {

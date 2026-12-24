@@ -403,7 +403,10 @@ public final class Prefs {
         sp.edit().putBoolean("chargeButtons", b).apply();
     }
 
-    /** Rear fog button: "auto" (hidden if the system bar already has its indicator), "show", "hide". */
+    /**
+     * Rear fog button in the bar, shown unless hidden by choice. "auto" is what older versions stored by default: it hid
+     * the button because the system bar has one, but that bar is not on screen over the launcher.
+     */
     public static final String FOG_AUTO = "auto", FOG_SHOW = "show", FOG_HIDE = "hide";
 
     public String rearFogMode() {
@@ -415,10 +418,8 @@ public final class Prefs {
         sp.edit().putString("rearFog", v).apply();
     }
 
-    /** Rear fog button visible? systemIndicator = the system bar already shows the lights indicator. */
-    public boolean showRearFog(boolean systemIndicator) {
-        String m = rearFogMode();
-        return FOG_SHOW.equals(m) || (FOG_AUTO.equals(m) && !systemIndicator);
+    public boolean showRearFog() {
+        return !FOG_HIDE.equals(rearFogMode());
     }
 
     /** Leave room for climate, lights and playback even with the large bar. */

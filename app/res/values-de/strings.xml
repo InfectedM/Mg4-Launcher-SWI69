@@ -75,6 +75,10 @@
     <string name="upd_beta" formatted="false">Betaversionen herunterladen</string>
     <string name="upd_beta_sub" formatted="false">Testversionen können Fehler enthalten. Sie werden über WLAN automatisch geladen. Du entscheidest, wann du sie installierst.</string>
     <string name="upd_beta_ready">Beta %s heruntergeladen. Bereit zur Installation.</string>
+    <string name="news_v059_b9_1" formatted="false">Die Schnelleinstellungen bieten nun Bildschirm aus, ESC und Türverriegelung, sofern das Fahrzeug sie bereitstellt.</string>
+    <string name="news_v059_b9_2" formatted="false">Die Lautstärkeregler wurden entfernt: Nutze die Tasten im Fahrzeug.</string>
+    <string name="news_v059_b9_3" formatted="false">Die Home-Taste schließt auch Komfort, Assistenz und Bestätigungen.</string>
+    <string name="news_v059_b9_4" formatted="false">Die Taste in der Leiste schaltet jetzt die Nebelschlussleuchte, die aus den Schnelleinstellungen entfällt.</string>
     <string name="news_v059_b8_1" formatted="false">Die Taste für die Schnelleinstellungen bleibt im Launcher auch bei verbundenem Android Auto oder CarPlay sichtbar.</string>
     <string name="news_v059_b8_2" formatted="false">Das Panel schließt sich, wenn du eine andere App im Vollbild öffnest.</string>
     <string name="news_v059_b7_1" formatted="false">Die neue Taste unten rechts öffnet Helligkeit, Lautstärken, Bluetooth, WLAN und, falls verfügbar, die Nebelschlussleuchte.</string>
@@ -272,7 +276,7 @@
     <string name="set_big_bar" formatted="false">Große Leiste</string>
     <string name="set_big_bar_sub" formatted="false">Größere Klimatasten; die Musik bleibt im Media-Bereich</string>
     <string name="set_rear_fog" formatted="false">Taste Nebelschlussleuchte</string>
-    <string name="set_rear_fog_sub" formatted="false">Automatisch: ausgeblendet, wenn die Systemleiste oben links schon die Leuchtenanzeige zeigt</string>
+    <string name="set_rear_fog_sub" formatted="false">Zeigt die Taste in der unteren Leiste</string>
     <string name="set_auto_home" formatted="false">Nach dem Einschalten automatisch Home drücken</string>
     <string name="set_auto_home_sub" formatted="false">Einmal, nach diesen Sekunden, nur wenn die MG-Startseite angezeigt wird (nie über Kamera, 360°, CarPlay oder Anrufen)</string>
     <string name="fw_other_title" formatted="false">Auto nicht erkannt</string>
@@ -847,10 +851,17 @@
     <string name="net_what_logos">Senderlogos (%1$s)</string>
     <string name="quick_settings" formatted="false">Schnelleinstellungen</string>
     <string name="qs_brightness" formatted="false">Helligkeit</string>
-    <string name="qs_media_volume" formatted="false">Medienlautstärke</string>
-    <string name="qs_phone_volume" formatted="false">Telefonlautstärke</string>
     <string name="qs_bluetooth" formatted="false">Bluetooth</string>
     <string name="qs_wifi" formatted="false">WLAN</string>
+    <string name="qs_esc" formatted="false">ESC</string>
+    <string name="qs_doors_locked" formatted="false">Türen verriegelt</string>
+    <string name="qs_doors_open" formatted="false">Türen entriegelt</string>
+    <string name="qs_screen" formatted="false">Bildschirm aus</string>
+    <string name="qs_msg_park" formatted="false">Nur bei stehendem Fahrzeug in P.</string>
+    <string name="qs_msg_lights" formatted="false">Die Nebelschlussleuchte hat nicht reagiert. Stelle das Licht auf Auto oder Abblendlicht.</string>
+    <string name="qs_msg_refused" formatted="false">Das Fahrzeug hat die Änderung nicht bestätigt.</string>
+    <string name="qs_esc_off_title" formatted="false">ESC ausschalten?</string>
+    <string name="qs_esc_off_msg" formatted="false">Die Stabilitätskontrolle hilft, das Fahrzeug unter Kontrolle zu halten. Schalte sie nur bei Bedarf aus, etwa um aus Schnee oder Schlamm herauszukommen.</string>
     <string name="qs_turn_off" formatted="false">Ausschalten</string>
     <string name="qs_bt_off_title" formatted="false">Bluetooth ausschalten?</string>
     <string name="qs_bt_off_msg" formatted="false">Das Telefon wird getrennt, und damit auch Android Auto und Anrufe.</string>

@@ -75,6 +75,10 @@
     <string name="upd_beta" formatted="false">Pobieraj wersje beta</string>
     <string name="upd_beta_sub" formatted="false">Wersje testowe mogą zawierać błędy. Pobierają się automatycznie przez Wi-Fi. Ty decydujesz, kiedy je zainstalować.</string>
     <string name="upd_beta_ready">Pobrano wersję beta %s. Możesz ją zainstalować.</string>
+    <string name="news_v059_b9_1" formatted="false">Szybkie ustawienia zyskały wyłączanie ekranu, ESC i blokadę drzwi, jeśli samochód je udostępnia.</string>
+    <string name="news_v059_b9_2" formatted="false">Usunięto regulację głośności: użyj przycisków w samochodzie.</string>
+    <string name="news_v059_b9_3" formatted="false">Przycisk Home zamyka też Komfort, Asystę i okna potwierdzeń.</string>
+    <string name="news_v059_b9_4" formatted="false">Przycisk na pasku steruje teraz tylnym światłem przeciwmgielnym, które znika z szybkich ustawień.</string>
     <string name="news_v059_b8_1" formatted="false">Przycisk szybkich ustawień pozostaje widoczny po połączeniu Android Auto lub CarPlay.</string>
     <string name="news_v059_b8_2" formatted="false">Panel zamyka się po otwarciu innej aplikacji na pełnym ekranie.</string>
     <string name="news_v059_b7_1" formatted="false">Nowy przycisk w prawym dolnym rogu otwiera jasność, głośność, Bluetooth, Wi-Fi i tylne światło przeciwmgielne, jeśli jest dostępne.</string>
@@ -272,7 +276,7 @@
     <string name="set_big_bar" formatted="false">Duży pasek</string>
     <string name="set_big_bar_sub" formatted="false">Większe przyciski klimatyzacji; muzyka zostaje w panelu Media</string>
     <string name="set_rear_fog" formatted="false">Przycisk tylnego światła przeciwmgłowego</string>
-    <string name="set_rear_fog_sub" formatted="false">Automatycznie: ukryty, jeśli pasek systemowy pokazuje już kontrolkę świateł w lewym górnym rogu</string>
+    <string name="set_rear_fog_sub" formatted="false">Pokazuje przycisk na dolnym pasku</string>
     <string name="set_auto_home" formatted="false">Naciśnij Home sam po włączeniu</string>
     <string name="set_auto_home_sub" formatted="false">Raz, po tylu sekundach, tylko gdy widać ekran MG (nigdy na kamerze, 360°, CarPlay ani podczas rozmowy)</string>
     <string name="fw_other_title" formatted="false">Nie rozpoznano samochodu</string>
@@ -847,10 +851,17 @@
     <string name="net_what_logos">logo stacji radiowych (%1$s)</string>
     <string name="quick_settings" formatted="false">Szybkie ustawienia</string>
     <string name="qs_brightness" formatted="false">Jasność</string>
-    <string name="qs_media_volume" formatted="false">Głośność multimediów</string>
-    <string name="qs_phone_volume" formatted="false">Głośność telefonu</string>
     <string name="qs_bluetooth" formatted="false">Bluetooth</string>
     <string name="qs_wifi" formatted="false">Wi-Fi</string>
+    <string name="qs_esc" formatted="false">ESC</string>
+    <string name="qs_doors_locked" formatted="false">Drzwi zamknięte</string>
+    <string name="qs_doors_open" formatted="false">Drzwi otwarte</string>
+    <string name="qs_screen" formatted="false">Wyłącz ekran</string>
+    <string name="qs_msg_park" formatted="false">Tylko na postoju, w pozycji P.</string>
+    <string name="qs_msg_lights" formatted="false">Światło nie zareagowało. Ustaw światła na Auto lub mijania.</string>
+    <string name="qs_msg_refused" formatted="false">Samochód nie potwierdził zmiany.</string>
+    <string name="qs_esc_off_title" formatted="false">Wyłączyć ESC?</string>
+    <string name="qs_esc_off_msg" formatted="false">Kontrola stabilności pomaga zachować panowanie nad samochodem. Wyłączaj ją tylko w razie potrzeby, na przykład aby wyjechać ze śniegu lub błota.</string>
     <string name="qs_turn_off" formatted="false">Wyłącz</string>
     <string name="qs_bt_off_title" formatted="false">Wyłączyć Bluetooth?</string>
     <string name="qs_bt_off_msg" formatted="false">Telefon zostanie rozłączony, a wraz z nim Android Auto i połączenia.</string>

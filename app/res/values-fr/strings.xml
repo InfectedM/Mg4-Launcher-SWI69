@@ -75,6 +75,10 @@
     <string name="upd_beta" formatted="false">Télécharger les versions bêta</string>
     <string name="upd_beta_sub" formatted="false">Les versions de test peuvent contenir des erreurs. Le téléchargement est automatique en Wi-Fi. Vous choisissez quand les installer.</string>
     <string name="upd_beta_ready">Bêta %s téléchargée. Prête à installer.</string>
+    <string name="news_v059_b9_1" formatted="false">Les réglages rapides ajoutent l’extinction de l’écran, l’ESC et le verrouillage des portes, si la voiture les propose.</string>
+    <string name="news_v059_b9_2" formatted="false">Les réglages de volume ont été retirés : utilise les boutons de la voiture.</string>
+    <string name="news_v059_b9_3" formatted="false">La touche Accueil ferme aussi Confort, Assistance et les confirmations.</string>
+    <string name="news_v059_b9_4" formatted="false">Le bouton de la barre commande désormais l’antibrouillard arrière, retiré des réglages rapides.</string>
     <string name="news_v059_b8_1" formatted="false">Le bouton des réglages rapides reste dans le lanceur quand Android Auto ou CarPlay est connecté.</string>
     <string name="news_v059_b8_2" formatted="false">Le panneau se ferme quand tu ouvres une autre application en plein écran.</string>
     <string name="news_v059_b7_1" formatted="false">Le nouveau bouton en bas à droite ouvre la luminosité, les volumes, le Bluetooth, le Wi-Fi et l’antibrouillard arrière, s’il est disponible.</string>
@@ -272,7 +276,7 @@
     <string name="set_big_bar" formatted="false">Grande barre</string>
     <string name="set_big_bar_sub" formatted="false">Boutons de climatisation plus grands ; la musique reste dans le panneau Média</string>
     <string name="set_rear_fog" formatted="false">Bouton antibrouillard arrière</string>
-    <string name="set_rear_fog_sub" formatted="false">Automatique : masqué si la barre système affiche déjà le témoin des feux en haut à gauche</string>
+    <string name="set_rear_fog_sub" formatted="false">Affiche le bouton dans la barre du bas</string>
     <string name="set_auto_home" formatted="false">Appuyer sur Accueil tout seul après l\'allumage</string>
     <string name="set_auto_home_sub" formatted="false">Une fois, après ces secondes, seulement si l\'accueil MG est affiché (jamais sur caméra, 360°, CarPlay ou appel)</string>
     <string name="fw_other_title" formatted="false">Voiture non reconnue</string>
@@ -847,10 +851,17 @@
     <string name="net_what_logos">logos des radios (%1$s)</string>
     <string name="quick_settings" formatted="false">Réglages rapides</string>
     <string name="qs_brightness" formatted="false">Luminosité</string>
-    <string name="qs_media_volume" formatted="false">Volume multimédia</string>
-    <string name="qs_phone_volume" formatted="false">Volume du téléphone</string>
     <string name="qs_bluetooth" formatted="false">Bluetooth</string>
     <string name="qs_wifi" formatted="false">Wi-Fi</string>
+    <string name="qs_esc" formatted="false">ESC</string>
+    <string name="qs_doors_locked" formatted="false">Portes verrouillées</string>
+    <string name="qs_doors_open" formatted="false">Portes déverrouillées</string>
+    <string name="qs_screen" formatted="false">Éteindre l’écran</string>
+    <string name="qs_msg_park" formatted="false">Seulement à l’arrêt, en position P.</string>
+    <string name="qs_msg_lights" formatted="false">L’antibrouillard n’a pas répondu. Mets les feux sur Auto ou en croisement.</string>
+    <string name="qs_msg_refused" formatted="false">La voiture n’a pas confirmé la modification.</string>
+    <string name="qs_esc_off_title" formatted="false">Désactiver l’ESC ?</string>
+    <string name="qs_esc_off_msg" formatted="false">Le contrôle de stabilité aide à garder la maîtrise de la voiture. Ne le désactive qu’en cas de besoin, par exemple pour sortir de la neige ou de la boue.</string>
     <string name="qs_turn_off" formatted="false">Désactiver</string>
     <string name="qs_bt_off_title" formatted="false">Désactiver le Bluetooth ?</string>
     <string name="qs_bt_off_msg" formatted="false">Le téléphone sera déconnecté, et avec lui Android Auto et les appels.</string>

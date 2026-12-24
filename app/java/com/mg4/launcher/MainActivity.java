@@ -130,6 +130,7 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
             com.mg4.launcher.svc.StartGuard.resolvedHome(getApplicationContext());
             com.mg4.launcher.svc.StartGuard.reportKeyApps(getApplicationContext());
         }, "mg4-home").start();
+        com.mg4.launcher.ui.ScreenOffActivity.restoreAfterCrash(this);
         com.mg4.launcher.svc.CrashGuard.install(this);
         com.mg4.launcher.svc.BootAccessibility.watchList(this);
         // 0.9.6: 10 minutes without crashes → the lifesaver resets (safe start can resume at the next power-on)
@@ -456,6 +457,8 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
     /** What's new in each version (texts in all languages in strings.xml). */
     private static int[] newsFor(String ver) {
         switch (ver) {
+            case "0.5.9-beta.9":
+                return new int[]{R.string.news_v059_b9_1, R.string.news_v059_b9_2, R.string.news_v059_b9_3, R.string.news_v059_b9_4};
             case "0.5.9-beta.8":
                 return new int[]{R.string.news_v059_b8_1, R.string.news_v059_b8_2};
             case "0.5.9-beta.7":
@@ -549,7 +552,7 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
         String[] items = new String[ids.length];
         for (int i = 0; i < ids.length; i++) items[i] = L.s(ids[i]);
         String subtitle;
-        if ("0.5.9-beta.8".equals(ver)) {
+        if ("0.5.9-beta.9".equals(ver) || "0.5.9-beta.8".equals(ver)) {
             subtitle = L.s(R.string.quick_settings);
         } else if ("0.5.9-beta.7".equals(ver)) {
             subtitle = L.s(R.string.quick_settings) + " · " + L.s(R.string.sec_start);
@@ -652,9 +655,13 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
 
     /** 0.4.0: true while the launcher is in front (onResume..onPause), to know whether Home comes "from inside". */
     private boolean inFront;
+    /** Android 9 pauses the activity in front just before giving it a new intent: that pause does not count as leaving. */
+    private static final long NEW_INTENT_PAUSE_MS = 250;
+    private long pausedAt;
 
     @Override
     protected void onPause() {
+        if (inFront) pausedAt = android.os.SystemClock.uptimeMillis();
         inFront = false;
         com.mg4.launcher.svc.NetGate.setAsker(null);
         uiTasks.removeCallbacks(hideBars);
@@ -857,11 +864,12 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
         // Home key: always goes back to the main screen
         // 0.4.0 (point 3): with the launcher already in front it also closes every open popup (Climate, Comfort, Drive,
         // confirmations, lists, notices)
-        // not tied to inFront: Android 9 calls onPause before delivering a new intent to the activity in front
+        boolean userHome = intent == null || !intent.getBooleanExtra(com.mg4.launcher.svc.HomeMode.EXTRA_AUTO, false);
+        boolean wasInFront = inFront || android.os.SystemClock.uptimeMillis() - pausedAt < NEW_INTENT_PAUSE_MS;
         if (home != null) home.closeQuickSettings();
-        if (inFront) closePopups("Home key");
+        if (userHome && wasInFront) closePopups("Home key");
         // 0.4.2 (point 6): user's Home key (not the automatic opening): no return to the app after reversing
-        if (intent == null || !intent.getBooleanExtra(com.mg4.launcher.svc.HomeMode.EXTRA_AUTO, false)) {
+        if (userHome) {
             com.mg4.launcher.svc.RetroReturn.noteHomePressed();
         }
         closeSettings();
@@ -875,7 +883,7 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
         if (root != null) {
             for (int i = root.getChildCount() - 1; i >= 0; i--) {
                 View v = root.getChildAt(i);
-                if (v == pager || v == settings) continue;
+                if (v == pager || v == settings || v == updPopup) continue;   // the update banner has its own buttons
                 root.removeViewAt(i);
                 n++;
             }

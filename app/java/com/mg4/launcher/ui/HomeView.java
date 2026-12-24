@@ -2864,15 +2864,16 @@ public final class HomeView extends LinearLayout {
         scHalf = roomy ? dp(7) : 0;
         bar.addView(sectionDivider(c));
 
-        // fog lights (on the MG4 they can only be turned on from the screen); the rear fog can be hidden if the car has the key
+        // fog lights (on the MG4 they can only be turned on from the screen); the rear one can be hidden in the settings
         int fog = bs(68, BIG_BTN);
         frontFogBtn = fogButton(c, R.drawable.ic_fog_front, L.s(R.string.fog_front), v -> vehicle.toggleFrontFog());
         frontFogBtn.setVisibility(GONE);
         bar.addView(frontFogBtn, Ui.margins(new LayoutParams(fog, btn), scHalf, 0, roomy ? scHalf : dp(8), 0));
-        rearFogBtn = fogButton(c, R.drawable.ic_fog_rear, L.s(R.string.fog_rear), v -> vehicle.toggleRearFog());
-        // rear fog: Automatic = hidden if the system bar already shows its indicator/key, or Show / Hide
-        boolean rearFog = prefs.showRearFog(com.mg4.launcher.svc.CarFeatures.hasSystemLightIndicator(c));
-        if (!rearFog) rearFogBtn.setVisibility(GONE);
+        rearFogBtn = fogButton(c, R.drawable.ic_fog_rear, L.s(R.string.fog_rear), v -> vehicle.toggleRearFog(r -> {
+            if (!com.mg4.launcher.svc.QuickCar.DONE.equals(r))
+                android.widget.Toast.makeText(c.getApplicationContext(), L.s(R.string.qs_msg_lights), android.widget.Toast.LENGTH_LONG).show();
+        }));
+        if (!prefs.showRearFog()) rearFogBtn.setVisibility(GONE);
         bar.addView(rearFogBtn, Ui.margins(new LayoutParams(fog, btn), scHalf, 0, scHalf, 0));
 
         bar.addView(sectionDivider(c));
@@ -2989,14 +2990,7 @@ public final class HomeView extends LinearLayout {
         overlay.getLocationOnScreen(top);
         // the panel floats just above the button
         int inset = Math.max(dp(8), top[1] + overlay.getHeight() - button[1] + dp(10));
-        quick = new QuickSettings(overlay, t, new QuickSettings.Fog() {
-            @Override public int state() {
-                return vehicle.last().rearFog;
-            }
-            @Override public void toggle() {
-                vehicle.toggleRearFog();
-            }
-        }, inset);
+        quick = new QuickSettings(overlay, t, vehicle, inset);
         quick.open();
     }
 

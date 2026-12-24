@@ -85,6 +85,19 @@ public final class CarFeatures {
         return on;
     }
 
+    /**
+     * Front fog lights fitted? The car configuration alone is not enough: the MG4 without them also answers 0 ("present").
+     * When the system lists its fog lights, that list decides.
+     */
+    static boolean frontFog(int config, String rear, String front) {
+        return config == 0 && ("1".equals(front) || !"1".equals(rear));
+    }
+
+    public static synchronized boolean hasFrontFog(Context c, int config) {
+        String front = "1".equals(feature(c, "systemui_state_frontfognew__")) ? "1" : feature(c, "systemui_state_frontfog__");
+        return frontFog(config, hasSystemLightIndicator(c) ? "1" : "-", front);
+    }
+
     // ---- 0.4.2 (point 2): SystemUI fog light button ------------------------------------------------------------
     // Verified in SystemUI R45 (StatusBarView + CarLampController.addBallView): after the first draw of the status bar
     // SystemUI hides the iv_car_lamp icon and puts a separate window (FloatBallView) of type 2021
