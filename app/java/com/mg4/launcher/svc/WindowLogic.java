@@ -3,24 +3,34 @@ package com.mg4.launcher.svc;
 /**
  * Windows: auto-close logic when leaving the car, with no Android dependencies (testable outside the car).
  * <p>
- * Behavior (the same as WinClose, rewritten for the launcher):
+ * Behavior (adapted from WinClose by Skittle6938):
  * <ul>
  *   <li><b>Arm</b>: on each trip (READY 0 → 1) the closing is armed when the speed exceeds the limit or when the
  *       car has been in READY for longer than the minimum time;</li>
- *   <li><b>Trigger</b>: with the car in P and armed, when the driver's door opens (or closes, depending on the choice)
- *       the countdown starts; at the end of the countdown the windows close;</li>
- *   <li><b>Cancel</b>: the door opens again, the car leaves P, goes back to READY or a window moves during the
- *       countdown. After a trigger there is a 60 s pause (reopening the door does not trigger again right away).</li>
+ *   <li><b>Trigger</b>: with the car in P and armed, when it goes out of READY (opening the driver's door in P does that,
+ *       and so does switching the car off) the countdown starts; at the end the windows close;</li>
+ *   <li><b>Cancel</b>: the car goes back to READY, leaves P, moves, or a window moves during the countdown. After a
+ *       trigger there is a 60 s pause.</li>
  * </ul>
+ * The "door sensor" of WinClose (callback 6) is really the READY signal, as MG4Control (SliDeeN) found out: 0 = not READY.
+ * That is why there is no trigger on closing the door. Here it only makes the reaction faster: READY is also polled.
+ * <p>
+ * The car services stop answering for a moment when the car switches off. A missing reading is never a reason to forget the
+ * trip, but nothing closes without a fresh reading that confirms P.
  * Time comes from outside ({@code now}, in ms) and everything runs on the same thread (the windows service one).
  */
 public final class WindowLogic {
 
     /** Gear from the SAIC state service (ICarStateService / ICarStateCallback): 1 = P. */
     public static final int GEAR_P = 1;
-    /** Driver's door sensor (ICarStateCallback): 0 = open, other values = closing / closed. */
-    public static final int DOOR_OPEN = 0;
+    /** Callback 6 of ICarStateCallback: the car went out of READY (other values = READY). */
+    public static final int SIGNAL_OUT = 0;
     public static final long COOLDOWN_MS = 60_000L;
+    /** How long the car may stay silent while a closing is pending or running. */
+    static final long GRACE_MS = 3000L;
+    static final String SILENT = "car state unavailable";
+    /** Going out of READY is acted on only if it was noticed within this time, never after a long silence or sleep. */
+    static final long LEAVE_MS = 10_000L;
 
     public interface Events {
         /** Countdown started (seconds until closing). */
@@ -42,8 +52,6 @@ public final class WindowLogic {
         public int speedKmh = 20;
         public int armMinutes = 5;
         public int delaySec = 5;
-        /** true = the countdown starts when the door opens; false = when it closes after having opened in P. */
-        public boolean onDoorOpen = true;
     }
 
     public interface ConfigSource {
@@ -87,9 +95,11 @@ public final class WindowLogic {
     private int ready = -1;          // -1 unknown, 0 no, 1 READY
     private long readySince;
     private int gear = -1;
-    private int door = -1;
+    private int signal = -1;
     private boolean armed;
-    private boolean doorOpenedInP;
+    private long lastValid = -1;     // last good reading, -1 = none yet
+    private long leftAt = -1;        // READY just lost and not acted on yet
+    private boolean signalBack;      // READY signalled again during the countdown
     private long lastTrigger = Long.MIN_VALUE / 2;
     private long deadline = -1;      // >= 0 while counting down
 
@@ -118,23 +128,29 @@ public final class WindowLogic {
         return gear;
     }
 
-    public int door() {
-        return door;
+    /** Last value of callback 6, -1 if it never arrived. */
+    public int signal() {
+        return signal;
     }
 
     public int ready() {
         return ready;
     }
 
-    /** Missing state also invalidates the previously observed door edge and trip. */
-    void stateLost(String reason) {
-        ready = gear = door = -1;
-        armed = doorOpenedInP = false;
+    /** The feature was switched off: forget everything. */
+    void reset(String reason) {
+        ready = gear = signal = -1;
+        armed = false;
+        lastValid = leftAt = -1;
         cancel(reason);
     }
 
-    private void onReady(int r, long now) {
-        if (r != 0 && r != 1) return;
+    /** The car did not answer. The trip stays known; a pending closing waits only a moment. */
+    private void missing(long now) {
+        if (counting() && now - lastValid > GRACE_MS) cancel(SILENT);
+    }
+
+    private void onReady(int r, long now, boolean recent) {
         if (r == ready) return;
         int prev = ready;
         ready = r;
@@ -142,53 +158,33 @@ public final class WindowLogic {
             // new trip: arming is needed again
             if (prev == 0) ev.log("READY: new trip");
             armed = false;
-            doorOpenedInP = false;
+            leftAt = -1;
             readySince = now;
             cancel("car in READY");
-        } else if (gear != GEAR_P) {
-            // switched off outside P: unexpected state, nothing is kept
-            armed = false;
-            doorOpenedInP = false;
+        } else if (prev == 1) {
+            if (recent) leftAt = now;
+            else ev.log("out of READY noticed too late: ignored");
         }
-        // switched off in P: stays armed (in an EV you switch off before opening the door)
     }
 
     /** Gear read from the car. */
     public void onGear(int g, long now) {
-        if (g < 0 || g > 11) {
-            stateLost("gear unavailable");
-            return;
-        }
-        if (g == gear) return;
+        if (g < 0 || g > 11 || g == gear) return;
         gear = g;
-        if (g != GEAR_P) {
-            doorOpenedInP = false;
-            cancel("left P");
-        } else if (cfg.get().onDoorOpen && door == DOOR_OPEN) {
-            maybeTrigger("P with door already open", now);
-        }
+        if (g != GEAR_P) cancel("left P");
     }
 
-    /** Driver's door sensor. */
-    public void onDoor(int v, long now) {
-        if (v < 0) {
-            stateLost("door unavailable");
+    /** Callback 6: tells right away that the car went out of READY. */
+    public void onSignal(int v, long now) {
+        if (v < 0 || v == signal) return;
+        signal = v;
+        ev.log("signal " + v + " (READY " + ready + ", gear " + gear + ")");
+        if (v != SIGNAL_OUT) {
+            signalBack = true;       // if it is READY, the next poll cancels the countdown
             return;
         }
-        if (v == door) return;
-        door = v;
-        Config c = cfg.get();
-        if (v == DOOR_OPEN) {
-            cancel("door open");
-            if (gear == GEAR_P) doorOpenedInP = true;
-            if (c.onDoorOpen) maybeTrigger("door open", now);
-        } else {
-            // the door sends several values while closing (ajar, latch): do not cancel here
-            if (!c.onDoorOpen && doorOpenedInP && gear == GEAR_P) {
-                doorOpenedInP = false;
-                maybeTrigger("door closed", now);
-            }
-        }
+        if (counting() && signalBack) cancel("driver came back");
+        else maybeTrigger("out of READY (signal)", now);
     }
 
     /** The speed sensor can switch off with the car. A measured speed must agree with Park. */
@@ -199,12 +195,28 @@ public final class WindowLogic {
     /** Only a fresh poll can finish a countdown, including a zero-second one started by a callback. */
     void tick(State state, float speedKmh, long now) {
         Config c = cfg.get();
-        if (!c.enabled || state == null || !state.valid()) {
-            stateLost(c.enabled ? "car state unavailable" : "auto-close off");
+        if (!c.enabled) {
+            reset("auto-close off");
             return;
         }
-        onReady(state.ready, now);
+        if (state == null || !state.valid()) {
+            missing(now);
+            return;
+        }
+        boolean recent = lastValid >= 0 && now - lastValid <= LEAVE_MS;
+        lastValid = now;
         onGear(state.gear, now);
+        onReady(state.ready, now, recent);
+        if (leftAt >= 0) {
+            if (gear == GEAR_P) {
+                leftAt = -1;
+                maybeTrigger("out of READY", now);
+            } else if (now - leftAt > LEAVE_MS) {
+                // switched off outside P: unexpected state, nothing is kept
+                leftAt = -1;
+                armed = false;
+            }
+        }
         if (!armed && ready == 1) {
             if (!Float.isNaN(speedKmh) && speedKmh >= c.speedKmh) {
                 armed = true;
@@ -224,6 +236,10 @@ public final class WindowLogic {
             cancel(reason);
             return;
         }
+        if (now - deadline > LEAVE_MS) {
+            cancel("too late, the system was asleep");
+            return;
+        }
         if (now >= deadline) {
             deadline = -1;
             float[] checked = baseline;
@@ -233,20 +249,37 @@ public final class WindowLogic {
         }
     }
 
-    /** A sensorless window is allowed. Once a reading exists, losing it cancels this attempt. */
+    /** Only a measured movement counts: windows without a sensor and readings lost while switching off say nothing. */
     static String positionChange(float[] initial, float[] current) {
-        if (initial == null || current == null || current.length != initial.length) return "positions unavailable";
+        if (initial == null || current == null || current.length != initial.length) return null;
         for (int i = 0; i < initial.length; i++) {
             float value = current[i];
-            if (!(value >= 0f && value <= 255f)) {
-                if (initial[i] >= 0f) return "window position lost";
-            } else if (!(initial[i] >= 0f)) {
-                initial[i] = value;
-            } else if (Math.abs(value - initial[i]) > 2f) {
-                return "window moved by hand";
-            }
+            if (!(value >= 0f && value <= 255f)) continue;
+            if (!(initial[i] >= 0f)) initial[i] = value;
+            else if (Math.abs(value - initial[i]) > 2f) return "window moved by hand";
         }
         return null;
+    }
+
+    /** Watches the car while the windows are going up: a changed car stops them at once, a silent one after a moment. */
+    static final class Hold {
+        private int ready;
+        private long lastValid;
+
+        Hold(int ready, long now) {
+            this.ready = ready;
+            lastValid = now;
+        }
+
+        /** Null to go on, otherwise why the windows must stop. */
+        String check(State s, float speedKmh, long now) {
+            if (!speedConsistentWithPark(speedKmh)) return "speed conflicts with Park";
+            if (s == null || !s.valid()) return now - lastValid > GRACE_MS ? SILENT : null;
+            if (!s.stillParked(ready)) return s.gear != GEAR_P ? "left P" : "car in READY";
+            ready = s.ready;
+            lastValid = now;
+            return null;
+        }
     }
 
     /** Cancels the countdown (window moved by hand, button, etc.). */
@@ -283,6 +316,7 @@ public final class WindowLogic {
         lastTrigger = now;
         armed = false;
         baseline = initial;
+        signalBack = false;
         deadline = now + Math.max(0, c.delaySec) * 1000L;
         ev.log(why + ": countdown of " + c.delaySec + " s");
         ev.countdown(c.delaySec);

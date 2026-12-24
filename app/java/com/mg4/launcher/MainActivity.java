@@ -458,6 +458,8 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
     /** What's new in each version (texts in all languages in strings.xml). */
     private static int[] newsFor(String ver) {
         switch (ver) {
+            case "0.6.0-beta.2":
+                return new int[]{R.string.news_v060_b2_1, R.string.news_v060_b2_2};
             case "0.6.0-beta.1":
                 return new int[]{R.string.news_v060_b1_1, R.string.news_v060_b1_2, R.string.news_v060_b1_3};
             case "0.5.9-beta.9":
@@ -555,7 +557,9 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
         String[] items = new String[ids.length];
         for (int i = 0; i < ids.length; i++) items[i] = L.s(ids[i]);
         String subtitle;
-        if ("0.6.0-beta.1".equals(ver) || "0.5.9-beta.9".equals(ver) || "0.5.9-beta.8".equals(ver)) {
+        if ("0.6.0-beta.2".equals(ver)) {
+            subtitle = L.s(R.string.set_menu_title) + " → " + L.s(R.string.sec_windows);
+        } else if ("0.6.0-beta.1".equals(ver) || "0.5.9-beta.9".equals(ver) || "0.5.9-beta.8".equals(ver)) {
             subtitle = L.s(R.string.quick_settings);
         } else if ("0.5.9-beta.7".equals(ver)) {
             subtitle = L.s(R.string.quick_settings) + " · " + L.s(R.string.sec_start);

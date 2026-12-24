@@ -500,18 +500,7 @@ public final class SettingsView extends FrameLayout {
         col.addView(numberChoices(c, Prefs.WIN_MINUTES, prefs.winMinutes(), " min", v -> prefs.setWinMinutes(v)), topFull(10));
 
         col.addView(label(c, L.s(R.string.win_trigger_label)), top(30));
-        col.addView(Ui.text(c, L.s(R.string.win_trigger), 18, t.text, Ui.REGULAR), top(14));
-        Flow ft = new Flow(c);
-        ft.addView(choice(c, L.s(R.string.win_trigger_open), prefs.winOnDoorOpen(), v -> {
-            prefs.setWinOnDoorOpen(true);
-            showSection(SEC_WINDOWS);
-        }));
-        ft.addView(choice(c, L.s(R.string.win_trigger_close), !prefs.winOnDoorOpen(), v -> {
-            prefs.setWinOnDoorOpen(false);
-            showSection(SEC_WINDOWS);
-        }));
-        col.addView(ft, topFull(10));
-        col.addView(Ui.text(c, L.s(R.string.win_delay), 18, t.text, Ui.REGULAR), top(20));
+        col.addView(Ui.text(c, L.s(R.string.win_delay), 18, t.text, Ui.REGULAR), top(14));
         col.addView(numberChoices(c, Prefs.WIN_DELAYS, prefs.winDelay(), " s", v -> prefs.setWinDelay(v)), topFull(10));
         LinearLayout beep = card(c);
         beep.addView(row(c, L.s(R.string.win_beep), L.s(R.string.win_beep_sub), toggle(c, prefs.winBeep(), on -> {

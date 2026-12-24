@@ -45,7 +45,7 @@ public final class PrefsMigration {
             {"vidros.velocidade", "winSpeed"},
             {"vidros.minutos", "winMinutes"},
             {"vidros.atraso", "winDelay"},
-            {"vidros.portaAbre", "winOnDoorOpen"},
+            {"vidros.portaAbre", null},
             {"vidros.bip", "winBeep"},
             {"vidros.bipVolume", "winBeepVolume"},
             {"dimensioneComandi", "uiScale"},

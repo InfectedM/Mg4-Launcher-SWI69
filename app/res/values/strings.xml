@@ -75,6 +75,8 @@
     <string name="upd_beta" formatted="false">Download beta versions</string>
     <string name="upd_beta_sub" formatted="false">Test versions may contain bugs. They download automatically over Wi-Fi. You choose when to install.</string>
     <string name="upd_beta_ready">Beta %s downloaded. Ready to install.</string>
+    <string name="news_v060_b2_1" formatted="false">Automatic window closing reviewed: it no longer gives up when the car stops answering for a moment while switching off.</string>
+    <string name="news_v060_b2_2" formatted="false">The windows close when you open the driver\'s door in P or switch the car off. The “when the door closes” option is gone: the car does not give that signal.</string>
     <string name="news_v060_b1_1" formatted="false">Quick settings have an Auto button for the brightness. It starts off.</string>
     <string name="news_v060_b1_2" formatted="false">In Auto, move the slider and the launcher remembers your choice for that light.</string>
     <string name="news_v060_b1_3" formatted="false">The media card has no frame any more: the cover fades behind the text.</string>
@@ -752,7 +754,7 @@
     <string name="tile_drive_mode" formatted="false">Drive mode</string>
     <string name="tile_regen" formatted="false">Regeneration</string>
     <string name="win_auto" formatted="false">Close when leaving the car</string>
-    <string name="win_auto_sub" formatted="false">After a drive, with the car in P: closes the windows when you get out</string>
+    <string name="win_auto_sub" formatted="false">After a drive, in P: closes the windows when you open the driver\'s door or switch the car off</string>
     <string name="win_status_title" formatted="false">Status</string>
     <string name="win_status_off" formatted="false">Window control unavailable (waiting for the car)</string>
     <string name="win_status_unsupported" formatted="false">Window control not supported by this firmware</string>
@@ -768,9 +770,6 @@
     <string name="win_speed" formatted="false">Minimum speed</string>
     <string name="win_time" formatted="false">Or minimum driving time</string>
     <string name="win_trigger_label" formatted="false">Closing</string>
-    <string name="win_trigger" formatted="false">Start the delay</string>
-    <string name="win_trigger_open" formatted="false">When the driver\'s door opens</string>
-    <string name="win_trigger_close" formatted="false">When the driver\'s door closes</string>
     <string name="win_delay" formatted="false">Delay before closing</string>
     <string name="win_beep" formatted="false">Warning beep</string>
     <string name="win_beep_sub" formatted="false">One beep per second during the delay</string>
@@ -783,8 +782,8 @@
     <string name="win_mode_auto" formatted="false">Auto</string>
     <string name="win_mode_pulse" formatted="false">Pulse</string>
     <string name="win_mode_off" formatted="false">Off</string>
-    <string name="win_modes_hint" formatted="false">Auto: the car\'s own one-touch close (windows with a position sensor). Pulse: holds the close command for 5 s, works on every trim. Off: never closed by the launcher.</string>
-    <string name="win_cancel_hint" formatted="false">Opening the door again, leaving P, switching the car on or moving a window cancels the closing.</string>
+    <string name="win_modes_hint" formatted="false">Auto: the car\'s own one-touch close (windows with a position sensor). If the car only has it for the driver, the others use Pulse. Pulse: holds the close command for 5 s, works on every trim. Off: never closed by the launcher.</string>
+    <string name="win_cancel_hint" formatted="false">Switching the car on again, leaving P or moving the driver\'s window cancels the closing.</string>
     <string name="win_toast_countdown">Windows closing in %1$d s</string>
     <string name="win_toast_cancel" formatted="false">Window closing cancelled</string>
     <string name="tile_bat_heat" formatted="false">Battery heat</string>

@@ -75,6 +75,8 @@
     <string name="upd_beta" formatted="false">Betaversionen herunterladen</string>
     <string name="upd_beta_sub" formatted="false">Testversionen können Fehler enthalten. Sie werden über WLAN automatisch geladen. Du entscheidest, wann du sie installierst.</string>
     <string name="upd_beta_ready">Beta %s heruntergeladen. Bereit zur Installation.</string>
+    <string name="news_v060_b2_1" formatted="false">Automatisches Schließen der Fenster überarbeitet: Es bricht nicht mehr ab, wenn das Auto beim Ausschalten kurz nicht antwortet.</string>
+    <string name="news_v060_b2_2" formatted="false">Die Fenster schließen, wenn Sie in P die Fahrertür öffnen oder das Auto ausschalten. Die Option „beim Schließen der Tür“ entfällt: Das Auto liefert dieses Signal nicht.</string>
     <string name="news_v060_b1_1" formatted="false">Die Schnelleinstellungen haben eine Auto-Taste für die Helligkeit. Sie ist anfangs aus.</string>
     <string name="news_v060_b1_2" formatted="false">In Auto merkt sich der Launcher deine Reglerstellung für dieses Licht.</string>
     <string name="news_v060_b1_3" formatted="false">Die Medienkarte hat keinen Rahmen mehr: Das Cover läuft hinter dem Text aus.</string>
@@ -752,7 +754,7 @@
     <string name="tile_drive_mode" formatted="false">Fahrmodus</string>
     <string name="tile_regen" formatted="false">Rekuperation</string>
     <string name="win_auto" formatted="false">Beim Aussteigen schließen</string>
-    <string name="win_auto_sub" formatted="false">Nach einer Fahrt, Auto in P: schließt die Fenster, wenn Sie aussteigen</string>
+    <string name="win_auto_sub" formatted="false">Nach einer Fahrt, in P: schließt die Fenster, wenn Sie die Fahrertür öffnen oder das Auto ausschalten</string>
     <string name="win_status_title" formatted="false">Status</string>
     <string name="win_status_off" formatted="false">Fenstersteuerung nicht verfügbar (warte auf das Auto)</string>
     <string name="win_status_unsupported" formatted="false">Fenstersteuerung von dieser Firmware nicht unterstützt</string>
@@ -768,9 +770,6 @@
     <string name="win_speed" formatted="false">Mindestgeschwindigkeit</string>
     <string name="win_time" formatted="false">Oder Mindestfahrzeit</string>
     <string name="win_trigger_label" formatted="false">Schließen</string>
-    <string name="win_trigger" formatted="false">Verzögerung starten</string>
-    <string name="win_trigger_open" formatted="false">Wenn die Fahrertür öffnet</string>
-    <string name="win_trigger_close" formatted="false">Wenn die Fahrertür schließt</string>
     <string name="win_delay" formatted="false">Verzögerung vor dem Schließen</string>
     <string name="win_beep" formatted="false">Warnton</string>
     <string name="win_beep_sub" formatted="false">Ein Ton pro Sekunde während der Verzögerung</string>
@@ -783,8 +782,8 @@
     <string name="win_mode_auto" formatted="false">Auto</string>
     <string name="win_mode_pulse" formatted="false">Impuls</string>
     <string name="win_mode_off" formatted="false">Aus</string>
-    <string name="win_modes_hint" formatted="false">Auto: die eigene Komfortschließung des Autos (Fenster mit Positionssensor). Impuls: hält den Schließbefehl 5 s, funktioniert bei jeder Ausstattung. Aus: wird vom Launcher nie geschlossen.</string>
-    <string name="win_cancel_hint" formatted="false">Erneutes Öffnen der Tür, Verlassen von P, Einschalten des Autos oder Bewegen eines Fensters bricht das Schließen ab.</string>
+    <string name="win_modes_hint" formatted="false">Auto: die eigene Komfortschließung des Autos (Fenster mit Positionssensor). Hat das Auto sie nur beim Fahrer, nutzen die anderen Impuls. Impuls: hält den Schließbefehl 5 s, funktioniert bei jeder Ausstattung. Aus: wird vom Launcher nie geschlossen.</string>
+    <string name="win_cancel_hint" formatted="false">Erneutes Einschalten des Autos, Verlassen von P oder Bewegen des Fahrerfensters bricht das Schließen ab.</string>
     <string name="win_toast_countdown">Fenster schließen in %1$d s</string>
     <string name="win_toast_cancel" formatted="false">Schließen der Fenster abgebrochen</string>
     <string name="tile_bat_heat" formatted="false">Akku heizen</string>

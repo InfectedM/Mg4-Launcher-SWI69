@@ -4,6 +4,16 @@
 
 Cada entrada descreve a versão indicada. Os menus e comandos de versões antigas podem ter mudado.
 
+## 0.6.0-beta.2 (fork InfectedM)
+
+- **Fecho automático dos vidros** · Uma leitura falhada do carro ao desligar já não anula o fecho. O launcher espera até 3 s por uma resposta e só fecha com uma leitura recente que confirme o P. Durante o fecho, sair de P ou voltar a READY para logo os vidros.
+- **Quando fecha** · A contagem começa quando o carro sai de READY em P: ao abrir a porta do condutor ou ao desligar o carro. A opção «quando a porta fecha» foi retirada, porque o sinal que se julgava ser da porta é o do READY, como descobriu o [MG4Control](https://github.com/SliDeeN/MG4Control).
+- **Sistema acordado** · O launcher mantém o sistema acordado durante a contagem e o fecho, com um limite de tempo.
+- **Modo Auto** · Nos carros em que só o vidro do condutor tem subida automática, os outros três usam Pulso.
+- **Diagnóstico** · O registo guarda a posição dos vidros antes e depois do fecho e o motivo de cada cancelamento.
+
+A compilação 71 passou nos testes fora do carro. Falta validar o fecho no MG4.
+
 ## 0.6.0-beta.1 (fork InfectedM)
 
 - **Brilho automático** · As definições rápidas têm um botão **Auto** ao lado do brilho, desligado de origem. O launcher estima a luz exterior pela altura do sol, pelas nuvens e pelos mínimos, porque o sensor de luz do SWI69 não dá uma leitura útil.

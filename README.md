@@ -2,12 +2,12 @@
 
 O **MG4 Launcher** reúne os comandos de condução, a climatização, o rádio e a gestão de energia no ecrã inicial do MG4 com **SWI69 Color Radio**. O cockpit adapta-se à condução, ao estacionamento e ao carregamento.
 
-[![Transferir APK 0.6.0 Beta 1](https://img.shields.io/badge/Transferir_APK-0.6.0_Beta_1-00674F?style=for-the-badge&logo=android&logoColor=white)](releases/MG4Launcher-SWI69-0.6.0-beta.1.apk?raw=true)
-[Notas da versão](CHANGELOG.md#060-beta1-fork-infectedm) · [Histórico completo](CHANGELOG.md) · [Versão estável](https://github.com/InfectedM/Mg4-Launcher-SWI69/releases/latest)
+[![Transferir APK 0.6.0 Beta 2](https://img.shields.io/badge/Transferir_APK-0.6.0_Beta_2-00674F?style=for-the-badge&logo=android&logoColor=white)](releases/MG4Launcher-SWI69-0.6.0-beta.2.apk?raw=true)
+[Notas da versão](CHANGELOG.md#060-beta2-fork-infectedm) · [Histórico completo](CHANGELOG.md) · [Versão estável](https://github.com/InfectedM/Mg4-Launcher-SWI69/releases/latest)
 
 ![Cockpit diurno com autonomia, pressão dos pneus, rádio FM e atalhos de condução](screenshots/0.5.9-beta.2/estacionamento.png)
 
-**A 0.6.0 Beta 1 (compilação 70)** é uma versão de teste. Junta o brilho automático às [definições rápidas](#definições-rápidas) e a capa do álbum passa a encher o cartão multimédia. A [versão estável](https://github.com/InfectedM/Mg4-Launcher-SWI69/releases/latest) é a 0.5.9.
+**A 0.6.0 Beta 2 (compilação 71)** é uma versão de teste. Corrige o fecho automático dos vidros ao sair do carro, que ainda precisa de validação no MG4, e mantém o brilho automático e o novo cartão multimédia da Beta 1. A [versão estável](https://github.com/InfectedM/Mg4-Launcher-SWI69/releases/latest) é a 0.5.9.
 
 [Compatibilidade](#compatibilidade) · [Instalação](#instalação) · [Cockpit](#cockpit) · [Android Auto e CarPlay](#android-auto-e-carplay) · [Climatização e energia](#climatização-e-energia) · [Rádio e multimédia](#rádio-e-multimédia) · [Definições](#definições) · [Recuperação](#recuperação) · [Diagnóstico](#diagnóstico) · [Compilação](#compilação)
 
@@ -43,7 +43,7 @@ Se a resposta vier vazia ou indicar outro prefixo, confirma o firmware antes de 
 Faz a instalação com o carro estacionado em P.
 
 - **Se já tens a 0.5.9 ou uma das betas**, liga o carro ao Wi-Fi, abre **Definições → Sistema → Atualizações**, ativa **Descarregar versões beta** e toca em **Verificar**. Quando a transferência terminar, toca em **Instalar**.
-- **Em alternativa**, instala o [APK 0.6.0 Beta 1](releases/MG4Launcher-SWI69-0.6.0-beta.1.apk?raw=true) por cima da versão atual.
+- **Em alternativa**, instala o [APK 0.6.0 Beta 2](releases/MG4Launcher-SWI69-0.6.0-beta.2.apk?raw=true) por cima da versão atual.
 
 ### Por pen USB
 
@@ -60,7 +60,7 @@ Na pasta onde guardaste o APK, verifica se o carro aparece como dispositivo auto
 
 ```bash
 adb devices
-adb install -r -f MG4Launcher-SWI69-0.6.0-beta.1.apk
+adb install -r -f MG4Launcher-SWI69-0.6.0-beta.2.apk
 adb shell cmd package set-home-activity com.mg4.launcher/.MainActivity
 adb shell am start -n com.mg4.launcher/.MainActivity
 ```
@@ -81,10 +81,10 @@ Para procurar atualizações manualmente, liga o carro à internet e toca em **V
 
 A verificação manual consulta o [manifesto de versões](releases/latest.json) na `main` e as releases do GitHub. Se uma das fontes falhar, pode usar a outra. Antes de instalar, o launcher verifica o tamanho, o pacote, a versão e o SHA-256 quando disponível. Volta a verificar se o carro está em P e se o modo oficina está desligado antes de entregar o APK ao Android.
 
-Para conferir o ficheiro num computador, executa `sha256sum MG4Launcher-SWI69-0.6.0-beta.1.apk` e compara o resultado com o valor abaixo.
+Para conferir o ficheiro num computador, executa `sha256sum MG4Launcher-SWI69-0.6.0-beta.2.apk` e compara o resultado com o valor abaixo.
 
 ```text
-f5304b8c1bdb6181d10ac7e99499c4003c0a6c3f4887875498609c8f7381a7fb
+83b362fe5502efafc39a9a90dd2450e056f13d92fe239b1e720f70136f095eff
 ```
 
 ## Cockpit
@@ -254,7 +254,7 @@ As opções de **Vidros** e **Ao ligar** podem enviar comandos ao carro sem um n
 - **Perfis de condução** permitem associar um perfil a um telemóvel. A aplicação automática exige P e dá prioridade ao perfil do telefone sobre o de arranque. Uma seleção manual tem prioridade sobre ambos.
 - **ACC/TJA** segue o ciclo Desligado → ACC → TJA → Desligado. O botão e os perfis manuais permitem mudar o modo em andamento. Em marcha-atrás ou sem leitura válida da marcha, o launcher bloqueia o comando. A confirmação demora cerca de um segundo. Num perfil manual, volta a aplicar as restantes opções com o carro parado.
 - **ACC/TJA no arranque** aguarda uma leitura em READY, em P e abaixo de 1 km/h. Sair de READY, alterar o perfil ou escolher o modo à mão cancela a alteração pendente. Um perfil ativado por Bluetooth mantém o ACC/TJA e o LKA.
-- **Vidros** permite escolher o atraso, o aviso sonoro e o modo de cada vidro. Depois de uma viagem que cumpra os critérios configurados, a contagem começa ao abrir ou fechar a porta do condutor em P. Sair de P ou mexer num vidro cancela a contagem.
+- **Vidros** permite escolher o atraso, o aviso sonoro e o modo de cada vidro. Depois de uma viagem que cumpra os critérios configurados, a contagem começa quando o carro sai de READY em P, ou seja, ao abrir a porta do condutor ou ao desligar o carro. Voltar a ligar o carro, sair de P ou mexer no vidro do condutor cancela a contagem.
 
 ## Recuperação
 
@@ -326,7 +326,7 @@ python3 tools/i18n.py
 
 Para compilar e executar os testes locais sem uma chave de assinatura, usa `./build.sh --check`. A verificação produz um APK sem assinatura em `build/check/unsigned.apk` e corre também nos pedidos de integração.
 
-A versão vem de [`version.properties`](version.properties). Para a 0.6.0 Beta 1, o resultado é `build/MG4Launcher-0.6.0-beta.1.apk`, assinado com os esquemas v1 e v2.
+A versão vem de [`version.properties`](version.properties). Para a 0.6.0 Beta 2, o resultado é `build/MG4Launcher-0.6.0-beta.2.apk`, assinado com os esquemas v1 e v2.
 
 Edita os textos em [`tools/i18n.py`](tools/i18n.py) e [`tools/i18n_pl.py`](tools/i18n_pl.py). O gerador atualiza os recursos de português, inglês, italiano, espanhol, alemão, francês, turco e polaco. Evita editar diretamente os ficheiros `strings.xml` gerados.
 
@@ -364,6 +364,8 @@ O código foi reescrito ou adaptado em Java para este fork. O mérito da descobe
 A imagem do carro deriva de uma fotografia oficial MG. As marcas e imagens pertencem aos respetivos proprietários. Este projeto é independente, sem afiliação ou aprovação da MG Motor ou da SAIC Motor.
 
 ## Versões
+
+[0.6.0 Beta 2](CHANGELOG.md#060-beta2-fork-infectedm) · Fecho automático dos vidros corrigido: já não desiste quando o carro falha uma resposta ao desligar.
 
 [0.6.0 Beta 1](CHANGELOG.md#060-beta1-fork-infectedm) · Brilho automático e cartão multimédia sem rebordo, com a capa a desvanecer por trás do texto.
 

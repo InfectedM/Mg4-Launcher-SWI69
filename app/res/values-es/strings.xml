@@ -75,6 +75,8 @@
     <string name="upd_beta" formatted="false">Descargar versiones beta</string>
     <string name="upd_beta_sub" formatted="false">Las versiones de prueba pueden contener errores. Se descargan por Wi-Fi automáticamente. Tú decides cuándo instalarlas.</string>
     <string name="upd_beta_ready">Beta %s descargada. Lista para instalar.</string>
+    <string name="news_v060_b2_1" formatted="false">Cierre automático de ventanillas revisado: ya no se anula si el coche deja de responder un momento al apagarse.</string>
+    <string name="news_v060_b2_2" formatted="false">Las ventanillas se cierran al abrir la puerta del conductor en P o apagar el coche. Se quitó la opción «al cerrar la puerta»: el coche no da esa señal.</string>
     <string name="news_v060_b1_1" formatted="false">Los ajustes rápidos tienen un botón Auto para el brillo. Empieza desactivado.</string>
     <string name="news_v060_b1_2" formatted="false">En Auto, mueve el control y el launcher recuerda tu preferencia para esa luz.</string>
     <string name="news_v060_b1_3" formatted="false">La tarjeta multimedia ya no tiene marco: la portada se desvanece tras el texto.</string>
@@ -752,7 +754,7 @@
     <string name="tile_drive_mode" formatted="false">Modo</string>
     <string name="tile_regen" formatted="false">Regeneración</string>
     <string name="win_auto" formatted="false">Cerrar al salir del coche</string>
-    <string name="win_auto_sub" formatted="false">Tras un viaje, con el coche en P: cierra las ventanillas cuando sales</string>
+    <string name="win_auto_sub" formatted="false">Tras un viaje, en P: cierra las ventanillas al abrir la puerta del conductor o apagar el coche</string>
     <string name="win_status_title" formatted="false">Estado</string>
     <string name="win_status_off" formatted="false">Control de ventanillas no disponible (esperando al coche)</string>
     <string name="win_status_unsupported" formatted="false">Control de ventanillas no compatible con este firmware</string>
@@ -768,9 +770,6 @@
     <string name="win_speed" formatted="false">Velocidad mínima</string>
     <string name="win_time" formatted="false">O tiempo mínimo de conducción</string>
     <string name="win_trigger_label" formatted="false">Cierre</string>
-    <string name="win_trigger" formatted="false">Iniciar la cuenta atrás</string>
-    <string name="win_trigger_open" formatted="false">Al abrir la puerta del conductor</string>
-    <string name="win_trigger_close" formatted="false">Al cerrar la puerta del conductor</string>
     <string name="win_delay" formatted="false">Espera antes de cerrar</string>
     <string name="win_beep" formatted="false">Pitido de aviso</string>
     <string name="win_beep_sub" formatted="false">Un pitido por segundo durante la espera</string>
@@ -783,8 +782,8 @@
     <string name="win_mode_auto" formatted="false">Auto</string>
     <string name="win_mode_pulse" formatted="false">Pulso</string>
     <string name="win_mode_off" formatted="false">Apagado</string>
-    <string name="win_modes_hint" formatted="false">Auto: el cierre automático del propio coche (ventanillas con sensor de posición). Pulso: mantiene la orden de cierre 5 s, funciona en todas las versiones. Apagado: el launcher nunca la cierra.</string>
-    <string name="win_cancel_hint" formatted="false">Volver a abrir la puerta, salir de P, encender el coche o mover una ventanilla cancela el cierre.</string>
+    <string name="win_modes_hint" formatted="false">Auto: el cierre automático del propio coche (ventanillas con sensor de posición). Si el coche solo lo tiene para el conductor, las demás usan Pulso. Pulso: mantiene la orden de cierre 5 s, funciona en todas las versiones. Apagado: el launcher nunca la cierra.</string>
+    <string name="win_cancel_hint" formatted="false">Volver a encender el coche, salir de P o mover la ventanilla del conductor cancela el cierre.</string>
     <string name="win_toast_countdown">Ventanillas cerrándose en %1$d s</string>
     <string name="win_toast_cancel" formatted="false">Cierre de ventanillas cancelado</string>
     <string name="tile_bat_heat" formatted="false">Calentar batería</string>

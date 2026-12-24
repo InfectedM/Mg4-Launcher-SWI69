@@ -75,6 +75,8 @@
     <string name="upd_beta" formatted="false">Beta sürümlerini indir</string>
     <string name="upd_beta_sub" formatted="false">Deneme sürümleri hata içerebilir. Wi-Fi üzerinden otomatik olarak indirilir. Ne zaman kurulacağına siz karar verirsiniz.</string>
     <string name="upd_beta_ready">Beta %s indirildi. Kuruluma hazır.</string>
+    <string name="news_v060_b2_1" formatted="false">Otomatik cam kapatma gözden geçirildi: araç kapanırken kısa süre yanıt vermezse artık vazgeçmiyor.</string>
+    <string name="news_v060_b2_2" formatted="false">P\'de sürücü kapısını açtığınızda veya aracı kapattığınızda camlar kapanır. “Kapı kapanınca” seçeneği kaldırıldı: araç bu sinyali vermiyor.</string>
     <string name="news_v060_b1_1" formatted="false">Hızlı ayarlarda parlaklık için Oto düğmesi var. Başlangıçta kapalıdır.</string>
     <string name="news_v060_b1_2" formatted="false">Oto modunda kaydırıcıyı oynatın; launcher bu ışık için tercihinizi hatırlar.</string>
     <string name="news_v060_b1_3" formatted="false">Medya kartının çerçevesi kalktı: kapak, metnin arkasında soluklaşır.</string>
@@ -752,7 +754,7 @@
     <string name="tile_drive_mode" formatted="false">Sürüş modu</string>
     <string name="tile_regen" formatted="false">Rejenerasyon</string>
     <string name="win_auto" formatted="false">Araçtan inince kapat</string>
-    <string name="win_auto_sub" formatted="false">Sürüşten sonra, araç P\'deyken: indiğinizde camları kapatır</string>
+    <string name="win_auto_sub" formatted="false">Sürüşten sonra, P\'de: sürücü kapısını açtığınızda veya aracı kapattığınızda camları kapatır</string>
     <string name="win_status_title" formatted="false">Durum</string>
     <string name="win_status_off" formatted="false">Cam kontrolü kullanılamıyor (araç bekleniyor)</string>
     <string name="win_status_unsupported" formatted="false">Cam kontrolü bu yazılım tarafından desteklenmiyor</string>
@@ -768,9 +770,6 @@
     <string name="win_speed" formatted="false">Minimum hız</string>
     <string name="win_time" formatted="false">Veya minimum sürüş süresi</string>
     <string name="win_trigger_label" formatted="false">Kapatma</string>
-    <string name="win_trigger" formatted="false">Geri sayımı başlat</string>
-    <string name="win_trigger_open" formatted="false">Sürücü kapısı açıldığında</string>
-    <string name="win_trigger_close" formatted="false">Sürücü kapısı kapandığında</string>
     <string name="win_delay" formatted="false">Kapatmadan önce bekleme</string>
     <string name="win_beep" formatted="false">Uyarı sesi</string>
     <string name="win_beep_sub" formatted="false">Bekleme sırasında saniyede bir bip</string>
@@ -783,8 +782,8 @@
     <string name="win_mode_auto" formatted="false">Otomatik</string>
     <string name="win_mode_pulse" formatted="false">Darbe</string>
     <string name="win_mode_off" formatted="false">Kapalı</string>
-    <string name="win_modes_hint" formatted="false">Otomatik: aracın kendi tek dokunuşla kapatması (konum sensörlü camlar). Darbe: kapatma komutunu 5 sn tutar, tüm donanımlarda çalışır. Kapalı: launcher asla kapatmaz.</string>
-    <string name="win_cancel_hint" formatted="false">Kapıyı yeniden açmak, P\'den çıkmak, aracı çalıştırmak veya bir camı hareket ettirmek kapatmayı iptal eder.</string>
+    <string name="win_modes_hint" formatted="false">Otomatik: aracın kendi tek dokunuşla kapatması (konum sensörlü camlar). Araçta yalnızca sürücü camında varsa diğerleri Darbe kullanır. Darbe: kapatma komutunu 5 sn tutar, tüm donanımlarda çalışır. Kapalı: launcher asla kapatmaz.</string>
+    <string name="win_cancel_hint" formatted="false">Aracı yeniden çalıştırmak, P\'den çıkmak veya sürücü camını hareket ettirmek kapatmayı iptal eder.</string>
     <string name="win_toast_countdown">Camlar %1$d sn içinde kapanıyor</string>
     <string name="win_toast_cancel" formatted="false">Cam kapatma iptal edildi</string>
     <string name="tile_bat_heat" formatted="false">Batarya ısıtma</string>

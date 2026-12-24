@@ -136,15 +136,6 @@ public final class Prefs {
         sp.edit().putInt("winDelay", s).apply();
     }
 
-    /** true = the countdown starts when the door opens; false = when it closes. */
-    public boolean winOnDoorOpen() {
-        return sp.getBoolean("winOnDoorOpen", true);
-    }
-
-    public void setWinOnDoorOpen(boolean open) {
-        sp.edit().putBoolean("winOnDoorOpen", open).apply();
-    }
-
     public boolean winBeep() {
         return sp.getBoolean("winBeep", false);
     }

@@ -75,6 +75,8 @@
     <string name="upd_beta" formatted="false">Descarregar versões beta</string>
     <string name="upd_beta_sub" formatted="false">As versões de teste podem ter falhas. A transferência é automática por Wi-Fi. Tu decides quando instalar.</string>
     <string name="upd_beta_ready">Beta %s descarregada. Pronta a instalar.</string>
+    <string name="news_v060_b2_1" formatted="false">Fecho automático dos vidros revisto: já não desiste se o carro deixar de responder por um momento ao desligar.</string>
+    <string name="news_v060_b2_2" formatted="false">Os vidros fecham quando abres a porta do condutor em P ou desligas o carro. A opção «quando a porta fecha» saiu: o carro não dá esse sinal.</string>
     <string name="news_v060_b1_1" formatted="false">As definições rápidas têm um botão Auto para o brilho. Vem desligado de origem.</string>
     <string name="news_v060_b1_2" formatted="false">Em Auto, move o cursor e o launcher memoriza a tua preferência para essa luz.</string>
     <string name="news_v060_b1_3" formatted="false">O cartão multimédia deixa de ter rebordo: a capa desvanece por trás do texto.</string>
@@ -752,7 +754,7 @@
     <string name="tile_drive_mode" formatted="false">Modo</string>
     <string name="tile_regen" formatted="false">Regeneração</string>
     <string name="win_auto" formatted="false">Fechar ao sair do carro</string>
-    <string name="win_auto_sub" formatted="false">Depois de uma viagem, com o carro em P: fecha os vidros quando sais</string>
+    <string name="win_auto_sub" formatted="false">Depois de uma viagem, em P: fecha os vidros quando abres a porta do condutor ou desligas o carro</string>
     <string name="win_status_title" formatted="false">Estado</string>
     <string name="win_status_off" formatted="false">Controlo dos vidros indisponível (à espera do carro)</string>
     <string name="win_status_unsupported" formatted="false">Controlo dos vidros não suportado por este firmware</string>
@@ -768,9 +770,6 @@
     <string name="win_speed" formatted="false">Velocidade mínima</string>
     <string name="win_time" formatted="false">Ou tempo mínimo de condução</string>
     <string name="win_trigger_label" formatted="false">Fecho</string>
-    <string name="win_trigger" formatted="false">Começar a contagem</string>
-    <string name="win_trigger_open" formatted="false">Quando a porta do condutor abre</string>
-    <string name="win_trigger_close" formatted="false">Quando a porta do condutor fecha</string>
     <string name="win_delay" formatted="false">Atraso antes de fechar</string>
     <string name="win_beep" formatted="false">Bip de aviso</string>
     <string name="win_beep_sub" formatted="false">Um bip por segundo durante a contagem</string>
@@ -783,8 +782,8 @@
     <string name="win_mode_auto" formatted="false">Auto</string>
     <string name="win_mode_pulse" formatted="false">Pulso</string>
     <string name="win_mode_off" formatted="false">Desligado</string>
-    <string name="win_modes_hint" formatted="false">Auto: o fecho automático do próprio carro (vidros com sensor de posição). Pulso: mantém o comando de fechar durante 5 s, funciona em todas as versões. Desligado: o launcher nunca o fecha.</string>
-    <string name="win_cancel_hint" formatted="false">Voltar a abrir a porta, sair de P, ligar o carro ou mexer num vidro cancela o fecho.</string>
+    <string name="win_modes_hint" formatted="false">Auto: o fecho automático do próprio carro (vidros com sensor de posição). Se o carro só o tiver no vidro do condutor, os outros usam Pulso. Pulso: mantém o comando de fechar durante 5 s, funciona em todas as versões. Desligado: o launcher nunca o fecha.</string>
+    <string name="win_cancel_hint" formatted="false">Voltar a ligar o carro, sair de P ou mexer no vidro do condutor cancela o fecho.</string>
     <string name="win_toast_countdown">Vidros a fechar dentro de %1$d s</string>
     <string name="win_toast_cancel" formatted="false">Fecho dos vidros cancelado</string>
     <string name="tile_bat_heat" formatted="false">Aquecer bateria</string>

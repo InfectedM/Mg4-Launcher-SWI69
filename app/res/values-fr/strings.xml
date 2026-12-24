@@ -75,6 +75,8 @@
     <string name="upd_beta" formatted="false">Télécharger les versions bêta</string>
     <string name="upd_beta_sub" formatted="false">Les versions de test peuvent contenir des erreurs. Le téléchargement est automatique en Wi-Fi. Vous choisissez quand les installer.</string>
     <string name="upd_beta_ready">Bêta %s téléchargée. Prête à installer.</string>
+    <string name="news_v060_b2_1" formatted="false">Fermeture automatique des vitres revue : elle n’abandonne plus si la voiture cesse de répondre un instant en s’éteignant.</string>
+    <string name="news_v060_b2_2" formatted="false">Les vitres se ferment quand vous ouvrez la porte conducteur en P ou éteignez la voiture. L’option « à la fermeture de la porte » disparaît : la voiture ne fournit pas ce signal.</string>
     <string name="news_v060_b1_1" formatted="false">Les réglages rapides ont un bouton Auto pour la luminosité. Il est désactivé au départ.</string>
     <string name="news_v060_b1_2" formatted="false">En Auto, déplace le curseur et le launcher retient ta préférence pour cette lumière.</string>
     <string name="news_v060_b1_3" formatted="false">La carte multimédia n’a plus de cadre : la pochette s’estompe derrière le texte.</string>
@@ -752,7 +754,7 @@
     <string name="tile_drive_mode" formatted="false">Mode</string>
     <string name="tile_regen" formatted="false">Régénération</string>
     <string name="win_auto" formatted="false">Fermer en quittant la voiture</string>
-    <string name="win_auto_sub" formatted="false">Après un trajet, voiture en P : ferme les vitres quand vous sortez</string>
+    <string name="win_auto_sub" formatted="false">Après un trajet, en P : ferme les vitres quand vous ouvrez la porte conducteur ou éteignez la voiture</string>
     <string name="win_status_title" formatted="false">État</string>
     <string name="win_status_off" formatted="false">Commande des vitres indisponible (en attente de la voiture)</string>
     <string name="win_status_unsupported" formatted="false">Contrôle des vitres non pris en charge par ce firmware</string>
@@ -768,9 +770,6 @@
     <string name="win_speed" formatted="false">Vitesse minimale</string>
     <string name="win_time" formatted="false">Ou durée de conduite minimale</string>
     <string name="win_trigger_label" formatted="false">Fermeture</string>
-    <string name="win_trigger" formatted="false">Démarrer le délai</string>
-    <string name="win_trigger_open" formatted="false">À l\'ouverture de la porte conducteur</string>
-    <string name="win_trigger_close" formatted="false">À la fermeture de la porte conducteur</string>
     <string name="win_delay" formatted="false">Délai avant fermeture</string>
     <string name="win_beep" formatted="false">Bip d\'avertissement</string>
     <string name="win_beep_sub" formatted="false">Un bip par seconde pendant le délai</string>
@@ -783,8 +782,8 @@
     <string name="win_mode_auto" formatted="false">Auto</string>
     <string name="win_mode_pulse" formatted="false">Impulsion</string>
     <string name="win_mode_off" formatted="false">Désactivé</string>
-    <string name="win_modes_hint" formatted="false">Auto : la fermeture automatique de la voiture (vitres avec capteur de position). Impulsion : maintient la commande de fermeture 5 s, fonctionne sur toutes les finitions. Désactivé : jamais fermée par le launcher.</string>
-    <string name="win_cancel_hint" formatted="false">Rouvrir la porte, quitter P, démarrer la voiture ou bouger une vitre annule la fermeture.</string>
+    <string name="win_modes_hint" formatted="false">Auto : la fermeture automatique de la voiture (vitres avec capteur de position). Si la voiture ne l’a que pour le conducteur, les autres utilisent Impulsion. Impulsion : maintient la commande de fermeture 5 s, fonctionne sur toutes les finitions. Désactivé : jamais fermée par le launcher.</string>
+    <string name="win_cancel_hint" formatted="false">Rallumer la voiture, quitter P ou bouger la vitre conducteur annule la fermeture.</string>
     <string name="win_toast_countdown">Fermeture des vitres dans %1$d s</string>
     <string name="win_toast_cancel" formatted="false">Fermeture des vitres annulée</string>
     <string name="tile_bat_heat" formatted="false">Chauffe batterie</string>
