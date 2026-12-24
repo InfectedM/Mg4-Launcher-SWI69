@@ -145,6 +145,8 @@ Com os comandos de aquecimento separados, a barra realça a laranja cada banco e
 
 Toca no botão do canto inferior direito para ajustar o brilho ou ligar e desligar o Bluetooth e o Wi-Fi. Se o carro os disponibilizar, o painel mostra também o ecrã desligado, o fecho das portas e o ESC. O launcher pede confirmação antes de cortar uma ligação ativa ou desligar o ESC. Desligar o ecrã e destrancar as portas exige o carro parado em P.
 
+O botão **Auto** ajusta o brilho pela altura do sol, pelas nuvens e pelos mínimos. Em Auto, move o cursor para ensinar o brilho que preferes para a luz desse momento. A função vem desligada e continua ativa com o Android Auto à frente.
+
 O painel fecha ao tocar fora, com a tecla **Início**, ao abrir outra aplicação em ecrã inteiro ou após 15 segundos sem interação. O botão mantém-se no launcher com o Android Auto ou o CarPlay ligado.
 
 ### Gaveta de aplicações
@@ -308,7 +310,7 @@ adb pull /sdcard/Android/data/com.mg4.launcher/files/diagnostics.txt
 O launcher comunica com os serviços do SWI69 para ler o estado do veículo e executar os comandos selecionados. Usa a acessibilidade para integrar os ecrãs de clima, rádio e energia. As funções de início predefinido e arranque seguro podem alterar qual ecrã inicial está ativo.
 
 - **Registos.** Este fork guarda os diagnósticos localmente. Não os envia automaticamente.
-- **Meteorologia.** A opção vem ligada em **Definições → Início**. Se não houver dados da app do carro, o launcher pode consultar o [Open-Meteo](https://open-meteo.com/) com latitude e longitude arredondadas a uma casa decimal.
+- **Meteorologia.** A opção vem ligada em **Definições → Início**. Se não houver dados da app do carro, o launcher pode consultar o [Open-Meteo](https://open-meteo.com/) com latitude e longitude arredondadas a uma casa decimal. O brilho automático usa a nebulosidade dessa mesma resposta.
 - **Transferências.** O launcher consulta o GitHub para atualizações, avisos, animações e pacotes de logótipos. A pesquisa de logótipos FM também pode usar o [Radio Browser](https://www.radio-browser.info/).
 
 ## Compilação
@@ -348,7 +350,7 @@ Este fork independente parte do [MG4 Launcher SWI69](https://github.com/ernestom
 | Contributo | Projeto de referência |
 |---|---|
 | Climatização, rádio e energia | [MG4 Clima](https://github.com/ernestomicco2026-cell/HVAC-Clima-MG4), [MG4 Radio](https://github.com/ernestomicco2026-cell/MG4-Radio) e [MG4 Energia](https://github.com/ernestomicco2026-cell/MG4-Energy) de Ernesto Micco |
-| Comandos do ecrã desligado, das portas e do ESC | [MG4Dash](https://github.com/Skittle6938/MG4Dash) de Skittle6938 |
+| Comandos do ecrã desligado, das portas e do ESC, e ideia do brilho automático | [MG4Dash](https://github.com/Skittle6938/MG4Dash) de Skittle6938 |
 | Fecho automático dos vidros | [WinClose](https://github.com/Skittle6938/winclose) de Skittle6938 |
 | Comandos de condução, aquecimento da bateria, arranque, controlo dos vidros e [preservação do A/C desligado](https://github.com/SliDeeN/MG4Control/issues/208) | [MG4Control](https://github.com/SliDeeN/MG4Control) de SliDeeN |
 

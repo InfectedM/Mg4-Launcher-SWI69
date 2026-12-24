@@ -32,6 +32,11 @@ public final class ScreenOffActivity extends Activity {
     private Handler worker;
     private volatile boolean closing;
 
+    /** The central screen is switched off right now. */
+    public static boolean active(Context c) {
+        return Prefs.sp(c).getBoolean(PREF_OFF, false);
+    }
+
     static void open(Context c) {
         c.startActivity(new Intent(c, ScreenOffActivity.class).addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION));
     }

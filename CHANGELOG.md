@@ -4,6 +4,15 @@
 
 Cada entrada descreve a versão indicada. Os menus e comandos de versões antigas podem ter mudado.
 
+## 0.6.0-beta.1 (fork InfectedM)
+
+- **Brilho automático** · As definições rápidas têm um botão **Auto** ao lado do brilho, desligado de origem. O launcher estima a luz exterior pela altura do sol, pelas nuvens e pelos mínimos, porque o sensor de luz do SWI69 não dá uma leitura útil.
+- **Correções** · Em Auto, mover o cursor ensina ao launcher o brilho que preferes para a luz desse momento. As outras alturas do dia mantêm-se.
+- **Com outras aplicações** · O ajuste continua com o Android Auto ou outra aplicação à frente. Sem internet, usa só o sol e os mínimos.
+- **Cartão multimédia** · O rebordo claro desaparece. A capa do álbum, desfocada, ocupa todo o painel e desvanece por trás do texto. A capa nítida fica maior no Android Auto e no Bluetooth.
+
+A compilação 70 foi testada no emulador. Falta validar no MG4 a leitura dos mínimos: só conta depois de o carro os indicar desligados durante um minuto, com o sol alto. A ideia do brilho estimado vem do [MG4Dash](https://github.com/Skittle6938/MG4Dash) de Skittle6938.
+
 ## 0.5.9-beta.9 (fork InfectedM)
 
 - **Definições rápidas** · O painel ganha o ecrã desligado, o fecho das portas e o ESC. Cada botão só aparece se o carro responder a essa função.

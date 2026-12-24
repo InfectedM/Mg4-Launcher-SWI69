@@ -75,6 +75,9 @@
     <string name="upd_beta" formatted="false">Descarregar versões beta</string>
     <string name="upd_beta_sub" formatted="false">As versões de teste podem ter falhas. A transferência é automática por Wi-Fi. Tu decides quando instalar.</string>
     <string name="upd_beta_ready">Beta %s descarregada. Pronta a instalar.</string>
+    <string name="news_v060_b1_1" formatted="false">As definições rápidas têm um botão Auto para o brilho. Vem desligado de origem.</string>
+    <string name="news_v060_b1_2" formatted="false">Em Auto, move o cursor e o launcher memoriza a tua preferência para essa luz.</string>
+    <string name="news_v060_b1_3" formatted="false">O cartão multimédia deixa de ter rebordo: a capa desvanece por trás do texto.</string>
     <string name="news_v059_b9_1" formatted="false">As definições rápidas ganham ecrã desligado, ESC e fecho das portas, se o carro os disponibilizar.</string>
     <string name="news_v059_b9_2" formatted="false">Os controlos de volume saíram: usa os botões do carro.</string>
     <string name="news_v059_b9_3" formatted="false">A tecla Início também fecha Conforto, Assistência e as confirmações.</string>
@@ -862,6 +865,9 @@
     <string name="qs_msg_refused" formatted="false">O carro não confirmou a alteração.</string>
     <string name="qs_esc_off_title" formatted="false">Desligar o ESC?</string>
     <string name="qs_esc_off_msg" formatted="false">O controlo de estabilidade ajuda a não perder o controlo do carro. Desliga-o só se for preciso, por exemplo para sair de neve ou lama.</string>
+    <string name="qs_auto" formatted="false">Auto</string>
+    <string name="qs_msg_auto" formatted="false">O brilho segue o sol, as nuvens e as luzes. Move o cursor para o corrigir.</string>
+    <string name="qs_msg_learned" formatted="false">Ajuste guardado para esta luz.</string>
     <string name="qs_turn_off" formatted="false">Desligar</string>
     <string name="qs_bt_off_title" formatted="false">Desligar o Bluetooth?</string>
     <string name="qs_bt_off_msg" formatted="false">O telemóvel desliga-se, e com ele o Android Auto e as chamadas.</string>

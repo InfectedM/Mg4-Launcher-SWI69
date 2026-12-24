@@ -75,6 +75,9 @@
     <string name="upd_beta" formatted="false">Télécharger les versions bêta</string>
     <string name="upd_beta_sub" formatted="false">Les versions de test peuvent contenir des erreurs. Le téléchargement est automatique en Wi-Fi. Vous choisissez quand les installer.</string>
     <string name="upd_beta_ready">Bêta %s téléchargée. Prête à installer.</string>
+    <string name="news_v060_b1_1" formatted="false">Les réglages rapides ont un bouton Auto pour la luminosité. Il est désactivé au départ.</string>
+    <string name="news_v060_b1_2" formatted="false">En Auto, déplace le curseur et le launcher retient ta préférence pour cette lumière.</string>
+    <string name="news_v060_b1_3" formatted="false">La carte multimédia n’a plus de cadre : la pochette s’estompe derrière le texte.</string>
     <string name="news_v059_b9_1" formatted="false">Les réglages rapides ajoutent l’extinction de l’écran, l’ESC et le verrouillage des portes, si la voiture les propose.</string>
     <string name="news_v059_b9_2" formatted="false">Les réglages de volume ont été retirés : utilise les boutons de la voiture.</string>
     <string name="news_v059_b9_3" formatted="false">La touche Accueil ferme aussi Confort, Assistance et les confirmations.</string>
@@ -862,6 +865,9 @@
     <string name="qs_msg_refused" formatted="false">La voiture n’a pas confirmé la modification.</string>
     <string name="qs_esc_off_title" formatted="false">Désactiver l’ESC ?</string>
     <string name="qs_esc_off_msg" formatted="false">Le contrôle de stabilité aide à garder la maîtrise de la voiture. Ne le désactive qu’en cas de besoin, par exemple pour sortir de la neige ou de la boue.</string>
+    <string name="qs_auto" formatted="false">Auto</string>
+    <string name="qs_msg_auto" formatted="false">La luminosité suit le soleil, les nuages et les feux. Déplace le curseur pour la corriger.</string>
+    <string name="qs_msg_learned" formatted="false">Réglage mémorisé pour cette lumière.</string>
     <string name="qs_turn_off" formatted="false">Désactiver</string>
     <string name="qs_bt_off_title" formatted="false">Désactiver le Bluetooth ?</string>
     <string name="qs_bt_off_msg" formatted="false">Le téléphone sera déconnecté, et avec lui Android Auto et les appels.</string>

@@ -75,6 +75,9 @@
     <string name="upd_beta" formatted="false">Beta sürümlerini indir</string>
     <string name="upd_beta_sub" formatted="false">Deneme sürümleri hata içerebilir. Wi-Fi üzerinden otomatik olarak indirilir. Ne zaman kurulacağına siz karar verirsiniz.</string>
     <string name="upd_beta_ready">Beta %s indirildi. Kuruluma hazır.</string>
+    <string name="news_v060_b1_1" formatted="false">Hızlı ayarlarda parlaklık için Oto düğmesi var. Başlangıçta kapalıdır.</string>
+    <string name="news_v060_b1_2" formatted="false">Oto modunda kaydırıcıyı oynatın; launcher bu ışık için tercihinizi hatırlar.</string>
+    <string name="news_v060_b1_3" formatted="false">Medya kartının çerçevesi kalktı: kapak, metnin arkasında soluklaşır.</string>
     <string name="news_v059_b9_1" formatted="false">Hızlı ayarlara, araç destekliyorsa ekranı kapatma, ESC ve kapı kilidi eklendi.</string>
     <string name="news_v059_b9_2" formatted="false">Ses kontrolleri kaldırıldı: araçtaki düğmeleri kullanın.</string>
     <string name="news_v059_b9_3" formatted="false">Ana ekran tuşu Konfor, Asistan ve onay pencerelerini de kapatır.</string>
@@ -862,6 +865,9 @@
     <string name="qs_msg_refused" formatted="false">Araç değişikliği onaylamadı.</string>
     <string name="qs_esc_off_title" formatted="false">ESC kapatılsın mı?</string>
     <string name="qs_esc_off_msg" formatted="false">Denge kontrolü aracın hâkimiyetini korumanıza yardımcı olur. Yalnızca gerektiğinde kapatın, örneğin kar veya çamurdan çıkmak için.</string>
+    <string name="qs_auto" formatted="false">Oto</string>
+    <string name="qs_msg_auto" formatted="false">Parlaklık güneşe, bulutlara ve farlara göre ayarlanır. Düzeltmek için kaydırıcıyı oynatın.</string>
+    <string name="qs_msg_learned" formatted="false">Bu ışık için ayar kaydedildi.</string>
     <string name="qs_turn_off" formatted="false">Kapat</string>
     <string name="qs_bt_off_title" formatted="false">Bluetooth kapatılsın mı?</string>
     <string name="qs_bt_off_msg" formatted="false">Telefon bağlantısı kesilir; Android Auto ve aramalar da kesilir.</string>

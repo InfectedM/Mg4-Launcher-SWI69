@@ -75,6 +75,9 @@
     <string name="upd_beta" formatted="false">Pobieraj wersje beta</string>
     <string name="upd_beta_sub" formatted="false">Wersje testowe mogą zawierać błędy. Pobierają się automatycznie przez Wi-Fi. Ty decydujesz, kiedy je zainstalować.</string>
     <string name="upd_beta_ready">Pobrano wersję beta %s. Możesz ją zainstalować.</string>
+    <string name="news_v060_b1_1" formatted="false">Szybkie ustawienia mają przycisk Auto dla jasności. Na początku jest wyłączony.</string>
+    <string name="news_v060_b1_2" formatted="false">W trybie Auto przesuń suwak, a launcher zapamięta wybór dla tego oświetlenia.</string>
+    <string name="news_v060_b1_3" formatted="false">Karta multimediów nie ma już ramki: okładka zanika za tekstem.</string>
     <string name="news_v059_b9_1" formatted="false">Szybkie ustawienia zyskały wyłączanie ekranu, ESC i blokadę drzwi, jeśli samochód je udostępnia.</string>
     <string name="news_v059_b9_2" formatted="false">Usunięto regulację głośności: użyj przycisków w samochodzie.</string>
     <string name="news_v059_b9_3" formatted="false">Przycisk Home zamyka też Komfort, Asystę i okna potwierdzeń.</string>
@@ -862,6 +865,9 @@
     <string name="qs_msg_refused" formatted="false">Samochód nie potwierdził zmiany.</string>
     <string name="qs_esc_off_title" formatted="false">Wyłączyć ESC?</string>
     <string name="qs_esc_off_msg" formatted="false">Kontrola stabilności pomaga zachować panowanie nad samochodem. Wyłączaj ją tylko w razie potrzeby, na przykład aby wyjechać ze śniegu lub błota.</string>
+    <string name="qs_auto" formatted="false">Auto</string>
+    <string name="qs_msg_auto" formatted="false">Jasność zależy od słońca, chmur i świateł. Przesuń suwak, aby ją poprawić.</string>
+    <string name="qs_msg_learned" formatted="false">Zapisano ustawienie dla tego oświetlenia.</string>
     <string name="qs_turn_off" formatted="false">Wyłącz</string>
     <string name="qs_bt_off_title" formatted="false">Wyłączyć Bluetooth?</string>
     <string name="qs_bt_off_msg" formatted="false">Telefon zostanie rozłączony, a wraz z nim Android Auto i połączenia.</string>

@@ -75,6 +75,9 @@
     <string name="upd_beta" formatted="false">Descargar versiones beta</string>
     <string name="upd_beta_sub" formatted="false">Las versiones de prueba pueden contener errores. Se descargan por Wi-Fi automáticamente. Tú decides cuándo instalarlas.</string>
     <string name="upd_beta_ready">Beta %s descargada. Lista para instalar.</string>
+    <string name="news_v060_b1_1" formatted="false">Los ajustes rápidos tienen un botón Auto para el brillo. Empieza desactivado.</string>
+    <string name="news_v060_b1_2" formatted="false">En Auto, mueve el control y el launcher recuerda tu preferencia para esa luz.</string>
+    <string name="news_v060_b1_3" formatted="false">La tarjeta multimedia ya no tiene marco: la portada se desvanece tras el texto.</string>
     <string name="news_v059_b9_1" formatted="false">Los ajustes rápidos añaden apagar la pantalla, ESC y cierre de puertas, si el coche los ofrece.</string>
     <string name="news_v059_b9_2" formatted="false">Se han quitado los controles de volumen: usa los botones del coche.</string>
     <string name="news_v059_b9_3" formatted="false">La tecla Inicio también cierra Confort, Asistencia y las confirmaciones.</string>
@@ -862,6 +865,9 @@
     <string name="qs_msg_refused" formatted="false">El coche no ha confirmado el cambio.</string>
     <string name="qs_esc_off_title" formatted="false">¿Desactivar el ESC?</string>
     <string name="qs_esc_off_msg" formatted="false">El control de estabilidad ayuda a no perder el control del coche. Desactívalo solo si hace falta, por ejemplo para salir de nieve o barro.</string>
+    <string name="qs_auto" formatted="false">Auto</string>
+    <string name="qs_msg_auto" formatted="false">El brillo sigue el sol, las nubes y las luces. Mueve el control para corregirlo.</string>
+    <string name="qs_msg_learned" formatted="false">Ajuste guardado para esta luz.</string>
     <string name="qs_turn_off" formatted="false">Desactivar</string>
     <string name="qs_bt_off_title" formatted="false">¿Desactivar el Bluetooth?</string>
     <string name="qs_bt_off_msg" formatted="false">El teléfono se desconectará, y con él Android Auto y las llamadas.</string>

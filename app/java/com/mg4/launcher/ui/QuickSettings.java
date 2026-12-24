@@ -15,6 +15,7 @@ import android.widget.TextView;
 
 import com.mg4.launcher.L;
 import com.mg4.launcher.R;
+import com.mg4.launcher.svc.AutoBrightness;
 import com.mg4.launcher.svc.QuickCar;
 import com.mg4.launcher.svc.QuickSystem;
 import com.mg4.launcher.svc.VehicleClient;
@@ -40,13 +41,14 @@ final class QuickSettings {
     private final VehicleClient vehicle;
     private final int bottomInset;
     private final Context c;
+    private final AutoBrightness autoLight;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable autoClose = this::close, refreshTick = this::tick, hideMessage = this::hideMessage;
 
     private FrameLayout scrim;
     private QuickSlider brightness;
     private LinearLayout grid;
-    private TextView message;
+    private TextView message, auto;
     private Tile bluetooth, wifi, esc, doors, screen;
     private int shownTiles = -1;
 
@@ -55,6 +57,7 @@ final class QuickSettings {
         this.c = root.getContext();
         this.t = t;
         this.vehicle = vehicle;
+        this.autoLight = AutoBrightness.get(c);
         this.bottomInset = bottomInset;
     }
 
@@ -93,10 +96,23 @@ final class QuickSettings {
         card.addView(Ui.text(c, L.s(R.string.qs_brightness), 18, t.sub, Ui.REGULAR),
                 Ui.margins(new LinearLayout.LayoutParams(-2, -2), Ui.dp(c, 6), 0, 0, 0));
         brightness = new QuickSlider(c, t, R.drawable.ic_brightness, QuickSystem.MIN_BRIGHTNESS_PERCENT, (p, done) -> {
+            if (autoLight.on()) {
+                autoLight.corrected(p, done);
+                if (done) say(R.string.qs_msg_learned);
+                return;
+            }
             QuickSystem.setBrightnessPercent(c, p);
             if (done) QuickSystem.report(c);
         });
-        card.addView(brightness, Ui.margins(Ui.lp(-1, Ui.dp(c, 56)), 0, Ui.dp(c, 6), 0, 0));
+        auto = Ui.text(c, L.s(R.string.qs_auto), 19, t.text, Ui.MEDIUM);
+        auto.setGravity(Gravity.CENTER);
+        auto.setClickable(true);
+        auto.setOnClickListener(v -> onAuto());
+        Ui.choice(auto, t, autoLight.on(), t.chip);
+        LinearLayout light = Ui.row(c);
+        light.addView(brightness, Ui.lpWeight(0, -1, 1));
+        light.addView(auto, Ui.margins(Ui.lp(Ui.dp(c, 104), -1), Ui.dp(c, 12), 0, 0, 0));
+        card.addView(light, Ui.margins(Ui.lp(-1, Ui.dp(c, 56)), 0, Ui.dp(c, 6), 0, 0));
 
         bluetooth = new Tile(R.drawable.ic_bluetooth, L.s(R.string.qs_bluetooth), v -> onBluetooth());
         wifi = new Tile(R.drawable.ic_wifi, L.s(R.string.qs_wifi), v -> onWifi());
@@ -220,6 +236,14 @@ final class QuickSettings {
         tile.release();
         refresh();
         say(QuickCar.NOT_PARKED.equals(result) ? R.string.qs_msg_park : refused);
+    }
+
+    private void onAuto() {
+        boolean on = !autoLight.on();
+        autoLight.set(on);
+        Ui.choice(auto, t, on, t.chip);
+        if (on) say(R.string.qs_msg_auto);
+        else hideMessage();
     }
 
     private void onBluetooth() {

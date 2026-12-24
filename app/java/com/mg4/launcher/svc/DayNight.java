@@ -762,6 +762,14 @@ public final class DayNight {
         String rise = "—", set = "—";
     }
 
+    /** Height of the sun now, in degrees; NaN while the clock is not set (power-on before the first sync). */
+    static double elevationNow(Context c) {
+        long wall = System.currentTimeMillis();
+        if (wall < 1_767_225_600_000L) return Double.NaN;   // 2026-01-01
+        double[] at = get(c).location();
+        return sun(at[0], at[1], wall).elevation;
+    }
+
     static Sun sun(double lat, double lon, long wallMs) {
         Calendar u = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
         u.setTimeInMillis(wallMs);

@@ -75,6 +75,9 @@
     <string name="upd_beta" formatted="false">Download beta versions</string>
     <string name="upd_beta_sub" formatted="false">Test versions may contain bugs. They download automatically over Wi-Fi. You choose when to install.</string>
     <string name="upd_beta_ready">Beta %s downloaded. Ready to install.</string>
+    <string name="news_v060_b1_1" formatted="false">Quick settings have an Auto button for the brightness. It starts off.</string>
+    <string name="news_v060_b1_2" formatted="false">In Auto, move the slider and the launcher remembers your choice for that light.</string>
+    <string name="news_v060_b1_3" formatted="false">The media card has no frame any more: the cover fades behind the text.</string>
     <string name="news_v059_b9_1" formatted="false">Quick settings add screen off, ESC and door locks, if the car makes them available.</string>
     <string name="news_v059_b9_2" formatted="false">The volume controls are gone: use the car’s buttons.</string>
     <string name="news_v059_b9_3" formatted="false">The Home key also closes Comfort, Assistance and confirmations.</string>
@@ -862,6 +865,9 @@
     <string name="qs_msg_refused" formatted="false">The car did not confirm the change.</string>
     <string name="qs_esc_off_title" formatted="false">Turn ESC off?</string>
     <string name="qs_esc_off_msg" formatted="false">Stability control helps you keep control of the car. Turn it off only when needed, for example to get out of snow or mud.</string>
+    <string name="qs_auto" formatted="false">Auto</string>
+    <string name="qs_msg_auto" formatted="false">Brightness follows the sun, the clouds and the lights. Move the slider to correct it.</string>
+    <string name="qs_msg_learned" formatted="false">Correction saved for this light.</string>
     <string name="qs_turn_off" formatted="false">Turn off</string>
     <string name="qs_bt_off_title" formatted="false">Turn Bluetooth off?</string>
     <string name="qs_bt_off_msg" formatted="false">The phone will disconnect, and with it Android Auto and calls.</string>

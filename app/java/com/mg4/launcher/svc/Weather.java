@@ -54,6 +54,7 @@ public final class Weather {
     }
 
     private static volatile int base = NONE;
+    private static volatile int cloudCover = -1;   // percent, Open-Meteo only
     private static volatile long at;          // elapsedRealtime of the last good data (0 = none)
     private static volatile String source = "", lastResult = "not fetched yet";
     /** Where the position of the last request came from (never the position itself). */
@@ -84,6 +85,11 @@ public final class Weather {
         if (known && out < FROST_BELOW && (fromBroadcast || b != SNOW && b != STORM)) return FROST;
         if (known && out > HOT_ABOVE && (b == NONE || b == CLEAR || b == CLEAR_NIGHT || b == PARTLY)) return HOT;
         return b;
+    }
+
+    /** Clouds, 0 to 100, for the automatic brightness; -1 without recent data. */
+    static int clouds() {
+        return !fresh() ? -1 : cloudCover >= 0 ? cloudCover : AutoBrightness.cloudsOf(base);
     }
 
     static boolean fresh() {
@@ -197,6 +203,7 @@ public final class Weather {
                 result("stock weather app: unknown icon code");
                 return;
             }
+            cloudCover = -1;
             set(icon, SRC_SAIC, "ok");
         } catch (Throwable e) {
             result("stock weather app: data not readable (" + e.getClass().getSimpleName() + ")");
@@ -226,11 +233,12 @@ public final class Weather {
                 return;
             }
             String url = String.format(Locale.US, "https://api.open-meteo.com/v1/forecast?latitude=%.1f&longitude=%.1f"
-                    + "&current=weather_code,is_day,wind_speed_10m&timezone=auto", p[0], p[1]);
+                    + "&current=weather_code,is_day,wind_speed_10m,cloud_cover&timezone=auto", p[0], p[1]);
             p[0] = 0;
             p[1] = 0;
             org.json.JSONObject cur = new org.json.JSONObject(get(url)).getJSONObject("current");
             int icon = fromWmo(cur.getInt("weather_code"), cur.optInt("is_day", 1) == 1, cur.optDouble("wind_speed_10m", 0));
+            cloudCover = cur.optInt("cloud_cover", -1);
             set(icon, SRC_OPEN_METEO, "ok · position: " + posSource + " (" + why + ")");
         } catch (Throwable e) {
             result("Open-Meteo failed: " + e.getClass().getSimpleName() + " (" + why + ")");
