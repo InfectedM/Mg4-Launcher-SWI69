@@ -345,14 +345,19 @@ O emulador Android 9 (API 28) permite testar o desenho e as interações. Os ser
 
 Este fork independente parte do [MG4 Launcher SWI69](https://github.com/ernestomicco2026-cell/Mg4-Launcher-SWI69) de [Ernesto Micco](https://github.com/ernestomicco2026-cell). As versões e as atualizações seguem o calendário deste repositório. A 0.5.0 adaptou funcionalidades do original até à 0.7.0. As alterações posteriores do projeto original são avaliadas individualmente.
 
-| Contributo | Projeto de referência |
-|---|---|
-| Climatização, rádio e energia | [MG4 Clima](https://github.com/ernestomicco2026-cell/HVAC-Clima-MG4), [MG4 Radio](https://github.com/ernestomicco2026-cell/MG4-Radio) e [MG4 Energia](https://github.com/ernestomicco2026-cell/MG4-Energy) de Ernesto Micco |
-| Comandos do ecrã desligado, das portas e do ESC | [MG4Dash](https://github.com/Skittle6938/MG4Dash) de Skittle6938 |
-| Fecho automático dos vidros | [WinClose](https://github.com/Skittle6938/winclose) de Skittle6938 |
-| Comandos de condução, aquecimento da bateria, arranque, controlo dos vidros e [preservação do A/C desligado](https://github.com/SliDeeN/MG4Control/issues/208) | [MG4Control](https://github.com/SliDeeN/MG4Control) de SliDeeN |
+Este launcher deve muito a outros autores da comunidade MG4:
 
-Os comandos dos vidros e do aquecimento da bateria foram reescritos em Java para este fork. O mérito da descoberta do funcionamento destes sistemas pertence aos autores dos projetos de referência. Podes [apoiar o autor do launcher original](https://paypal.me/ErnestoMicco?locale.x=it_IT&country.x=IT).
+| Autor e projeto | O que trouxe a este fork |
+|---|---|
+| **Ernesto Micco** · [MG4 Launcher SWI69](https://github.com/ernestomicco2026-cell/Mg4-Launcher-SWI69) | Base de todo o launcher. |
+| **Ernesto Micco** · [MG4 Clima](https://github.com/ernestomicco2026-cell/HVAC-Clima-MG4), [MG4 Radio](https://github.com/ernestomicco2026-cell/MG4-Radio) e [MG4 Energia](https://github.com/ernestomicco2026-cell/MG4-Energy) | Ecrãs de climatização, rádio e energia. |
+| **Skittle6938** · [WinClose](https://github.com/Skittle6938/winclose) | Fecho automático dos vidros: condições para armar, contagem ao abrir ou fechar a porta, aviso sonoro, modos Auto, Pulso e Desligado e ligação aos serviços do carro. O código do launcher foi adaptado a partir do WinClose. |
+| **Skittle6938** · [MG4Dash](https://github.com/Skittle6938/MG4Dash) | Comandos do ecrã desligado, das portas e do ESC e arranque seguro com o ecrã inicial MG. |
+| **SliDeeN** · [MG4Control](https://github.com/SliDeeN/MG4Control) | Modos de condução, regeneração e One Pedal, definições aplicadas ao ligar, aquecimento da bateria, comando dos vidros pelo CarService, comandos das definições rápidas e [preservação do A/C desligado](https://github.com/SliDeeN/MG4Control/issues/208). |
+
+A meteorologia usa dados do [Open-Meteo](https://open-meteo.com/) e a pesquisa de logótipos FM pode usar o [Radio Browser](https://www.radio-browser.info/).
+
+O código foi reescrito ou adaptado em Java para este fork. O mérito da descoberta do funcionamento destes sistemas pertence aos autores indicados, e cada projeto mantém a sua própria licença. Podes [apoiar o autor do launcher original](https://paypal.me/ErnestoMicco?locale.x=it_IT&country.x=IT).
 
 A imagem do carro deriva de uma fotografia oficial MG. As marcas e imagens pertencem aos respetivos proprietários. Este projeto é independente, sem afiliação ou aprovação da MG Motor ou da SAIC Motor.
 
