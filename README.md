@@ -2,12 +2,12 @@
 
 O **MG4 Launcher** reúne os comandos de condução, a climatização, o rádio e a gestão de energia no ecrã inicial do MG4 com **SWI69 Color Radio**. O cockpit adapta-se à condução, ao estacionamento e ao carregamento.
 
-[![Transferir APK 0.5.9](https://img.shields.io/badge/Transferir_APK-0.5.9-00674F?style=for-the-badge&logo=android&logoColor=white)](releases/MG4Launcher-SWI69-0.5.9.apk?raw=true)
-[Notas da versão](CHANGELOG.md#059-fork-infectedm) · [Histórico completo](CHANGELOG.md) · [Versão estável](https://github.com/InfectedM/Mg4-Launcher-SWI69/releases/latest)
+[![Transferir APK 0.6.0 Beta 1](https://img.shields.io/badge/Transferir_APK-0.6.0_Beta_1-00674F?style=for-the-badge&logo=android&logoColor=white)](releases/MG4Launcher-SWI69-0.6.0-beta.1.apk?raw=true)
+[Notas da versão](CHANGELOG.md#060-beta1-fork-infectedm) · [Histórico completo](CHANGELOG.md) · [Versão estável](https://github.com/InfectedM/Mg4-Launcher-SWI69/releases/latest)
 
 ![Cockpit diurno com autonomia, pressão dos pneus, rádio FM e atalhos de condução](screenshots/0.5.9-beta.2/estacionamento.png)
 
-**A 0.5.9 (compilação 69)** traz as [definições rápidas](#definições-rápidas), com o brilho, o Bluetooth, o Wi-Fi, o ecrã desligado, as portas e o ESC. O modo de condução e a regeneração são aplicados logo que o carro fica em READY em P.
+**A 0.6.0 Beta 1 (compilação 70)** é uma versão de teste. Junta o brilho automático às [definições rápidas](#definições-rápidas) e a capa do álbum passa a encher o cartão multimédia. A [versão estável](https://github.com/InfectedM/Mg4-Launcher-SWI69/releases/latest) é a 0.5.9.
 
 [Compatibilidade](#compatibilidade) · [Instalação](#instalação) · [Cockpit](#cockpit) · [Android Auto e CarPlay](#android-auto-e-carplay) · [Climatização e energia](#climatização-e-energia) · [Rádio e multimédia](#rádio-e-multimédia) · [Definições](#definições) · [Recuperação](#recuperação) · [Diagnóstico](#diagnóstico) · [Compilação](#compilação)
 
@@ -42,8 +42,8 @@ Se a resposta vier vazia ou indicar outro prefixo, confirma o firmware antes de 
 
 Faz a instalação com o carro estacionado em P.
 
-- **Se já tens a 0.5.8 ou uma beta da 0.5.9**, liga o carro ao Wi-Fi, abre **Definições → Sistema → Atualizações** e toca em **Verificar**. Quando a transferência terminar, toca em **Instalar**.
-- **Em alternativa**, instala o [APK 0.5.9](releases/MG4Launcher-SWI69-0.5.9.apk?raw=true) por cima da versão atual.
+- **Se já tens a 0.5.9 ou uma das betas**, liga o carro ao Wi-Fi, abre **Definições → Sistema → Atualizações**, ativa **Descarregar versões beta** e toca em **Verificar**. Quando a transferência terminar, toca em **Instalar**.
+- **Em alternativa**, instala o [APK 0.6.0 Beta 1](releases/MG4Launcher-SWI69-0.6.0-beta.1.apk?raw=true) por cima da versão atual.
 
 ### Por pen USB
 
@@ -60,7 +60,7 @@ Na pasta onde guardaste o APK, verifica se o carro aparece como dispositivo auto
 
 ```bash
 adb devices
-adb install -r -f MG4Launcher-SWI69-0.5.9.apk
+adb install -r -f MG4Launcher-SWI69-0.6.0-beta.1.apk
 adb shell cmd package set-home-activity com.mg4.launcher/.MainActivity
 adb shell am start -n com.mg4.launcher/.MainActivity
 ```
@@ -81,10 +81,10 @@ Para procurar atualizações manualmente, liga o carro à internet e toca em **V
 
 A verificação manual consulta o [manifesto de versões](releases/latest.json) na `main` e as releases do GitHub. Se uma das fontes falhar, pode usar a outra. Antes de instalar, o launcher verifica o tamanho, o pacote, a versão e o SHA-256 quando disponível. Volta a verificar se o carro está em P e se o modo oficina está desligado antes de entregar o APK ao Android.
 
-Para conferir o ficheiro num computador, executa `sha256sum MG4Launcher-SWI69-0.5.9.apk` e compara o resultado com o valor abaixo.
+Para conferir o ficheiro num computador, executa `sha256sum MG4Launcher-SWI69-0.6.0-beta.1.apk` e compara o resultado com o valor abaixo.
 
 ```text
-24d0f3254e27fabe46d6c39e347b0306e8775dca3e66a2bdca79c77a921cbebe
+f5304b8c1bdb6181d10ac7e99499c4003c0a6c3f4887875498609c8f7381a7fb
 ```
 
 ## Cockpit
@@ -144,6 +144,8 @@ Com os comandos de aquecimento separados, a barra realça a laranja cada banco e
 ### Definições rápidas
 
 Toca no botão do canto inferior direito para ajustar o brilho ou ligar e desligar o Bluetooth e o Wi-Fi. Se o carro os disponibilizar, o painel mostra também o ecrã desligado, o fecho das portas e o ESC. O launcher pede confirmação antes de cortar uma ligação ativa ou desligar o ESC. Desligar o ecrã e destrancar as portas exige o carro parado em P.
+
+O botão **Auto** ajusta o brilho pela altura do sol, pelas nuvens e pelos mínimos. Em Auto, move o cursor para ensinar o brilho que preferes para a luz desse momento. A função vem desligada e continua ativa com o Android Auto à frente.
 
 O painel fecha ao tocar fora, com a tecla **Início**, ao abrir outra aplicação em ecrã inteiro ou após 15 segundos sem interação. O botão mantém-se no launcher com o Android Auto ou o CarPlay ligado.
 
@@ -308,7 +310,7 @@ adb pull /sdcard/Android/data/com.mg4.launcher/files/diagnostics.txt
 O launcher comunica com os serviços do SWI69 para ler o estado do veículo e executar os comandos selecionados. Usa a acessibilidade para integrar os ecrãs de clima, rádio e energia. As funções de início predefinido e arranque seguro podem alterar qual ecrã inicial está ativo.
 
 - **Registos.** Este fork guarda os diagnósticos localmente. Não os envia automaticamente.
-- **Meteorologia.** A opção vem ligada em **Definições → Início**. Se não houver dados da app do carro, o launcher pode consultar o [Open-Meteo](https://open-meteo.com/) com latitude e longitude arredondadas a uma casa decimal.
+- **Meteorologia.** A opção vem ligada em **Definições → Início**. Se não houver dados da app do carro, o launcher pode consultar o [Open-Meteo](https://open-meteo.com/) com latitude e longitude arredondadas a uma casa decimal. O brilho automático usa a nebulosidade dessa mesma resposta.
 - **Transferências.** O launcher consulta o GitHub para atualizações, avisos, animações e pacotes de logótipos. A pesquisa de logótipos FM também pode usar o [Radio Browser](https://www.radio-browser.info/).
 
 ## Compilação
@@ -324,7 +326,7 @@ python3 tools/i18n.py
 
 Para compilar e executar os testes locais sem uma chave de assinatura, usa `./build.sh --check`. A verificação produz um APK sem assinatura em `build/check/unsigned.apk` e corre também nos pedidos de integração.
 
-A versão vem de [`version.properties`](version.properties). Para a 0.5.9, o resultado é `build/MG4Launcher-0.5.9.apk`, assinado com os esquemas v1 e v2.
+A versão vem de [`version.properties`](version.properties). Para a 0.6.0 Beta 1, o resultado é `build/MG4Launcher-0.6.0-beta.1.apk`, assinado com os esquemas v1 e v2.
 
 Edita os textos em [`tools/i18n.py`](tools/i18n.py) e [`tools/i18n_pl.py`](tools/i18n_pl.py). O gerador atualiza os recursos de português, inglês, italiano, espanhol, alemão, francês, turco e polaco. Evita editar diretamente os ficheiros `strings.xml` gerados.
 
@@ -348,7 +350,7 @@ Este fork independente parte do [MG4 Launcher SWI69](https://github.com/ernestom
 | Contributo | Projeto de referência |
 |---|---|
 | Climatização, rádio e energia | [MG4 Clima](https://github.com/ernestomicco2026-cell/HVAC-Clima-MG4), [MG4 Radio](https://github.com/ernestomicco2026-cell/MG4-Radio) e [MG4 Energia](https://github.com/ernestomicco2026-cell/MG4-Energy) de Ernesto Micco |
-| Comandos do ecrã desligado, das portas e do ESC | [MG4Dash](https://github.com/Skittle6938/MG4Dash) de Skittle6938 |
+| Comandos do ecrã desligado, das portas e do ESC, e ideia do brilho automático | [MG4Dash](https://github.com/Skittle6938/MG4Dash) de Skittle6938 |
 | Fecho automático dos vidros | [WinClose](https://github.com/Skittle6938/winclose) de Skittle6938 |
 | Comandos de condução, aquecimento da bateria, arranque, controlo dos vidros e [preservação do A/C desligado](https://github.com/SliDeeN/MG4Control/issues/208) | [MG4Control](https://github.com/SliDeeN/MG4Control) de SliDeeN |
 
@@ -357,6 +359,8 @@ Os comandos dos vidros e do aquecimento da bateria foram reescritos em Java para
 A imagem do carro deriva de uma fotografia oficial MG. As marcas e imagens pertencem aos respetivos proprietários. Este projeto é independente, sem afiliação ou aprovação da MG Motor ou da SAIC Motor.
 
 ## Versões
+
+[0.6.0 Beta 1](CHANGELOG.md#060-beta1-fork-infectedm) · Brilho automático e cartão multimédia sem rebordo, com a capa a desvanecer por trás do texto.
 
 [0.5.9](CHANGELOG.md#059-fork-infectedm) · Definições rápidas, arranque em READY, climatização sobre a projeção e canal beta opcional.
 

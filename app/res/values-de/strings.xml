@@ -75,6 +75,9 @@
     <string name="upd_beta" formatted="false">Betaversionen herunterladen</string>
     <string name="upd_beta_sub" formatted="false">Testversionen können Fehler enthalten. Sie werden über WLAN automatisch geladen. Du entscheidest, wann du sie installierst.</string>
     <string name="upd_beta_ready">Beta %s heruntergeladen. Bereit zur Installation.</string>
+    <string name="news_v060_b1_1" formatted="false">Die Schnelleinstellungen haben eine Auto-Taste für die Helligkeit. Sie ist anfangs aus.</string>
+    <string name="news_v060_b1_2" formatted="false">In Auto merkt sich der Launcher deine Reglerstellung für dieses Licht.</string>
+    <string name="news_v060_b1_3" formatted="false">Die Medienkarte hat keinen Rahmen mehr: Das Cover läuft hinter dem Text aus.</string>
     <string name="news_v059_b9_1" formatted="false">Die Schnelleinstellungen bieten nun Bildschirm aus, ESC und Türverriegelung, sofern das Fahrzeug sie bereitstellt.</string>
     <string name="news_v059_b9_2" formatted="false">Die Lautstärkeregler wurden entfernt: Nutze die Tasten im Fahrzeug.</string>
     <string name="news_v059_b9_3" formatted="false">Die Home-Taste schließt auch Komfort, Assistenz und Bestätigungen.</string>
@@ -863,6 +866,9 @@
     <string name="qs_msg_refused" formatted="false">Das Fahrzeug hat die Änderung nicht bestätigt.</string>
     <string name="qs_esc_off_title" formatted="false">ESC ausschalten?</string>
     <string name="qs_esc_off_msg" formatted="false">Die Stabilitätskontrolle hilft, das Fahrzeug unter Kontrolle zu halten. Schalte sie nur bei Bedarf aus, etwa um aus Schnee oder Schlamm herauszukommen.</string>
+    <string name="qs_auto" formatted="false">Auto</string>
+    <string name="qs_msg_auto" formatted="false">Die Helligkeit folgt Sonne, Wolken und Licht. Mit dem Regler korrigierst du sie.</string>
+    <string name="qs_msg_learned" formatted="false">Korrektur für dieses Licht gespeichert.</string>
     <string name="qs_turn_off" formatted="false">Ausschalten</string>
     <string name="qs_bt_off_title" formatted="false">Bluetooth ausschalten?</string>
     <string name="qs_bt_off_msg" formatted="false">Das Telefon wird getrennt, und damit auch Android Auto und Anrufe.</string>

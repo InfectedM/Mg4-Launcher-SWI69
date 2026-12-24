@@ -165,6 +165,7 @@ public final class HomeView extends LinearLayout {
     private Bars.Progress mProgress;
     private ImageView playIcon, miniPlayIcon, phonePlayIcon;
     private PhonePlayer phonePlayer;
+    private MediaBackdrop backdrop;
     private View standardPlayer;
     private TextView[] bandChips;
     // 1.0.2 (issue #25): FM/DAB band as a Radio sub-option, right below the sources row
@@ -1953,6 +1954,7 @@ public final class HomeView extends LinearLayout {
         LinearLayout col = Ui.column(c);
         col.setPadding(dp(28), dp(20), dp(20), dp(20));
         mediaCol = col;
+        backdrop = new MediaBackdrop(col, t);   // fills the panel: no frame around the player
 
         // sources: one button each (Radio, USB, Bluetooth, Online, + CarPlay/Android Auto if connected)
         // 1.0.4 (point E4): larger buttons (+15%), each with its own background and a light border; no shared box
@@ -1974,14 +1976,10 @@ public final class HomeView extends LinearLayout {
 
         LinearLayout main = Ui.row(c);
         main.setGravity(Gravity.CENTER_VERTICAL);
-        android.graphics.drawable.GradientDrawable sleeve = t.mediaBackground();
-        sleeve.setCornerRadius(dp(18));
-        main.setBackground(sleeve);
         standardPlayer = main;
         phonePlayer = new PhonePlayer(c, t, media, transport(c, true), v -> openCurrentSourceApp());
         phonePlayer.setVisibility(GONE);
         mediaBody.addView(phonePlayer, Ui.margins(Ui.lpWeight(-1, 0, 1), 0, dp(6), 0, 0));
-        main.setPadding(dp(18), 0, dp(12), 0);
         mediaBody.addView(main, Ui.margins(Ui.lpWeight(-1, 0, 1), 0, dp(6), 0, 0));
 
         art = new FrameLayout(c);
@@ -2414,6 +2412,7 @@ public final class HomeView extends LinearLayout {
         if (side != null) side.onMedia(m, sourceLabel(m.source), sourceIcon(m.source));
         standardPlayer.setVisibility(phoneMusic ? GONE : VISIBLE);
         phonePlayer.setVisibility(phoneMusic ? VISIBLE : GONE);
+        backdrop.show(radio ? null : m.art, phoneMusic ? MediaBackdrop.PHONE_TEXT : MediaBackdrop.STANDARD_TEXT);
         if (phoneMusic) {
             phonePlayer.bind(m, sourceLabel(m.source));
             phonePlayIcon.setImageResource(m.playing ? R.drawable.ic_pause : R.drawable.ic_play);

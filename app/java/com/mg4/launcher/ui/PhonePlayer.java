@@ -4,7 +4,6 @@ import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.Color;
-import android.graphics.drawable.GradientDrawable;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -21,7 +20,6 @@ import com.mg4.launcher.svc.MediaClient;
 
 /** The larger phone artwork and timeline are independent of the radio's dial and favourites. */
 final class PhonePlayer extends LinearLayout {
-    private final Theme theme;
     private final MediaClient media;
     private final FrameLayout cover;
     private final ImageView current, previous;
@@ -36,12 +34,11 @@ final class PhonePlayer extends LinearLayout {
 
     PhonePlayer(Context c, Theme t, MediaClient media, View controls, OnClickListener open) {
         super(c);
-        theme = t;
         this.media = media;
         this.controls = controls;
         setOrientation(HORIZONTAL);
         setGravity(Gravity.CENTER_VERTICAL);
-        setPadding(dp(27), 0, dp(27), 0);
+        setPadding(dp(8), 0, dp(16), 0);
         cover = new FrameLayout(c);
         cover.setBackground(Ui.round(t.bg, dp(22)));
         cover.setClipToOutline(true);
@@ -49,7 +46,7 @@ final class PhonePlayer extends LinearLayout {
         current = image(c);
         previous = image(c);
         previous.setVisibility(GONE);
-        addView(cover, Ui.lp(dp(328), dp(328)));
+        addView(cover, Ui.lp(dp(376), dp(376)));
 
         details = Ui.column(c);
         addView(details, Ui.margins(Ui.lpWeight(0, -2, 1), dp(32), 0, 0, 0));
@@ -134,7 +131,7 @@ final class PhonePlayer extends LinearLayout {
             ((LayoutParams) controls.getLayoutParams()).topMargin = dp(mode == 0 ? 20 : 6);
             ((LayoutParams) timeline.getLayoutParams()).topMargin = dp(mode == 0 ? 8 : 0);
         }
-        int size = Math.min(dp(Ui.K > 1.2f ? 266 : 328), Math.max(0, h - dp(26)));
+        int size = Math.min(dp(Ui.K > 1.2f ? 266 : 376), Math.max(0, h - dp(26)));
         size = Math.min(size, Math.max(0, MeasureSpec.getSize(width) - dp(440)));
         cover.getLayoutParams().width = cover.getLayoutParams().height = size;
         super.onMeasure(width, height);
@@ -199,39 +196,7 @@ final class PhonePlayer extends LinearLayout {
             previous.setImageDrawable(null);
         }
         artwork = next;
-        GradientDrawable backdrop = theme.mediaBackground();
-        if (next == null) {
-            current.setImageResource(R.drawable.phone_record);
-        } else {
-            current.setImageBitmap(next);
-            int tint = sample(next);
-            if (tint != Color.TRANSPARENT) {
-                int base = theme.day ? 0xfff4f8fc : 0xff0d1929;
-                backdrop.setColors(new int[]{blend(base, tint, .28f), blend(base, tint, .13f), base});
-            }
-        }
-        backdrop.setCornerRadius(dp(18));
-        setBackground(backdrop);
-    }
-
-    // Sample a small grid only on cover changes. Hardware bitmaps cannot be read on the CPU.
-    private static int sample(Bitmap art) {
-        if (art.isRecycled() || art.getConfig() == Bitmap.Config.HARDWARE) return Color.TRANSPARENT;
-        int r = 0, g = 0, b = 0, count = 0;
-        for (int y = 1; y < 16; y += 2) for (int x = 1; x < 16; x += 2) {
-            int pixel = art.getPixel(x * art.getWidth() / 16, y * art.getHeight() / 16);
-            if (Color.alpha(pixel) < 128) continue;
-            r += Color.red(pixel);
-            g += Color.green(pixel);
-            b += Color.blue(pixel);
-            count++;
-        }
-        return count == 0 ? Color.TRANSPARENT : Color.rgb(r / count, g / count, b / count);
-    }
-
-    private static int blend(int base, int tint, float ratio) {
-        return Color.rgb((int) (Color.red(base) * (1-ratio) + Color.red(tint) * ratio),
-                (int) (Color.green(base) * (1-ratio) + Color.green(tint) * ratio),
-                (int) (Color.blue(base) * (1-ratio) + Color.blue(tint) * ratio));
+        if (next == null) current.setImageResource(R.drawable.phone_record);
+        else current.setImageBitmap(next);
     }
 }
