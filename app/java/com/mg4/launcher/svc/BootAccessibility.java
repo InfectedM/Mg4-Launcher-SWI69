@@ -137,6 +137,8 @@ public final class BootAccessibility extends AccessibilityService {
                 return;
             }
             result = "not needed (launcher already in front)";
+        } else if (CrashGuard.tripped(this)) {
+            result = "no: safeguard after repeated crashes";
         } else if (BootWatcher.MG_HOME.equals(top)) {
             boolean ok = performGlobalAction(GLOBAL_ACTION_HOME);
             result = ok ? "pressed Home (the MG home was there)" : "Home failed";
@@ -408,7 +410,7 @@ public final class BootAccessibility extends AccessibilityService {
         if (cls == null || !cls.toString().contains("ResolverActivity")) return;
         long now = SystemClock.uptimeMillis();
         if (now - resolverAt < 5000) return;
-        if (!HomeMode.active(this)) return;
+        if (!HomeMode.mayOpen(this)) return;
         boolean ours = false;
         android.view.accessibility.AccessibilityNodeInfo root = null;
         try {

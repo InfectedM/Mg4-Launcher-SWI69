@@ -27,7 +27,12 @@ public final class StartGuard {
     // times from SystemClock.elapsedRealtime() (ms since power-on), -1 = not yet
     private static long tProcess = -1, tA11y = -1, tBoot = -1, tMg = -1, tOurs = -1;
     private static long windowStart = -1, oursSince = -1, deadline = -1;
-    private static boolean mgInWindow;
+    /** In the current window: MG home seen, launcher seen. */
+    private static boolean mgInWindow, oursInWindow;
+    /** A window opened later than this after power-on means that the launcher restarted while the car was in use. */
+    private static final long POWER_ON_MS = 5 * 60_000L;
+    /** homeShownBoot already written by this process. */
+    private static boolean noted;
     private static int restarts;
     private static String windowWhy = "";
     static volatile boolean a11yConnected;
@@ -63,6 +68,12 @@ public final class StartGuard {
         }
     }
 
+    /** The launcher was already in front in this power-on, perhaps in a process that no longer exists. */
+    private static boolean shownThisBoot(Context c) {
+        int boot = bootCount(c);
+        return boot >= 0 && sp(c).getInt("homeShownBoot", -2) == boot;
+    }
+
     /** MG home opened on purpose recently, in this same power-on? */
     private static boolean originalGrace(Context c) {
         SharedPreferences s = sp(c);
@@ -86,7 +97,8 @@ public final class StartGuard {
     }
 
     /** Apps not covered at power-on: rear camera, phone calls, CarPlay/Android Auto, navigator. */
-    private static boolean keepInFront(String pkg) {
+    private static boolean keepInFront(Context c, String pkg) {
+        if (OrigCamera.isAnyCamera(c, pkg)) return true;
         String p = pkg.toLowerCase(java.util.Locale.ROOT);
         for (String k : new String[]{"aroundview", "avm", "rvc", "camera", "btcall", "phone", "dialer", "incall", "carplay",
                 "androidauto", "allgo", "telenav", "navi", "map", "waze"}) {
@@ -100,10 +112,19 @@ public final class StartGuard {
      * (e.g. the projection on the cluster), the launcher is opened anyway (once). Called by the accessibility service.
      */
     public static synchronized void lateCheck(Context c) {
-        if (windowStart < 0 || !windowOpen() || mgInWindow || tOurs >= 0 && oursSince >= 0) return;
-        if (!HomeMode.active(c) || originalGrace(c)) return;
+        if (windowStart < 0 || !windowOpen()) return;
+        boolean inUse = windowStart > POWER_ON_MS || shownThisBoot(c);
+        if (inUse && HomeMode.mayOpen(c))
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> com.mg4.launcher.LauncherServices.background(c));
+        if (mgInWindow || oursInWindow) return;   // whatever is in front now was opened after the home
+        if (!HomeMode.mayOpen(c) || originalGrace(c)) return;
+        if (RetroReturn.cameraActive() || RetroNet.inReverse()) {
+            Diag.put("startup.homeMissing", "MG home did not appear; cameras or reverse gear: left alone");
+            return;
+        }
         String top = topPackage(c);
-        if (top != null && (c.getPackageName().equals(top) || keepInFront(top))) {
+        if (top == null && !RetroReturn.front().isEmpty()) top = RetroReturn.front();   // last window seen by the accessibility service
+        if (top != null && (c.getPackageName().equals(top) || keepInFront(c, top) || inUse)) {
             Diag.put("startup.homeMissing", "MG home did not appear; in front " + top + ": left alone");
             return;
         }
@@ -140,14 +161,14 @@ public final class StartGuard {
     /** Opens the start window (power-on or screen wake-up). */
     public static synchronized void openWindow(Context c, String why) {
         markProcess();
-        if (!HomeMode.active(c)) {
-            Diag.put("startup.homeResumed", "no (" + HomeMode.reason(c) + ")");
+        if (!HomeMode.mayOpen(c)) {
+            Diag.put("startup.homeResumed", "no (" + why(c) + ")");
             return;
         }
         if (windowOpen()) return;
         windowStart = SystemClock.elapsedRealtime();
         deadline = windowStart + WAIT_MG_MS;
-        mgInWindow = false;
+        mgInWindow = oursInWindow = false;
         oursSince = -1;
         restarts = 0;
         windowWhy = why;
@@ -202,8 +223,8 @@ public final class StartGuard {
             close(restarts > 0 ? "yes (timed out)" : mgInWindow ? "no (timed out)" : "no (MG home never appeared)");
             return;
         }
-        if (!HomeMode.active(c)) {
-            close("no (" + HomeMode.reason(c) + ")");
+        if (!HomeMode.mayOpen(c)) {
+            close("no (" + why(c) + ")");
             return;
         }
         if (isHome(c, pkg)) {
@@ -223,6 +244,11 @@ public final class StartGuard {
                 Diag.put("startup.homeResumed", "reopened the launcher (attempt " + restarts + ", " + windowWhy + ")");
             }
         } else if (c.getPackageName().equals(pkg)) {
+            oursInWindow = true;
+            if (!noted) {
+                noted = true;
+                sp(c).edit().putInt("homeShownBoot", bootCount(c)).apply();
+            }
             if (oursSince < 0) oursSince = now;
             if (now - oursSince >= OURS_STABLE_MS) {
                 if (mgInWindow) close(restarts > 0 ? "yes" : "no (already in foreground)");
@@ -233,6 +259,15 @@ public final class StartGuard {
         }
     }
 
+    private static String why(Context c) {
+        return HomeMode.active(c) ? "safeguard after repeated crashes" : HomeMode.reason(c);
+    }
+
+    /** The MG home (or another home) is what the driver sees now. */
+    static boolean homeInFront(Context c) {
+        return !RetroReturn.cameraActive() && !RetroNet.inReverse() && isHome(c, topPackage(c));
+    }
+
     /** Only the main screen of the MG home (not the guides or other pages opened by the system). */
     private static boolean isMgMain(String pkg, String cls) {
         return cls == null || !cls.startsWith(pkg) || com.mg4.launcher.apps.MgApps.HOME_CLS.equals(cls);
@@ -240,7 +275,7 @@ public final class StartGuard {
 
     private static void replaceAnytime(Context c, String prev) {
         long now = SystemClock.elapsedRealtime();
-        if (!HomeMode.active(c)) return;
+        if (!HomeMode.mayOpen(c)) return;
         if (originalGrace(c)) {
             Diag.putQuiet("home.button", "MG home left alone (opened on purpose by the launcher)");
             return;

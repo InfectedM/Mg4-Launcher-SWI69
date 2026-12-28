@@ -627,13 +627,18 @@ public final class Windows {
                 }
                 if (!hold.isEmpty()) {
                     long end = SystemClock.elapsedRealtime() + PULSE_MS;
+                    WindowLogic.Rising rising = new WindowLogic.Rising(before);
                     try {
                         while (SystemClock.elapsedRealtime() < end) {
                             String stop = automatic ? stopReason(car) : null;
+                            int opening = rising.opening(positions());
+                            if (stop == null && opening != 0) stop = "a window was opening";
                             if (stop != null) {
-                                // the automatic closing goes on by itself: stop it too, unless the car just went silent
+                                // the automatic closing goes on by itself: stop it too, unless the car just went silent.
+                                // One that is opening (switch or obstacle) must be able to finish.
                                 if (!WindowLogic.SILENT.equals(stop))
-                                    for (int a = 0; a < 4; a++) if (effectiveMode(a) == Prefs.WIN_AUTO) cmd(a, CMD_STOP);
+                                    for (int a = 0; a < 4; a++)
+                                        if (effectiveMode(a) == Prefs.WIN_AUTO && (opening & 1 << a) == 0) cmd(a, CMD_STOP);
                                 abortAutoClose(stop + " · while closing, positions " + text(before) + " → " + text(positions()));
                                 return;
                             }

@@ -63,7 +63,7 @@ final class Commands {
         switch (id) {
             case "power":
                 pendTemp = pendFan = -1;
-                press("power", HvacClient.SET_POWER_PRESS);
+                power("power");
                 break;
             case "temp-":
             case "temp+": {
@@ -84,7 +84,7 @@ final class Commands {
                 // as the original app: "fan +" with the climate off turns it back on with the power command (the car
                 // goes back to how it was), "fan −" at the lowest speed turns the climate off
                 if (!s.on()) {
-                    if (id.equals("fan+")) press("power (fan +)", HvacClient.SET_POWER_PRESS);
+                    if (id.equals("fan+")) power("power (fan +)");
                     break;
                 }
                 boolean pending = now - pendFanAt < 1500 && pendFan > 0;
@@ -93,7 +93,7 @@ final class Commands {
                 int f = ClimateLimits.nextFanLevel(base, id.equals("fan+") ? 1 : -1,
                         ClimateLimits.manualFan(max), max);
                 if (f == ClimateLimits.FAN_OFF) {
-                    if (!pending) press("power off (fan − at the minimum)", HvacClient.SET_POWER_PRESS);
+                    if (!pending) power("power off (fan − at the minimum)");
                     return;
                 }
                 if (f == base) return;
@@ -155,6 +155,11 @@ final class Commands {
         else if (face && def) mode = 6;
         else return;   // at least one direction must stay (as the original)
         send("direction", HvacClient.SET_BLOWER_MODE, mode);
+    }
+
+    private void power(String what) {
+        com.mg4.launcher.svc.QuickDefrost.powerByHand();
+        press(what, HvacClient.SET_POWER_PRESS);
     }
 
     private void press(String what, int code) {

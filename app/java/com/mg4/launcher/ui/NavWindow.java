@@ -329,6 +329,8 @@ public final class NavWindow extends FrameLayout implements TextureView.SurfaceT
     }
 
     private long lastKeepAlive;
+    /** Pending return of the focus to the launcher after a keep-alive. */
+    private Runnable focusBack;
 
     private static android.app.Activity activityOf(Context c) {
         while (c instanceof android.content.ContextWrapper) {
@@ -353,7 +355,15 @@ public final class NavWindow extends FrameLayout implements TextureView.SurfaceT
             ActivityOptions o = ActivityOptions.makeBasic();
             o.setLaunchDisplayId(vd.getDisplay().getDisplayId());
             getContext().startActivity(again, o.toBundle());
-            postDelayed(() -> {
+            removeCallbacks(focusBack);
+            focusBack = () -> {
+                // meanwhile the driver may have engaged reverse or opened another app: it stays in front
+                if (lastLauncherTouch > t0) return;   // touched meanwhile: the launcher has the focus, or is opening an app
+                if (vd == null || getWindowVisibility() != VISIBLE || com.mg4.launcher.svc.RetroReturn.cameraActive()
+                        || com.mg4.launcher.svc.RetroNet.inReverse()) {
+                    Diag.put("panel.app", pkg + " · keep-alive: launcher not brought back (camera or another app in front)");
+                    return;
+                }
                 try {
                     android.app.Activity a = activityOf(getContext());
                     if (a != null) {
@@ -364,7 +374,8 @@ public final class NavWindow extends FrameLayout implements TextureView.SurfaceT
                 }
                 Diag.putQuiet("panel.app", pkg + " · keep-alive (every 3 min) · active for " + (now - startedAt) / 60_000 + " min · "
                         + (SystemClock.uptimeMillis() - t0) + " ms · touches forwarded " + touches);
-            }, 1200);
+            };
+            postDelayed(focusBack, 1200);
         } catch (Throwable e) {
             Diag.put("panel.app", pkg + " · keep-alive failed: " + e.getClass().getSimpleName());
         }
@@ -982,6 +993,7 @@ public final class NavWindow extends FrameLayout implements TextureView.SurfaceT
         removeCallbacks(measureSurface);
         removeCallbacks(measureBar);
         removeCallbacks(watch);
+        removeCallbacks(focusBack);
         surfaceChecks = 0;
         if (projection != null && (useful != null || barCut != 0)) requestLayout();
         useful = null;

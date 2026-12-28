@@ -37,6 +37,11 @@ public final class HomeMode {
         return enabled(c) && !HomeLock.uninstalling(c);   // 1.0.4: during uninstall the MG home is in charge
     }
 
+    /** May the launcher come to the front by itself? Not while the safeguard is on after repeated crashes. */
+    public static boolean mayOpen(Context c) {
+        return active(c) && !CrashGuard.tripped(c);
+    }
+
     public static String reason(Context c) {
         if (HomeLock.uninstalling(c)) return "uninstall in progress";
         if (workshop(c)) return "workshop";
@@ -69,6 +74,7 @@ public final class HomeMode {
 
     /** "Use as default home" switch. Turning it back on during workshop mode cancels it. */
     public static void setEnabled(Context c, boolean on) {
+        if (on) CrashGuard.reset(c);   // asked for by hand: try again
         if (on && sp(c).getLong(K_UNTIL, 0) > 0) {
             sp(c).edit().putBoolean(K_PREV, true).apply();
             end(c, "switch");
@@ -98,7 +104,8 @@ public final class HomeMode {
         s.edit().remove(K_UNTIL).remove(K_PREV).putBoolean(K_ENABLED, prev).apply();
         Diag.put("workshop", "inactive (reason: " + why + ")");
         apply(c, prev);
-        if (prev) openOurs(c);
+        // expiring by itself must not cover the camera, the navigation or a call: only the MG home is replaced
+        if (prev && (!"expiry".equals(why) || mayOpen(c) && StartGuard.homeInFront(c))) openOurs(c);
     }
 
     /** Effect of the switch on the default home. */

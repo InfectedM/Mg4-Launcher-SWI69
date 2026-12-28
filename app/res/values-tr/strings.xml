@@ -75,6 +75,12 @@
     <string name="upd_beta" formatted="false">Beta sürümlerini indir</string>
     <string name="upd_beta_sub" formatted="false">Deneme sürümleri hata içerebilir. Wi-Fi üzerinden otomatik olarak indirilir. Ne zaman kurulacağına siz karar verirsiniz.</string>
     <string name="upd_beta_ready">Beta %s indirildi. Kuruluma hazır.</string>
+    <string name="news_v060_b3_1" formatted="false">Camlar: aracın geç gelen yanıtı artık saatler sonra camları kapatmıyor. Sürücü camının açıldığı görülürse kapatma durur.</string>
+    <string name="news_v060_b3_2" formatted="false">Launcher açılışta geri görüş kamerasını veya önceden açtığınız uygulamayı artık kapatmıyor. Art arda kapanırsa MG ana ekranı kalır.</string>
+    <string name="news_v060_b3_3" formatted="false">Hızlı buz çözme ve otomatik profiller elle değiştirdiklerinize dokunmaz: fan, hava, LKA, fren pedalı ve Custom modu.</string>
+    <string name="news_v060_b3_4" formatted="false">Aramalarda MG çubukları artık launcher\'ı ve Android Auto\'yu kapatmıyor. Ayarlar → Başlangıç ve uygulamalar bölümünden değiştirilebilir.</string>
+    <string name="set_call_bars" formatted="false">Aramalarda tam ekran</string>
+    <string name="set_call_bars_sub" formatted="false">MG çubuklarını gizler. Arama kartı görünür kalır.</string>
     <string name="news_v060_b2_1" formatted="false">Otomatik cam kapatma gözden geçirildi: araç kapanırken kısa süre yanıt vermezse artık vazgeçmiyor.</string>
     <string name="news_v060_b2_2" formatted="false">P\'de sürücü kapısını açtığınızda veya aracı kapattığınızda camlar kapanır. “Kapı kapanınca” seçeneği kaldırıldı: araç bu sinyali vermiyor.</string>
     <string name="news_v060_b1_1" formatted="false">Hızlı ayarlarda parlaklık için Oto düğmesi var. Başlangıçta kapalıdır.</string>
@@ -622,6 +628,7 @@
     <string name="qd_title" formatted="false">Hızlı buz çözme</string>
     <string name="qd_left">Açık · %d dk</string>
     <string name="qd_busy" formatted="false">Bir dakika: hızlı buz çözme hâlâ komut gönderiyor</string>
+    <string name="qd_before_test" formatted="false">Hızlı buz çözme açık: testten önce kapatın</string>
     <string name="cam360_auto" formatted="false">Otomatik</string>
     <string name="chk_reverse" formatted="false">Geri viteste kamera</string>
     <string name="set_weather" formatted="false">Sıcaklığın yanında hava durumu</string>

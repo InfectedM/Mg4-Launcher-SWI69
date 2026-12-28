@@ -84,6 +84,10 @@ public final class HomeDefault {
             Diag.put("startup.defaultHome", "not reconfirmed (" + HomeMode.reason(c) + ")");
             return;
         }
+        if (CrashGuard.tripped(c)) {   // Home must not lead to a launcher that keeps crashing
+            Diag.put("startup.defaultHome", "not reconfirmed (safeguard after repeated crashes)");
+            return;
+        }
         String r = set(c, ours(c));
         if (why == null) Diag.put("startup.defaultHome", r);
         else if (!"ok".equals(r)) Diag.put("startup.defaultHome", r + " · reason: " + why);

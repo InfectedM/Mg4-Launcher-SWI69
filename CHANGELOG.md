@@ -4,6 +4,19 @@
 
 Cada entrada descreve a versão indicada. Os menus e comandos de versões antigas podem ter mudado.
 
+## 0.6.0-beta.3 (fork InfectedM)
+
+Correções de segurança encontradas numa revisão geral do código.
+
+- **Vidros** · Um sinal atrasado do carro, ou uma leitura antiga depois de o sistema dormir, já não inicia o fecho horas depois. A contagem é cancelada se o carro voltar a READY. No modo Pulso, o fecho para se o vidro do condutor estiver a abrir, também em «Fechar agora».
+- **Falhas repetidas** · A proteção passa a contar as falhas durante o arranque. Depois de três em três minutos, o ecrã inicial da MG volta a ser o principal e o launcher deixa de se abrir sozinho. Volta ao normal com 10 minutos sem falhas ou ao ligar de novo **Usar como início predefinido** ou o arranque seguro.
+- **Câmara e outras aplicações** · Ao ligar o carro, no fim do modo oficina ou com uma aplicação no painel, o launcher já não se abre por cima da câmara de marcha-atrás. Também não tapa uma aplicação que abriste depois do ecrã inicial, nem quando reinicia a meio da viagem; nesse caso, os vidros, a câmara e o brilho automático continuam a funcionar por trás.
+- **Desembaciamento rápido** · Deixa de ficar ativo de uma viagem para a outra. No fim, não altera a ventilação, a direção do ar ou o AUTO que tenhas mudado, e aplica o que o perfil de arranque pedia. O teste automático da climatização não começa enquanto estiver ligado.
+- **Perfis automáticos** · O LKA, o pedal de travão e os ajustes do modo Custom que mudares à mão depois de ligar o carro ficam como os deixaste. Um perfil escolhido por ti continua a aplicar tudo.
+- **Chamadas** · As barras da MG deixam de tapar o launcher, o Android Auto e o CarPlay enquanto estás ao telefone. O cartão da chamada continua visível. Usa uma definição do Android só para a app de telefone da MG, que é retirada no modo oficina, ao desligar **Usar como início predefinido** e ao desinstalar pelo launcher. Para voltar a ver as barras, desliga **Definições → Início e apps → Ecrã inteiro durante chamadas**.
+
+A compilação 72 foi testada fora do carro e no emulador. Falta validar no MG4 o fecho dos vidros, o desembaciamento rápido e as barras durante as chamadas.
+
 ## 0.6.0-beta.2 (fork InfectedM)
 
 - **Fecho automático dos vidros** · Uma leitura falhada do carro ao desligar já não anula o fecho. O launcher espera até 3 s por uma resposta e só fecha com uma leitura recente que confirme o P. Durante o fecho, sair de P ou voltar a READY para logo os vidros.

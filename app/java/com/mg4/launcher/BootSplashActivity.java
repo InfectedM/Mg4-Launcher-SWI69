@@ -49,6 +49,7 @@ public final class BootSplashActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle b) {
+        com.mg4.launcher.svc.CrashGuard.install(this);
         super.onCreate(b);
         if (isUnlocked()) {
             openHome();
@@ -74,9 +75,12 @@ public final class BootSplashActivity extends Activity {
         if (done) return;
         done = true;
         h.removeCallbacks(poll);
+        // home switched off, Service mode or safeguard after repeated crashes: the MG home, not the launcher
+        boolean mg = !com.mg4.launcher.svc.HomeMode.mayOpen(this) && com.mg4.launcher.svc.HomeLock.mgExists(this)
+                && !com.mg4.launcher.svc.HomeLock.mgDisabled(this);
         try {
             startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-                    .setComponent(new ComponentName(this, MainActivity.class))
+                    .setComponent(mg ? com.mg4.launcher.svc.HomeDefault.MG : new ComponentName(this, MainActivity.class))
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
             overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
         } catch (Throwable ignored) {

@@ -260,6 +260,18 @@ public final class DriveProfiles {
         cancelStartAcc();
         startLevel = 0;
         phoneDone = false;
+        startMark = android.os.SystemClock.elapsedRealtime() - NOTICE_MS;
+    }
+
+    /** A start is noticed by polling: a tile used just before belongs to it already. */
+    private static final long NOTICE_MS = 3000L;
+    private static long startMark;
+    /** When the driver last changed each item (LKA, brake pedal, Custom) by hand. */
+    private static final long[] byHand = new long[VehicleClient.ITEM_STEER + 1];
+
+    /** The driver used the tile: an automatic profile of this start no longer touches this item. */
+    static synchronized void itemByHand(int item) {
+        byHand[item] = android.os.SystemClock.elapsedRealtime();
     }
 
     // Separate from the ACC ticket: authorizing ACC itself consumes its own ticket.
@@ -323,6 +335,14 @@ public final class DriveProfiles {
             if (!current()) return "obsolete profile";
             String reason = client.profileBlock(!manualProfile, startDrive);
             return current() ? reason : "obsolete profile";
+        }
+
+        /** Automatic profiles respect what the driver changed; one chosen by hand applies everything. */
+        boolean leaves(int item) {
+            if (explicit || manualProfile) return false;
+            synchronized (DriveProfiles.class) {
+                return byHand[item] > 0 && byHand[item] >= startMark;
+            }
         }
 
         String drivingBlock() {
@@ -536,12 +556,13 @@ public final class DriveProfiles {
                     return !accOk ? "acc" : manualAcc ? "accOnly" : "moving";
                 }
                 int[] r = v.setItemSync(it[0], it[1], request);
-                boolean ok = r[2] == VehicleClient.ITEM_OK || r[2] == VehicleClient.ITEM_SAME;
+                boolean ok = r[2] == VehicleClient.ITEM_OK || r[2] == VehicleClient.ITEM_SAME
+                        || r[2] == VehicleClient.ITEM_BY_HAND;
                 if (!ok) allOk = false;
                 sb.append(" · ").append(VehicleClient.itemName(it[0])).append(' ')
                         .append(r[0] == Integer.MIN_VALUE ? "?" : String.valueOf(r[0])).append('→')
                         .append(r[1] == Integer.MIN_VALUE ? "?" : String.valueOf(r[1]))
-                        .append(r[2] == VehicleClient.ITEM_SAME ? " (already so)" : ok ? "" : " (" + VehicleClient.itemResult(r[2]) + ")");
+                        .append(r[2] == VehicleClient.ITEM_SAME ? " (already so)" : r[2] == VehicleClient.ITEM_OK ? "" : " (" + VehicleClient.itemResult(r[2]) + ")");
             }
             if (p.empty()) sb.append(" · nothing to change");
             if (!recordProfile(request, why, idx, p)) {

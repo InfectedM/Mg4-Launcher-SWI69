@@ -16,7 +16,7 @@ import com.mg4.launcher.svc.WirelessCharge;
  * Process-owned connections shared with the built-in radio, energy screen and background
  * monitors. Only the current home owns the UI listeners. All lifecycle calls are on main.
  */
-final class LauncherServices {
+public final class LauncherServices {
     private static LauncherServices instance;
 
     static LauncherServices get(Context context) {
@@ -35,7 +35,7 @@ final class LauncherServices {
 
     private LauncherServices(Context app) {
         this.app = app;
-        vehicle = new VehicleClient(app);
+        vehicle = early != null ? early : new VehicleClient(app);
         conn = new ConnClient(app);
         updater = new Updater(app);
         media = new MediaClient(app); // owns the single StationLogos worker and LogoPacks listener
@@ -67,6 +67,28 @@ final class LauncherServices {
         media.start();
         DongleWatch.get(app, media).start();
         return true;
+    }
+
+    /** Vehicle connection made by {@link #background}, taken over by the home when it opens. */
+    private static VehicleClient early;
+
+    /**
+     * The launcher restarted while another app is in use: the home stays closed, but closing the windows, the reverse gear
+     * safety net and automatic brightness must go on. Only the vehicle is connected: no music, phone or start profile,
+     * which would act by themselves in the middle of a trip. Main thread; does nothing if the home is there.
+     */
+    public static void background(Context context) {
+        if (instance != null || early != null) return;
+        Context c = context.getApplicationContext();
+        com.mg4.launcher.ui.Prefs prefs = new com.mg4.launcher.ui.Prefs(c);
+        com.mg4.launcher.L.init(c, prefs.language());   // texts of the window warnings
+        early = new VehicleClient(c);
+        RetroNet.start(c, early);
+        early.start();
+        early.pause();   // one reading when connected, then no polling: as with the home covered
+        com.mg4.launcher.svc.Windows.get(c).start();
+        com.mg4.launcher.svc.AutoBrightness.get(c);
+        com.mg4.launcher.svc.Diag.put("startup.background", "launcher restarted behind another app: vehicle connected without the home");
     }
 
     void resume(Object token) {

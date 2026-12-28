@@ -8,9 +8,6 @@ import android.os.SystemClock;
 import com.mg4.launcher.climate.CarAdapterBackend;
 import com.mg4.launcher.climate.HvacClient;
 
-import java.util.ArrayList;
-import java.util.List;
-
 /**
  * Phase 5 (upstream 1.3.0 point 5, as MG4 Clima 1.4.10): quick defrost button of the climate screen. Turns on
  * together windscreen defrost, rear window, fan at the maximum, air on the windscreen and A/C; pressing it again
@@ -30,21 +27,73 @@ public final class QuickDefrost {
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static volatile boolean active, busy;
     private static volatile long endsAt;
-    private static HvacClient.State before;
-    private static final List<String> changed = new ArrayList<>();
+    /** Later than this after the end, the restore belongs to another moment (the head unit slept): it is dropped. */
+    private static final long STALE_MS = 60_000L;
+    /** Handler delays stop while the head unit sleeps: the end is checked often against the time since power-on. */
+    private static final long CHECK_MS = 15_000L;
+    private static final DefrostPlan plan = new DefrostPlan();
+    /** The driver used the climate power key while commands were still being sent. */
+    private static volatile boolean aborted;
+    private static volatile long powerAt = -1;
     private static Context app;
     private static final Runnable TIMEOUT = new Runnable() {
         @Override
         public void run() {
-            if (busy) MAIN.postDelayed(this, 5000);   // a start/restore is still sending: try again shortly
-            else stop("time is up");
+            if (!active) return;
+            long left = endsAt - SystemClock.elapsedRealtime();
+            if (expired()) forget("ended while the car was asleep: nothing sent");
+            else if (left > 0) MAIN.postDelayed(this, Math.min(CHECK_MS, left));
+            else if (busy) MAIN.postDelayed(this, 5000);   // a start/restore is still sending: try again shortly
+            else stop("time is up", false);
         }
     };
 
     private QuickDefrost() {}
 
     public static boolean active() {
-        return active;
+        return active && !expired();
+    }
+
+    private static boolean expired() {
+        return SystemClock.elapsedRealtime() > endsAt + STALE_MS;
+    }
+
+    /** Active, or still sending: fan, air direction, AUTO and power belong to quick defrost. */
+    public static boolean engaged() {
+        return busy || active();
+    }
+
+    /** Ends without sending anything to the car. */
+    private static void forget(String why) {
+        MAIN.removeCallbacks(TIMEOUT);
+        if (!active) return;
+        active = false;
+        plan.clear();
+        Diag.put(TAG, "over: " + why);
+    }
+
+    /** The driver switched the climate on or off by hand: from here the climate is theirs, nothing is put back. */
+    public static void powerByHand() {
+        powerAt = SystemClock.elapsedRealtime();
+        if (busy) aborted = true;
+        forget("climate switched on or off by hand");
+    }
+
+    /** The driver used the climate power key after this moment (elapsedRealtime). */
+    static boolean powerByHandSince(long since) {
+        return powerAt >= since;
+    }
+
+    /**
+     * The start profile found a quick defrost: it leaves power, AUTO, fan and air alone, and those settings are applied at
+     * the end instead. False if there is none any more (then the profile sends them itself). Worker threads only.
+     */
+    static boolean adopt(boolean on, int autoLevel, int fan, int air) throws InterruptedException {
+        for (int i = 0; i < 80 && busy; i++) Thread.sleep(500);
+        if (busy || !active()) return false;
+        plan.adopt(on, autoLevel, fan, air);
+        Diag.put(TAG, "start profile received: applied at the end (climate " + (on ? "on" : "off") + ")");
+        return true;
     }
 
     public static boolean busy() {
@@ -53,7 +102,7 @@ public final class QuickDefrost {
 
     /** Minutes left (rounded up), 0 if off. */
     public static int minutesLeft() {
-        if (!active) return 0;
+        if (!active()) return 0;
         long ms = endsAt - SystemClock.elapsedRealtime();
         return ms <= 0 ? 0 : (int) ((ms + 59_999) / 60_000);
     }
@@ -67,7 +116,8 @@ public final class QuickDefrost {
     public static boolean toggle(Context c) {
         if (busy) return false;
         app = c.getApplicationContext();
-        if (active) stop("button pressed again");
+        if (active && expired()) forget("ended while the car was asleep: nothing sent");
+        if (active) stop("button pressed again", true);
         else start();
         return true;
     }
@@ -79,6 +129,7 @@ public final class QuickDefrost {
     /** Opens a light climate client, waits for it (up to 10 s), runs the steps, closes it. */
     private static void withClimate(String what, Steps body) {
         busy = true;
+        aborted = false;
         CarAdapterBackend.cancelAcRestore();
         Context c = app;
         new Thread(() -> {
@@ -108,38 +159,40 @@ public final class QuickDefrost {
     private static void start() {
         withClimate("start", (hv, s0, steps) -> {
             HvacClient.State s = s0;
-            before = s0;
-            synchronized (changed) {
-                changed.clear();
-            }
-            if (s.power != 1) s = step(hv, s, "power", x -> x.power, HvacClient.SET_POWER_PRESS, 1, steps);
+            plan.begin(s0);
+            if (s.power != 1) s = step(hv, s, DefrostPlan.POWER, x -> x.power, HvacClient.SET_POWER_PRESS, 1, steps);
             if (s.power != 1) {
                 Diag.put(TAG, "not started: the climate did not switch on · steps [" + steps + "]");
                 return;
             }
+            if (s0.power != 1) {   // off, the car does not tell its last fan, air and AUTO
+                s = StartProfile.stable(hv, s);
+                plan.switchedOn(s);
+            }
             // on from here: a re-press (or the timeout) puts back whatever was changed, even if a later step fails
-            active = true;
             endsAt = SystemClock.elapsedRealtime() + DURATION_MS;
+            active = true;
+            if (aborted) forget("climate switched on or off by hand");   // the key was used during the power step
             MAIN.removeCallbacks(TIMEOUT);
-            MAIN.postDelayed(TIMEOUT, DURATION_MS);
-            if (s.frontDefrost == 0) s = step(hv, s, "windscreen", x -> x.frontDefrost, HvacClient.FRONT_DEFROST_OPEN, 1, steps);
-            if (s.rearDefrost == 0) s = step(hv, s, "rear window", x -> x.rearDefrost, HvacClient.REAR_DEFROST_OPEN, 1, steps);
+            MAIN.postDelayed(TIMEOUT, CHECK_MS);
+            if (s.frontDefrost == 0) s = step(hv, s, DefrostPlan.WINDSCREEN, x -> x.frontDefrost, HvacClient.FRONT_DEFROST_OPEN, 1, steps);
+            if (s.rearDefrost == 0) s = step(hv, s, DefrostPlan.REAR, x -> x.rearDefrost, HvacClient.REAR_DEFROST_OPEN, 1, steps);
             int max = Math.min(11, s.fanMax);
-            if (max >= 1 && s.fan != max) s = set(hv, s, "fan", x -> x.fan, HvacClient.SET_AIR_VOLUME, max, steps);
+            if (max >= 1 && s.fan != max) s = set(hv, s, DefrostPlan.FAN, x -> x.fan, HvacClient.SET_AIR_VOLUME, max, steps);
             if (s.blowerMode >= 0 && s.blowerMode != AIR_WINDSCREEN)
-                s = set(hv, s, "air", x -> x.blowerMode, HvacClient.SET_BLOWER_MODE, AIR_WINDSCREEN, steps);
-            if (s.ac == 0) s = step(hv, s, "A/C", x -> x.ac, HvacClient.SET_AC_PRESS, 1, steps);
+                s = set(hv, s, DefrostPlan.AIR, x -> x.blowerMode, HvacClient.SET_BLOWER_MODE, AIR_WINDSCREEN, steps);
+            if (s.ac == 0) s = step(hv, s, DefrostPlan.AC, x -> x.ac, HvacClient.SET_AC_PRESS, 1, steps);
             Diag.put(TAG, "on · before " + text(s0) + " · after " + text(s) + " · steps [" + steps + "] · restore in "
                     + DURATION_MS / 60_000 + " min");
         });
     }
 
-    static void stop(String why) {
+    /** asked: the button was pressed again (not the timeout). */
+    private static void stop(String why, boolean asked) {
         MAIN.removeCallbacks(TIMEOUT);
         if (!active) return;
         active = false;
-        HvacClient.State b = before;
-        if (b == null || app == null) return;
+        if (app == null) return;
         withClimate("restore (" + why + ")", (hv, s0, steps) -> {
             HvacClient.State s = s0;
             try {
@@ -147,56 +200,49 @@ public final class QuickDefrost {
                     Diag.put(TAG, "restore (" + why + "): climate already off, nothing put back");
                     return;
                 }
+                DefrostPlan.Restore r = plan.restore(s0, asked);
                 // defrosts first: switching them off the car itself puts back the fan and direction it had
-                if (was("windscreen") && s.frontDefrost == 1)
-                    s = step(hv, s, "windscreen", x -> x.frontDefrost, HvacClient.FRONT_DEFROST_CLOSE, 0, steps);
-                if (was("rear window") && s.rearDefrost == 1)
-                    s = step(hv, s, "rear window", x -> x.rearDefrost, HvacClient.REAR_DEFROST_CLOSE, 0, steps);
-                // a fan or direction set by hand leaves AUTO: with AUTO on before, only AUTO goes back on at the end
-                // (the car then picks fan and direction itself); otherwise the values read before are put back
-                // climate off before: after the defrosts it is just switched off again
-                boolean offAgain = was("power") && b.power == 0;
-                boolean autoBack = !offAgain && b.auto == 1 && (was("fan") || was("air"));
-                if (!offAgain && !autoBack && was("fan") && b.fan >= 1 && b.fan <= Math.min(11, s.fanMax) && s.fan != b.fan)
-                    s = set(hv, s, "fan", x -> x.fan, HvacClient.SET_AIR_VOLUME, b.fan, steps);
-                if (!offAgain && !autoBack && was("air") && b.blowerMode >= 0 && s.blowerMode != b.blowerMode)
-                    s = set(hv, s, "air", x -> x.blowerMode, HvacClient.SET_BLOWER_MODE, b.blowerMode, steps);
-                if (!offAgain && was("A/C") && b.ac == 0 && s.ac == 1) s = step(hv, s, "A/C", x -> x.ac, HvacClient.SET_AC_PRESS, 0, steps);
-                if (autoBack && s.auto == 0) s = step(hv, s, "AUTO", x -> x.auto, HvacClient.SET_AUTO_PRESS, 1, steps);
-                if (offAgain && s.power == 1)
-                    s = step(hv, s, "power", x -> x.power, HvacClient.SET_POWER_PRESS, 0, steps);
-                Diag.put(TAG, "restore (" + why + ") · steps [" + steps + "] · now " + text(s));
+                if (r.windscreen && s.frontDefrost == 1) s = send(hv, s, DefrostPlan.WINDSCREEN, x -> x.frontDefrost, HvacClient.FRONT_DEFROST_CLOSE, 1, 0, steps);
+                if (r.rear && s.rearDefrost == 1) s = send(hv, s, DefrostPlan.REAR, x -> x.rearDefrost, HvacClient.REAR_DEFROST_CLOSE, 1, 0, steps);
+                if (r.fan >= 0 && s.fan != r.fan) s = send(hv, s, "fan", x -> x.fan, HvacClient.SET_AIR_VOLUME, r.fan, r.fan, steps);
+                if (r.ac && s.ac == 1) s = send(hv, s, "A/C", x -> x.ac, HvacClient.SET_AC_PRESS, 1, 0, steps);
+                if (r.auto && s.auto == 0) s = send(hv, s, "AUTO", x -> x.auto, HvacClient.SET_AUTO_PRESS, 1, 1, steps);
+                if (r.autoLevel >= 0 && s.auto == 1 && s.autoLevel != r.autoLevel)
+                    s = send(hv, s, "AUTO intensity", x -> x.autoLevel, HvacClient.SET_AUTO_LEVEL, r.autoLevel, r.autoLevel, steps);
+                // last, as the start profile does
+                if (r.air >= 0 && s.blowerMode != r.air)
+                    s = send(hv, s, "air", x -> x.blowerMode, HvacClient.SET_BLOWER_MODE, r.air, r.air, steps);
+                if (r.powerOff && s.power == 1) s = send(hv, s, DefrostPlan.POWER, x -> x.power, HvacClient.SET_POWER_PRESS, 1, 0, steps);
+                Diag.put(TAG, "restore (" + why + ")" + (r.byHand ? " · fan or air changed meanwhile: left as they are" : "")
+                        + " · steps [" + steps + "] · now " + text(s));
             } finally {
-                synchronized (changed) {
-                    changed.clear();
-                }
-                before = null;
+                plan.clear();
             }
         });
     }
 
-    private static boolean was(String what) {
-        synchronized (changed) {
-            return changed.contains(what);
-        }
+    private static HvacClient.State send(HvacClient hv, HvacClient.State s, String name, StartProfile.Field f, int cmd, int arg,
+                                         int want, StringBuilder steps) throws Exception {
+        if (aborted) throw new IllegalStateException("climate switched on or off by hand");
+        return StartProfile.command(TAG, hv, s, name, f, cmd, arg, want, steps);
     }
 
     /** A press (toggle) that waits for the car; remembered as changed for the restore. */
     private static HvacClient.State step(HvacClient hv, HvacClient.State s, String name, StartProfile.Field f, int cmd, int want,
                                          StringBuilder steps) throws Exception {
-        synchronized (changed) {
-            if (!changed.contains(name)) changed.add(name);
-        }
-        return StartProfile.command(TAG, hv, s, name, f, cmd, 1, want, steps);
+        plan.changing(name);
+        HvacClient.State r = send(hv, s, name, f, cmd, 1, want, steps);
+        plan.applied(name, r);
+        return r;
     }
 
     /** A value that waits for the car; remembered as changed for the restore. */
     private static HvacClient.State set(HvacClient hv, HvacClient.State s, String name, StartProfile.Field f, int cmd, int value,
                                         StringBuilder steps) throws Exception {
-        synchronized (changed) {
-            if (!changed.contains(name)) changed.add(name);
-        }
-        return StartProfile.command(TAG, hv, s, name, f, cmd, value, value, steps);
+        plan.changing(name);
+        HvacClient.State r = send(hv, s, name, f, cmd, value, value, steps);
+        plan.applied(name, r);
+        return r;
     }
 
     static String text(HvacClient.State s) {

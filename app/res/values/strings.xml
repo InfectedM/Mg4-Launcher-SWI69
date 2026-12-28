@@ -75,6 +75,12 @@
     <string name="upd_beta" formatted="false">Download beta versions</string>
     <string name="upd_beta_sub" formatted="false">Test versions may contain bugs. They download automatically over Wi-Fi. You choose when to install.</string>
     <string name="upd_beta_ready">Beta %s downloaded. Ready to install.</string>
+    <string name="news_v060_b3_1" formatted="false">Windows: a late answer from the car no longer closes them hours afterwards. Closing stops if the driver\'s window is seen opening.</string>
+    <string name="news_v060_b3_2" formatted="false">The launcher no longer covers the reversing camera or an app you already opened at power-on. If it keeps closing, the MG home stays.</string>
+    <string name="news_v060_b3_3" formatted="false">Quick defrost and automatic profiles respect what you change by hand: fan, air, LKA, brake pedal and Custom mode.</string>
+    <string name="news_v060_b3_4" formatted="false">During calls the MG bars no longer cover the launcher or Android Auto. Change it in Settings → Startup and apps.</string>
+    <string name="set_call_bars" formatted="false">Full screen during calls</string>
+    <string name="set_call_bars_sub" formatted="false">Hides the MG bars. The call card stays visible.</string>
     <string name="news_v060_b2_1" formatted="false">Automatic window closing reviewed: it no longer gives up when the car stops answering for a moment while switching off.</string>
     <string name="news_v060_b2_2" formatted="false">The windows close when you open the driver\'s door in P or switch the car off. The “when the door closes” option is gone: the car does not give that signal.</string>
     <string name="news_v060_b1_1" formatted="false">Quick settings have an Auto button for the brightness. It starts off.</string>
@@ -622,6 +628,7 @@
     <string name="qd_title" formatted="false">Quick defrost</string>
     <string name="qd_left">On · %d min</string>
     <string name="qd_busy" formatted="false">One moment: quick defrost is still sending its commands</string>
+    <string name="qd_before_test" formatted="false">Quick defrost is on: turn it off before the test</string>
     <string name="cam360_auto" formatted="false">Automatic</string>
     <string name="chk_reverse" formatted="false">Camera in reverse gear</string>
     <string name="set_weather" formatted="false">Weather next to the temperature</string>

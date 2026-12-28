@@ -75,6 +75,12 @@
     <string name="upd_beta" formatted="false">Pobieraj wersje beta</string>
     <string name="upd_beta_sub" formatted="false">Wersje testowe mogą zawierać błędy. Pobierają się automatycznie przez Wi-Fi. Ty decydujesz, kiedy je zainstalować.</string>
     <string name="upd_beta_ready">Pobrano wersję beta %s. Możesz ją zainstalować.</string>
+    <string name="news_v060_b3_1" formatted="false">Szyby: spóźniona odpowiedź auta nie zamyka ich już kilka godzin później. Zamykanie zatrzymuje się, gdy szyba kierowcy się otwiera.</string>
+    <string name="news_v060_b3_2" formatted="false">Launcher nie zasłania już przy starcie kamery cofania ani otwartej aplikacji. Gdy kilka razy się zamknie, zostaje ekran główny MG.</string>
+    <string name="news_v060_b3_3" formatted="false">Szybkie odmrażanie i profile automatyczne szanują ręczne zmiany: nawiew, kierunek, LKA, pedał hamulca i tryb Custom.</string>
+    <string name="news_v060_b3_4" formatted="false">Podczas rozmów paski MG nie zasłaniają już launchera ani Android Auto. Zmienisz to w Ustawienia → Uruchamianie i aplikacje.</string>
+    <string name="set_call_bars" formatted="false">Pełny ekran podczas rozmów</string>
+    <string name="set_call_bars_sub" formatted="false">Ukrywa paski MG. Karta rozmowy pozostaje widoczna.</string>
     <string name="news_v060_b2_1" formatted="false">Poprawione automatyczne zamykanie szyb: nie rezygnuje już, gdy auto przez chwilę nie odpowiada podczas wyłączania.</string>
     <string name="news_v060_b2_2" formatted="false">Szyby zamykają się, gdy na P otworzysz drzwi kierowcy lub wyłączysz auto. Opcja „po zamknięciu drzwi” została usunięta: auto nie podaje tego sygnału.</string>
     <string name="news_v060_b1_1" formatted="false">Szybkie ustawienia mają przycisk Auto dla jasności. Na początku jest wyłączony.</string>
@@ -622,6 +628,7 @@
     <string name="qd_title" formatted="false">Szybkie odmrażanie</string>
     <string name="qd_left">Wł. · %d min</string>
     <string name="qd_busy" formatted="false">Chwila: szybkie odmrażanie wciąż wysyła polecenia</string>
+    <string name="qd_before_test" formatted="false">Szybkie odmrażanie jest włączone: wyłącz je przed testem</string>
     <string name="cam360_auto" formatted="false">Automatycznie</string>
     <string name="chk_reverse" formatted="false">Kamera na biegu wstecznym</string>
     <string name="set_weather" formatted="false">Pogoda obok temperatury</string>

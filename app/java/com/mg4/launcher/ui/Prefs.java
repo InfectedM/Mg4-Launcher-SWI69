@@ -676,6 +676,19 @@ public final class Prefs {
         sp.edit().putBoolean("retroReturn", b).apply();
     }
 
+    /** Full screen during phone calls: the MG bars stay hidden (svc/CallBars). */
+    public boolean callFullscreen() {
+        return callFullscreen(sp);
+    }
+
+    public void setCallFullscreen(boolean b) {
+        sp.edit().putBoolean("callFullscreen", b).apply();
+    }
+
+    public static boolean callFullscreen(SharedPreferences sp) {
+        return sp.getBoolean("callFullscreen", true);
+    }
+
     public static boolean retroReturn(SharedPreferences sp) {
         return sp.getBoolean("retroReturn", true);
     }

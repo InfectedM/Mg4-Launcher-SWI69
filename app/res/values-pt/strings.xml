@@ -75,6 +75,12 @@
     <string name="upd_beta" formatted="false">Descarregar versões beta</string>
     <string name="upd_beta_sub" formatted="false">As versões de teste podem ter falhas. A transferência é automática por Wi-Fi. Tu decides quando instalar.</string>
     <string name="upd_beta_ready">Beta %s descarregada. Pronta a instalar.</string>
+    <string name="news_v060_b3_1" formatted="false">Vidros: uma resposta atrasada do carro já não os fecha horas depois. O fecho para se o vidro do condutor estiver a abrir.</string>
+    <string name="news_v060_b3_2" formatted="false">O launcher já não tapa a câmara de marcha-atrás nem uma aplicação que já abriste ao ligar. Se fechar várias vezes seguidas, fica o ecrã da MG.</string>
+    <string name="news_v060_b3_3" formatted="false">O desembaciamento rápido e os perfis automáticos respeitam o que mudas à mão: ventilação, ar, LKA, pedal de travão e modo Custom.</string>
+    <string name="news_v060_b3_4" formatted="false">Durante as chamadas, as barras da MG já não tapam o launcher nem o Android Auto. Podes mudar em Definições → Início e apps.</string>
+    <string name="set_call_bars" formatted="false">Ecrã inteiro durante chamadas</string>
+    <string name="set_call_bars_sub" formatted="false">Esconde as barras da MG. O cartão da chamada continua visível.</string>
     <string name="news_v060_b2_1" formatted="false">Fecho automático dos vidros revisto: já não desiste se o carro deixar de responder por um momento ao desligar.</string>
     <string name="news_v060_b2_2" formatted="false">Os vidros fecham quando abres a porta do condutor em P ou desligas o carro. A opção «quando a porta fecha» saiu: o carro não dá esse sinal.</string>
     <string name="news_v060_b1_1" formatted="false">As definições rápidas têm um botão Auto para o brilho. Vem desligado de origem.</string>
@@ -622,6 +628,7 @@
     <string name="qd_title" formatted="false">Desembaciamento rápido</string>
     <string name="qd_left">Ligado · %d min</string>
     <string name="qd_busy" formatted="false">Um momento: o desembaciamento rápido ainda está a enviar comandos</string>
+    <string name="qd_before_test" formatted="false">O desembaciamento rápido está ligado: desliga-o antes do teste</string>
     <string name="cam360_auto" formatted="false">Automática</string>
     <string name="chk_reverse" formatted="false">Câmara em marcha-atrás</string>
     <string name="set_weather" formatted="false">Meteorologia junto à temperatura</string>

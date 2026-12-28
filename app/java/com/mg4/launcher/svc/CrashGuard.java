@@ -5,8 +5,8 @@ import android.content.SharedPreferences;
 
 /**
  * Safe-start lifesaver (like MG4Dash): 3 launcher crashes in 3 minutes → the MG home screen is
- * re-enabled immediately, so the car screen is never left without a home. Safe start stays suspended until
- * the user opens the launcher by hand again (or turns the option back on).
+ * re-enabled immediately and becomes the default home, so the car screen is never left without one. Until the launcher
+ * has run for 10 minutes without crashing, or the user turns it on again in the settings, nothing brings it back by itself.
  * The data lives in "device protected" storage, readable even before unlock.
  */
 public final class CrashGuard {
@@ -35,7 +35,7 @@ public final class CrashGuard {
         }
     }
 
-    /** The user opened the launcher by hand: safe start can be retried. */
+    /** The launcher ran long enough, or the user asked for it again: safe start can be retried. */
     public static void reset(Context c) {
         try {
             SharedPreferences s = sp(c);
@@ -74,6 +74,7 @@ public final class CrashGuard {
                     ed.putBoolean("tripped", true).putLong("trippedAt", now);
                     ed.commit();
                     HomeLock.release(app, "safeguard: " + n + " crashes in 3 minutes");
+                    if (HomeMode.active(app)) HomeDefault.setMg(app);
                 } else {
                     ed.commit();
                 }

@@ -87,8 +87,10 @@ public final class HomeLock {
             return;
         }
         boolean want = HomeMode.active(app) && option(app) && !CrashGuard.tripped(app);
-        if (want) lock(app, why);
-        else release(app, why);
+        if (want) {
+            lock(app, why);
+            CallBars.sync(app);
+        } else release(app, why);
         if (HomeMode.active(app)) HomeDefault.ensure(app);
     }
 
@@ -110,6 +112,7 @@ public final class HomeLock {
     /** Re-enables the MG main screen (always safe to call). */
     public static synchronized void release(Context c, String why) {
         Context app = c.getApplicationContext();
+        CallBars.sync(app);   // every way out of the launcher passes here
         if (!mgDisabled(app)) {
             Diag.putQuiet("home.safeStart", "off (" + why + ")");
             return;

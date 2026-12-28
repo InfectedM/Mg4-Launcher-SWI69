@@ -75,6 +75,12 @@
     <string name="upd_beta" formatted="false">Télécharger les versions bêta</string>
     <string name="upd_beta_sub" formatted="false">Les versions de test peuvent contenir des erreurs. Le téléchargement est automatique en Wi-Fi. Vous choisissez quand les installer.</string>
     <string name="upd_beta_ready">Bêta %s téléchargée. Prête à installer.</string>
+    <string name="news_v060_b3_1" formatted="false">Vitres : une réponse tardive de la voiture ne les ferme plus des heures après. La fermeture s’arrête si la vitre conducteur est en train de s’ouvrir.</string>
+    <string name="news_v060_b3_2" formatted="false">Le launcher ne couvre plus la caméra de recul ni une app déjà ouverte au démarrage. S’il se ferme plusieurs fois de suite, l’accueil MG reste.</string>
+    <string name="news_v060_b3_3" formatted="false">Le désembuage rapide et les profils automatiques respectent ce que tu changes à la main : ventilation, air, LKA, pédale de frein et mode Custom.</string>
+    <string name="news_v060_b3_4" formatted="false">Pendant les appels, les barres MG ne couvrent plus le launcher ni Android Auto. Réglable dans Réglages → Démarrage et applis.</string>
+    <string name="set_call_bars" formatted="false">Plein écran pendant les appels</string>
+    <string name="set_call_bars_sub" formatted="false">Masque les barres MG. La carte de l’appel reste visible.</string>
     <string name="news_v060_b2_1" formatted="false">Fermeture automatique des vitres revue : elle n’abandonne plus si la voiture cesse de répondre un instant en s’éteignant.</string>
     <string name="news_v060_b2_2" formatted="false">Les vitres se ferment quand vous ouvrez la porte conducteur en P ou éteignez la voiture. L’option « à la fermeture de la porte » disparaît : la voiture ne fournit pas ce signal.</string>
     <string name="news_v060_b1_1" formatted="false">Les réglages rapides ont un bouton Auto pour la luminosité. Il est désactivé au départ.</string>
@@ -622,6 +628,7 @@
     <string name="qd_title" formatted="false">Désembuage rapide</string>
     <string name="qd_left">Actif · %d min</string>
     <string name="qd_busy" formatted="false">Un instant : le désembuage rapide envoie encore ses commandes</string>
+    <string name="qd_before_test" formatted="false">Le désembuage rapide est actif : désactive-le avant le test</string>
     <string name="cam360_auto" formatted="false">Automatique</string>
     <string name="chk_reverse" formatted="false">Caméra en marche arrière</string>
     <string name="set_weather" formatted="false">Météo à côté de la température</string>

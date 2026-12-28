@@ -115,7 +115,33 @@ public final class WindowLogicTest implements WindowLogic.Events {
         new WindowLogicTest(5).polls(DRIVE, 2).polls(new State(0, 4), 2).polls(OFF_P, 20).expect(1, 0, "P arrives just after READY is lost");
         check(!new WindowLogicTest(5).polls(null, 40).polls(READY_P, 2).logic.counting(), "silence alone starts nothing");
 
+        // a signal kept from before a long sleep says nothing about someone leaving now, in either order
+        for (boolean pollFirst : new boolean[]{true, false}) {
+            WindowLogicTest stale = new WindowLogicTest(5);
+            stale.now += 8 * 3_600_000L;
+            if (pollFirst) stale.polls(OFF_P, 1);
+            stale.logic.onSignal(WindowLogic.SIGNAL_OUT, stale.now + 100);
+            stale.polls(OFF_P, 20).expect(0, 0, "late signal, poll first " + pollFirst);
+        }
+        WindowLogicTest old = new WindowLogicTest(5);
+        old.now += 8 * 3_600_000L;
+        old.polls(READY_P, 1);   // the car still answers with its state from before the sleep
+        old.logic.onSignal(WindowLogic.SIGNAL_OUT, old.now + 100);
+        old.polls(OFF_P, 20).expect(0, 0, "old READY after the sleep, then the signal");
+        WindowLogicTest again = new WindowLogicTest(5);
+        again.now += 8 * 3_600_000L;
+        again.polls(READY_P, 2).polls(DRIVE, 1);
+        again.poll(DRIVE, 40, 500);
+        again.polls(READY_P, 2).polls(OFF_P, 20).expect(1, 0, "driving again arms it again");
+        WindowLogicTest blip = leaving(5);
+        blip.logic.onSignal(1, blip.now + 100);
+        blip.polls(READY_P, 20).expect(0, 1, "READY again before any poll saw it off");
+
         // while the windows go up
+        WindowLogic.Rising rising = new WindowLogic.Rising(new float[]{60, -1, 255, -1});
+        check(0 == rising.opening(new float[]{61, -1, 255, -1}) && 0 == rising.opening(new float[]{20, -1, 255, -1})
+                && 0 == rising.opening(new float[]{-1, -1, 255, -1}), "closing normally");
+        check(rising.opening(new float[]{24, -1, 255, -1}) == 1, "opening again stops the closing");
         WindowLogic.Hold hold = new WindowLogic.Hold(1, 0);
         check(hold.check(READY_P, 0, 100) == null && hold.check(OFF_P, Float.NaN, 200) == null, "switching off in P goes on");
         check(hold.check(null, Float.NaN, 3000) == null, "a silent car goes on for a moment");

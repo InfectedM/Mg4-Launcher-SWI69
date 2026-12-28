@@ -560,7 +560,15 @@ public final class ClimateActivity extends Activity {
         h.postDelayed(() -> banner.setVisibility(View.GONE), 60_000);
     }
 
+    /** The test reads and puts back fan and air: not while quick defrost holds them. */
+    private boolean defrosting() {
+        if (!com.mg4.launcher.svc.QuickDefrost.engaged()) return false;
+        toastLong(L.s(R.string.qd_before_test));
+        return true;
+    }
+
     private void runVerify() {
+        if (defrosting()) return;
         final String ver = ClimateGuard.originalVersion(this);
         testRunning = true;
         banner.setText(L.s(R.string.cl_s_verify));
@@ -601,6 +609,7 @@ public final class ClimateActivity extends Activity {
     }
 
     private void runTest() {
+        if (defrosting()) return;
         testRunning = true;
         banner.setText(L.s(R.string.cl_a_test_start));
         banner.setVisibility(View.VISIBLE);

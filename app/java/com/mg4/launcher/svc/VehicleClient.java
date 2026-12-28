@@ -941,6 +941,7 @@ public final class VehicleClient {
         if (bg == null || lkaBusy) return;
         int cur = predicted(K_LKA, last.lka);
         if (cur < 0) return;
+        DriveProfiles.itemByHand(ITEM_LKA);
         lkaBusy = true;
         hold(K_LKA, cur == 0 ? 1 : 0);
         bg.post(() -> {
@@ -1106,6 +1107,7 @@ public final class VehicleClient {
         if (cur < 0) return false;
         int next = cur == 1 ? 0 : cur == 0 ? 2 : 1;
         DrivePolicy.Attempt attempt = new DrivePolicy.Attempt(elapsedRealtime(), 2000);
+        DriveProfiles.itemByHand(ITEM_PEDAL);
         hold(K_PEDAL, next);
         bg.post(() -> {
             try {
@@ -1446,7 +1448,7 @@ public final class VehicleClient {
     /** Items a drive profile can set besides drive mode and regeneration (see {@link #setItemSync}). */
     public static final int ITEM_LKA = 1, ITEM_PEDAL = 3, ITEM_POWER = 4, ITEM_STEER = 5;
     /** Results of {@link #setItemSync}. */
-    public static final int ITEM_OK = 0, ITEM_SAME = 1, ITEM_REFUSED = 2, ITEM_UNAVAILABLE = 3, ITEM_NOT_CUSTOM = 4;
+    public static final int ITEM_OK = 0, ITEM_SAME = 1, ITEM_REFUSED = 2, ITEM_UNAVAILABLE = 3, ITEM_NOT_CUSTOM = 4, ITEM_BY_HAND = 5;
 
     /** Valid car values of a Custom item (power 2/3/4, steering 1/2/3). */
     public static boolean customValid(int item, int v) {
@@ -1465,6 +1467,7 @@ public final class VehicleClient {
         if (!customValid(item, cur)) return false;
         int next = power ? (cur == 4 ? 2 : cur + 1) : (cur == 3 ? 1 : cur + 1);
         DrivePolicy.Attempt attempt = new DrivePolicy.Attempt(elapsedRealtime(), 2000);
+        DriveProfiles.itemByHand(item);
         hold(key, next);
         bg.post(() -> {
             try {
@@ -1559,6 +1562,7 @@ public final class VehicleClient {
                 if (m != MODE_CUSTOM) return ITEM_NOT_CUSTOM;
             }
             if (!request.allowed() || !fresh.getAsBoolean()) return ITEM_UNAVAILABLE;
+            if (request.leaves(item)) return ITEM_BY_HAND;
             switch (item) {
                 case ITEM_LKA: {
                     final int v = want == 1 ? 2 : 1;   // as toggleLka: 2 (LDW) turns on, 1 turns off
@@ -1607,6 +1611,7 @@ public final class VehicleClient {
             case ITEM_OK: return "ok";
             case ITEM_SAME: return "already so";
             case ITEM_REFUSED: return "NOT accepted by the car";
+            case ITEM_BY_HAND: return "changed by hand in this trip: left alone";
             case ITEM_NOT_CUSTOM: return "drive mode not Custom: no command";
             default: return "unavailable or outcome unknown";
         }
@@ -2081,6 +2086,7 @@ public final class VehicleClient {
     /** Never replay a tap on a different HVAC service. POWER supersedes pending fan/temperature
      * requests immediately, including a worker blocked on the remote power read. */
     private void submitClimate(State origin, HvacRequests.Kind kind, int value) {
+        if (kind == HvacRequests.Kind.POWER && value == 0) QuickDefrost.powerByHand();
         if (kind == HvacRequests.Kind.POWER || (kind == HvacRequests.Kind.FAN && value == FAN_AUTO))
             CarAdapterBackend.cancelAcRestore();
         HvacRequests.Request request = climate.submit(kind, value, elapsedRealtime(), origin.climateSession);
@@ -2097,8 +2103,10 @@ public final class VehicleClient {
                 if (kind == HvacRequests.Kind.TEMPERATURE) {
                     CarAdapterBackend.setDriverTemperature(ctx, a, value, valid, () -> sameConnection(origin, false));
                 } else if (kind == HvacRequests.Kind.POWER) {
-                    if (Rpc.callBool(a, AC, AC_GET_POWER) != (value == 1) && valid.getAsBoolean())
+                    if (Rpc.callBool(a, AC, AC_GET_POWER) != (value == 1) && valid.getAsBoolean()) {
+                        if (value == 1) QuickDefrost.powerByHand();   // not if the car was already on: nothing changes
                         Rpc.call(a, AC, AC_SWITCH_POWER, Rpc.NONE);
+                    }
                 } else if (value == FAN_AUTO) {
                     if (!Rpc.callBool(a, AC, AC_GET_AUTO) && valid.getAsBoolean())
                         Rpc.call(a, AC, AC_SWITCH_AUTO, Rpc.NONE);

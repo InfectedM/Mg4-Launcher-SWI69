@@ -63,6 +63,7 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
 
     @Override
     protected void onCreate(Bundle state) {
+        com.mg4.launcher.svc.CrashGuard.install(this);   // first of all: a crash while starting must count too
         super.onCreate(state);
         prefs = new Prefs(this);
         L.init(this, prefs.language());
@@ -132,7 +133,6 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
         }, "mg4-home").start();
         com.mg4.launcher.ui.ScreenOffActivity.restoreAfterCrash(this);
         com.mg4.launcher.svc.AutoBrightness.get(this);
-        com.mg4.launcher.svc.CrashGuard.install(this);
         com.mg4.launcher.svc.BootAccessibility.watchList(this);
         // 0.9.6: 10 minutes without crashes → the lifesaver resets (safe start can resume at the next power-on)
         uiTasks.postDelayed(() -> com.mg4.launcher.svc.CrashGuard.reset(getApplicationContext()), 10 * 60_000L);
@@ -458,6 +458,8 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
     /** What's new in each version (texts in all languages in strings.xml). */
     private static int[] newsFor(String ver) {
         switch (ver) {
+            case "0.6.0-beta.3":
+                return new int[]{R.string.news_v060_b3_1, R.string.news_v060_b3_2, R.string.news_v060_b3_3, R.string.news_v060_b3_4};
             case "0.6.0-beta.2":
                 return new int[]{R.string.news_v060_b2_1, R.string.news_v060_b2_2};
             case "0.6.0-beta.1":
@@ -557,7 +559,9 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
         String[] items = new String[ids.length];
         for (int i = 0; i < ids.length; i++) items[i] = L.s(ids[i]);
         String subtitle;
-        if ("0.6.0-beta.2".equals(ver)) {
+        if ("0.6.0-beta.3".equals(ver)) {
+            subtitle = L.s(R.string.sec_windows) + " · " + L.s(R.string.sec_start) + " · " + L.s(R.string.qd_title);
+        } else if ("0.6.0-beta.2".equals(ver)) {
             subtitle = L.s(R.string.set_menu_title) + " → " + L.s(R.string.sec_windows);
         } else if ("0.6.0-beta.1".equals(ver) || "0.5.9-beta.9".equals(ver) || "0.5.9-beta.8".equals(ver)) {
             subtitle = L.s(R.string.quick_settings);
@@ -607,7 +611,7 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
     // The SAIC call window brings the bars back over the home: rewriting the immersive flags during the call makes them
     // flicker without hiding them. During the call the flags are left alone; when the call ends, with the launcher in
     // front and focused, they are hidden once. Without a call everything as before (immediately, or after 2.5 s in the
-    // visibility listener). Settings.Global.policy_control is never touched.
+    // visibility listener). Keeping them hidden during the call is up to svc/CallBars.
     private static final long CALL_POLL_MS = 2000L;
     private final android.os.Handler uiTasks = new android.os.Handler(android.os.Looper.getMainLooper());
     private boolean waitingCall;
@@ -618,7 +622,8 @@ public final class MainActivity extends Activity implements HomeView.Host, AppsV
             if (inCall()) {
                 if (!waitingCall) {
                     waitingCall = true;
-                    Diag.put("window.call", "bars left alone during the call");
+                    Diag.put("window.call", "bars left alone during the call · now "
+                            + ((getWindow().getDecorView().getWindowSystemUiVisibility() & View.SYSTEM_UI_FLAG_FULLSCREEN) == 0 ? "shown" : "hidden"));
                 }
                 uiTasks.postDelayed(this, CALL_POLL_MS);
                 return;

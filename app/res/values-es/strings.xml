@@ -75,6 +75,12 @@
     <string name="upd_beta" formatted="false">Descargar versiones beta</string>
     <string name="upd_beta_sub" formatted="false">Las versiones de prueba pueden contener errores. Se descargan por Wi-Fi automáticamente. Tú decides cuándo instalarlas.</string>
     <string name="upd_beta_ready">Beta %s descargada. Lista para instalar.</string>
+    <string name="news_v060_b3_1" formatted="false">Ventanillas: una respuesta tardía del coche ya no las cierra horas después. El cierre se detiene si se ve que la del conductor se está abriendo.</string>
+    <string name="news_v060_b3_2" formatted="false">El launcher ya no tapa la cámara de marcha atrás ni una app que ya abriste al encender. Si se cierra varias veces seguidas, queda la pantalla MG.</string>
+    <string name="news_v060_b3_3" formatted="false">El desempañado rápido y los perfiles automáticos respetan lo que cambias a mano: ventilador, aire, LKA, pedal de freno y modo Custom.</string>
+    <string name="news_v060_b3_4" formatted="false">Durante las llamadas, las barras de MG ya no tapan el launcher ni Android Auto. Se cambia en Ajustes → Inicio y apps.</string>
+    <string name="set_call_bars" formatted="false">Pantalla completa durante las llamadas</string>
+    <string name="set_call_bars_sub" formatted="false">Oculta las barras de MG. La tarjeta de la llamada sigue visible.</string>
     <string name="news_v060_b2_1" formatted="false">Cierre automático de ventanillas revisado: ya no se anula si el coche deja de responder un momento al apagarse.</string>
     <string name="news_v060_b2_2" formatted="false">Las ventanillas se cierran al abrir la puerta del conductor en P o apagar el coche. Se quitó la opción «al cerrar la puerta»: el coche no da esa señal.</string>
     <string name="news_v060_b1_1" formatted="false">Los ajustes rápidos tienen un botón Auto para el brillo. Empieza desactivado.</string>
@@ -622,6 +628,7 @@
     <string name="qd_title" formatted="false">Desempañado rápido</string>
     <string name="qd_left">Activo · %d min</string>
     <string name="qd_busy" formatted="false">Un momento: el desempañado rápido aún está enviando órdenes</string>
+    <string name="qd_before_test" formatted="false">El desempañado rápido está activo: desactívalo antes de la prueba</string>
     <string name="cam360_auto" formatted="false">Automática</string>
     <string name="chk_reverse" formatted="false">Cámara en marcha atrás</string>
     <string name="set_weather" formatted="false">Tiempo junto a la temperatura</string>

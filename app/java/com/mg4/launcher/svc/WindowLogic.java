@@ -163,7 +163,10 @@ public final class WindowLogic {
             cancel("car in READY");
         } else if (prev == 1) {
             if (recent) leftAt = now;
-            else ev.log("out of READY noticed too late: ignored");
+            else {
+                armed = false;
+                ev.log("out of READY noticed too late: ignored");
+            }
         }
     }
 
@@ -184,6 +187,11 @@ public final class WindowLogic {
             return;
         }
         if (counting() && signalBack) cancel("driver came back");
+        else if (lastValid < 0 || now - lastValid > LEAVE_MS) {
+            // sent while the system slept, or on connecting again: it says nothing about someone leaving now
+            armed = false;
+            ev.log("out of READY (signal) after a long silence: ignored");
+        }
         else maybeTrigger("out of READY (signal)", now);
     }
 
@@ -204,6 +212,12 @@ public final class WindowLogic {
             return;
         }
         boolean recent = lastValid >= 0 && now - lastValid <= LEAVE_MS;
+        if (lastValid >= 0 && !recent) {
+            // long silence or sleep: whatever happened meanwhile, this trip no longer closes anything by itself
+            armed = false;
+            leftAt = -1;
+            readySince = now;
+        }
         lastValid = now;
         onGear(state.gear, now);
         onReady(state.ready, now, recent);
@@ -227,6 +241,10 @@ public final class WindowLogic {
             }
         }
         if (!counting()) return;
+        if (signalBack && state.ready == 1) {
+            cancel("car in READY");
+            return;
+        }
         if (!speedConsistentWithPark(speedKmh)) {
             cancel("speed conflicts with Park");
             return;
@@ -279,6 +297,27 @@ public final class WindowLogic {
             ready = s.ready;
             lastValid = now;
             return null;
+        }
+    }
+
+    /** Notices that a window with a sensor opens while it is being closed: the switch, or an obstacle. */
+    static final class Rising {
+        private final float[] lowest;
+
+        Rising(float[] start) {
+            lowest = start.clone();
+        }
+
+        /** One bit for each window that is opening, 0 if none. */
+        int opening(float[] current) {
+            int up = 0;
+            for (int i = 0; i < lowest.length; i++) {
+                float value = current[i];
+                if (!(value >= 0f && value <= 255f)) continue;
+                if (!(lowest[i] >= 0f) || value < lowest[i]) lowest[i] = value;
+                else if (value - lowest[i] > 2f) up |= 1 << i;
+            }
+            return up;
         }
     }
 

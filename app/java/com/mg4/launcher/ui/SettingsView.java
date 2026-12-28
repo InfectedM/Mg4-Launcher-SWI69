@@ -1795,6 +1795,11 @@ public final class SettingsView extends FrameLayout {
                 toggle(c, prefs.retroReturn(), on -> {
                     prefs.setRetroReturn(on);
                     showSection(SEC_LAUNCH);
+                }), false));
+        rc.addView(row(c, L.s(R.string.set_call_bars), L.s(R.string.set_call_bars_sub),
+                toggle(c, prefs.callFullscreen(), on -> {
+                    prefs.setCallFullscreen(on);
+                    new Thread(() -> com.mg4.launcher.svc.CallBars.sync(app), "mg4-callbars").start();
                 }), true));
         col.addView(rc, topFull(14));
 

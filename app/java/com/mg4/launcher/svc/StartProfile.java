@@ -270,6 +270,7 @@ public final class StartProfile {
             add(log, "climate skipped: start conditions not met");
             return;
         }
+        long begun = SystemClock.elapsedRealtime();
         HvacClient hv = new HvacClient(c, request::allowed);
         hv.startLight();
         try {
@@ -284,7 +285,28 @@ public final class StartProfile {
                 return;
             }
             StringBuilder steps = new StringBuilder();
-            if ((s.power == 1) != wantOn) s = press(request, hv, s, "power", x -> x.power, HvacClient.SET_POWER_PRESS, wantOn ? 1 : 0, steps);
+            int auto = p.startInt(AUTO), air = p.startInt(AIR);
+            int fan = p.startInt(FAN), f = Math.max(Math.max(1, s.fanMin), Math.min(Math.min(11, s.fanMax), fan == Prefs.KEEP ? 4 : fan));
+            // a quick defrost asked for by the driver goes first: it takes these settings and applies them at the end
+            Defrost defrost = () -> QuickDefrost.adopt(wantOn, auto == AUTO_MANUAL ? Prefs.KEEP : auto,
+                    auto == AUTO_MANUAL ? f : Prefs.KEEP, air);
+            boolean yielded = false;
+            if (QuickDefrost.engaged()) {
+                yielded = defrost.takes();
+                s = fresh(hv);   // it may have waited: never press a toggle on an old reading
+            }
+            if (yielded) {
+                steps.append("power, AUTO, fan and air left to quick defrost");
+                if (!wantOn) {
+                    add(log, "climate off when quick defrost ends");
+                    return;
+                }
+            }
+            if (!yielded && QuickDefrost.powerByHandSince(begun)) {
+                add(log, "climate switched on or off by hand meanwhile: left alone");
+                return;
+            }
+            if (!yielded && (s.power == 1) != wantOn) s = press(request, hv, s, "power", x -> x.power, HvacClient.SET_POWER_PRESS, wantOn ? 1 : 0, steps);
             if (!wantOn) {
                 add(log, "climate off" + (s.power == 0 ? "" : " (car reads " + s.power + ")") + stepsText(steps));
                 return;
@@ -294,10 +316,17 @@ public final class StartProfile {
                 return;
             }
             s = stable(hv, s);   // after power on the car restores its last state: wait for it before comparing
-            int auto = p.startInt(AUTO);
-            if (auto == AUTO_MANUAL) {
-                int fan = p.startInt(FAN);
-                int f = Math.max(Math.max(1, s.fanMin), Math.min(Math.min(11, s.fanMax), fan == Prefs.KEEP ? 4 : fan));
+            if (!yielded && QuickDefrost.engaged()) {
+                yielded = defrost.takes();
+                s = fresh(hv);
+            }
+            if (s.power == 0) {
+                add(log, "climate switched off meanwhile: the rest was left alone" + stepsText(steps));
+                return;
+            }
+            if (yielded) {
+                Diag.put(TAG + ".step", "AUTO, fan and air left to quick defrost");
+            } else if (auto == AUTO_MANUAL) {
                 if (s.fan != f) s = set(request, hv, s, "fan", x -> x.fan, HvacClient.SET_AIR_VOLUME, f, steps);
             } else if (auto != Prefs.KEEP) {
                 if (s.auto != 1) s = press(request, hv, s, "AUTO", x -> x.auto, HvacClient.SET_AUTO_PRESS, 1, steps);
@@ -314,10 +343,17 @@ public final class StartProfile {
                     s = hv.readNow();
                 }
                 boolean changed = false;
+                if (!yielded && QuickDefrost.engaged()) {
+                    yielded = defrost.takes();
+                    s = fresh(hv);
+                }
+                if (s.power == 0) {
+                    add(log, "climate switched off meanwhile: the rest was left alone" + stepsText(steps));
+                    return;
+                }
                 // air direction, the car's 0..6 code (0 face, 1 face+feet, 2 feet, 3 feet+windscreen, 4 windscreen,
                 // 5 all, 6 face+windscreen)
-                int air = p.startInt(AIR);
-                if (air != Prefs.KEEP && s.blowerMode >= 0 && s.blowerMode != air) {
+                if (!yielded && air != Prefs.KEEP && s.blowerMode >= 0 && s.blowerMode != air) {
                     s = set(request, hv, s, "air", x -> x.blowerMode, HvacClient.SET_BLOWER_MODE, air, steps);
                     changed = true;
                 }
@@ -339,6 +375,20 @@ public final class StartProfile {
         } finally {
             hv.stop();
         }
+    }
+
+    /** A valid reading taken now. */
+    private static HvacClient.State fresh(HvacClient hv) throws InterruptedException {
+        for (int i = 0; i < 6; i++) {
+            HvacClient.State s = hv.readNow();
+            if (s.connected && s.power >= 0) return s;
+            Thread.sleep(500);
+        }
+        throw new IllegalStateException("climate stopped answering");
+    }
+
+    private interface Defrost {
+        boolean takes() throws InterruptedException;
     }
 
     interface Field {
@@ -384,7 +434,7 @@ public final class StartProfile {
     }
 
     /** Reads until two readings 1 s apart are the same (up to 5 s). */
-    private static HvacClient.State stable(HvacClient hv, HvacClient.State s) throws InterruptedException {
+    static HvacClient.State stable(HvacClient hv, HvacClient.State s) throws InterruptedException {
         HvacClient.State prev = s;
         for (int i = 0; i < 5; i++) {
             Thread.sleep(1000);

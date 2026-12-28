@@ -75,6 +75,12 @@
     <string name="upd_beta" formatted="false">Betaversionen herunterladen</string>
     <string name="upd_beta_sub" formatted="false">Testversionen können Fehler enthalten. Sie werden über WLAN automatisch geladen. Du entscheidest, wann du sie installierst.</string>
     <string name="upd_beta_ready">Beta %s heruntergeladen. Bereit zur Installation.</string>
+    <string name="news_v060_b3_1" formatted="false">Fenster: Eine verspätete Antwort des Autos schließt sie nicht mehr Stunden später. Das Schließen stoppt, wenn sich das Fahrerfenster erkennbar öffnet.</string>
+    <string name="news_v060_b3_2" formatted="false">Der Launcher verdeckt beim Einschalten weder die Rückfahrkamera noch eine schon geöffnete App. Beendet er sich mehrmals, bleibt die MG-Startseite.</string>
+    <string name="news_v060_b3_3" formatted="false">Schnellenteisung und automatische Profile respektieren, was du von Hand änderst: Lüfter, Luft, LKA, Bremspedal und Custom-Modus.</string>
+    <string name="news_v060_b3_4" formatted="false">Bei Anrufen verdecken die MG-Leisten weder den Launcher noch Android Auto. Änderbar unter Einstellungen → Start und Apps.</string>
+    <string name="set_call_bars" formatted="false">Vollbild während Anrufen</string>
+    <string name="set_call_bars_sub" formatted="false">Blendet die MG-Leisten aus. Die Anrufkarte bleibt sichtbar.</string>
     <string name="news_v060_b2_1" formatted="false">Automatisches Schließen der Fenster überarbeitet: Es bricht nicht mehr ab, wenn das Auto beim Ausschalten kurz nicht antwortet.</string>
     <string name="news_v060_b2_2" formatted="false">Die Fenster schließen, wenn Sie in P die Fahrertür öffnen oder das Auto ausschalten. Die Option „beim Schließen der Tür“ entfällt: Das Auto liefert dieses Signal nicht.</string>
     <string name="news_v060_b1_1" formatted="false">Die Schnelleinstellungen haben eine Auto-Taste für die Helligkeit. Sie ist anfangs aus.</string>
@@ -622,6 +628,7 @@
     <string name="qd_title" formatted="false">Schnellenteisung</string>
     <string name="qd_left">An · %d min</string>
     <string name="qd_busy" formatted="false">Einen Moment: die Schnellenteisung sendet noch Befehle</string>
+    <string name="qd_before_test" formatted="false">Die Schnellenteisung ist an: vor dem Test ausschalten</string>
     <string name="cam360_auto" formatted="false">Automatisch</string>
     <string name="chk_reverse" formatted="false">Kamera im Rückwärtsgang</string>
     <string name="set_weather" formatted="false">Wetter neben der Temperatur</string>
