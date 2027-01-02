@@ -75,6 +75,8 @@
     <string name="upd_beta" formatted="false">Descargar versiones beta</string>
     <string name="upd_beta_sub" formatted="false">Las versiones de prueba pueden contener errores. Se descargan por Wi-Fi automáticamente. Tú decides cuándo instalarlas.</string>
     <string name="upd_beta_ready">Beta %s descargada. Lista para instalar.</string>
+    <string name="news_v060_b5_1" formatted="false">La tarjeta multimedia es transparente: el cielo y las montañas del fondo se ven también tras el reproductor.</string>
+    <string name="news_v060_b5_2" formatted="false">Los colores de la portada ya no llenan la tarjeta. La lluvia, la nieve y las estrellas quedan fuera para leer bien el texto.</string>
     <string name="news_v060_b4_1" formatted="false">La tarjeta multimedia parece de cristal: los colores de la portada se ven más, también tras el texto.</string>
     <string name="news_v060_b4_2" formatted="false">Anterior, siguiente, FM/DAB y las favoritas de la radio son de cristal esmerilado.</string>
     <string name="news_v060_b3_1" formatted="false">Ventanillas: una respuesta tardía del coche ya no las cierra horas después. El cierre se detiene si se ve que la del conductor se está abriendo.</string>

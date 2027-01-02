@@ -97,7 +97,7 @@ public final class HomeView extends LinearLayout {
     /** Car panel shown (otherwise {@link SidePanel} in its place) and "Lights and tyres on the car picture". */
     private boolean carShown = true, figure;
     private OrbitalSurface scenery;
-    private final android.graphics.Rect carArea = new android.graphics.Rect();
+    private final android.graphics.Rect carArea = new android.graphics.Rect(), panelArea = new android.graphics.Rect();
 
     private int figureBeam = -1;
     private SidePanel side;
@@ -110,7 +110,7 @@ public final class HomeView extends LinearLayout {
 
     // right panel
     private View right;
-    private View mediaPanel, phonePanel;
+    private View rightPanel, mediaPanel, phonePanel;
     private TextView tabPhone;
     /**
      * 1.0.4 (new layout): base sizes (dp, they grow with "Dimensione comandi").
@@ -165,7 +165,6 @@ public final class HomeView extends LinearLayout {
     private Bars.Progress mProgress;
     private ImageView playIcon, miniPlayIcon, phonePlayIcon;
     private PhonePlayer phonePlayer;
-    private MediaBackdrop backdrop;
     private View standardPlayer;
     private TextView[] bandChips;
     // 1.0.2 (issue #25): FM/DAB band as a Radio sub-option, right below the sources row
@@ -279,7 +278,9 @@ public final class HomeView extends LinearLayout {
             tpmsRear.setX(Math.min(tpmsRow.getWidth() - tpmsRear.getWidth(),
                     Math.max(half, car.wheelCenterX(false) - tpmsRear.getWidth() / 2f)));
         }
-        if (scenery.layout(getWidth(), getHeight(), carArea)) invalidate();
+        rightPanel.getDrawingRect(panelArea);
+        offsetDescendantRectToMyCoords(rightPanel, panelArea);
+        if (scenery.layout(getWidth(), getHeight(), carArea) | scenery.keepClear(panelArea)) invalidate();
     }
 
     @Override protected void onDraw(android.graphics.Canvas canvas) {
@@ -1217,8 +1218,9 @@ public final class HomeView extends LinearLayout {
 
     private View buildRightPanel(Context c) {
         FrameLayout f = new FrameLayout(c);
-        f.setBackground(Ui.round(t.panel, dp(24)));
+        f.setBackground(Ui.round(t.glassPanel, dp(24)));   // see-through: the landscape of the cockpit goes on behind the player
         f.setClipToOutline(true);
+        rightPanel = f;
 
         mediaPanel = buildMediaPanel(c);
         phonePanel = buildPhonePanel(c);
@@ -1960,7 +1962,6 @@ public final class HomeView extends LinearLayout {
         LinearLayout col = Ui.column(c);
         col.setPadding(dp(28), dp(20), dp(20), dp(20));
         mediaCol = col;
-        backdrop = new MediaBackdrop(col, t);   // fills the panel: no frame around the player
 
         // sources: one button each (Radio, USB, Bluetooth, Online, + CarPlay/Android Auto if connected)
         // 1.0.4 (point E4): larger buttons (+15%), each with its own background and a light border; no shared box
@@ -2416,7 +2417,6 @@ public final class HomeView extends LinearLayout {
         if (side != null) side.onMedia(m, sourceLabel(m.source), sourceIcon(m.source));
         standardPlayer.setVisibility(phoneMusic ? GONE : VISIBLE);
         phonePlayer.setVisibility(phoneMusic ? VISIBLE : GONE);
-        backdrop.show(radio ? null : m.art, phoneMusic ? MediaBackdrop.PHONE_TEXT : MediaBackdrop.STANDARD_TEXT);
         if (phoneMusic) {
             phonePlayer.bind(m, sourceLabel(m.source));
             phonePlayIcon.setImageResource(m.playing ? R.drawable.ic_pause : R.drawable.ic_play);

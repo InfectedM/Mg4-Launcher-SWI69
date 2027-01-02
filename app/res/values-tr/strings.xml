@@ -75,6 +75,8 @@
     <string name="upd_beta" formatted="false">Beta sürümlerini indir</string>
     <string name="upd_beta_sub" formatted="false">Deneme sürümleri hata içerebilir. Wi-Fi üzerinden otomatik olarak indirilir. Ne zaman kurulacağına siz karar verirsiniz.</string>
     <string name="upd_beta_ready">Beta %s indirildi. Kuruluma hazır.</string>
+    <string name="news_v060_b5_1" formatted="false">Medya kartı saydam: arka plandaki gökyüzü ve dağlar oynatıcının arkasında da görünüyor.</string>
+    <string name="news_v060_b5_2" formatted="false">Kapağın renkleri artık kartı doldurmuyor. Metin rahat okunsun diye yağmur, kar ve yıldızlar kartın dışında kalıyor.</string>
     <string name="news_v060_b4_1" formatted="false">Medya kartı cam gibi görünüyor: kapağın renkleri metnin arkasında da daha belirgin.</string>
     <string name="news_v060_b4_2" formatted="false">Önceki, sonraki, FM/DAB ve radyo favorileri buzlu cam görünümünde.</string>
     <string name="news_v060_b3_1" formatted="false">Camlar: aracın geç gelen yanıtı artık saatler sonra camları kapatmıyor. Sürücü camının açıldığı görülürse kapatma durur.</string>

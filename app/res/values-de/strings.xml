@@ -75,6 +75,8 @@
     <string name="upd_beta" formatted="false">Betaversionen herunterladen</string>
     <string name="upd_beta_sub" formatted="false">Testversionen können Fehler enthalten. Sie werden über WLAN automatisch geladen. Du entscheidest, wann du sie installierst.</string>
     <string name="upd_beta_ready">Beta %s heruntergeladen. Bereit zur Installation.</string>
+    <string name="news_v060_b5_1" formatted="false">Die Medienkarte ist durchsichtig: Himmel und Berge des Hintergrunds sind auch hinter dem Player zu sehen.</string>
+    <string name="news_v060_b5_2" formatted="false">Die Farben des Covers füllen die Karte nicht mehr. Regen, Schnee und Sterne bleiben außerhalb, damit der Text gut lesbar ist.</string>
     <string name="news_v060_b4_1" formatted="false">Die Medienkarte wirkt wie Glas: Die Farben des Covers scheinen stärker durch, auch hinter dem Text.</string>
     <string name="news_v060_b4_2" formatted="false">Zurück, Weiter, FM/DAB und die Radio-Favoriten sind aus Milchglas.</string>
     <string name="news_v060_b3_1" formatted="false">Fenster: Eine verspätete Antwort des Autos schließt sie nicht mehr Stunden später. Das Schließen stoppt, wenn sich das Fahrerfenster erkennbar öffnet.</string>

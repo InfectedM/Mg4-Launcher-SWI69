@@ -15,7 +15,7 @@ import android.graphics.Shader;
 final class OrbitalSurface {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path[] ridges = new Path[5];
-    private final Rect anchor = new Rect();
+    private final Rect anchor = new Rect(), card = new Rect();
     private final Theme theme;
     private int width, height;
     private float cx, cy, radius;
@@ -34,6 +34,13 @@ final class OrbitalSurface {
         condition = weather;
         elevation = angle;
         if (!anchor.isEmpty()) atmosphere();
+        return true;
+    }
+
+    /** Area of the see-through media panel: no rain, snow or stars there, they would run into the text. */
+    boolean keepClear(Rect area) {
+        if (card.equals(area)) return false;
+        card.set(area);
         return true;
     }
 
@@ -183,6 +190,8 @@ final class OrbitalSurface {
             canvas.drawPath(ridges[i], paint);
         }
         if (!details.isEmpty()) {
+            canvas.save();
+            canvas.clipOutRect(card);
             paint.setShader(detailShade);
             if (rain) {
                 paint.setStyle(Paint.Style.STROKE);
@@ -190,6 +199,7 @@ final class OrbitalSurface {
             }
             canvas.drawPath(details, paint);
             paint.setStyle(Paint.Style.FILL);
+            canvas.restore();
         }
         paint.setShader(ground);
         canvas.drawRect(0, 0, width, height, paint);

@@ -76,6 +76,8 @@ PL = {
     "upd_beta": "Pobieraj wersje beta",
     "upd_beta_sub": "Wersje testowe mogą zawierać błędy. Pobierają się automatycznie przez Wi-Fi. Ty decydujesz, kiedy je zainstalować.",
     "upd_beta_ready": "Pobrano wersję beta %s. Możesz ją zainstalować.",
+    "news_v060_b5_1": "Karta multimediów jest przezroczysta: niebo i góry z tła widać także za odtwarzaczem.",
+    "news_v060_b5_2": "Kolory okładki nie wypełniają już karty. Deszcz, śnieg i gwiazdy zostają poza nią, aby tekst był czytelny.",
     "news_v060_b4_1": "Karta multimediów wygląda jak szkło: kolory okładki są lepiej widoczne, także za tekstem.",
     "news_v060_b4_2": "Przyciski poprzedni i następny, FM/DAB oraz ulubione stacje są z matowego szkła.",
     "news_v060_b3_1": "Szyby: spóźniona odpowiedź auta nie zamyka ich już kilka godzin później. Zamykanie zatrzymuje się, gdy szyba kierowcy się otwiera.",

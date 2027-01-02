@@ -75,6 +75,8 @@
     <string name="upd_beta" formatted="false">Descarregar versões beta</string>
     <string name="upd_beta_sub" formatted="false">As versões de teste podem ter falhas. A transferência é automática por Wi-Fi. Tu decides quando instalar.</string>
     <string name="upd_beta_ready">Beta %s descarregada. Pronta a instalar.</string>
+    <string name="news_v060_b5_1" formatted="false">O cartão multimédia é transparente: o céu e as montanhas do fundo veem-se também por trás do leitor.</string>
+    <string name="news_v060_b5_2" formatted="false">As cores da capa já não enchem o cartão. A chuva, a neve e as estrelas ficam de fora, para leres bem o texto.</string>
     <string name="news_v060_b4_1" formatted="false">O cartão multimédia parece vidro: as cores da capa veem-se mais, também por trás do texto.</string>
     <string name="news_v060_b4_2" formatted="false">Os botões anterior e seguinte, FM/DAB e as favoritas do rádio são de vidro fosco.</string>
     <string name="news_v060_b3_1" formatted="false">Vidros: uma resposta atrasada do carro já não os fecha horas depois. O fecho para se o vidro do condutor estiver a abrir.</string>

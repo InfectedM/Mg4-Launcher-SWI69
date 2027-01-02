@@ -2,12 +2,12 @@
 
 O **MG4 Launcher** reúne os comandos de condução, a climatização, o rádio e a gestão de energia no ecrã inicial do MG4 com **SWI69 Color Radio**. O cockpit adapta-se à condução, ao estacionamento e ao carregamento.
 
-[![Transferir APK 0.6.0 Beta 4](https://img.shields.io/badge/Transferir_APK-0.6.0_Beta_4-00674F?style=for-the-badge&logo=android&logoColor=white)](releases/MG4Launcher-SWI69-0.6.0-beta.4.apk?raw=true)
-[Notas da versão](CHANGELOG.md#060-beta4-fork-infectedm) · [Histórico completo](CHANGELOG.md) · [Versão estável](https://github.com/InfectedM/Mg4-Launcher-SWI69/releases/latest)
+[![Transferir APK 0.6.0 Beta 5](https://img.shields.io/badge/Transferir_APK-0.6.0_Beta_5-00674F?style=for-the-badge&logo=android&logoColor=white)](releases/MG4Launcher-SWI69-0.6.0-beta.5.apk?raw=true)
+[Notas da versão](CHANGELOG.md#060-beta5-fork-infectedm) · [Histórico completo](CHANGELOG.md) · [Versão estável](https://github.com/InfectedM/Mg4-Launcher-SWI69/releases/latest)
 
 ![Cockpit diurno com autonomia, pressão dos pneus, rádio FM e atalhos de condução](screenshots/0.5.9-beta.2/estacionamento.png)
 
-**A 0.6.0 Beta 4 (compilação 73)** é uma versão de teste. O cartão multimédia ganha um efeito de vidro com as cores da capa. Inclui as correções de segurança da Beta 3 nos vidros, no arranque, na câmara de marcha-atrás e no desembaciamento rápido, e as barras da MG escondidas durante as chamadas. Se tens a Beta 2 com o fecho automático dos vidros ligado, atualiza. Falta validar no MG4 a leitura do cartão com sol, os vidros, o desembaciamento e as barras nas chamadas. A [versão estável](https://github.com/InfectedM/Mg4-Launcher-SWI69/releases/latest) é a 0.5.9.
+**A 0.6.0 Beta 5 (compilação 74)** é uma versão de teste. O cartão multimédia passa a ser transparente e deixa ver a paisagem do launcher por trás do leitor. Inclui as correções de segurança da Beta 3 nos vidros, no arranque, na câmara de marcha-atrás e no desembaciamento rápido, e as barras da MG escondidas durante as chamadas. Se tens a Beta 2 com o fecho automático dos vidros ligado, atualiza. Falta validar no MG4 a leitura do cartão com sol, os vidros, o desembaciamento e as barras nas chamadas. A [versão estável](https://github.com/InfectedM/Mg4-Launcher-SWI69/releases/latest) é a 0.5.9.
 
 [Compatibilidade](#compatibilidade) · [Instalação](#instalação) · [Cockpit](#cockpit) · [Android Auto e CarPlay](#android-auto-e-carplay) · [Climatização e energia](#climatização-e-energia) · [Rádio e multimédia](#rádio-e-multimédia) · [Definições](#definições) · [Recuperação](#recuperação) · [Diagnóstico](#diagnóstico) · [Compilação](#compilação)
 
@@ -43,7 +43,7 @@ Se a resposta vier vazia ou indicar outro prefixo, confirma o firmware antes de 
 Faz a instalação com o carro estacionado em P.
 
 - **Se já tens a 0.5.9 ou uma das betas**, liga o carro ao Wi-Fi, abre **Definições → Sistema → Atualizações**, ativa **Descarregar versões beta** e toca em **Verificar**. Quando a transferência terminar, toca em **Instalar**.
-- **Em alternativa**, instala o [APK 0.6.0 Beta 4](releases/MG4Launcher-SWI69-0.6.0-beta.4.apk?raw=true) por cima da versão atual.
+- **Em alternativa**, instala o [APK 0.6.0 Beta 5](releases/MG4Launcher-SWI69-0.6.0-beta.5.apk?raw=true) por cima da versão atual.
 
 ### Por pen USB
 
@@ -60,7 +60,7 @@ Na pasta onde guardaste o APK, verifica se o carro aparece como dispositivo auto
 
 ```bash
 adb devices
-adb install -r -f MG4Launcher-SWI69-0.6.0-beta.4.apk
+adb install -r -f MG4Launcher-SWI69-0.6.0-beta.5.apk
 adb shell cmd package set-home-activity com.mg4.launcher/.MainActivity
 adb shell am start -n com.mg4.launcher/.MainActivity
 ```
@@ -81,10 +81,10 @@ Para procurar atualizações manualmente, liga o carro à internet e toca em **V
 
 A verificação manual consulta o [manifesto de versões](releases/latest.json) na `main` e as releases do GitHub. Se uma das fontes falhar, pode usar a outra. Antes de instalar, o launcher verifica o tamanho, o pacote, a versão e o SHA-256 quando disponível. Volta a verificar se o carro está em P e se o modo oficina está desligado antes de entregar o APK ao Android.
 
-Para conferir o ficheiro num computador, executa `sha256sum MG4Launcher-SWI69-0.6.0-beta.4.apk` e compara o resultado com o valor abaixo.
+Para conferir o ficheiro num computador, executa `sha256sum MG4Launcher-SWI69-0.6.0-beta.5.apk` e compara o resultado com o valor abaixo.
 
 ```text
-604962f8d5278f1d0fca70aa8078b12ae598aec352050d98cda5d79827c6ce78
+cfd8695befd31501e02f4d9fc272ddb4bbe532d8a13cd6bdcb531c0a6de0b855
 ```
 
 ## Cockpit
@@ -326,7 +326,7 @@ python3 tools/i18n.py
 
 Para compilar e executar os testes locais sem uma chave de assinatura, usa `./build.sh --check`. A verificação produz um APK sem assinatura em `build/check/unsigned.apk` e corre também nos pedidos de integração.
 
-A versão vem de [`version.properties`](version.properties). Para a 0.6.0 Beta 4, o resultado é `build/MG4Launcher-0.6.0-beta.4.apk`, assinado com os esquemas v1 e v2.
+A versão vem de [`version.properties`](version.properties). Para a 0.6.0 Beta 5, o resultado é `build/MG4Launcher-0.6.0-beta.5.apk`, assinado com os esquemas v1 e v2.
 
 Edita os textos em [`tools/i18n.py`](tools/i18n.py) e [`tools/i18n_pl.py`](tools/i18n_pl.py). O gerador atualiza os recursos de português, inglês, italiano, espanhol, alemão, francês, turco e polaco. Evita editar diretamente os ficheiros `strings.xml` gerados.
 
@@ -364,6 +364,8 @@ O código foi reescrito ou adaptado em Java para este fork. O mérito da descobe
 A imagem do carro deriva de uma fotografia oficial MG. As marcas e imagens pertencem aos respetivos proprietários. Este projeto é independente, sem afiliação ou aprovação da MG Motor ou da SAIC Motor.
 
 ## Versões
+
+[0.6.0 Beta 5](CHANGELOG.md#060-beta5-fork-infectedm) · Cartão multimédia transparente, com a paisagem do launcher por trás do leitor.
 
 [0.6.0 Beta 4](CHANGELOG.md#060-beta4-fork-infectedm) · Efeito de vidro no cartão multimédia, com as cores da capa por trás do texto e botões foscos.
 

@@ -4,6 +4,16 @@
 
 Cada entrada descreve a versão indicada. Os menus e comandos de versões antigas podem ter mudado.
 
+## 0.6.0-beta.5 (fork InfectedM)
+
+O cartão multimédia deixa de tapar a paisagem do launcher. O resto é igual à Beta 4.
+
+- **Cartão transparente** · O céu, o sol e as montanhas continuam por trás do leitor, com um véu leve para o texto se ler. Substitui o fundo com as cores da capa da Beta 4, que escondia a paisagem. A capa aparece só na imagem do álbum.
+- **Leitura** · A chuva, a neve e as estrelas não passam por dentro do cartão. O contraste do texto foi medido com todos os estados do tempo e várias alturas do sol, nos temas de dia e de noite.
+- **Botões** · Anterior, seguinte, FM/DAB e as favoritas do rádio continuam em vidro fosco.
+
+A compilação 74 foi testada fora do carro e no emulador, com música simulada. Falta validar no MG4 a leitura do cartão com sol e o que já estava pendente da Beta 3: o fecho dos vidros, o desembaciamento rápido e as barras durante as chamadas.
+
 ## 0.6.0-beta.4 (fork InfectedM)
 
 Efeito de vidro no cartão multimédia. O resto é igual à Beta 3.
