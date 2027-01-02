@@ -63,10 +63,26 @@ public final class Ui {
     static Drawable pressable(Context c, int color, float radiusDp, Theme t, int border) {
         int r = dp(c, radiusDp);
         boolean lightSurface = color != Theme.DANGER && (color == t.accent ? !t.day : t.day);
-        int ripple = lightSurface ? 0x22000000 : 0x33FFFFFF;
         GradientDrawable face = Color.alpha(color) == 0 ? null : round(color, r);
         if (face != null && border != Color.TRANSPARENT) face.setStroke(dp(c, 2), border);
-        return new RippleDrawable(ColorStateList.valueOf(ripple), face, round(Color.WHITE, r));
+        return ripple(face, r, lightSurface);
+    }
+
+    private static Drawable ripple(Drawable face, int radiusPx, boolean lightSurface) {
+        return new RippleDrawable(ColorStateList.valueOf(lightSurface ? 0x22000000 : 0x33FFFFFF), face, round(Color.WHITE, radiusPx));
+    }
+
+    /** Frosted glass for the controls on the media panel: lets its colours through, lighter at the top. */
+    static GradientDrawable glass(Context c, Theme t, float radiusPx) {
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{t.glassTop, t.glassBottom});
+        g.setCornerRadius(radiusPx);
+        if (t.glassEdge != 0) g.setStroke(dp(c, 1), t.glassEdge);
+        return g;
+    }
+
+    static Drawable glassButton(Context c, float radiusDp, Theme t) {
+        int r = dp(c, radiusDp);
+        return ripple(glass(c, t, r), r, t.day);
     }
 
     /** A selected option has the same contrast and press feedback as a primary action. */

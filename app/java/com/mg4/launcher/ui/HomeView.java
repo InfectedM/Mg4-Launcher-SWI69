@@ -1940,14 +1940,20 @@ public final class HomeView extends LinearLayout {
         // (before, the play key was clipped at the top and bottom)
         float cf = Math.min(Ui.K, 1.15f) / Ui.K;
         int prevSz = Math.round(64 * cf), playSz = Math.round(84 * cf);
-        ctr.addView(Ui.iconButton(c, t, R.drawable.ic_prev, t.text, t.chip, prevSz, Math.round(28 * cf), 32 * cf, L.s(R.string.previous), v -> media.skip(false)));
+        ctr.addView(glassKey(c, R.drawable.ic_prev, prevSz, cf, L.s(R.string.previous), v -> media.skip(false)));
         FrameLayout play = Ui.iconButton(c, t, R.drawable.ic_pause, t.onAccent, t.accent, playSz, Math.round(36 * cf), 42 * cf, L.s(R.string.play_pause), v -> media.playPause());
         if (phone) phonePlayIcon = (ImageView) play.getChildAt(0);
         else playIcon = (ImageView) play.getChildAt(0);
         int gap = dp(Ui.K > 1 ? 14 : 20);
         ctr.addView(play, Ui.margins(Ui.lp(tp(playSz), tp(playSz)), gap, 0, gap, 0));
-        ctr.addView(Ui.iconButton(c, t, R.drawable.ic_next, t.text, t.chip, prevSz, Math.round(28 * cf), 32 * cf, L.s(R.string.next), v -> media.skip(true)));
+        ctr.addView(glassKey(c, R.drawable.ic_next, prevSz, cf, L.s(R.string.next), v -> media.skip(true)));
         return ctr;
+    }
+
+    private View glassKey(Context c, int icon, int size, float cf, String description, OnClickListener click) {
+        View key = Ui.iconButton(c, t, icon, t.text, 0, size, Math.round(28 * cf), 32 * cf, description, click);
+        key.setBackground(Ui.glassButton(c, 32 * cf * Ui.K, t));
+        return key;
     }
 
     private View buildMediaPanel(Context c) {
@@ -2040,7 +2046,7 @@ public final class HomeView extends LinearLayout {
 
         LinearLayout ctr = transport(c, false);
         bandRow = Ui.row(c);
-        bandRow.setBackground(Ui.round(t.chip, dp(18)));
+        bandRow.setBackground(Ui.glass(c, t, dp(18)));
         bandRow.setPadding(dp(6), dp(6), dp(6), dp(6));
         bandChips = new TextView[2];
         String[] bands = {"FM", "DAB"};
@@ -2233,9 +2239,7 @@ public final class HomeView extends LinearLayout {
             return true;
         });
         FrameLayout box = new FrameLayout(c);
-        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
-        g.setColor(t.chip);
-        g.setCornerRadius(dp(18));
+        android.graphics.drawable.GradientDrawable g = Ui.glass(c, t, dp(18));
         tile.setSelected(current);
         if (current) g.setStroke(dp(3), t.accent);
         box.setBackground(g);

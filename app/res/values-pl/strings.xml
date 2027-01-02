@@ -75,6 +75,8 @@
     <string name="upd_beta" formatted="false">Pobieraj wersje beta</string>
     <string name="upd_beta_sub" formatted="false">Wersje testowe mogą zawierać błędy. Pobierają się automatycznie przez Wi-Fi. Ty decydujesz, kiedy je zainstalować.</string>
     <string name="upd_beta_ready">Pobrano wersję beta %s. Możesz ją zainstalować.</string>
+    <string name="news_v060_b4_1" formatted="false">Karta multimediów wygląda jak szkło: kolory okładki są lepiej widoczne, także za tekstem.</string>
+    <string name="news_v060_b4_2" formatted="false">Przyciski poprzedni i następny, FM/DAB oraz ulubione stacje są z matowego szkła.</string>
     <string name="news_v060_b3_1" formatted="false">Szyby: spóźniona odpowiedź auta nie zamyka ich już kilka godzin później. Zamykanie zatrzymuje się, gdy szyba kierowcy się otwiera.</string>
     <string name="news_v060_b3_2" formatted="false">Launcher nie zasłania już przy starcie kamery cofania ani otwartej aplikacji. Gdy kilka razy się zamknie, zostaje ekran główny MG.</string>
     <string name="news_v060_b3_3" formatted="false">Szybkie odmrażanie i profile automatyczne szanują ręczne zmiany: nawiew, kierunek, LKA, pedał hamulca i tryb Custom.</string>

@@ -4,6 +4,16 @@
 
 Cada entrada descreve a versão indicada. Os menus e comandos de versões antigas podem ter mudado.
 
+## 0.6.0-beta.4 (fork InfectedM)
+
+Efeito de vidro no cartão multimédia. O resto é igual à Beta 3.
+
+- **Fundo** · As cores da capa passam muito mais, também por trás do texto, com uma luz suave na parte de cima. O launcher limita o brilho do fundo à noite e o escuro de dia, para o texto continuar legível com qualquer capa.
+- **Botões** · Anterior, seguinte, FM/DAB e as favoritas do rádio passam a vidro fosco. O botão de reprodução mantém a cor cheia.
+- **Cantos** · Ao mudar de música, a capa anterior já não deixa um fio claro nos cantos do cartão.
+
+A compilação 73 foi testada fora do carro e no emulador, com capas simuladas. Falta validar no MG4 a leitura do cartão com sol e o que já estava pendente da Beta 3: o fecho dos vidros, o desembaciamento rápido e as barras durante as chamadas.
+
 ## 0.6.0-beta.3 (fork InfectedM)
 
 Correções de segurança encontradas numa revisão geral do código.

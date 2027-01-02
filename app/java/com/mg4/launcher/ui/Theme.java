@@ -9,6 +9,8 @@ public final class Theme {
     public final boolean day;
     public final int bg, panel, text, sub, track, chip, battery, accent, onAccent, overlay, map, road, roadMinor, glow, shadow;
     public final int warn, warnBg, heat, fogFront;
+    /** Frosted glass of the controls on the media panel: white, clearer at the top; by day a faint shade marks the edge. */
+    final int glassTop, glassBottom, glassEdge;
 
     public android.graphics.drawable.GradientDrawable mediaBackground() {
         return new android.graphics.drawable.GradientDrawable(
@@ -52,6 +54,9 @@ public final class Theme {
             heat = 0xFFFF8B57;
             fogFront = battery;
         }
+        glassTop = day ? 0xC0FFFFFF : 0x20FFFFFF;
+        glassBottom = day ? 0x70FFFFFF : 0x18FFFFFF;
+        glassEdge = day ? 0x260C2642 : 0;
         accent = day ? 0xFF005E68 : 0xFF72C9C4;
         onAccent = day ? 0xFFFFFFFF : 0xFF142239;
     }

@@ -75,6 +75,8 @@
     <string name="upd_beta" formatted="false">Scarica versioni beta</string>
     <string name="upd_beta_sub" formatted="false">Le versioni di prova possono contenere errori. Il download è automatico tramite Wi-Fi. Scegli tu quando installarle.</string>
     <string name="upd_beta_ready">Beta %s scaricata. Pronta per l’installazione.</string>
+    <string name="news_v060_b4_1" formatted="false">La scheda multimediale sembra vetro: i colori della copertina si vedono di più, anche dietro il testo.</string>
+    <string name="news_v060_b4_2" formatted="false">Precedente, successivo, FM/DAB e le preferite della radio sono in vetro satinato.</string>
     <string name="news_v060_b3_1" formatted="false">Finestrini: una risposta in ritardo dell\'auto non li chiude più ore dopo. La chiusura si ferma se vede che il finestrino del conducente si sta aprendo.</string>
     <string name="news_v060_b3_2" formatted="false">Il launcher non copre più la telecamera di retromarcia o un\'app già aperta all\'accensione. Se si chiude più volte di seguito, resta la home MG.</string>
     <string name="news_v060_b3_3" formatted="false">Sbrinamento rapido e profili automatici rispettano ciò che cambi a mano: ventola, aria, LKA, pedale del freno e modalità Custom.</string>

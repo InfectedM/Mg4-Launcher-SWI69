@@ -75,6 +75,8 @@
     <string name="upd_beta" formatted="false">Télécharger les versions bêta</string>
     <string name="upd_beta_sub" formatted="false">Les versions de test peuvent contenir des erreurs. Le téléchargement est automatique en Wi-Fi. Vous choisissez quand les installer.</string>
     <string name="upd_beta_ready">Bêta %s téléchargée. Prête à installer.</string>
+    <string name="news_v060_b4_1" formatted="false">La carte multimédia ressemble à du verre : les couleurs de la pochette ressortent plus, même derrière le texte.</string>
+    <string name="news_v060_b4_2" formatted="false">Précédent, suivant, FM/DAB et les favoris de la radio sont en verre dépoli.</string>
     <string name="news_v060_b3_1" formatted="false">Vitres : une réponse tardive de la voiture ne les ferme plus des heures après. La fermeture s’arrête si la vitre conducteur est en train de s’ouvrir.</string>
     <string name="news_v060_b3_2" formatted="false">Le launcher ne couvre plus la caméra de recul ni une app déjà ouverte au démarrage. S’il se ferme plusieurs fois de suite, l’accueil MG reste.</string>
     <string name="news_v060_b3_3" formatted="false">Le désembuage rapide et les profils automatiques respectent ce que tu changes à la main : ventilation, air, LKA, pédale de frein et mode Custom.</string>

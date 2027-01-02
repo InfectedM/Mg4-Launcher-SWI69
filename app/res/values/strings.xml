@@ -75,6 +75,8 @@
     <string name="upd_beta" formatted="false">Download beta versions</string>
     <string name="upd_beta_sub" formatted="false">Test versions may contain bugs. They download automatically over Wi-Fi. You choose when to install.</string>
     <string name="upd_beta_ready">Beta %s downloaded. Ready to install.</string>
+    <string name="news_v060_b4_1" formatted="false">The media card looks like glass: more of the cover\'s colours come through, also behind the text.</string>
+    <string name="news_v060_b4_2" formatted="false">Previous, next, FM/DAB and the radio favourites are frosted glass.</string>
     <string name="news_v060_b3_1" formatted="false">Windows: a late answer from the car no longer closes them hours afterwards. Closing stops if the driver\'s window is seen opening.</string>
     <string name="news_v060_b3_2" formatted="false">The launcher no longer covers the reversing camera or an app you already opened at power-on. If it keeps closing, the MG home stays.</string>
     <string name="news_v060_b3_3" formatted="false">Quick defrost and automatic profiles respect what you change by hand: fan, air, LKA, brake pedal and Custom mode.</string>
